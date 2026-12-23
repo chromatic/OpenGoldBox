@@ -114,26 +114,32 @@ void item_keys()
 // The original's records, as docs/FEATS-GUIDE.md lists them.
 void conversion()
 {
-    check(equipment_conversion(original(36, 1, {0, 162, 36})) == "longsword+1", "Long Sword +1");
-    check(equipment_conversion(original(36, 2, {241, 163, 36}, {0, 22, 0})) ==
-              "longsword+2:flame_tongue",
+    check(equipment_conversion(original(36, 1, {0, 162, 36}), GoldBoxGame::pool_of_radiance) ==
+              "longsword+1",
+          "Long Sword +1");
+    check(equipment_conversion(original(36, 2, {241, 163, 36}, {0, 22, 0}),
+                               GoldBoxGame::pool_of_radiance) == "longsword+2:flame_tongue",
           "Long Sword +2 Flame Tongue");
-    check(equipment_conversion(original(38, 1, {253, 162, 38}, {0, 3, 0x88})) ==
-              "greatsword+1:undead",
+    check(equipment_conversion(original(38, 1, {253, 162, 38}, {0, 3, 0x88}),
+                               GoldBoxGame::pool_of_radiance) == "greatsword+1:undead",
           "Two-Handed Sword +1 +3 vs Undead");
     auto broad = original(35, -2, {255, 202, 35});
     broad.stored.cursed_raw = 1;
-    check(equipment_conversion(broad) == "longsword-2:cursed", "Cursed Broad Sword -2");
-    check(equipment_conversion(original(36, 3, {0, 164, 36}, {0, 82, 0x84})) ==
-              "longsword+3:evil",
+    check(equipment_conversion(broad, GoldBoxGame::pool_of_radiance) == "longsword-2:cursed",
+          "Cursed Broad Sword -2");
+    check(equipment_conversion(original(36, 3, {0, 164, 36}, {0, 82, 0x84}),
+                               GoldBoxGame::pool_of_radiance) == "longsword+3:evil",
           "Long Sword +3 bound to Lawful Evil (#267)");
-    check(equipment_conversion(original(55, 1)) == "chain_mail+1" &&
-              equipment_conversion(original(59, 2)) == "shield+2" &&
-              equipment_conversion(original(47, 2, {163, 200, 47})) == "sling+2",
+    check(equipment_conversion(original(55, 1), GoldBoxGame::pool_of_radiance) == "chain_mail+1" &&
+              equipment_conversion(original(59, 2), GoldBoxGame::pool_of_radiance) == "shield+2" &&
+              equipment_conversion(original(47, 2, {163, 200, 47}),
+                                   GoldBoxGame::pool_of_radiance) == "sling+2",
           "Armor, shields and the Sling of Seeking");
-    check(equipment_conversion(original(21, 1, {157, 167, 21}, {1, 83, 0})) == "javelin:lightning",
+    check(equipment_conversion(original(21, 1, {157, 167, 21}, {1, 83, 0}),
+                               GoldBoxGame::pool_of_radiance) == "javelin:lightning",
           "The Javelin of Lightning's charge is not an enchantment");
-    check(equipment_conversion(original(79, 0, {}, {20, 88, 0})) == "wand:magic_missiles",
+    check(equipment_conversion(original(79, 0, {}, {20, 88, 0}), GoldBoxGame::pool_of_radiance) ==
+              "wand:magic_missiles",
           "A charged wand is its own item, not an enchanted one (#263)");
 }
 
@@ -272,7 +278,7 @@ void flame_tongue()
 // Its fire works at once, unidentified (flame_tongue).
 void no_attunement()
 {
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(fighter());
     // Found with its "+2" and "Flame Tongue" hidden, as in the original.
     auto flame = original(36, 2, {241, 163, 36}, {0, 22, 0});
@@ -297,7 +303,7 @@ void no_attunement()
 // The original's cursed Broad Sword cannot be put down once equipped.
 void cursed_sword()
 {
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(fighter());
     auto broad = original(35, -2, {255, 202, 35});
     broad.stored.cursed_raw = 1;
@@ -328,10 +334,12 @@ void cursed_sword()
 // for Evil wielders, 5. Only the good-evil half of an alignment counts.
 void alignment_bound_swords()
 {
-    check(equipment_conversion(original(36, 2, {}, {0, 240, 0x84})) == "longsword+2:good" &&
-              equipment_conversion(original(36, 3, {}, {0, 82, 0x84})) == "longsword+3:evil",
+    check(equipment_conversion(original(36, 2, {}, {0, 240, 0x84}),
+                               GoldBoxGame::pool_of_radiance) == "longsword+2:good" &&
+              equipment_conversion(original(36, 3, {}, {0, 82, 0x84}),
+                                   GoldBoxGame::pool_of_radiance) == "longsword+3:evil",
           "The swords convert with the alignment they are bound to");
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(fighter()); // Neutral Good
     check(party.award_loot({}, {original(36, 2, {}, {0, 240, 0x84}), original(36, 3, {}, {0, 82, 0x84})},
                            "test:bound"),
@@ -360,7 +368,7 @@ void alignment_bound_swords()
     auto neutral = fighter();
     auto draft = neutral.creation_data();
     draft.alignment = "lawful_neutral";
-    CampaignParty other(module());
+    CampaignParty other(module(), GoldBoxGame::pool_of_radiance);
     const auto lawful = other.add_pc(Character(*srd5::character_rules(), draft, {}));
     check(other.award_loot({}, {original(36, 2, {}, {0, 240, 0x84})}, "test:bound-neutral"),
           "Collect the Good sword");
@@ -372,7 +380,7 @@ void alignment_bound_swords()
 // Loot from the original keeps its enchantment in the party and in a save.
 void campaign()
 {
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(fighter());
     const auto plain = party.profile(id).melee_attack_bonus;
     check(party.award_loot({}, {original(36, 2, {0, 163, 36})}, "test:magic-loot"),
@@ -382,7 +390,7 @@ void campaign()
     party.equip(id, sword.id);
     check(party.profile(id).melee_attack_bonus == plain + 2, "Equipped, it adds its bonus");
 
-    CampaignParty restored(module());
+    CampaignParty restored(module(), GoldBoxGame::pool_of_radiance);
     const auto rules = module();
     restored.restore(decode_campaign(encode_campaign(party, nullptr, "magic"),
                                      *srd5::character_rules(), *rules, "magic", nullptr)
@@ -431,7 +439,7 @@ void identification()
 // until the shop's ID reveals it for 200 gp.
 void shop_identification()
 {
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(fighter());
     const auto plain = party.profile(id).melee_attack_bonus;
     auto hidden = original(36, 2, {0, 163, 36});
@@ -458,7 +466,7 @@ void shop_identification()
               party.profile(id).melee_attack_bonus == plain + 2,
           "Unidentified, its bonus counts but is not shown");
 
-    CampaignParty restored(module());
+    CampaignParty restored(module(), GoldBoxGame::pool_of_radiance);
     const auto rules = module();
     restored.restore(decode_campaign(encode_campaign(party, nullptr, "hidden"),
                                      *srd5::character_rules(), *rules, "hidden", nullptr)
@@ -487,7 +495,7 @@ void shop_identification()
 // Identify, cast on an item, reveals its name (#262).
 void identification_spells()
 {
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto fighter_id = party.add_pc(fighter());
     const auto bard_id = party.add_pc(bard());
     auto hidden = original(36, 2, {0, 163, 36});
@@ -538,7 +546,7 @@ void identification_spells()
     check(party.detecting_magic() && party.magical(sword_holder, sword) &&
               !party.magical(plain_holder, plain),
           "Detect Magic senses the magic sword, not the plain one");
-    CampaignParty restored(module());
+    CampaignParty restored(module(), GoldBoxGame::pool_of_radiance);
     const auto rules = module();
     restored.restore(decode_campaign(encode_campaign(party, nullptr, "detect"),
                                      *srd5::character_rules(), *rules, "detect", nullptr)

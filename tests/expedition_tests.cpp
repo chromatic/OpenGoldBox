@@ -525,13 +525,15 @@ void armor_conversion_tests()
     {
         por::Equipment item;
         item.stored.type = std::uint8_t(type);
-        check(equipment_conversion(item) == key, "Original armor converts by name");
+        check(equipment_conversion(item, GoldBoxGame::pool_of_radiance) == key,
+              "Original armor converts by name");
         item.stored.magic_bonus = 1;
-        check(equipment_conversion(item) == key + "+1", "Magic armor converts with its bonus");
+        check(equipment_conversion(item, GoldBoxGame::pool_of_radiance) == key + "+1",
+              "Magic armor converts with its bonus");
     }
 
     // The audited case: a new Cleric buys Scale Mail, pays once and equips it.
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(character("Cleric", 1, "cleric"));
     party.set_wealth({0, 0, 0, 250, 0, 0, 0});
     por::Equipment scale;
@@ -669,7 +671,7 @@ void settle_synthetic(por::RolfTourSession &town)
 // (one read), then ends the event (a second read). Only the first may charge.
 void script_payment_tests()
 {
-    auto party = std::make_shared<CampaignParty>(module());
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     (void)party->add_pc(character("Arden"));
     party->set_wealth({0, 96, 0, 145, 0, 0, 0});
     auto resources = std::make_shared<por::PhlanResources>();
@@ -752,7 +754,7 @@ void hall_event_tests()
     {
         for (const bool buying : {false, true})
         {
-            auto party = std::make_shared<CampaignParty>(module());
+            auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
             (void)party->add_pc(character("Arden"));
             party->set_wealth({0, 0, 0, 1000, 0, 0, 0});
             const auto before = party->checkpoint();
@@ -803,7 +805,7 @@ void hall_event_tests()
 // as the event goes on to its end.
 void victory_program_tests()
 {
-    auto party = std::make_shared<CampaignParty>(module());
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     const auto arden = party->add_pc(character("Arden"));
     const auto bryn = party->add_pc(character("Bryn", 2));
     auto state = party->checkpoint();
@@ -842,7 +844,7 @@ void party_surprise_tests()
 {
     for (const bool ranger : {false, true})
     {
-        auto party = std::make_shared<CampaignParty>(module());
+        auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
         (void)party->add_pc(character("Arden"));
         (void)party->add_pc(character("Bryn", 7, ranger ? "ranger" : "cleric"));
         // PARTY SURPRISE 0x6E79, 0x6E7A, then EXIT.
@@ -942,7 +944,7 @@ std::shared_ptr<const por::EclProgram> treasure_program(bool guarded, bool faili
 
 void script_treasure_tests()
 {
-    auto party = std::make_shared<CampaignParty>(module());
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     party->add_pc(character("Arden"));
     party->add_pc(character("Bryn", 2));
     auto resources = std::make_shared<por::PhlanResources>();
@@ -974,11 +976,11 @@ void script_treasure_tests()
     const auto &item = arden.character.inventory().items().front();
     const auto &source = arden.item_sources.at(item.id);
     check(item.original_type == source.stored.type && source.stored.stored_name.empty() &&
-              item.definition_id == equipment_conversion(source),
+              item.definition_id == equipment_conversion(source, GoldBoxGame::pool_of_radiance),
           "The generated item keeps its original record as provenance");
 
     // The same script stream generates the same item.
-    auto twin = std::make_shared<CampaignParty>(module());
+    auto twin = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     twin->add_pc(character("Arden"));
     por::RolfTourSession again({}, treasure_program(true, false), {}, 0x9914, {}, resources);
     again.campaign_party(twin);
@@ -997,7 +999,7 @@ void script_treasure_tests()
     // original did: its flags, not the engine, guard a reward (City Hall pays
     // every reward through one instruction).
     por::RolfTourSession repeat({}, treasure_program(false, false), {}, 0x9914, {}, resources);
-    auto other = std::make_shared<CampaignParty>(module());
+    auto other = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     other->add_pc(character("Cora", 3));
     repeat.campaign_party(other);
     settle_synthetic(repeat);
@@ -1175,7 +1177,7 @@ void secret_and_champions_random_treasure_tables()
 // Cadorna Textile House's events do); a save made then loads.
 void scanned_slot_save_tests()
 {
-    auto party = std::make_shared<CampaignParty>(module());
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     (void)party->add_pc(character("Arden"));
     auto resources = std::make_shared<por::PhlanResources>();
     const auto script = program({10, 0, 8, 0});
@@ -1193,7 +1195,7 @@ void scanned_slot_save_tests()
 // A full party purse defers the treasure without loss; a reload keeps it pending.
 void deferred_treasure_tests()
 {
-    auto party = std::make_shared<CampaignParty>(module());
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     const auto arden = party->add_pc(character("Arden"));
     party->set_wealth({0, 0, 0, 0, purse_limit - 100, 0, 0});
     const auto script = treasure_program(true, false);
@@ -1214,7 +1216,7 @@ void deferred_treasure_tests()
     const auto rules = module();
     const auto bytes = encode_campaign(*party, &town, "treasure");
     auto loaded = decode_campaign(bytes, *srd5::character_rules(), *rules, "treasure", &town);
-    auto reloaded = std::make_shared<CampaignParty>(module());
+    auto reloaded = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     reloaded->restore(std::move(loaded.party));
     auto restored = std::move(*loaded.town);
     restored.attach_restored_party(reloaded);
@@ -1284,7 +1286,8 @@ void thieves_tools_tests(const std::shared_ptr<CampaignParty> &party, MemberId r
 {
     por::Equipment tools;
     tools.stored.type = authored_item::thieves_tools;
-    check(equipment_conversion(tools) == "thieves_tools" && tools.label() == "Thieves' Tools" &&
+    check(equipment_conversion(tools, GoldBoxGame::pool_of_radiance) == "thieves_tools" &&
+              tools.label() == "Thieves' Tools" &&
               module()->equipment_info("thieves_tools").slot == rules::EquipmentSlot::carried,
           "Thieves' Tools are carried gear");
     party->purchase(rogue, tools);
@@ -1316,7 +1319,7 @@ void thieves_tools_tests(const std::shared_ptr<CampaignParty> &party, MemberId r
 // the party moves, as the original allowed one pick attempt per step.
 void pick_lock_tests()
 {
-    auto party = std::make_shared<CampaignParty>(module());
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     party->add_pc(character("Arden"));
     const auto rogue = party->add_pc(character("Sly", 7, "rogue"));
     auto resources = std::make_shared<por::PhlanResources>();
@@ -1361,7 +1364,7 @@ void pick_lock_tests()
 
 void locked_door_tests()
 {
-    auto party = std::make_shared<CampaignParty>(module());
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     party->add_pc(character("Arden"));
     party->add_pc(character("Bryn", 2));
     auto resources = std::make_shared<por::PhlanResources>();
@@ -2470,7 +2473,7 @@ Expedition create_party(const std::filesystem::path &directory,
                         std::shared_ptr<const por::MonsterBundle> monsters = game_monsters(),
                         const por::EncounterData &encounters = repository_encounters())
 {
-    auto party = std::make_shared<CampaignParty>(module());
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     std::uint64_t seed = 1;
     for (const auto *name : {"Arden", "Bryn", "Cora", "Darin", "Elin", "Fenn"})
     {
@@ -2507,33 +2510,36 @@ void general_store_gear(const std::filesystem::path &directory)
     std::set<std::string> sold;
     for (const auto &item : stock)
     {
-        sold.insert(equipment_conversion(item));
+        sold.insert(equipment_conversion(item, GoldBoxGame::pool_of_radiance));
     }
     check(sold.contains("oil") && sold.contains("torch") && sold.contains("acid") &&
               sold.contains("alchemists_fire"),
           "The general store sells Oil, Torches, Acid and Alchemist's Fire");
     for (unsigned level = 1; level <= 8; ++level)
     {
-        const auto ink = std::find_if(stock.begin(), stock.end(),
-                                      [&](const auto &item)
-                                      {
-                                          return equipment_conversion(item) ==
-                                                 rules::magic_ink_key(level);
-                                      });
+        const auto ink =
+            std::find_if(stock.begin(), stock.end(),
+                         [&](const auto &item)
+                         {
+                             return equipment_conversion(item, GoldBoxGame::pool_of_radiance) ==
+                                    rules::magic_ink_key(level);
+                         });
         check(ink != stock.end() && ink->stored.value == 1000 * level,
               "Magic Ink of each spell level costs 1000 gp a level");
     }
     check(std::none_of(stock.begin(), stock.end(),
                        [](const auto &item)
                        {
-                           return equipment_conversion(item) == rules::magic_ink_key(9);
+                           return equipment_conversion(item, GoldBoxGame::pool_of_radiance) ==
+                                  rules::magic_ink_key(9);
                        }),
           "No Magic Ink above the highest spell level, 8");
-    const auto acid = std::find_if(stock.begin(), stock.end(),
-                                   [](const auto &item)
-                                   {
-                                       return equipment_conversion(item) == "acid";
-                                   });
+    const auto acid =
+        std::find_if(stock.begin(), stock.end(),
+                     [](const auto &item)
+                     {
+                         return equipment_conversion(item, GoldBoxGame::pool_of_radiance) == "acid";
+                     });
     check(acid->stored.value == 25 &&
               route_buy(town, town.snapshot().continue_ticket, std::size_t(acid - stock.begin())),
           "A vial of Acid costs 25 gp");
@@ -2561,7 +2567,8 @@ void buy_and_equip(Expedition &trip)
     check(std::none_of(stock.begin(), stock.end(),
                        [](const auto &item)
                        {
-                           return equipment_conversion(item).starts_with("por:unsupported:");
+                           return equipment_conversion(item, GoldBoxGame::pool_of_radiance)
+                               .starts_with("por:unsupported:");
                        }),
           "Every item the arms shop sells converts to SRD equipment");
     for (unsigned slot = 0; slot < 6; ++slot)
@@ -3014,7 +3021,7 @@ void original_hall_sting_tests()
         check(refused_for_gold(town), "A reloaded save trains as usual");
     }
 
-    auto srd = std::make_shared<CampaignParty>(module());
+    auto srd = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     (void)srd->add_pc(character("Arden"));
     auto town = visit_fighters_hall(srd);
     check(!town.use_sting(town.snapshot().continue_ticket),
@@ -4098,7 +4105,7 @@ Character knock_wizard()
     const std::vector<std::string> spells{"magic_missile"};
     d.spells = rules::SpellChoices{{{"spellbook:1", spells}}, spells, {}, {}};
     d.training = {{"class:wizard", {"medicine", "nature"}}};
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(Character(*srd5::character_rules(), d, {}));
     party.award_experience(900, "wizard-xp");
     for (unsigned level = 2; level <= 3; ++level)
@@ -10246,7 +10253,7 @@ void installed_first_expedition(const std::filesystem::path &executable,
     // with the choices those rests can change still open, for screenshots.
     if (const auto *fixture = std::getenv("OPENGOLD_REST_CHOICE_FIXTURE"))
     {
-        auto party = std::make_shared<CampaignParty>(module());
+        auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
         auto ranger = character("Bryn", 3, "ranger").creation_data();
         ranger.training["class:ranger:weapon_mastery"] = {"longsword", "shortbow"};
         const auto bryn = party->add_pc(Character(*srd5::character_rules(), ranger, {}));

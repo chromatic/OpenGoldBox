@@ -14,7 +14,7 @@ namespace
 {
 // The item key of the item a creature fights with: its original item, or a
 // plain item of the type the catalog added. Empty for none.
-std::string wielded_key(const Creature &creature, const MonsterItem *item)
+std::string wielded_key(const Creature &creature, const MonsterItem *item, GoldBoxGame game)
 {
     if (!item || (item->source_index < 0 && item->source_type < 0))
     {
@@ -24,14 +24,14 @@ std::string wielded_key(const Creature &creature, const MonsterItem *item)
     {
         Equipment added;
         added.stored.type = static_cast<std::uint8_t>(item->source_type);
-        return equipment_conversion(added);
+        return equipment_conversion(added, game);
     }
     if (static_cast<std::size_t>(item->source_index) >= creature.equipment.size())
     {
         return {};
     }
     const auto &original = creature.equipment[static_cast<std::size_t>(item->source_index)];
-    return original.stored.type == item->source_type ? equipment_conversion(original)
+    return original.stored.type == item->source_type ? equipment_conversion(original, game)
                                                      : std::string{};
 }
 } // namespace
@@ -121,8 +121,8 @@ std::optional<CombatArt> creature_art(const std::vector<std::uint8_t> &archive, 
                      weapon_set(attacks.melee_without_shield)};
 }
 
-std::vector<rules::CarriedEquipment> fighting_gear(const Creature &creature,
-                                                   const ExportedMonster *exported)
+std::vector<rules::CarriedEquipment>
+fighting_gear(const Creature &creature, const ExportedMonster *exported, GoldBoxGame game)
 {
     std::vector<rules::CarriedEquipment> gear;
     const auto carried = carried_gear(creature, exported);
@@ -133,10 +133,10 @@ std::vector<rules::CarriedEquipment> fighting_gear(const Creature &creature,
             continue;
         }
         const auto &item = *carried[n];
-        const auto key = equipment_conversion(item);
+        const auto key = equipment_conversion(item, game);
         if (key.starts_with("potion_") || key.starts_with("wand:") || rules::parse_scroll_key(key))
         {
-            gear.push_back({n + 1, key, carried_quantity(item), static_cast<int>(n)});
+            gear.push_back({n + 1, key, carried_quantity(item, game), static_cast<int>(n)});
         }
     }
     return gear;
@@ -150,7 +150,8 @@ unsigned npc_byte_morale(std::uint8_t npc_byte) noexcept
 
 rules::Participant staged_fighter(rules::EntityId id, std::string definition, std::string name,
                                   rules::Side side, const Creature &creature,
-                                  const ExportedMonster *exported, Difficulty difficulty)
+                                  const ExportedMonster *exported, Difficulty difficulty,
+                                  GoldBoxGame game)
 {
     rules::Participant fighter{id, std::move(definition), std::move(name), side, {}};
     fighter.footprint = combat_footprint(creature.stored);
@@ -160,8 +161,8 @@ rules::Participant staged_fighter(rules::EntityId id, std::string definition, st
     if (exported && human_shaped(*exported))
     {
         const auto wielded = wielded_items(*exported);
-        fighter.melee_weapon = wielded_key(creature, wielded.melee);
-        fighter.ranged_weapon = wielded_key(creature, wielded.ranged);
+        fighter.melee_weapon = wielded_key(creature, wielded.melee, game);
+        fighter.ranged_weapon = wielded_key(creature, wielded.ranged, game);
         if (fighter.ranged_weapon.empty())
         {
             fighter.ranged_weapon = rules::no_ranged_weapon;
@@ -174,7 +175,7 @@ rules::Participant staged_fighter(rules::EntityId id, std::string definition, st
     }
     if (monsters_use_items(difficulty))
     {
-        fighter.inventory = fighting_gear(creature, exported);
+        fighter.inventory = fighting_gear(creature, exported, game);
     }
     return fighter;
 }

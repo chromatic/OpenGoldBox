@@ -105,16 +105,18 @@ por::Equipment scroll(std::uint8_t type, std::array<std::uint8_t, 3> spells)
 
 void conversion()
 {
-    check(equipment_conversion(scroll(61, {47, 33, 34})) ==
+    check(equipment_conversion(scroll(61, {47, 33, 34}), GoldBoxGame::pool_of_radiance) ==
                   "scroll:arcane:fireball,ray_of_enfeeblement,stinking_cloud" &&
-              equipment_conversion(scroll(62, {56, 56, 0})) ==
+              equipment_conversion(scroll(62, {56, 56, 0}), GoldBoxGame::pool_of_radiance) ==
                   "scroll:divine:greater_restoration,greater_restoration",
           "Scrolls convert with their spells");
-    check(equipment_conversion(scroll(61, {50, 14, 54})) ==
+    check(equipment_conversion(scroll(61, {50, 14, 54}), GoldBoxGame::pool_of_radiance) ==
               "scroll:arcane:invisibility@3,friends,protection_from_normal_missiles",
           "Invisibility, 10' Radius is Invisibility from a 3rd-level slot; stand-ins convert");
-    check(equipment_conversion(scroll(62, {3, 90, 0})) == "scroll:divine:cure_wounds" &&
-              equipment_conversion(scroll(61, {85, 90, 0})).starts_with("por:unsupported:"),
+    check(equipment_conversion(scroll(62, {3, 90, 0}), GoldBoxGame::pool_of_radiance) ==
+                  "scroll:divine:cure_wounds" &&
+              equipment_conversion(scroll(61, {85, 90, 0}), GoldBoxGame::pool_of_radiance)
+                  .starts_with("por:unsupported:"),
           "A number no spell has holds nothing");
     const auto parsed = parse_scroll_key("scroll:arcane:invisibility@3,friends:unidentified");
     check(parsed && parsed->arcane && parsed->unidentified && parsed->spells.size() == 2 &&
@@ -242,7 +244,7 @@ void combat()
 // scrolls keep their other spells in a save.
 void camp()
 {
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(cleric());
     check(party.award_loot({}, {scroll(62, {3, 3, 0})}, "test:scroll"),
           "Collect a scroll of Cure Light Wounds, Cure Light Wounds");
@@ -259,7 +261,7 @@ void camp()
                   "scroll:divine:cure_wounds",
           "Cure Wounds heals, and one spell is left");
 
-    CampaignParty restored(module());
+    CampaignParty restored(module(), GoldBoxGame::pool_of_radiance);
     const auto rules = module();
     restored.restore(decode_campaign(encode_campaign(party, nullptr, "scroll"),
                                      *srd5::character_rules(), *rules, "scroll", nullptr)
@@ -277,7 +279,7 @@ void camp()
     test::rejects(
         [&]
         {
-            CampaignParty unread(module());
+            CampaignParty unread(module(), GoldBoxGame::pool_of_radiance);
             const auto fighter_id = unread.add_pc(fighter());
             (void)unread.award_loot({}, {scroll(62, {3, 0, 0})}, "test:unread");
             const auto held = unread.member(fighter_id).character.inventory().items().back().id;
@@ -289,7 +291,7 @@ void camp()
 // Friends, Read Magic and Find Traps are read in camp, as the original's.
 void stand_ins()
 {
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(wizard());
     auto hidden = scroll(61, {47, 0, 0});
     hidden.stored.name_components = {0, 1, 2};
@@ -316,7 +318,7 @@ void stand_ins()
     check(!inventory.find(both) && revealed && !revealed->unidentified,
           "Read Magic reveals the reader's scrolls, and its scroll is used up");
 
-    CampaignParty traps(module());
+    CampaignParty traps(module(), GoldBoxGame::pool_of_radiance);
     const auto priest = traps.add_pc(cleric());
     check(traps.award_loot({}, {scroll(62, {22, 0, 0})}, "test:traps"), "Collect Find Traps");
     traps.read_scroll(priest, traps.member(priest).character.inventory().items().back().id, priest,
@@ -357,7 +359,7 @@ std::vector<std::string> carried_ink(const CampaignParty &party, MemberId id)
 // spell level.
 void copying()
 {
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(wizard());
     const auto rules = module();
     const auto known = rules->spell_access(party.member(id).character.sheet()).spellbook;
@@ -414,7 +416,7 @@ void copying()
                        }),
           "The bottle of Magic Ink is used");
 
-    CampaignParty restored(module());
+    CampaignParty restored(module(), GoldBoxGame::pool_of_radiance);
     restored.restore(decode_campaign(encode_campaign(party, nullptr, "copy"),
                                      *srd5::character_rules(), *rules, "copy", nullptr)
                          .party);
@@ -431,7 +433,7 @@ void writing()
     d.spells = SpellChoices{{}, std::vector<std::string>{"cure_wounds"}, {}, {}};
     d.training = {{"class:cleric", {"medicine", "persuasion"}},
                   {"class:cleric:divine_order", {"protector"}}};
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(Character(*srd5::character_rules(), d, {}));
     const auto reader = party.add_pc(cleric());
     check(party.writable_spells(id).empty(), "Without Magic Ink, nothing is written");
@@ -478,7 +480,7 @@ void writing()
     check(carried_ink(party, id).empty() && party.writable_spells(id).empty(),
           "A higher bottle writes a lower spell");
 
-    CampaignParty restored(module());
+    CampaignParty restored(module(), GoldBoxGame::pool_of_radiance);
     const auto rules = module();
     restored.restore(decode_campaign(encode_campaign(party, nullptr, "written"),
                                      *srd5::character_rules(), *rules, "written", nullptr)

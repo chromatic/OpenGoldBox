@@ -45,10 +45,14 @@ por::Equipment item(std::uint8_t type)
 void conversions()
 {
     const auto module = srd5::load(root / "data/rules/srd-5.2.1/combat.rules");
-    check(equipment_conversion(item(original_item::flask_of_oil)) == "oil" &&
-              equipment_conversion(item(authored_item::torch)) == "torch" &&
-              equipment_conversion(item(authored_item::acid)) == "acid" &&
-              equipment_conversion(item(authored_item::alchemists_fire)) == "alchemists_fire",
+    check(equipment_conversion(item(original_item::flask_of_oil), GoldBoxGame::pool_of_radiance) ==
+                  "oil" &&
+              equipment_conversion(item(authored_item::torch), GoldBoxGame::pool_of_radiance) ==
+                  "torch" &&
+              equipment_conversion(item(authored_item::acid), GoldBoxGame::pool_of_radiance) ==
+                  "acid" &&
+              equipment_conversion(item(authored_item::alchemists_fire),
+                                   GoldBoxGame::pool_of_radiance) == "alchemists_fire",
           "Oil, Torch, Acid and Alchemist's Fire convert to SRD gear");
     const auto torch = module->equipment_info("torch");
     check(torch.slot == EquipmentSlot::weapon && torch.hands == 1,
@@ -203,7 +207,8 @@ Arena arena(const std::vector<std::uint8_t> &gear,
             bool shield = false, Character hero = torchbearer(), unsigned level = 1)
 {
     Arena result;
-    result.party = std::make_shared<CampaignParty>(srd5::parse_content(arena_rules()));
+    result.party = std::make_shared<CampaignParty>(srd5::parse_content(arena_rules()),
+                                                   GoldBoxGame::pool_of_radiance);
     result.fighter = result.party->add_pc(std::move(hero));
     result.party->award_experience(result.party->rule_module().experience_for_level(level),
                                    "arena");

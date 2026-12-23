@@ -192,8 +192,9 @@ struct TourAccess
     static std::vector<por::Equipment> random_treasure(const por::RolfTourSession &town,
                                                        unsigned count, const por::DieRoller &roll)
     {
-        return por::random_treasure(town.game(), count, roll, town.town_->item_templates,
-                                    town.town_->item_words);
+        return por::random_treasure(
+            town.game(), count, roll, town.town_->item_templates, town.town_->item_words,
+            town.uses_original_pool_rules() ? por::PoolTreasure::as_curse : por::PoolTreasure::own);
     }
 
     // The wilderness map the session travels, to plan a journey on.

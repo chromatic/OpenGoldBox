@@ -62,6 +62,8 @@ void RolfTourView::check_identification_spells()
                                      "dissonant_whispers"},
             {},
             {}};
+        // The check's items have Pool of Radiance's numbers.
+        constexpr auto pool = opengold::GoldBoxGame::pool_of_radiance;
         auto inventory = caster.character.inventory();
         caster.character = opengold::Character(*campaign_->character_rules(), draft,
                                                caster.character.appearance());
@@ -73,7 +75,7 @@ void RolfTourView::check_identification_spells()
         sword.stored.stack_size = 1;
         sword.bonuses.weapon_to_hit = 2;
         identify_check_sword_ =
-            inventory.add({.definition_id = opengold::equipment_conversion(sword),
+            inventory.add({.definition_id = opengold::equipment_conversion(sword, pool),
                            .name = sword.label(),
                            .quantity = 1,
                            .original_type = 36});
@@ -82,17 +84,18 @@ void RolfTourView::check_identification_spells()
         book.stored.magic_bonus = 12;
         book.stored.effect_codes = {1, 90, 0};
         book.stored.stack_size = 1;
-        const auto manual = inventory.add({.definition_id = opengold::equipment_conversion(book),
-                                           .name = "Manual of Bodily Health",
-                                           .quantity = 1,
-                                           .original_type = 70});
+        const auto manual =
+            inventory.add({.definition_id = opengold::equipment_conversion(book, pool),
+                           .name = "Manual of Bodily Health",
+                           .quantity = 1,
+                           .original_type = 70});
         opengold::por::Equipment ring;
         ring.stored.type = 93;
         ring.stored.magic_bonus = 2;
         ring.stored.stack_size = 1;
         ring.decoded_name = "Ring Of Protection +2";
         const auto protection =
-            inventory.add({.definition_id = opengold::equipment_conversion(ring),
+            inventory.add({.definition_id = opengold::equipment_conversion(ring, pool),
                            .name = ring.label(),
                            .quantity = 1,
                            .original_type = 93});
@@ -103,7 +106,7 @@ void RolfTourView::check_identification_spells()
         parchment.stored.stack_size = 1;
         parchment.decoded_name = "Magic User Scroll With 2 Spells";
         const auto scroll =
-            inventory.add({.definition_id = opengold::equipment_conversion(parchment),
+            inventory.add({.definition_id = opengold::equipment_conversion(parchment, pool),
                            .name = parchment.label(),
                            .quantity = 1,
                            .original_type = 61});

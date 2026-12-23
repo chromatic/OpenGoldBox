@@ -22,8 +22,10 @@ struct SaleMarket
 // - 10% of that more or less for each point of `charisma_modifier`;
 // - 25% less when the shop sells nothing of the item's base type;
 // - for an item not yet identified, half the offer for its unenchanted version.
-// `quantity_left` is how much of the item's stack or charges is still carried.
+// `quantity_left` is how much of the item's stack or charges is still carried;
+// `game` is the game whose items and shops these are.
 [[nodiscard]] unsigned shop_offer(const por::Equipment &item, unsigned quantity_left,
-                                  int charisma_modifier, const SaleMarket &market);
+                                  int charisma_modifier, const SaleMarket &market,
+                                  GoldBoxGame game);
 } // namespace opengold
 #endif

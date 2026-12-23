@@ -318,10 +318,10 @@ void all_class_skills()
                     {
                         (void)rules->character_profile(forged, {});
                     });
-                CampaignParty party(module());
+                CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
                 party.add_pc(h);
                 const auto bytes = encode_campaign(party, nullptr, "class-skills-new");
-                CampaignParty copy(module());
+                CampaignParty copy(module(), GoldBoxGame::pool_of_radiance);
                 copy.restore(
                     decode_campaign(bytes, *creation, *rules, "class-skills-new", nullptr).party);
                 check(encode_campaign(copy, nullptr, "class-skills-new") == bytes,
@@ -516,11 +516,11 @@ void creation_controls()
     const auto finished = creator.create_character();
     check(finished.sheet().training.complete,
           "Finished character retains the training selected through the creator");
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(finished);
     const auto encoded = encode_campaign(party, nullptr, "creator");
     auto loaded = decode_campaign(encoded, creator.rules(), *module(), "creator", nullptr);
-    CampaignParty restored(module());
+    CampaignParty restored(module(), GoldBoxGame::pool_of_radiance);
     restored.restore(std::move(loaded.party));
     check(restored.member(id).character.creation_data().training ==
               finished.creation_data().training,
@@ -561,7 +561,7 @@ void pool_starting_gear()
     for (const auto &preset : character_pool(*srd5::character_rules(), art))
     {
         const auto klass = preset.creation_data().character_class;
-        CampaignParty party(module());
+        CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
         const auto id = add_pool_member(party, preset, 3);
         const auto gold = party.state().wealth[3];
         check(gold >= 30 && gold <= 180 && gold % 10 == 0 &&
@@ -645,7 +645,7 @@ void preset_training()
                           c.sheet().grants.end(),
                   "Every preset Fighter has one pre-generated style and its grant");
         }
-        CampaignParty party(module());
+        CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
         const auto id = party.add_pc(c);
         const auto bytes = encode_campaign(party, nullptr, "preset");
         auto decoded = decode_campaign(bytes, *creation, *module(), "preset", nullptr);
@@ -855,7 +855,7 @@ void persistence()
 {
     auto d = draft();
     d.training = choices();
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(hero(d));
     auto state = party.checkpoint();
     state.roster[0].vitals.hit_points -= 2;
@@ -863,7 +863,7 @@ void persistence()
     const auto bytes = encode_campaign(party, nullptr, "training-fixture");
     auto loaded =
         decode_campaign(bytes, *srd5::character_rules(), *module(), "training-fixture", nullptr);
-    CampaignParty restored(module());
+    CampaignParty restored(module(), GoldBoxGame::pool_of_radiance);
     restored.restore(std::move(loaded.party));
     check(encode_campaign(restored, nullptr, "training-fixture") == bytes &&
               restored.member(id).character.creation_data().training == d.training,
@@ -897,7 +897,7 @@ void persistence()
             (void)rules->restore(invalid);
         });
     auto fighter = draft("fighter");
-    CampaignParty growing(module());
+    CampaignParty growing(module(), GoldBoxGame::pool_of_radiance);
     const auto f = growing.add_pc(hero(fighter));
     growing.award_experience(2700, "training-xp");
     for (unsigned level = 2; level <= 3; ++level)
@@ -970,7 +970,7 @@ void sage_training()
     auto wizard = draft("wizard", "sage");
     wizard.cantrips = std::vector<std::string>{"fire_bolt", "ray_of_frost"};
     choose_first_options(wizard);
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(hero(wizard));
     party.award_experience(900, "sage-campaign");
     for (unsigned level = 2; level <= 3; ++level)
@@ -985,7 +985,7 @@ void sage_training()
               skill(sheet, "history").proficient,
           "Advanced Sage keeps its fixed skill grants");
     const auto current = encode_campaign(party, nullptr, "sage-campaign");
-    CampaignParty restored(module());
+    CampaignParty restored(module(), GoldBoxGame::pool_of_radiance);
     restored.restore(decode_campaign(current, *creation, *rules, "sage-campaign", nullptr).party);
     check(encode_campaign(restored, nullptr, "sage-campaign") == current,
           "Current Sage campaign is canonical after reload");
@@ -1064,7 +1064,7 @@ void remaining_backgrounds()
             }
         }
     }
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     for (const auto *background : {"acolyte", "soldier"})
     {
         auto d =
@@ -1087,7 +1087,7 @@ void remaining_backgrounds()
     }
     party.restore(std::move(wounded));
     const auto current = encode_campaign(party, nullptr, "backgrounds-campaign");
-    CampaignParty again(module());
+    CampaignParty again(module(), GoldBoxGame::pool_of_radiance);
     again.restore(
         decode_campaign(current, *creation, *rules, "backgrounds-campaign", nullptr).party);
     check(encode_campaign(again, nullptr, "backgrounds-campaign") == current,
@@ -1217,7 +1217,7 @@ void starting_styles()
             }
             check(checked && rules->restore(battle->save())->save() == battle->save(),
                   "Starting style and spent attack retain canonical combat continuation");
-            CampaignParty p(module());
+            CampaignParty p(module(), GoldBoxGame::pool_of_radiance);
             auto id = p.add_pc(c);
             p.award_experience(2700, "starting-style");
             for (int i = 0; i < 2; ++i)
@@ -1242,7 +1242,7 @@ void starting_styles()
             check(p.member(id).character.sheet().scores[Ability::constitution] == 19,
                   "Starting style coexists with a Constitution ASI");
             const auto bytes = encode_campaign(p, nullptr, "starting-style");
-            CampaignParty again(module());
+            CampaignParty again(module(), GoldBoxGame::pool_of_radiance);
             again.restore(
                 decode_campaign(bytes, *creation, *rules, "starting-style", nullptr).party);
             check(encode_campaign(again, nullptr, "starting-style") == bytes,

@@ -73,7 +73,8 @@ void EquipmentSpriteDemo::_ready()
         Character character(*srd5::character_rules(), draft, appearance);
         campaign_ = std::make_unique<CampaignParty>(
             srd5::load(path(ProjectSettings::get_singleton()->globalize_path(
-                "res://../../data/rules/srd-5.2.1/combat.rules"))));
+                "res://../../data/rules/srd-5.2.1/combat.rules"))),
+            GoldBoxGame::pool_of_radiance);
         std::set<int> seen;
         const auto add = [&](int type, const std::string &name)
         {
@@ -84,10 +85,11 @@ void EquipmentSpriteDemo::_ready()
             por::Equipment item;
             item.stored.type = static_cast<std::uint8_t>(type);
             item.stored.stack_size = 1;
-            character.add_item({.definition_id = equipment_conversion(item),
-                                .name = name,
-                                .quantity = 1,
-                                .original_type = type});
+            character.add_item(
+                {.definition_id = equipment_conversion(item, GoldBoxGame::pool_of_radiance),
+                 .name = name,
+                 .quantity = 1,
+                 .original_type = type});
         };
         for (const auto &option : catalog_.options())
         {

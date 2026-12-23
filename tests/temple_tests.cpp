@@ -72,7 +72,7 @@ Character fighter()
 
 struct Temple
 {
-    CampaignParty party{module()};
+    CampaignParty party{module(), GoldBoxGame::pool_of_radiance};
     MemberId patient{};
 };
 

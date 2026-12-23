@@ -123,7 +123,7 @@ std::uint32_t gold(const CampaignParty &party)
 void sell()
 {
     const Town town;
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(fighter());
     party.set_wealth({0, 0, 0, 100, 0, 0, 0});
     const auto sword = buy(party, id, item(long_sword, 15));
@@ -138,7 +138,7 @@ void sell()
 // The offer for one item a member with `charisma` carries, at `shop`.
 unsigned offer(const por::Equipment &carried, int charisma, std::size_t shop)
 {
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(fighter(charisma));
     party.take_item(id, carried);
     const auto taken = party.member(id).character.inventory().items().back().id;
@@ -211,7 +211,7 @@ void unidentified()
 void leader_bargains()
 {
     const Town town;
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto seller = party.add_pc(fighter(8, "Seller"));
     const auto leader = party.add_pc(fighter(16, "Leader"));
     party.make_leader(leader);
@@ -232,19 +232,21 @@ void shares()
     auto oil = item(flask_of_oil, 40);
     oil.stored.stack_size = 4;
     const std::vector<std::vector<por::Equipment>> oil_seller{{oil}};
-    check(shop_offer(item(flask_of_oil, 1), 2, 0, {.shop = oil_seller[0], .town = oil_seller}) ==
-              10,
+    check(shop_offer(item(flask_of_oil, 1), 2, 0, {.shop = oil_seller[0], .town = oil_seller},
+                     GoldBoxGame::pool_of_radiance) == 10,
           "Two flasks fetch half their share of the shop's 40 gp for four");
-    check(shop_offer(item(short_sword, 3), 1, 10, town.at(armory)) == 8,
+    check(shop_offer(item(short_sword, 3), 1, 10, town.at(armory), GoldBoxGame::pool_of_radiance) ==
+              8,
           "Charisma 30 sells a Short Sword for what the shop asks");
-    check(shop_offer(item(short_sword, 3), 1, -4, town.at(armory)) == 2,
+    check(shop_offer(item(short_sword, 3), 1, -4, town.at(armory), GoldBoxGame::pool_of_radiance) ==
+              2,
           "Charisma 3 sells a Short Sword for 2 gp");
 }
 
 // A dropped item is gone, and nothing is paid for it.
 void drop()
 {
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(fighter());
     party.set_wealth({0, 0, 0, 100, 0, 0, 0});
     const auto armor = buy(party, id, item(chain_mail, 75));
@@ -255,7 +257,7 @@ void drop()
 // A cursed sword can be neither sold nor dropped, in the pack or in hand.
 void cursed()
 {
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(fighter());
     party.set_wealth({0, 0, 0, 100, 0, 0, 0});
     auto cursed_sword = item(long_sword, 10);

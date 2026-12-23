@@ -11,14 +11,24 @@
 #include "magic_items.h"
 #include "opengold/authored_items.h"
 #include "opengold/campaign_party.h"
+#include "opengold/campaign_save.h"
+#include "opengold/combat_body_catalog.h"
+#include "opengold/creature_art.h"
 #include "opengold/creature_catalog.h"
+#include "opengold/darkness_import.h"
+#include "opengold/death_knights_import.h"
+#include "opengold/ecl_party_host.h"
 #include "opengold/item_conversion.h"
 #include "opengold/item_key.h"
 #include "opengold/original_content.h"
 #include "opengold/random_treasure.h"
 #include "opengold/scroll_key.h"
 #include "opengold/shop_data.h"
+#include "opengold/shop_sale.h"
 #include "opengold/srd5.h"
+#include "opengold/treasures_import.h"
+#include "status_effects.h"
+#include "support/member_conditions.h"
 #include "test_support.h"
 #include "thrown_gear.h"
 #include "weapons.h"
@@ -1118,7 +1128,8 @@ por::Equipment original_item(unsigned type, std::array<std::uint8_t, 3> effects 
 class Camp
 {
   public:
-    explicit Camp(const Character &first) : party(rules()), id(party.add_pc(first))
+    explicit Camp(const Character &first, GoldBoxGame game = GoldBoxGame::pool_of_radiance)
+        : party(rules(), game), id(party.add_pc(first))
     {
     }
 
@@ -1814,6 +1825,7 @@ void necklace_case()
     check(worn_numbers({"necklace-5:cursed"}) == changed(worn_numbers({}), -5, -5),
           "The Cursed Necklace takes 5 from Armor Class and saves");
     cursed_item(original_item(76, {}, -5, true), "necklace-5:cursed");
+    cursed_item(original_item(77, {}, -1, true), "bracers-1:cursed");
 }
 
 // Advantage on Dexterity (Stealth) checks, and on no other.
@@ -2185,6 +2197,29 @@ void stone_of_good_luck_case()
     }
 }
 
+// --- The games the SRD rules can play ---------------------------------------------------
+
+constexpr std::array srd_games{GoldBoxGame::pool_of_radiance,
+                               GoldBoxGame::curse_of_the_azure_bonds,
+                               GoldBoxGame::gateway_to_the_savage_frontier,
+                               GoldBoxGame::secret_of_the_silver_blades,
+                               GoldBoxGame::champions_of_krynn,
+                               GoldBoxGame::death_knights_of_krynn,
+                               GoldBoxGame::pools_of_darkness,
+                               GoldBoxGame::treasures_of_the_savage_frontier};
+
+bool shares_pool_numbers(GoldBoxGame game)
+{
+    return game == GoldBoxGame::pool_of_radiance || game == GoldBoxGame::curse_of_the_azure_bonds ||
+           game == GoldBoxGame::gateway_to_the_savage_frontier;
+}
+
+// The item types of a magic-user's and a cleric's scroll.
+unsigned scroll_type(GoldBoxGame game, bool from_cleric)
+{
+    return (shares_pool_numbers(game) ? 61U : 39U) + (from_cleric ? 1U : 0U);
+}
+
 // --- Scrolls and Magic Ink (MAGIC-6) --------------------------------------------------
 
 // The original's 56 spells by number (spellNames in its gdconsts.pas) and the
@@ -2254,10 +2289,174 @@ constexpr std::array<ScrollCase, 56> scroll_cases{{{"bless", 1},
                                                    {"slow", 3},
                                                    {"greater_restoration", 5}}};
 
+// What the later games' own numbers name, from each one's spellNames, where they
+// differ from the 56 above or go on after them: spells of the fourth level and
+// up as the SRD spell of the same name, or the nearest in what it does. A spell
+// at a higher level than its own is cast from a scroll of that level: a Cure
+// Critical Wounds as a fifth-level Cure Wounds, a Mass Charm as an eighth-level
+// Charm Monster. No spell: the SRD has none like it.
+struct LaterSpell
+{
+    unsigned number;
+    std::string_view spell;
+    int level{};
+    bool divine{};
+};
+
+constexpr std::string_view no_spell = "";
+
+// Numbered alike from Curse of the Azure Bonds on, but for the lists below.
+constexpr std::array curse_spells{
+    LaterSpell{58, "cure_wounds@3", 3, true},      // Cure Serious Wounds
+    LaterSpell{66, "inflict_wounds@3", 3, true},   // Cause Serious Wounds
+    LaterSpell{67, "lesser_restoration", 2, true}, // Neutralize Poison
+    LaterSpell{68, no_spell},                      // Poison
+    LaterSpell{69, "magic_circle", 3, true},
+    LaterSpell{70, no_spell},                    // Sticks to Snakes
+    LaterSpell{71, "cure_wounds@5", 5, true},    // Cure Critical Wounds
+    LaterSpell{72, "inflict_wounds@5", 5, true}, // Cause Critical Wounds
+    LaterSpell{73, "dispel_evil_and_good", 5, true},
+    LaterSpell{74, "flame_strike", 5, true},
+    LaterSpell{75, "raise_dead", 5, true},
+    LaterSpell{76, no_spell}, // Slay Living
+    LaterSpell{77, "detect_magic", 1, true},
+    LaterSpell{78, "entangle", 1, true},
+    LaterSpell{79, "faerie_fire", 1, true},
+    LaterSpell{80, no_spell}, // Invisibility to Animals
+    LaterSpell{81, "charm_monster", 4},
+    LaterSpell{82, "confusion", 4},
+    LaterSpell{83, "dimension_door", 4},
+    LaterSpell{84, "fear", 3},
+    LaterSpell{85, "fire_shield", 4},
+    LaterSpell{86, no_spell}, // Fumble
+    LaterSpell{87, "ice_storm", 4},
+    LaterSpell{88, "globe_of_invulnerability", 6}, // Minor Globe of Invulnerability
+    LaterSpell{89, "remove_curse", 3},
+    LaterSpell{90, "animate_dead", 3},
+    LaterSpell{91, "cloudkill", 5},
+    LaterSpell{92, "cone_of_cold", 5},
+    LaterSpell{93, "befuddlement", 8}, // Feeblemind
+    LaterSpell{94, "hold_monster", 5},
+    LaterSpell{100, "bestow_curse", 3},
+};
+
+// The gods' gifts of the Krynn games.
+constexpr std::array krynn_spells{
+    LaterSpell{101, "magic_circle", 3, true}, LaterSpell{102, "silence", 2, true},
+    LaterSpell{103, "detect_magic", 1, true}, LaterSpell{104, "remove_curse", 3, true},
+    LaterSpell{105, "bless", 1, true},        LaterSpell{106, "charm_person", 1},
+    LaterSpell{107, "burning_hands", 1},
+};
+
+constexpr std::array secret_spells{
+    LaterSpell{36, "heal", 6, true},
+    LaterSpell{56, "harm", 6, true},
+    LaterSpell{90, "barkskin", 2, true},
+    LaterSpell{96, "charm_person", 1, true}, // Charm Person or Mammal
+    LaterSpell{98, "cure_wounds", 1, true},
+    LaterSpell{110, "circle_of_death", 6}, // Death Spell
+    LaterSpell{111, "disintegrate", 6},
+    LaterSpell{112, "globe_of_invulnerability", 6},
+    LaterSpell{113, "greater_restoration", 5}, // Stone to Flesh
+    LaterSpell{114, "flesh_to_stone", 6},
+    LaterSpell{115, "delayed_blast_fireball", 7},
+    LaterSpell{116, "invisibility@7", 7}, // Mass Invisibility
+    LaterSpell{117, "power_word_stun", 8},
+};
+
+// Pools of Darkness and Treasures of the Savage Frontier add these to Secret's.
+constexpr std::array darkness_spells{
+    LaterSpell{101, "blade_barrier", 6, true},
+    LaterSpell{102, "greater_restoration", 5, true}, // Restoration
+    LaterSpell{103, no_spell},                       // Energy Drain
+    LaterSpell{104, no_spell},                       // Destruction
+    LaterSpell{105, "resurrection", 7, true},
+    LaterSpell{106, "lesser_restoration", 2, true},     // Cure Disease
+    LaterSpell{107, "lesser_restoration", 2, true},     // Neutralize Poison
+    LaterSpell{108, no_spell},                          // Hold Animal
+    LaterSpell{109, "protection_from_energy", 3, true}, // Protection from Fire
+    LaterSpell{118, no_spell},                          // Fire Touch
+    LaterSpell{119, no_spell},                          // Iron Skin
+    LaterSpell{120, "charm_monster@8", 8},              // Mass Charm
+    LaterSpell{121, "irresistible_dance", 6},
+    LaterSpell{122, "mind_blank", 8},
+    LaterSpell{123, "blindness@8", 8}, // Power Word Blind
+    LaterSpell{124, no_spell},         // Meteor Swarm
+    LaterSpell{125, no_spell},         // Power Word Kill
+    LaterSpell{126, no_spell},         // Monster Summoning
+};
+
+constexpr std::array death_knights_spells{
+    LaterSpell{2, "barkskin", 2, true},
+    LaterSpell{4, "charm_person", 1, true}, // Charm Person or Mammal
+    LaterSpell{7, "resurrection", 7, true},
+    LaterSpell{17, "greater_restoration", 5, true}, // Restoration
+    LaterSpell{36, no_spell},
+    LaterSpell{40, "harm", 6, true},
+    LaterSpell{53, "heal", 6, true},
+    LaterSpell{56, "circle_of_death", 6}, // Death Spell
+    LaterSpell{60, "disintegrate", 6},
+    LaterSpell{63, "globe_of_invulnerability", 6},
+    LaterSpell{66, "greater_restoration", 5}, // Stone to Flesh
+    LaterSpell{72, "flesh_to_stone", 6},
+    LaterSpell{90, no_spell}, // Iron Skin
+    LaterSpell{98, no_spell}, // Fire Touch
+    LaterSpell{108, "delayed_blast_fireball", 7},
+    LaterSpell{109, "invisibility@7", 7}, // Mass Invisibility
+    LaterSpell{110, "power_word_stun", 8},
+    LaterSpell{111, "charm_monster@8", 8}, // Mass Charm
+    LaterSpell{112, "mind_blank", 8},
+    LaterSpell{113, "irresistible_dance", 6},
+    LaterSpell{114, "blindness@8", 8}, // Power Word Blind
+};
+
 bool divine(std::size_t number)
 {
     return number <= 8 || (number >= 22 && number <= 28) || (number >= 36 && number <= 44) ||
            number == 56;
+}
+
+// The spell a game's number names on a scroll; no spell for a number without one.
+LaterSpell scroll_spell(GoldBoxGame game, unsigned number)
+{
+    // Each game's own list before the ones it shares.
+    std::vector<std::span<const LaterSpell>> lists;
+    switch (game)
+    {
+    case GoldBoxGame::champions_of_krynn:
+        lists = {krynn_spells, curse_spells};
+        break;
+    case GoldBoxGame::death_knights_of_krynn:
+        lists = {death_knights_spells, krynn_spells, curse_spells};
+        break;
+    case GoldBoxGame::secret_of_the_silver_blades:
+        lists = {secret_spells, curse_spells};
+        break;
+    case GoldBoxGame::pools_of_darkness:
+    case GoldBoxGame::treasures_of_the_savage_frontier:
+        lists = {darkness_spells, secret_spells, curse_spells};
+        break;
+    case GoldBoxGame::curse_of_the_azure_bonds:
+    case GoldBoxGame::gateway_to_the_savage_frontier:
+        lists = {curse_spells};
+        break;
+    default:
+        break;
+    }
+    for (const auto list : lists)
+    {
+        const auto named = std::ranges::find(list, number, &LaterSpell::number);
+        if (named != list.end())
+        {
+            return *named;
+        }
+    }
+    if (number == 0 || number > scroll_cases.size())
+    {
+        return {number, no_spell};
+    }
+    const auto &shared = scroll_cases[number - 1];
+    return {number, shared.spell, shared.level, divine(number)};
 }
 
 std::string scroll_key(const std::string &spells, bool from_cleric)
@@ -2342,7 +2541,48 @@ const std::map<std::string, FightReading> &fight_readings()
         {"protection_from_normal_missiles",
          {"protection_from_normal_missiles_scroll", Reads::self, "",
           "Protection From Normal Missiles", ""}},
-        {"slow", {"slow_scroll", Reads::area, "Wisdom", "Slow", ""}}};
+        {"slow", {"slow_scroll", Reads::area, "Wisdom", "Slow", ""}},
+        // The later games'. Inflict Wounds gains 1d10 for each level above its
+        // first.
+        {"inflict_wounds@3",
+         {"inflict_wounds_scroll_3", Reads::enemy, "Constitution", "", "Necrotic damage", 4, 10}},
+        {"inflict_wounds@5",
+         {"inflict_wounds_scroll_5", Reads::enemy, "Constitution", "", "Necrotic damage", 6, 10}},
+        {"dispel_evil_and_good",
+         {"dispel_evil_and_good_scroll", Reads::self, "", "", "Hero1 gains Dispel Evil and Good"}},
+        // 5d6 Fire and 5d6 Radiant.
+        {"flame_strike",
+         {"flame_strike_scroll", Reads::area, "Dexterity", "", "Radiant damage", 10, 6}},
+        {"entangle", {"entangle_scroll", Reads::area, "Strength", "Restrained", ""}},
+        {"faerie_fire", {"faerie_fire_scroll", Reads::area, "Dexterity", "Faerie Fire", ""}},
+        {"charm_monster", {"charm_monster_scroll", Reads::enemy, "Wisdom", "Charmed", ""}},
+        {"charm_monster@8", {"charm_monster_scroll_8", Reads::enemy, "Wisdom", "Charmed", ""}},
+        {"confusion", {"confusion_scroll", Reads::area, "Wisdom", "Confused", ""}},
+        {"fear", {"fear_scroll", Reads::area, "Wisdom", "Frightened", ""}},
+        {"fire_shield", {"fire_shield_warm_scroll", Reads::self, "", "Fire Shield", ""}},
+        {"globe_of_invulnerability",
+         {"globe_of_invulnerability_scroll", Reads::self, "", "Concentrating",
+          "globe rises around Hero1"}},
+        {"cone_of_cold",
+         {"cone_of_cold_scroll", Reads::area, "Constitution", "", "Cold damage", 8, 8}},
+        {"befuddlement",
+         {"befuddlement_scroll", Reads::enemy, "Intelligence", "Befuddled", "Psychic damage", 10,
+          12}},
+        {"hold_monster", {"hold_monster_scroll", Reads::enemy, "Wisdom", "Paralyzed", ""}},
+        {"barkskin", {"barkskin_scroll", Reads::self, "", "Barkskin", ""}},
+        {"blade_barrier",
+         {"blade_barrier_vertical_scroll", Reads::area, "Dexterity", "", "Force damage", 6, 10}},
+        {"circle_of_death",
+         {"circle_of_death_scroll", Reads::area, "Constitution", "", "Necrotic damage", 8, 8}},
+        {"disintegrate",
+         {"disintegrate_scroll", Reads::enemy, "Dexterity", "", "Force damage", 10, 6, 40}},
+        {"flesh_to_stone",
+         {"flesh_to_stone_scroll", Reads::enemy, "Constitution", "Restrained", ""}},
+        {"invisibility@7", {"invisibility_scroll_7", Reads::self, "", "Invisible", ""}},
+        {"irresistible_dance",
+         {"irresistible_dance_scroll", Reads::enemy, "Wisdom", "Charmed", ""}},
+        {"mind_blank", {"mind_blank_scroll", Reads::self, "", "Mind Blank", ""}},
+        {"blindness@8", {"blindness_scroll_8", Reads::enemy, "Constitution", "Blinded", ""}}};
     return readings;
 }
 
@@ -2368,10 +2608,11 @@ void read_spell(CombatSession &c, const std::string &verb, Reads target)
     }
 }
 
-// The SRD's scroll DC: 13 for a spell of level 1 or 2, 15 for 3 or 4, 17 for 5.
+// The SRD's scroll DC: 13 for a spell of level 1 or 2, 15 for 3 or 4, 17 for 5
+// or 6, 18 for 7 or 8.
 int scroll_difficulty(int level)
 {
-    return level <= 2 ? 13 : level <= 4 ? 15 : 17;
+    return level <= 2 ? 13 : level <= 4 ? 15 : level <= 6 ? 17 : 18;
 }
 
 // Read in a fight, a scroll's spell has its effect at the scroll's DC, takes the
@@ -2384,9 +2625,10 @@ void read_in_a_fight(const std::string &scroll, const Character &reader, int lev
     {
         auto c = reading_fight(reader, scroll, "frail", seed);
         read_spell(*c, e.verb, e.target);
-        // Spiritual Weapon alone is cast with a Bonus Action.
+        // These two are cast with a Bonus Action.
         const auto reading = unit(*c, hero_id);
-        const bool bonus_action = e.verb == "spiritual_weapon_scroll";
+        const bool bonus_action =
+            e.verb == "spiritual_weapon_scroll" || e.verb == "barkskin_scroll";
         check(uses_left(*c, hero_id) == 0 && !offered(*c, e.verb) &&
                   reading.action == bonus_action && reading.bonus_action != bonus_action,
               scroll + " is erased by the action that reads it");
@@ -2424,23 +2666,167 @@ void read_in_a_fight(const std::string &scroll, const Character &reader, int lev
           scroll + " must be identified first");
 }
 
-// Cures, read where there is something to cure.
-void cure_wounds_scroll()
+// An ally of many Hit Points beside the reader, with one left.
+Participant dying_ally()
 {
+    auto ally = wounded({hero_id, "frail", "Ally", Side::party, {1, 2}}, 1);
+    ally.id = other_id;
+    return ally;
+}
+
+// Cures, read where there is something to cure: Cure Wounds heals 2d8, and 2d8
+// more for each level above its first.
+void cure_wounds_scroll(int level)
+{
+    const std::string at_level = level > 1 ? "@" + std::to_string(level) : "",
+                      verb = "cure_wounds_scroll" + (level > 1 ? "_" + std::to_string(level) : "");
+    const auto patient = dying_ally();
     Spread healed;
-    auto patient = wounded(member(hero_id, veteran(), {1, 2}, {}), 1);
-    patient.id = other_id;
-    for (std::uint64_t seed = 1; seed <= 30; ++seed)
+    for (std::uint64_t seed = 1; seed <= 60; ++seed)
     {
-        auto c = begin({member(hero_id, cleric(), {1, 1}, {}, {{"scroll:divine:cure_wounds"}}),
-                        patient, foe("dummy", {40, 5})},
-                       seed);
+        auto c = begin(
+            {member(hero_id, cleric(), {1, 1}, {}, {{"scroll:divine:cure_wounds" + at_level}}),
+             patient, foe("dummy", {40, 5})},
+            seed);
         const int before = unit(*c, other_id).hit_points;
-        check(submit(*c, "cure_wounds_scroll", other_id), "Read Cure Wounds");
+        check(submit(*c, verb, other_id), "Read Cure Wounds" + at_level);
         healed.add(unit(*c, other_id).hit_points - before);
         check(uses_left(*c, hero_id) == 0, "Cure Wounds is erased");
     }
-    check(healed.fits(2, 8, modifier(cleric(), Ability::wisdom)), "Cure Wounds heals 2d8");
+    check(healed.averages(2 * level, 8, modifier(cleric(), Ability::wisdom)),
+          "Cure Wounds" + at_level + " heals " + std::to_string(2 * level) + "d8");
+}
+
+void heal_scroll()
+{
+    auto c = begin({member(hero_id, cleric(), {1, 1}, {}, {{"scroll:divine:heal"}}), dying_ally(),
+                    foe("dummy", {40, 5})});
+    check(submit(*c, "heal_scroll", other_id) && unit(*c, other_id).hit_points == 71 &&
+              uses_left(*c, hero_id) == 0,
+          "Heal restores 70 Hit Points");
+}
+
+// Harm deals 14d6 Necrotic damage and lowers the maximum by as much.
+void harm_scroll()
+{
+    Spread harm;
+    for (std::uint64_t seed = 1; seed <= 30; ++seed)
+    {
+        auto c = reading_fight(cleric(), "scroll:divine:harm", "frail", seed);
+        read_spell(*c, "harm_scroll", Reads::enemy);
+        const auto harmed = unit(*c, foe_id);
+        check(harmed.hit_points == harmed.max_hit_points && uses_left(*c, hero_id) == 0 &&
+                  last_roll(*c, "Foe Constitution save").against == scroll_difficulty(6),
+              "Harm lowers the Hit Point maximum by its damage");
+        harm.add(1000 - harmed.hit_points);
+    }
+    check(harm.averages(14, 6, 0), "Harm deals 14d6");
+}
+
+void power_word_stun_scroll()
+{
+    for (const auto &[enemy, stunned] : {std::pair{"giant-snake", true}, {"frail", false}})
+    {
+        auto c = reading_fight(wizard(), "scroll:arcane:power_word_stun", enemy);
+        read_spell(*c, "power_word_stun_scroll", Reads::enemy);
+        check(shows(*c, foe_id, "Stunned") == stunned && uses_left(*c, hero_id) == 0,
+              "Power Word Stun stuns a creature of 150 Hit Points or fewer");
+    }
+}
+
+// Ice Storm: 2d10 Bludgeoning and 4d6 Cold damage, a Dexterity save for half.
+void ice_storm_scroll()
+{
+    Spread hail, cold;
+    for (std::uint64_t seed = 1; seed <= 60; ++seed)
+    {
+        auto c = reading_fight(wizard(), "scroll:arcane:ice_storm", "frail", seed);
+        read_spell(*c, "ice_storm_scroll", Reads::area);
+        check(last_roll(*c, "Foe Dexterity save").against == scroll_difficulty(4) &&
+                  uses_left(*c, hero_id) == 0,
+              "Ice Storm's save has the scroll's DC");
+        for (const auto &line : c->snapshot().log())
+        {
+            constexpr std::string_view start = "Foe takes ";
+            if (line.starts_with(start))
+            {
+                (line.find("Cold") != std::string::npos ? cold : hail)
+                    .add(std::stoi(line.substr(start.size())));
+            }
+        }
+    }
+    check(hail.averages(2, 10, 0) && cold.averages(4, 6, 0), "Ice Storm's hail and cold");
+}
+
+// Cloudkill's fog: 5d8 Poison damage, a Constitution save for half.
+void cloudkill_scroll()
+{
+    Spread fog;
+    for (std::uint64_t seed = 1; seed <= 30; ++seed)
+    {
+        auto c = begin({member(hero_id, wizard(), {1, 1}, {}, {{"scroll:arcane:cloudkill"}}),
+                        foe("frail", {15, 1})},
+                       seed);
+        aim_and_cast(*c, "cloudkill_scroll", {15, 1});
+        fog.add(lost(*c, foe_id));
+        check(last_roll(*c, "Foe Constitution save").against == scroll_difficulty(5) &&
+                  uses_left(*c, hero_id) == 0,
+              "Cloudkill's save has the scroll's DC");
+    }
+    check(fog.averages(5, 8, 0), "Cloudkill's fog deals 5d8");
+}
+
+// Delayed Blast Fireball's bead waits until the spell ends, for 12d6 Fire damage
+// and 1d6 more for each turn of the reader's it waited.
+void delayed_blast_scroll()
+{
+    Spread blast;
+    for (std::uint64_t seed = 1; seed <= 30; ++seed)
+    {
+        auto c = begin(
+            {member(hero_id, wizard(), {1, 1}, {}, {{"scroll:arcane:delayed_blast_fireball"}}),
+             foe("frail", {20, 1})},
+            seed);
+        aim_and_cast(*c, "delayed_blast_fireball_scroll", {20, 1});
+        check(lost(*c, foe_id) == 0 && uses_left(*c, hero_id) == 0, "The bead waits");
+        next_turn_of(*c, hero_id);
+        check(submit(*c, "detonate"), "End the spell");
+        blast.add(lost(*c, foe_id));
+    }
+    check(blast.averages(13, 6, 0), "The bead bursts for 13d6 after a turn");
+}
+
+void dimension_door_scroll()
+{
+    auto c = begin({member(hero_id, wizard(), {1, 1}, {}, {{"scroll:arcane:dimension_door"}}),
+                    foe("dummy", {2, 1})});
+    aim_and_cast(*c, "dimension_door_scroll", {50, 4});
+    check(unit(*c, hero_id).cell == (Cell{50, 4}) && uses_left(*c, hero_id) == 0,
+          "Dimension Door takes the reader across the field");
+}
+
+// Raise Dead returns the dead with 1 Hit Point, Resurrection with all of them;
+// a scroll asks for no offering.
+void raising_scroll(std::uint8_t number, GoldBoxGame game, const std::string &spell, bool whole)
+{
+    Camp camp(cleric(), game);
+    const auto fallen = camp.party.add_pc(strong());
+    auto state = camp.party.checkpoint();
+    const auto dead = std::ranges::find(state.roster, fallen, &PartyMember::id);
+    const int full = dead->vitals.hit_points;
+    test::set_condition(camp.party.rule_module(), *dead, 0, true,
+                        [](catalog::EffectState &effects)
+                        {
+                            catalog::apply_spell_benefit(effects, {.scope = 9, .actor = 99}, "Foe",
+                                                         catalog::EffectKind::deceased, 0);
+                        });
+    camp.party.restore(std::move(state));
+    const auto scroll = camp.collect(original_item(scroll_type(game, true), {number, 0, 0}));
+    check(camp.definition(scroll) == "scroll:divine:" + spell &&
+              camp.party.read_scroll(camp.id, scroll, fallen, "0:" + spell) && !camp.holds(scroll),
+          spell + " is read in camp");
+    const auto &risen = camp.party.member(fallen).vitals;
+    check(!risen.dead && risen.hit_points == (whole ? full : 1), spell + " brings the dead back");
 }
 
 // A scroll that harms an ally and then ends the harm, each spell erased as it is
@@ -2565,7 +2951,38 @@ void unread_scroll(const std::string &spell)
 const std::map<std::string, Case> &special_readings()
 {
     static const std::map<std::string, Case> cases{
-        {"cure_wounds", cure_wounds_scroll},
+        {"cure_wounds",
+         []
+         {
+             cure_wounds_scroll(1);
+         }},
+        {"cure_wounds@3",
+         []
+         {
+             cure_wounds_scroll(3);
+         }},
+        {"cure_wounds@5",
+         []
+         {
+             cure_wounds_scroll(5);
+         }},
+        {"heal", heal_scroll},
+        {"harm", harm_scroll},
+        {"power_word_stun", power_word_stun_scroll},
+        {"ice_storm", ice_storm_scroll},
+        {"cloudkill", cloudkill_scroll},
+        {"delayed_blast_fireball", delayed_blast_scroll},
+        {"dimension_door", dimension_door_scroll},
+        {"raise_dead",
+         []
+         {
+             raising_scroll(75, GoldBoxGame::curse_of_the_azure_bonds, "raise_dead", false);
+         }},
+        {"resurrection",
+         []
+         {
+             raising_scroll(105, GoldBoxGame::pools_of_darkness, "resurrection", true);
+         }},
         {"snake_charm", snake_charm_scroll},
         {"animate_dead", animate_dead_scroll},
         {"read_magic", read_magic_scroll},
@@ -2631,44 +3048,54 @@ const std::map<std::string, Case> &special_readings()
     return cases;
 }
 
-// The original's spell numbers name every spell a scroll can hold; each becomes
-// the spell of scroll_cases, and does what that spell does when read.
+// Each game's spell numbers name every spell a scroll of it can hold; each
+// becomes the spell of the tables above, and does what that spell does when read.
 void scrolls()
 {
     std::vector<std::string> spells;
     std::map<std::string, Case> cases;
-    for (unsigned number = 1; number < 256; ++number)
+    for (const auto game : srd_games)
     {
-        const auto code = static_cast<std::uint8_t>(number);
-        const auto converted = equipment_conversion(original_item(61, {code, 0, 0}));
-        const auto parsed = parse_scroll_key(converted);
-        check(parsed.has_value() == (number <= scroll_cases.size()),
-              "Spell " + std::to_string(number) + " is on a scroll only up to 56");
-        if (!parsed)
+        for (unsigned number = 1; number < 256; ++number)
         {
-            continue;
-        }
-        const auto &expected = scroll_cases[number - 1];
-        const std::string spell(expected.spell);
-        check(converted == scroll_key(spell, false) &&
-                  equipment_conversion(original_item(62, {code, 0, 0})) == scroll_key(spell, true),
-              "Spell " + std::to_string(number) + " becomes " + spell);
-        spells.push_back(spell);
-        if (const auto special = special_readings().find(spell);
-            special != special_readings().end())
-        {
-            cases.insert(*special);
-        }
-        else if (const auto reading = fight_readings().find(spell);
-                 reading != fight_readings().end())
-        {
-            cases.emplace(spell,
-                          [&expected, &e = reading->second, number]
-                          {
-                              read_in_a_fight(
-                                  scroll_key(std::string(expected.spell), divine(number)),
-                                  divine(number) ? cleric() : wizard(), expected.level, e);
-                          });
+            const auto expected = scroll_spell(game, number);
+            const std::string spell(expected.spell);
+            for (const bool from_cleric : {false, true})
+            {
+                const auto type = scroll_type(game, from_cleric);
+                check(equipment_conversion(
+                          original_item(type, {static_cast<std::uint8_t>(number), 0, 0}), game) ==
+                          (spell.empty() ? "por:unsupported:" + std::to_string(type)
+                                         : scroll_key(spell, from_cleric)),
+                      std::string(game_folder(game)) + " spell " + std::to_string(number) +
+                          " becomes " + (spell.empty() ? "nothing" : spell));
+            }
+            if (spell.empty() || cases.contains(spell))
+            {
+                continue;
+            }
+            if (const auto special = special_readings().find(spell);
+                special != special_readings().end())
+            {
+                spells.push_back(spell);
+                cases.insert(*special);
+            }
+            else if (const auto reading = fight_readings().find(spell);
+                     reading != fight_readings().end())
+            {
+                spells.push_back(spell);
+                cases.emplace(spell,
+                              [expected, &e = reading->second]
+                              {
+                                  read_in_a_fight(
+                                      scroll_key(std::string(expected.spell), expected.divine),
+                                      expected.divine ? cleric() : wizard(), expected.level, e);
+                              });
+            }
+            else
+            {
+                throw test::CheckFailure("A scroll's spell without a case: " + spell);
+            }
         }
     }
     run_cases("Scroll spells", spells, cases);
@@ -2733,8 +3160,8 @@ bool covered(const std::string &key)
            (power.empty() || proven().contains(power));
 }
 
-// Every definition the original records can become: each item type, with each
-// power and mark. A definition no case above covers must have one here.
+// Every definition the original records can become: each game's item types, with
+// each power and mark. A definition no case above covers must have one here.
 void other_gear()
 {
     std::map<std::string, Case> cases{{"poisoners_kit", poisoners_kit_case},
@@ -2751,19 +3178,26 @@ void other_gear()
                       });
     }
     std::set<std::string> gear;
-    for (unsigned type = 0; type < 256; ++type)
+    const auto note = [&gear](const por::Equipment &item, GoldBoxGame game)
     {
-        for (unsigned power = 0; power < 256; ++power)
+        const auto key = equipment_conversion(item, game);
+        if (!key.starts_with(unsupported) && !parse_scroll_key(key) && !covered(key))
         {
-            for (const auto mark : std::array<std::uint8_t, 3>{0, 0x80, 0x84})
+            gear.insert(key);
+        }
+    };
+    for (const auto game : srd_games)
+    {
+        for (unsigned type = 0; type < 256; ++type)
+        {
+            for (unsigned power = 0; power < 256; ++power)
             {
-                for (const auto charges : std::array<std::uint8_t, 2>{0, 1})
+                for (const auto mark : std::array<std::uint8_t, 4>{0, 0x80, 0x84, 0x86})
                 {
-                    const auto key = equipment_conversion(
-                        original_item(type, {charges, static_cast<std::uint8_t>(power), mark}));
-                    if (!key.starts_with(unsupported) && !parse_scroll_key(key) && !covered(key))
+                    for (const auto charges : std::array<std::uint8_t, 2>{0, 1})
                     {
-                        gear.insert(key);
+                        note(original_item(type, {charges, static_cast<std::uint8_t>(power), mark}),
+                             game);
                     }
                 }
             }
@@ -2893,11 +3327,14 @@ constexpr std::array pool_rows{
     ItemRow{36, 240, "longsword:good"},
     ItemRow{38, 3, "greatsword:undead"},
     ItemRow{63, 38, "gauntlets_of_ogre_power"},
+    ItemRow{67, 72, "cloak_of_elvenkind"},
     ItemRow{67, 89, "cloak_of_displacement"},
     ItemRow{68, 0, trade}, // Clothes, jewelry, art and other treasure.
     ItemRow{69, 0, trade},
+    ItemRow{69, 27, "ring_of_feather_falling"},
+    ItemRow{69, 56, unmade}, // Invisibility.
     ItemRow{69, 61, "ring_of_fire_resistance"},
-    ItemRow{70, 0, trade},
+    ItemRow{70, 0, trade}, // And a Bag of Holding.
     ItemRow{70, 3, "potion_of_greater_healing"},
     ItemRow{70, 80, "potion_of_speed"},
     ItemRow{70, 82, "potion_of_giant_strength"},
@@ -2907,12 +3344,14 @@ constexpr std::array pool_rows{
     ItemRow{70, 90, "manual_of_bodily_health"},
     ItemRow{71, 3, "potion_of_greater_healing"},
     ItemRow{71, 80, "potion_of_speed"},
+    ItemRow{71, 81, unmade}, // Keoghtum's ointment.
     ItemRow{71, 83, "javelin:lightning"},
     ItemRow{71, 85, "potion_of_healing"},
     ItemRow{72, 0, trade},
     ItemRow{74, 0, trade},
     ItemRow{75, 0, trade}, // A key.
     ItemRow{76, 0, "necklace"},
+    ItemRow{78, 47, unmade}, // Fireballs.
     ItemRow{78, 84, "wand:paralysis"},
     ItemRow{79, 88, "wand:magic_missiles"},
     ItemRow{82, 0, trade}, // The Efreeti Bottle: its script opens it.
@@ -3057,89 +3496,6 @@ constexpr std::array later_rows{
     ItemRow{92, 1, unmade}, // A Staff of Striking.
 };
 
-// KNOWN FAULTS (today's behavior, not what should be). equipment_conversion()
-// takes no game and reads every record by Pool's numbers, so these become
-// another item, or nothing though the rules have the item. Correcting them
-// changes the definitions saved with every carried item. A row that comes right
-// fails here until it is taken off its list.
-struct WrongToday
-{
-    GoldBoxGame game;
-    unsigned type, power;
-};
-
-constexpr std::array wrong_today{
-    WrongToday{GoldBoxGame::pool_of_radiance, 69, 0}, // A plain ring resists fire.
-    WrongToday{GoldBoxGame::curse_of_the_azure_bonds, 21, 51},
-    WrongToday{GoldBoxGame::curse_of_the_azure_bonds, 63, 0},
-    WrongToday{GoldBoxGame::curse_of_the_azure_bonds, 69, 56},
-    WrongToday{GoldBoxGame::curse_of_the_azure_bonds, 70, 63},
-    WrongToday{GoldBoxGame::curse_of_the_azure_bonds, 70, 64},
-    WrongToday{GoldBoxGame::curse_of_the_azure_bonds, 71, 3},
-    WrongToday{GoldBoxGame::curse_of_the_azure_bonds, 71, 57},
-    WrongToday{GoldBoxGame::curse_of_the_azure_bonds, 71, 99},
-    WrongToday{GoldBoxGame::curse_of_the_azure_bonds, 78, 61},
-    WrongToday{GoldBoxGame::curse_of_the_azure_bonds, 79, 65},
-    WrongToday{GoldBoxGame::curse_of_the_azure_bonds, 79, 15},
-    WrongToday{GoldBoxGame::curse_of_the_azure_bonds, 79, 87},
-    WrongToday{GoldBoxGame::curse_of_the_azure_bonds, 84, 59},
-    WrongToday{GoldBoxGame::gateway_to_the_savage_frontier, 21, 51},
-    WrongToday{GoldBoxGame::gateway_to_the_savage_frontier, 63, 0},
-    WrongToday{GoldBoxGame::gateway_to_the_savage_frontier, 69, 0},
-    WrongToday{GoldBoxGame::gateway_to_the_savage_frontier, 70, 47},
-    WrongToday{GoldBoxGame::gateway_to_the_savage_frontier, 71, 3},
-    WrongToday{GoldBoxGame::gateway_to_the_savage_frontier, 71, 57},
-    WrongToday{GoldBoxGame::gateway_to_the_savage_frontier, 71, 99},
-    WrongToday{GoldBoxGame::gateway_to_the_savage_frontier, 79, 15},
-    WrongToday{GoldBoxGame::gateway_to_the_savage_frontier, 79, 87},
-};
-
-// In the later numbering, only these types become the right item...
-constexpr std::array<unsigned, 3> later_types_right{1, 2, 72};
-// ...and these, which should become nothing, become something.
-constexpr std::array later_nothings_wrong{
-    ItemRow{12, 0, "flail"},
-    ItemRow{30, 0, "scimitar"},
-    ItemRow{29, 0, "pike"},
-    ItemRow{41, 0, "longbow"},
-    ItemRow{41, 10, "longbow"},
-    ItemRow{42, 0, "shortbow"},
-    ItemRow{42, 3, "shortbow"},
-    ItemRow{42, 5, "shortbow"},
-    ItemRow{43, 0, "longbow"},
-    ItemRow{44, 0, "shortbow"},
-    ItemRow{45, 0, "longbow"},
-    ItemRow{45, 9, "longbow"},
-    ItemRow{45, 74, "longbow"},
-    ItemRow{46, 0, "light_crossbow"},
-    ItemRow{46, 6, "light_crossbow"},
-    ItemRow{46, 10, "light_crossbow"},
-    ItemRow{46, 36, "light_crossbow"},
-    ItemRow{46, 37, "light_crossbow"},
-    ItemRow{46, 45, "light_crossbow"},
-    ItemRow{46, 56, "light_crossbow"},
-    ItemRow{47, 0, "sling"},
-    ItemRow{47, 5, "sling"},
-    ItemRow{47, 76, "sling"},
-    ItemRow{47, 116, "sling"},
-    ItemRow{51, 87, "necklace_of_missiles"},
-    ItemRow{52, 87, "necklace_of_missiles"},
-    ItemRow{54, 0, "scale_mail"},
-    ItemRow{55, 0, "chain_mail"},
-    ItemRow{56, 0, "splint"},
-    ItemRow{57, 0, "splint"},
-    ItemRow{63, 0, "gauntlets_of_ogre_power"},
-    ItemRow{69, 114, "ring_of_fire_resistance"},
-    ItemRow{77, 0, "bracers"},
-    ItemRow{92, 1, "cloak_of_displacement"},
-};
-
-bool shares_pool_numbers(GoldBoxGame game)
-{
-    return game == GoldBoxGame::pool_of_radiance || game == GoldBoxGame::curse_of_the_azure_bonds ||
-           game == GoldBoxGame::gateway_to_the_savage_frontier;
-}
-
 struct Found
 {
     GoldBoxGame game;
@@ -3191,6 +3547,13 @@ std::optional<std::string_view> expected_item(const Found &found)
     {
         return trade;
     }
+    // Treasures' flask of oil has its firepot's type; its last word names it.
+    constexpr std::uint8_t oil_word = 169;
+    if (found.game == GoldBoxGame::treasures_of_the_savage_frontier && type == 87 &&
+        found.item.stored.name_components[2] == oil_word)
+    {
+        return "oil";
+    }
     if (!shares_pool_numbers(found.game))
     {
         return !power && type && type < later_types.size() ? later_types.at(type)
@@ -3206,7 +3569,7 @@ std::optional<std::string_view> expected_item(const Found &found)
 }
 
 // Its whole definition: the row's item with the record's own enchantment and
-// curse, or a scroll's spells by the numbers of scroll_cases.
+// curse, or a scroll's spells by its game's numbers.
 std::string expected_definition(const Found &found, std::string_view row)
 {
     const auto &raw = found.item.stored;
@@ -3220,24 +3583,20 @@ std::string expected_definition(const Found &found, std::string_view row)
         std::string spells;
         for (const unsigned number : raw.effect_codes)
         {
-            // Curse's and Gateway's fourth- and fifth-level spells: today a
-            // scroll loses them (docs/FEATS-GUIDE.md, a number above 56).
-            check(number <= scroll_cases.size() || (number >= 66 && number <= 76) ||
-                      (number >= 81 && number <= 89) || (number >= 91 && number <= 94) ||
-                      !shares_pool_numbers(found.game),
-                  found.name() + " holds an unlisted spell " + std::to_string(number));
-            if (number && number <= scroll_cases.size())
+            if (const auto spell = scroll_spell(found.game, number).spell; !spell.empty())
             {
-                spells += (spells.empty() ? "" : ",") + std::string(scroll_cases[number - 1].spell);
+                spells += (spells.empty() ? "" : ",") + std::string(spell);
             }
         }
-        return spells.empty() ? nothing : scroll_key(spells, raw.type == 62);
+        return spells.empty() ? nothing
+                              : scroll_key(spells, raw.type == scroll_type(found.game, true));
     }
     auto parsed = parse_item_key(row);
     // Gateway names a bane of the Undead by its words alone.
     constexpr std::uint8_t undead_word = 253;
-    if (std::find(raw.name_components.begin(), raw.name_components.end(), undead_word) !=
-        raw.name_components.end())
+    if (shares_pool_numbers(found.game) &&
+        std::find(raw.name_components.begin(), raw.name_components.end(), undead_word) !=
+            raw.name_components.end())
     {
         parsed.power = ItemPower::bane_undead;
     }
@@ -3251,30 +3610,19 @@ std::string expected_definition(const Found &found, std::string_view row)
                     enchanted && raw.cursed_raw ? ItemPower::cursed : parsed.power);
 }
 
-bool known_wrong(const Found &found, std::string_view row)
+// How many the inventory counts: a stack's items, or one item's charges, doses or
+// missiles.
+unsigned expected_quantity(const Found &found, std::string_view row)
 {
-    const unsigned type = found.item.stored.type, power = found.power();
-    // Curse's cursed bracers lose their curse, and come off.
-    if (found.game == GoldBoxGame::curse_of_the_azure_bonds && row == "bracers" &&
-        found.item.stored.cursed_raw)
+    const auto &raw = found.item.stored;
+    if (raw.stack_size > 1)
     {
-        return true;
+        return raw.stack_size;
     }
-    if (shares_pool_numbers(found.game))
-    {
-        return std::any_of(wrong_today.begin(), wrong_today.end(),
-                           [&](const WrongToday &wrong)
-                           {
-                               return wrong.game == found.game && wrong.type == type &&
-                                      wrong.power == power;
-                           });
-    }
-    if (row == trade || row == unmade)
-    {
-        return !found.scripted() && row_key(later_nothings_wrong, type, power).has_value();
-    }
-    return std::find(later_types_right.begin(), later_types_right.end(), type) ==
-           later_types_right.end();
+    const bool charged = row.starts_with("wand:") || row.starts_with("potion_") ||
+                         row == "javelin:lightning" || row == "dust_of_disappearance" ||
+                         row == "necklace_of_missiles" || row == "manual_of_bodily_health";
+    return charged ? raw.effect_codes[0] : 1U;
 }
 
 // Every item of an installed game: its item lists and definitions, what its
@@ -3333,7 +3681,7 @@ std::vector<Found> shop_items(const std::filesystem::path &folder)
             if (offering.archive.empty())
             {
                 const auto item = original_item(offering.item_type);
-                check(covered(equipment_conversion(item)),
+                check(covered(equipment_conversion(item, pool)),
                       "Shop gear " + std::to_string(offering.item_type) + " has a case");
                 continue;
             }
@@ -3356,14 +3704,11 @@ std::vector<Found> shop_items(const std::filesystem::path &folder)
     return items;
 }
 
-// The known faults some item showed: its game, type and power.
-using WrongSeen = std::set<std::tuple<GoldBoxGame, unsigned, unsigned>>;
-
 // Each item becomes the one the tables name, which a case above has proved, or
-// nothing where they say so; the known faults stay as they are listed.
-void converted_items(const std::vector<Found> &items, WrongSeen &wrong_seen)
+// nothing where they say so.
+void converted_items(const std::vector<Found> &items)
 {
-    std::set<std::string> unlisted, faults, mended, unproven;
+    std::set<std::string> unlisted, faults, unproven;
     for (const auto &found : items)
     {
         const auto row = expected_item(found);
@@ -3373,22 +3718,11 @@ void converted_items(const std::vector<Found> &items, WrongSeen &wrong_seen)
             continue;
         }
         const auto expected = expected_definition(found, *row);
-        const auto made = equipment_conversion(found.item);
-        if (known_wrong(found, *row))
+        const auto made = equipment_conversion(found.item, found.game);
+        if (const auto count = carried_quantity(found.item, found.game);
+            count != expected_quantity(found, *row))
         {
-            wrong_seen.insert({found.game, found.item.stored.type, found.power()});
-            if (!shares_pool_numbers(found.game) && (row == trade || row == unmade))
-            {
-                const auto today =
-                    row_key(later_nothings_wrong, found.item.stored.type, found.power());
-                check(parse_item_key(made).base == *today, found.name() + " becomes " + made);
-            }
-            // A scroll of the later games is mended once it is a scroll at all.
-            if (row == scroll_row ? parse_scroll_key(made).has_value() : made == expected)
-            {
-                mended.insert(found.name());
-            }
-            continue;
+            faults.insert(found.name() + " counts " + std::to_string(count));
         }
         if (made != expected)
         {
@@ -3416,14 +3750,12 @@ void converted_items(const std::vector<Found> &items, WrongSeen &wrong_seen)
           "Original items no table lists: " + joined({unlisted.begin(), unlisted.end()}));
     check(faults.empty(),
           "Original items converted wrongly: " + joined({faults.begin(), faults.end()}));
-    check(mended.empty(),
-          "Take the mended items off the known faults: " + joined({mended.begin(), mended.end()}));
     check(unproven.empty(),
           "Converted items without a case: " + joined({unproven.begin(), unproven.end()}));
 }
 
-// Many rolls of each game's random treasure. Pool of Radiance's is made with
-// Curse's table (docs/FEATS-GUIDE.md, Random treasure), so Curse's rows judge it.
+// Many rolls of each game's random treasure, Pool of Radiance's by its own table,
+// whose rolls that make nothing are no item.
 std::vector<Found> random_items()
 {
     std::vector<Found> items;
@@ -3441,20 +3773,26 @@ std::vector<Found> random_items()
         std::set<unsigned> rolled;
         for (int hoard = 0; hoard < 400; ++hoard)
         {
-            for (auto &record : por::random_treasure_items(10, roll, game, true))
+            for (auto &record :
+                 por::random_treasure_items(10, roll, game, true, por::PoolTreasure::own))
             {
                 rolled.insert(record.type);
                 por::Equipment item;
                 item.stored = std::move(record);
-                items.push_back(
-                    {game == GoldBoxGame::pool_of_radiance ? GoldBoxGame::curse_of_the_azure_bonds
-                                                           : game,
-                     std::move(item), std::string(game_folder(game)) + " random treasure"});
+                items.push_back({game, std::move(item), "random treasure"});
             }
         }
         for (const auto type : por::random_treasure_types(game))
         {
             check(rolled.contains(type), "Random treasure rolls type " + std::to_string(type));
+        }
+        if (game == GoldBoxGame::pool_of_radiance)
+        {
+            // The kinds Pool's table alone rolls (eclvm.pas, EclTreasure).
+            for (const unsigned type : {67, 69, 70, 78, 92})
+            {
+                check(rolled.contains(type), "Pool rolls type " + std::to_string(type));
+            }
         }
     }
     return items;
@@ -3463,17 +3801,8 @@ std::vector<Found> random_items()
 // Every game the SRD rules can play.
 void original_items()
 {
-    constexpr std::array games{GoldBoxGame::pool_of_radiance,
-                               GoldBoxGame::curse_of_the_azure_bonds,
-                               GoldBoxGame::gateway_to_the_savage_frontier,
-                               GoldBoxGame::secret_of_the_silver_blades,
-                               GoldBoxGame::champions_of_krynn,
-                               GoldBoxGame::death_knights_of_krynn,
-                               GoldBoxGame::pools_of_darkness,
-                               GoldBoxGame::treasures_of_the_savage_frontier};
-    WrongSeen wrong_seen;
     std::string absent;
-    for (const auto game : games)
+    for (const auto game : srd_games)
     {
         const auto folder = test::installed_game_folder(game);
         if (folder.empty())
@@ -3481,35 +3810,306 @@ void original_items()
             absent += " " + std::string(game_folder(game));
             continue;
         }
-        converted_items(installed_items(game, folder), wrong_seen);
+        converted_items(installed_items(game, folder));
     }
-    converted_items(random_items(), wrong_seen);
-    converted_items(shop_items(test::installed_game_folder(GoldBoxGame::pool_of_radiance)),
-                    wrong_seen);
+    converted_items(random_items());
+    converted_items(shop_items(test::installed_game_folder(GoldBoxGame::pool_of_radiance)));
     if (!absent.empty())
     {
         std::cout << "Not installed, so their items were not read:" << absent << '\n';
-        return;
     }
-    const auto seen = [&wrong_seen](GoldBoxGame game, unsigned type, unsigned power)
+}
+
+// --- Where an item's game counts --------------------------------------------------------
+
+// An item an older build saved, by what it was saved as: every game's items were
+// read by Pool of Radiance's numbers until 2026-12-23.
+struct SavedItem
+{
+    std::string_view what;
+    por::Equipment record;
+    std::string_view was, now;
+    unsigned saved{}, kept{}; // How many: charges, doses or items.
+    bool readied{}, stays_readied{};
+};
+
+// Puts the items in the pack as the older build kept them.
+CampaignParty saved_party(GoldBoxGame game, std::span<const SavedItem> items, bool shield)
+{
+    Camp camp(strong(), game);
+    std::vector<std::uint64_t> ids;
+    for (const auto &item : items)
     {
-        return wrong_seen.contains({game, type, power});
+        ids.push_back(camp.collect(item.record));
+    }
+    auto state = camp.party.checkpoint();
+    auto &holder = state.roster.front();
+    auto inventory = holder.character.inventory();
+    holder.equipped.clear();
+    for (std::size_t n = 0; n < items.size(); ++n)
+    {
+        inventory.redefine(ids[n], std::string(items[n].was));
+        inventory.set_quantity(ids[n], items[n].saved);
+        if (items[n].readied)
+        {
+            holder.equipped.push_back(ids[n]);
+        }
+    }
+    if (shield)
+    {
+        holder.equipped.push_back(inventory.add({.definition_id = "shield", .name = "Shield"}));
+    }
+    holder.character.replace_inventory(std::move(inventory));
+    camp.party.restore(std::move(state));
+    return std::move(camp.party);
+}
+
+SavedCampaign reloaded(const CampaignParty &party, GoldBoxGame game)
+{
+    return decode_campaign(encode_campaign(party, nullptr, "items", game), *srd5::character_rules(),
+                           shared_rules(), "items", nullptr);
+}
+
+// Each saved item loads as what its own game's numbers make it.
+void older_save(GoldBoxGame game, const std::vector<SavedItem> &items, bool shield = false)
+{
+    const std::string name(game_folder(game));
+    auto loaded = reloaded(saved_party(game, items, shield), game);
+    check(loaded.game == game, name + "'s save names its game");
+    Camp camp(strong(), game);
+    camp.party.restore(std::move(loaded.party));
+    const auto &holder = camp.party.member(camp.party.state().slots.front());
+    const auto pack = holder.character.inventory().items();
+    check(pack.size() == items.size() + (shield ? 1 : 0), name + "'s save keeps every item");
+    std::size_t readied = shield ? 1 : 0;
+    for (std::size_t n = 0; n < items.size(); ++n)
+    {
+        const auto &item = items[n];
+        const auto label = name + "'s saved " + std::string(item.what);
+        check(pack[n].definition_id == item.now, label + " loads as " + pack[n].definition_id);
+        check(pack[n].quantity == item.kept,
+              label + " keeps " + std::to_string(pack[n].quantity) + " of it");
+        check(holder.item_sources.at(pack[n].id).stored.hidden_name_words ==
+                  item.record.stored.hidden_name_words,
+              label + " is known as it was");
+        check((std::ranges::find(holder.equipped, pack[n].id) != holder.equipped.end()) ==
+                  item.stays_readied,
+              label + (item.stays_readied ? " stays readied" : " goes to the pack"));
+        readied += item.stays_readied;
+    }
+    check(holder.equipped.size() == readied, name + "'s save readies nothing else");
+    // Saved again, it loads as it is.
+    const auto bytes = encode_campaign(camp.party, nullptr, "items", game);
+    camp.party.restore(reloaded(camp.party, game).party);
+    check(encode_campaign(camp.party, nullptr, "items", game) == bytes,
+          name + "'s mended save stays as it is");
+}
+
+// A definition that neither conversion gives its record is still refused.
+void mismatched_save(GoldBoxGame game, unsigned type)
+{
+    const SavedItem wrong{"changed item", original_item(type), "battleaxe", "", 1, 0, false, false};
+    check(test::throws(
+              [&]
+              {
+                  (void)reloaded(saved_party(game, {&wrong, 1}, false), game);
+              }),
+          std::string(game_folder(game)) + "'s save with a changed item is refused");
+}
+
+void older_saves()
+{
+    constexpr auto pool = GoldBoxGame::pool_of_radiance,
+                   secret = GoldBoxGame::secret_of_the_silver_blades;
+    auto unknown_sword = original_item(18, {}, 1);
+    unknown_sword.stored.hidden_name_words = 6;
+    older_save(pool, {{"Long Sword", original_item(36), "longsword", "longsword", 1, 1, true, true},
+                      {"plain ring", original_item(69), "ring_of_fire_resistance",
+                       "por:unsupported:69", 1, 1, true, false},
+                      {"Ring of Fire Resistance", original_item(69, {0, 61, 0x81}),
+                       "ring_of_fire_resistance", "ring_of_fire_resistance", 1, 1, true, true},
+                      {"half-used wand", original_item(79, {30, 88, 0}), "wand:magic_missiles",
+                       "wand:magic_missiles", 12, 12, false, false},
+                      {"scroll", original_item(61, {47, 0, 0}), "scroll:arcane:fireball",
+                       "scroll:arcane:fireball", 1, 1, false, false}});
+    older_save(secret,
+               {{"Long Sword +1", unknown_sword, "halberd+1", "longsword+1", 1, 1, true, true},
+                {"Plate Mail", original_item(36), "longsword", "plate", 1, 1, false, false},
+                {"Extra Healing potion", original_item(47, {3, 99, 0}), "por:unsupported:47",
+                 "potion_of_greater_healing", 1, 3, false, false},
+                {"wand of ice", original_item(51, {10, 87, 0}), "necklace_of_missiles",
+                 "por:unsupported:51", 4, 1, false, false},
+                {"scroll", original_item(39, {47, 114, 0}), "por:unsupported:39",
+                 "scroll:arcane:fireball,flesh_to_stone", 1, 1, false, false}});
+    // A Shield it held as a sword, and a two-handed sword beside its own shield,
+    // go to the pack.
+    older_save(secret, {{"Shield", original_item(37), "shortsword", "shield", 1, 1, true, false}});
+    older_save(
+        secret,
+        {{"Two-Handed Sword", original_item(20), "warhammer", "greatsword", 1, 1, true, false}},
+        true);
+    mismatched_save(pool, 36);
+    mismatched_save(secret, 18);
+}
+
+// SRD characters never cross from game to game, so a party's items have the
+// numbers of the game it plays. Under the original rules an import renumbers
+// the items or keeps numbers both games share: what an item is stays the same.
+void imports()
+{
+    Camp from(strong()), to(strong(), GoldBoxGame::curse_of_the_azure_bonds);
+    (void)from.collect(original_item(36));
+    const auto before = to.party.state().roster.size();
+    check(test::throws(
+              [&]
+              {
+                  (void)to.party.bring_across(from.party.member(from.id));
+              }) &&
+              to.party.state().roster.size() == before,
+          "The SRD rules take in no character from another game");
+
+    constexpr auto gateway = GoldBoxGame::gateway_to_the_savage_frontier,
+                   treasures = GoldBoxGame::treasures_of_the_savage_frontier,
+                   champions = GoldBoxGame::champions_of_krynn,
+                   death_knights = GoldBoxGame::death_knights_of_krynn,
+                   secret = GoldBoxGame::secret_of_the_silver_blades,
+                   darkness = GoldBoxGame::pools_of_darkness;
+
+    struct Crossing
+    {
+        GoldBoxGame from, to;
+        std::function<CampaignParty::ItemConversion(const std::filesystem::path &)> items;
+        // The types both games have, by the game it leaves.
+        std::vector<std::pair<unsigned, std::string_view>> types;
     };
-    for (const auto &wrong : wrong_today)
+
+    const std::vector<Crossing> crossings{
+        {gateway,
+         treasures,
+         gateway_items_for_treasures,
+         {{36, "longsword"},
+          {55, "chain_mail"},
+          {58, "plate"},
+          {59, "shield"},
+          {77, "bracers"},
+          {93, "ring_of_protection"}}},
+        {champions,
+         death_knights,
+         champions_items_for_death_knights,
+         {{18, "longsword"}, {34, "chain_mail"}, {36, "plate"}, {37, "shield"}, {50, "bracers"}}},
+        {secret,
+         darkness,
+         secret_items_for_darkness,
+         {{18, "longsword"}, {34, "chain_mail"}, {36, "plate"}, {37, "shield"}, {50, "bracers"}}}};
+    for (const auto &crossing : crossings)
     {
-        check(seen(wrong.game, wrong.type, wrong.power),
-              "A known fault no item has: type " + std::to_string(wrong.type));
+        const auto folder = test::installed_game_folder(crossing.to);
+        if (folder.empty())
+        {
+            continue;
+        }
+        const auto convert = crossing.items(folder);
+        for (const auto &[type, key] : crossing.types)
+        {
+            const auto item = original_item(type, {}, 2);
+            const auto taken = convert(item);
+            const auto wanted = std::string(key) + "+2";
+            check(equipment_conversion(item, crossing.from) == wanted && taken &&
+                      equipment_conversion(*taken, crossing.to) == wanted,
+                  std::string(game_folder(crossing.from)) + "'s " + wanted + " crosses into " +
+                      std::string(game_folder(crossing.to)));
+        }
     }
-    for (const auto &wrong : later_nothings_wrong)
+}
+
+// How a member looks with one item readied: the option's id.
+std::string look(GoldBoxGame game, const por::Equipment &item)
+{
+    static const auto looks =
+        por::CombatBodyCatalog::load(source_folder / "data/art/combat-body-looks.tsv",
+                                     source_folder / "data/art/combat-weapon-options.tsv");
+    Camp camp(strong(), game);
+    camp.party.equip(camp.id, camp.collect(item));
+    return por::resolve_combat_appearance(camp.party.member(camp.id), looks).selection.combination;
+}
+
+// The party's art shows what an item is, whatever number its game gives it.
+void combat_looks()
+{
+    constexpr auto pool = GoldBoxGame::pool_of_radiance,
+                   secret = GoldBoxGame::secret_of_the_silver_blades;
+
+    struct Look
     {
-        check(std::any_of(games.begin(), games.end(),
-                          [&](GoldBoxGame game)
-                          {
-                              return !shares_pool_numbers(game) &&
-                                     seen(game, wrong.type, wrong.power);
-                          }),
-              "A known fault no item has: type " + std::to_string(wrong.type));
+        unsigned pool_type, secret_type;
+        std::array<std::uint8_t, 3> pool_effects{}, secret_effects{};
+        std::string_view shown;
+    };
+
+    for (const auto &e :
+         std::array{Look{36, 18, {}, {}, "type_36"},                      // Long Sword
+                    Look{38, 20, {}, {}, "type_38"},                      // Two-Handed Sword
+                    Look{20, 6, {}, {}, "type_20"},                       // Hammer
+                    Look{58, 36, {}, {}, "type_0"},                       // Plate Mail
+                    Look{59, 37, {}, {}, "type_0_shield"},                // Shield
+                    Look{93, 59, {}, {}, "type_0"},                       // Ring of Protection
+                    Look{69, 46, {0, 61, 0x81}, {0, 61, 0x81}, "type_0"}, // Ring of Fire Resistance
+                    Look{21, 7, {1, 83, 0}, {1, 60, 0}, "type_21"}})      // Javelin of Lightning
+    {
+        const auto own = look(pool, original_item(e.pool_type, e.pool_effects, 1)),
+                   later = look(secret, original_item(e.secret_type, e.secret_effects, 1));
+        check(own == e.shown && later == e.shown,
+              "Pool's type " + std::to_string(e.pool_type) + " looks like " + own +
+                  ", Secret's type " + std::to_string(e.secret_type) + " like " + later);
     }
+}
+
+// What the scripts' PARTY STRENGTH makes of one item readied.
+unsigned strength_with(GoldBoxGame game, unsigned type, int bonus)
+{
+    Camp camp(strong(), game);
+    auto state = camp.party.checkpoint();
+    state.roster.front().vitals.hit_points = 5;
+    camp.party.restore(std::move(state));
+    camp.party.equip(camp.id, camp.collect(original_item(type, {}, bonus)));
+    return por::party_strength(camp.party);
+}
+
+// Shops, scripts and monsters read an item by its game's numbers too.
+void other_readers()
+{
+    constexpr auto pool = GoldBoxGame::pool_of_radiance,
+                   secret = GoldBoxGame::secret_of_the_silver_blades;
+    // A +5 weapon is worth 5 x 5 of the strength's tenths; a ring is no weapon.
+    constexpr unsigned plain = (5 + 5) / 10, armed = (5 + 5 + 25) / 10;
+    check(strength_with(pool, 18, 0) == plain && strength_with(pool, 18, 5) == armed &&
+              strength_with(secret, 71, 0) == plain && strength_with(secret, 71, 5) == armed,
+          "A halberd's bonus counts by both games' numbers");
+
+    // A shop pays half the price of what is left: 10 of Secret's 20 charges.
+    auto wand = original_item(51, {20, 61, 0});
+    wand.stored.value = 4000;
+    check(shop_offer(wand, 10, 0, {}, secret) == 750,
+          "Half a wand's charges sell for " + std::to_string(shop_offer(wand, 10, 0, {}, secret)));
+
+    // A monster brings its game's wand and potion into a fight, and nothing else.
+    por::Creature guard;
+    guard.equipment = {wand, original_item(18), original_item(47, {2, 62, 0})};
+    const auto gear = por::fighting_gear(guard, nullptr, secret);
+    check(gear.size() == 2 && gear[0].definition == "wand:paralysis" && gear[0].quantity == 20 &&
+              gear[1].definition == "potion_of_healing" && gear[1].quantity == 2,
+          "A creature fights with its wand and potion");
+
+    // A party made without a game refuses items instead of guessing their numbers.
+    CampaignParty nowhere(rules());
+    const auto id = nowhere.add_pc(strong());
+    check(test::throws(
+              [&]
+              {
+                  nowhere.take_item(id, original_item(36), ItemAcquisition::shop_or_loot);
+              }) &&
+              nowhere.member(id).character.inventory().empty(),
+          "A party without a game takes no items");
 }
 
 } // namespace
@@ -3528,6 +4128,10 @@ int main()
         scrolls();
         other_gear();
         original_items();
+        older_saves();
+        imports();
+        combat_looks();
+        other_readers();
         std::cout << "SRD item catalog tests passed\n";
         return 0;
     }

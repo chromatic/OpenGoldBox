@@ -72,11 +72,12 @@ void monster_gear(const RolfTourSession &town)
         },
         "a plain Short Sword its record values under 8 gp");
     check(cheap_sword.label() == "Short Sword", "An unnamed monster weapon uses Pool's words");
-    check(shop_offer(cheap_sword, 1, 0, armory) == 4,
+    check(shop_offer(cheap_sword, 1, 0, armory, GoldBoxGame::pool_of_radiance) == 4,
           "The armory pays half its 8 gp for a monster's Short Sword");
-    check(shop_offer(cheap_sword, 1, 0, general_store) == 3,
+    check(shop_offer(cheap_sword, 1, 0, general_store, GoldBoxGame::pool_of_radiance) == 3,
           "The general store pays 25% less for it");
-    check(shop_offer(cheap_sword, 1, 3, armory) == 5, "Charisma +3 gets 5 gp for it");
+    check(shop_offer(cheap_sword, 1, 3, armory, GoldBoxGame::pool_of_radiance) == 5,
+          "Charisma +3 gets 5 gp for it");
 
     // A creature's magic gear comes with its "+N" hidden.
     const auto found_leather = carried(
@@ -87,11 +88,12 @@ void monster_gear(const RolfTourSession &town)
                    item.stored.name_components[0] == plus_one;
         },
         "Leather Armor +1");
-    check(!found_leather.identified() && shop_offer(found_leather, 1, 0, rogue_shop) == 1,
+    check(!found_leather.identified() &&
+              shop_offer(found_leather, 1, 0, rogue_shop, GoldBoxGame::pool_of_radiance) == 1,
           "Unidentified, it fetches half of plain leather's 2.5 gp");
     auto known_leather = found_leather;
     known_leather.identify();
-    check(shop_offer(known_leather, 1, 0, rogue_shop) == 2000,
+    check(shop_offer(known_leather, 1, 0, rogue_shop, GoldBoxGame::pool_of_radiance) == 2000,
           "Identified, the Rogue's Shop pays half its 4,000 gp for it");
 
     const auto magic_sword = carried(
@@ -103,7 +105,8 @@ void monster_gear(const RolfTourSession &town)
         "a Long Sword +1");
     auto known_sword = magic_sword;
     known_sword.identify();
-    check(shop_offer(known_sword, 1, 0, armory) == static_cast<unsigned>(known_sword.stored.value / 2),
+    check(shop_offer(known_sword, 1, 0, armory, GoldBoxGame::pool_of_radiance) ==
+              static_cast<unsigned>(known_sword.stored.value / 2),
           "No shop sells a Long Sword +1: the armory pays half its own value");
 }
 
@@ -127,7 +130,8 @@ void unidentified(const RolfTourSession &town)
             Equipment sword;
             sword.stored = std::move(record);
             check(!sword.identified(), "Random treasure's Long Sword comes unidentified");
-            check(shop_offer(sword, 1, 0, market_at(town, "phlan-arms-13-08")) == 3,
+            check(shop_offer(sword, 1, 0, market_at(town, "phlan-arms-13-08"),
+                             GoldBoxGame::pool_of_radiance) == 3,
                   "An unidentified Long Sword fetches half of a Long Sword's 7 gp");
             return;
         }

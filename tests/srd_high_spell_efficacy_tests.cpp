@@ -976,7 +976,8 @@ void find_traps_spends_its_slot()
     auto choice = test_rules().default_advancement(priest.sheet());
     choice.spells.back() = "find_traps";
     check(priest.advance(test_rules(), life, choice), "The Cleric prepares Find Traps");
-    CampaignParty party(srd5::load(root / "data/rules/srd-5.2.1/combat.rules"));
+    CampaignParty party(srd5::load(root / "data/rules/srd-5.2.1/combat.rules"),
+                        GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(priest);
     party.use_camp_action(id, id, "find_traps");
     check(slots(party.member(id).vitals, 2) == 1 && slots(party.member(id).vitals, 1) == 4,
@@ -991,7 +992,8 @@ void prepared_find_traps()
     auto choice = test_rules().default_advancement(priest.sheet());
     choice.spells.back() = "find_traps";
     check(priest.advance(test_rules(), life, choice), "The Cleric prepares Find Traps");
-    CampaignParty party(srd5::load(root / "data/rules/srd-5.2.1/combat.rules"));
+    CampaignParty party(srd5::load(root / "data/rules/srd-5.2.1/combat.rules"),
+                        GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(priest);
     party.use_camp_action(id, id, "find_traps");
     party.advance_time(std::chrono::minutes{29});
@@ -1021,7 +1023,8 @@ void prepared_friends_and_read_magic()
     }
     for (const std::string slot : {"", "_2"})
     {
-        CampaignParty party(srd5::load(root / "data/rules/srd-5.2.1/combat.rules"));
+        CampaignParty party(srd5::load(root / "data/rules/srd-5.2.1/combat.rules"),
+                            GoldBoxGame::pool_of_radiance);
         const auto id = party.add_pc(mage);
         // A level-2 slot casts them once the four of level 1 are gone.
         for (unsigned spent = 0; !slot.empty() && spent < 4; ++spent)
@@ -1059,7 +1062,8 @@ void prepared_friends_and_read_magic()
 // original's effect 19 finds it on the party.
 void find_traps()
 {
-    CampaignParty party(srd5::load(root / "data/rules/srd-5.2.1/combat.rules"));
+    CampaignParty party(srd5::load(root / "data/rules/srd-5.2.1/combat.rules"),
+                        GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(hero("cleric", 3));
     por::Equipment scroll;
     scroll.stored.type = 62; // a clerical scroll

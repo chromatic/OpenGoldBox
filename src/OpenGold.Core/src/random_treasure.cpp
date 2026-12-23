@@ -56,39 +56,45 @@ unsigned rolled(const DieRoller &roll, unsigned sides)
     return value;
 }
 
+// The weapons, armor, bracers and protection rings Pool and Curse roll alike.
+unsigned enchanted_type(const DieRoller &roll)
+{
+    const auto weapon = rolled(roll, 100);
+    if ((weapon >= 1 && weapon <= 47) || (weapon >= 50 && weapon <= 59))
+    {
+        return weapon == heavy_crossbow ? shield : weapon;
+    }
+    if (weapon >= 60 && weapon <= 90)
+    {
+        const auto sword = rolled(roll, 10);
+        return sword <= 4   ? long_sword
+               : sword <= 7 ? broad_sword
+               : sword == 8 ? bastard_sword
+               : sword == 9 ? short_sword
+                            : two_handed_sword;
+    }
+    if (weapon >= 91 && weapon <= 94)
+    {
+        return original_item::arrows;
+    }
+    if (weapon >= 95 && weapon <= 97)
+    {
+        return ring_of_protection;
+    }
+    if (weapon >= 98)
+    {
+        return bracers;
+    }
+    return shield; // 48 and 49.
+}
+
 // The original's item kind, with its odds.
 unsigned random_item_type(const DieRoller &roll)
 {
     const auto kind = rolled(roll, 100);
     if (kind <= 60)
     {
-        const auto weapon = rolled(roll, 100);
-        if ((weapon >= 1 && weapon <= 47) || (weapon >= 50 && weapon <= 59))
-        {
-            return weapon == heavy_crossbow ? shield : weapon;
-        }
-        if (weapon >= 60 && weapon <= 90)
-        {
-            const auto sword = rolled(roll, 10);
-            return sword <= 4   ? long_sword
-                   : sword <= 7 ? broad_sword
-                   : sword == 8 ? bastard_sword
-                   : sword == 9 ? short_sword
-                                : two_handed_sword;
-        }
-        if (weapon >= 91 && weapon <= 94)
-        {
-            return original_item::arrows;
-        }
-        if (weapon >= 95 && weapon <= 97)
-        {
-            return ring_of_protection;
-        }
-        if (weapon >= 98)
-        {
-            return bracers;
-        }
-        return shield; // 48 and 49.
+        return enchanted_type(roll);
     }
     if (kind <= 85)
     {
@@ -210,11 +216,11 @@ unsigned enchanted_value(unsigned type, int plus)
     return static_cast<unsigned>(plus * per_plus);
 }
 
-// Weapons, armor, bracers and protection rings: +1 or +2.
-std::optional<unsigned> enchant(GeneratedItem &item, const DieRoller &roll)
+// Weapons, armor, bracers and protection rings of a rolled plus.
+std::optional<unsigned> enchant(GeneratedItem &item, const DieRoller &roll, int plus)
 {
     std::optional<unsigned> preset;
-    item.plus = rolled(roll, 20) <= 14 ? 1 : 2;
+    item.plus = plus;
     const unsigned plus_name = static_cast<unsigned>(item.plus) + 0xA1;
     if (item.type == javelin)
     {
@@ -237,7 +243,7 @@ std::optional<unsigned> enchant(GeneratedItem &item, const DieRoller &roll)
         item.name3 = 0x4F;
         item.name2 = 0xA7;
         item.plus = item.plus * 2 + 2;
-        item.name1 = item.plus == 4 ? 0xDD : item.plus == 6 ? 0xDE : 0;
+        item.name1 = item.plus == 4 ? 0xDD : item.plus == 6 ? 0xDE : 0xDC;
     }
     else if (item.type == ring_of_protection)
     {
@@ -320,7 +326,7 @@ ItemRecord generate_item(unsigned type, const DieRoller &roll, GoldBoxGame game)
     std::optional<unsigned> preset;
     if ((type >= 1 && type <= shield) || type == original_item::arrows || type == bracers || type == ring_of_protection)
     {
-        preset = enchant(item, roll);
+        preset = enchant(item, roll, rolled(roll, 20) <= 14 ? 1 : 2);
     }
     else if (type == magic_user_scroll || type == cleric_scroll)
     {
@@ -357,6 +363,149 @@ ItemRecord generate_item(unsigned type, const DieRoller &roll, GoldBoxGame game)
     }
     return encoded(item, GoldBoxGame::pool_of_radiance);
 }
+
+// Pool of Radiance's own random treasure: its odds (eclvm.pas, EclTreasure) and
+// items (money.pas, GenerateRandomItem, with randomItemTemplates in
+// gdconsts.pas), whose charges cast by Pool's item powers.
+namespace pool
+{
+constexpr unsigned ring = 69, wonder = 70;
+
+constexpr PresetItem extra_healing{0xBB, 0xA7, 0x40, 1, 800, {3, 3, 0}},
+    giant_strength{0xEF, 0xA7, 0x40, 1, 1100, {1, 0x52, 0}},
+    healing{0xB9, 0xA7, 0x40, 1, 400, {1, 0x55, 0}}, speed{0xAD, 0xA7, 0x40, 1, 450, {1, 0x50, 0}},
+    feather_falling{0xEE, 0xA7, 0x42, 1, 5000, {0, 0x1B, 0x80}},
+    magic_missiles{0xCE, 0xA7, 0x45, 1, 11000, {0x1E, 0x58, 0}},
+    paralysis{0xE1, 0xA7, 0x45, 1, 5000, {0x14, 0x54, 0}},
+    ointment{0, 0x6F, 0xB6, 1, 10000, {5, 0x51, 0}},
+    necklace{0xE4, 0xA7, 0x77, 1, 16000, {0x14, 0x57, 0}},
+    displacement{0xAA, 0xA7, 0x58, 25, 17500, {0, 0x59, 0x85}},
+    javelin_of_lightning{0x9D, 0xA7, 0x15, 20, 3000, {1, 0x53, 0}},
+    fireballs{0xF2, 0xA7, 0x45, 1, 5000, {0x14, 0x2F, 0}},
+    fire_resistance{0xCD, 0xA7, 0x42, 1, 5000, {0, 0x3D, 0x81}},
+    invisibility{0xE3, 0xA7, 0x42, 1, 7500, {0, 0x38, 0x8B}},
+    bag_of_holding{0xBA, 0xA7, 0x49, 150, 25000, {}},
+    elvenkind{0xE5, 0xA7, 0x58, 25, 6000, {0, 0x48, 0x86}};
+
+unsigned item_type(const DieRoller &roll)
+{
+    const auto kind = rolled(roll, 100);
+    if (kind <= 60)
+    {
+        return enchanted_type(roll);
+    }
+    if (kind <= 85)
+    {
+        return magic_user_scroll;
+    }
+    if (kind <= 92)
+    {
+        return cleric_scroll;
+    }
+    if (kind > 98)
+    {
+        return ring;
+    }
+    const auto charged = rolled(roll, 16);
+    return charged <= 7    ? potion
+           : charged <= 9  ? wonder
+           : charged == 10 ? type_84
+           : charged <= 12 ? wand_a
+           : charged <= 14 ? wand_b
+           : charged == 15 ? cloak
+                           : type_67;
+}
+
+int random_plus(const DieRoller &roll)
+{
+    const auto bonus = rolled(roll, 20);
+    return bonus <= 14 ? 1 : bonus <= 19 ? 2 : 3;
+}
+
+// The template of a kind that has them; none for the rolls that make nothing.
+std::optional<PresetItem> preset_of(unsigned type, const DieRoller &roll)
+{
+    switch (type)
+    {
+    case potion:
+    {
+        const auto kind = rolled(roll, 11);
+        return kind <= 5    ? std::optional{healing}
+               : kind <= 8  ? std::optional{extra_healing}
+               : kind == 9  ? std::optional{speed}
+               : kind == 10 ? std::optional{ointment}
+                            : std::nullopt;
+    }
+    case wonder:
+        return rolled(roll, 10) <= 7 ? necklace : bag_of_holding;
+    case ring:
+    {
+        const auto kind = rolled(roll, 10);
+        return kind == 1 ? feather_falling : kind <= 6 ? fire_resistance : invisibility;
+    }
+    case wand_a:
+    {
+        const auto kind = rolled(roll, 3);
+        return kind == 1   ? std::optional{paralysis}
+               : kind == 2 ? std::optional{fireballs}
+                           : std::nullopt;
+    }
+    case wand_b:
+        return magic_missiles;
+    case type_84:
+        return giant_strength;
+    case cloak:
+        return displacement;
+    case type_67:
+        return elvenkind;
+    default:
+        throw std::logic_error("Not a kind Pool's treasure takes a template for");
+    }
+}
+
+// The item the game makes of a rolled kind, or none.
+std::optional<ItemRecord> generate_item(unsigned type, const DieRoller &roll)
+{
+    GeneratedItem item;
+    item.type = type;
+    std::optional<PresetItem> preset;
+    if (type <= shield || type == original_item::arrows || type == bracers ||
+        type == ring_of_protection)
+    {
+        // The game means one javelin in five to be a Javelin of Lightning, but
+        // its index (144) misses the template: Curse's corrected one is used.
+        if (enchant(item, roll, random_plus(roll)))
+        {
+            preset = javelin_of_lightning;
+        }
+    }
+    else if (type == magic_user_scroll || type == cleric_scroll)
+    {
+        write_scroll(item, roll, GoldBoxGame::pool_of_radiance);
+    }
+    else
+    {
+        preset = preset_of(type, roll);
+        if (!preset)
+        {
+            return std::nullopt;
+        }
+    }
+    if (preset)
+    {
+        item.name1 = preset->name1;
+        item.name2 = preset->name2;
+        item.name3 = preset->name3;
+        item.plus = type == cloak ? 2 : 1;
+        item.plus_save = static_cast<unsigned>(item.plus);
+        item.weight = preset->weight;
+        item.count = 0;
+        item.value = preset->value;
+        item.effects = preset->effects;
+    }
+    return encoded(item, GoldBoxGame::pool_of_radiance);
+}
+} // namespace pool
 
 // Secret of the Silver Blades' random treasure: its own odds (eclvm.pas,
 // EclTreasure) and items (money.pas, GenerateRandomItem), by its item types
@@ -923,7 +1072,8 @@ std::set<unsigned> every_type(const std::function<unsigned(const DieRoller &)> &
 } // namespace
 
 std::vector<ItemRecord> random_treasure_items(unsigned count, const DieRoller &roll,
-                                              GoldBoxGame game, bool include_ammunition)
+                                              GoldBoxGame game, bool include_ammunition,
+                                              PoolTreasure pool_treasure)
 {
     if (count > 127)
     {
@@ -931,12 +1081,15 @@ std::vector<ItemRecord> random_treasure_items(unsigned count, const DieRoller &r
     }
     const bool krynn = game == GoldBoxGame::champions_of_krynn;
     const bool silver = game == GoldBoxGame::secret_of_the_silver_blades;
+    const bool pools_own =
+        game == GoldBoxGame::pool_of_radiance && pool_treasure == PoolTreasure::own;
     const auto table_game = krynn || silver ? game : GoldBoxGame::pool_of_radiance;
     const auto roll_type = [&]
     {
-        return krynn    ? champions::item_type(roll)
-               : silver ? secret::item_type(roll)
-                        : random_item_type(roll);
+        return krynn       ? champions::item_type(roll)
+               : silver    ? secret::item_type(roll)
+               : pools_own ? pool::item_type(roll)
+                           : random_item_type(roll);
     };
     std::vector<ItemRecord> items;
     for (unsigned n = 0; n < count; ++n)
@@ -946,7 +1099,14 @@ std::vector<ItemRecord> random_treasure_items(unsigned count, const DieRoller &r
         {
             type = roll_type();
         }
-        items.push_back(treasure_record(game, type, roll));
+        if (!pools_own)
+        {
+            items.push_back(treasure_record(game, type, roll));
+        }
+        else if (auto item = pool::generate_item(type, roll))
+        {
+            items.push_back(std::move(*item));
+        }
     }
     return items;
 }
@@ -983,10 +1143,11 @@ ItemRecord plain_treasure_item(GoldBoxGame game, unsigned type)
 
 std::vector<Equipment> random_treasure(GoldBoxGame game, unsigned count, const DieRoller &roll,
                                        std::span<const ItemTemplate> templates,
-                                       std::span<const std::string> words, bool include_ammunition)
+                                       std::span<const std::string> words,
+                                       PoolTreasure pool_treasure, bool include_ammunition)
 {
     std::vector<Equipment> treasure;
-    for (auto &record : random_treasure_items(count, roll, game, include_ammunition))
+    for (auto &record : random_treasure_items(count, roll, game, include_ammunition, pool_treasure))
     {
         Equipment item;
         if (!templates.empty())

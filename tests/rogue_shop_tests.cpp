@@ -257,7 +257,7 @@ bool walk_to(RolfTourSession &town, unsigned tx, unsigned ty)
 
 std::shared_ptr<CampaignParty> party_with(std::vector<Character> members)
 {
-    auto party = std::make_shared<CampaignParty>(module());
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     for (auto &member : members)
     {
         party->add_pc(std::move(member));
@@ -724,7 +724,7 @@ void wand_on_script_doors(const std::filesystem::path &directory)
     // A save keeps the traps pointed out: the next nearest is the caskets'.
     const auto bytes = encode_campaign(*party, &town, "wand-traps");
     auto loaded = decode_campaign(bytes, *srd5::character_rules(), *module(), "wand-traps", &town);
-    auto reloaded = std::make_shared<CampaignParty>(module());
+    auto reloaded = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     reloaded->restore(std::move(loaded.party));
     loaded.town->attach_restored_party(reloaded);
     const auto caskets = loaded.town->point_wand_of_secrets(user, traps_wand);
@@ -877,7 +877,7 @@ void original_shop_checks(const std::filesystem::path &directory)
 // A party with no Rogue opens the door with Knock.
 void knock_checks(const std::filesystem::path &directory)
 {
-    auto party = std::make_shared<CampaignParty>(module());
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     add_knock_wizard(*party);
     auto town = town_with_shops(directory);
     town.campaign_party(party);

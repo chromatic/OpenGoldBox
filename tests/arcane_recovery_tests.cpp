@@ -90,7 +90,7 @@ void spend_slots(CampaignParty &party, CombatSession &combat)
 PartyState baseline(unsigned level)
 {
     auto rules = module();
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(wizard());
     party.award_experience(2700, "arcane-baseline");
     for (unsigned n = 2; n <= level; ++n)
@@ -129,7 +129,7 @@ void baseline_spending()
 {
     for (unsigned level = 1; level <= 4; ++level)
     {
-        CampaignParty party(module());
+        CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
         party.restore(baseline(level));
         check(std::cmp_equal(party.member(1).character.sheet().level, level) &&
                   party.state().short_rest &&
@@ -203,7 +203,7 @@ void recovery_transactions()
     {
         for (const auto &choice : expected)
         {
-            CampaignParty party(module());
+            CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
             party.restore(baseline(level));
             const auto before = party.checkpoint();
             const auto ticket = before.short_rest->ticket;
@@ -276,7 +276,7 @@ void recovery_transactions()
                                                          choice.id);
                      });
             const auto saved = encode_campaign(party, nullptr, "arcane-test");
-            CampaignParty copy(module());
+            CampaignParty copy(module(), GoldBoxGame::pool_of_radiance);
             copy.restore(
                 decode_campaign(saved, *srd5::character_rules(), *rules, "arcane-test", nullptr)
                     .party);
@@ -314,7 +314,7 @@ void recovery_transactions()
 void eligibility_and_effects()
 {
     auto rules = module();
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     party.restore(baseline(3));
     const auto &sheet = party.member(1).character.sheet();
     auto state = party.member(1).vitals;
@@ -372,7 +372,7 @@ void combat_and_advancement()
     auto rules = module();
     for (bool physical : {false, true})
     {
-        CampaignParty party(module());
+        CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
         party.restore(baseline(3));
         (void)party.recover_rest_choice(party.state().short_rest->ticket, 1, "arcane_recovery:1:0");
         party.finish_short_rest(party.state().short_rest->ticket);
@@ -414,7 +414,7 @@ void combat_and_advancement()
         check(remaining(party.recovery_info(1), "arcane_recovery") == 0,
               "Combat handoff cannot refresh Arcane Recovery");
     }
-    CampaignParty declined(module());
+    CampaignParty declined(module(), GoldBoxGame::pool_of_radiance);
     declined.restore(baseline(1));
     declined.finish_short_rest(declined.state().short_rest->ticket);
     check(remaining(declined.recovery_info(1), "arcane_recovery") == 1,

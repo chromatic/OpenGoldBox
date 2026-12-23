@@ -1249,10 +1249,11 @@ void CharacterCreationView::equipment_art_check()
                 por::Equipment item;
                 item.stored.type = static_cast<uint8_t>(option.original_type);
                 item.stored.stack_size = 1;
-                character.add_item({.definition_id = equipment_conversion(item),
-                                    .name = option.label,
-                                    .quantity = 1,
-                                    .original_type = option.original_type});
+                character.add_item(
+                    {.definition_id = equipment_conversion(item, GoldBoxGame::pool_of_radiance),
+                     .name = option.label,
+                     .quantity = 1,
+                     .original_type = option.original_type});
             }
         }
         character.add_item(

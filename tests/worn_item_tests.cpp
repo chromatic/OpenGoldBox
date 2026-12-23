@@ -64,20 +64,28 @@ por::Equipment original(std::uint8_t type, int bonus, std::array<std::uint8_t, 3
 
 void conversion()
 {
-    check(equipment_conversion(original(93, 2)) == "ring_of_protection+2" &&
-              equipment_conversion(original(69, 3, {0, 61, 0x81})) == "ring_of_fire_resistance" &&
-              equipment_conversion(original(90, 3)) == "ring_of_feather_falling",
+    check(equipment_conversion(original(93, 2), GoldBoxGame::pool_of_radiance) ==
+                  "ring_of_protection+2" &&
+              equipment_conversion(original(69, 3, {0, 61, 0x81}), GoldBoxGame::pool_of_radiance) ==
+                  "ring_of_fire_resistance" &&
+              equipment_conversion(original(90, 3), GoldBoxGame::pool_of_radiance) ==
+                  "ring_of_feather_falling",
           "Rings convert");
-    check(equipment_conversion(original(77, 4)) == "bracers+4" &&
-              equipment_conversion(original(77, 7)) == "bracers+7",
+    check(equipment_conversion(original(77, 4), GoldBoxGame::pool_of_radiance) == "bracers+4" &&
+              equipment_conversion(original(77, 7), GoldBoxGame::pool_of_radiance) == "bracers+7",
           "Bracers AC 6 and AC 3 convert with their improvement");
-    check(equipment_conversion(original(92, 2, {0, 89, 0x85})) == "cloak_of_displacement" &&
-              equipment_conversion(original(67, 8, {0, 89, 0x85})) == "cloak_of_displacement",
+    check(equipment_conversion(original(92, 2, {0, 89, 0x85}), GoldBoxGame::pool_of_radiance) ==
+                  "cloak_of_displacement" &&
+              equipment_conversion(original(67, 8, {0, 89, 0x85}), GoldBoxGame::pool_of_radiance) ==
+                  "cloak_of_displacement",
           "Both Cloak of Displacement records convert");
-    check(equipment_conversion(original(63, 3, {0, 38, 0x83})) == "gauntlets_of_ogre_power" &&
-              equipment_conversion(original(67, 1, {0, 38, 0x83})) == "gauntlets_of_ogre_power",
+    check(equipment_conversion(original(63, 3, {0, 38, 0x83}), GoldBoxGame::pool_of_radiance) ==
+                  "gauntlets_of_ogre_power" &&
+              equipment_conversion(original(67, 1, {0, 38, 0x83}), GoldBoxGame::pool_of_radiance) ==
+                  "gauntlets_of_ogre_power",
           "Gauntlets of Ogre Power convert, as random treasure makes them too");
-    check(equipment_conversion(original(76, -5, {}, true)) == "necklace-5:cursed",
+    check(equipment_conversion(original(76, -5, {}, true), GoldBoxGame::pool_of_radiance) ==
+              "necklace-5:cursed",
           "The Cursed Necklace converts with its curse");
 }
 
@@ -162,7 +170,7 @@ void limits()
 // Loot from the original is worn, named once identified, and kept by a save.
 void campaign()
 {
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(fighter());
     auto ring = original(69, 3, {0, 61, 0x81});
     ring.stored.name_components = {0, 1, 2};
@@ -190,7 +198,7 @@ void campaign()
                   std::string::npos,
           "Identified, the sheet names it and says what it does");
 
-    CampaignParty restored(module());
+    CampaignParty restored(module(), GoldBoxGame::pool_of_radiance);
     const auto rules = module();
     restored.restore(decode_campaign(encode_campaign(party, nullptr, "worn"),
                                      *srd5::character_rules(), *rules, "worn", nullptr)
@@ -203,7 +211,7 @@ void campaign()
 // The Cursed Necklace cannot be taken off until Remove Curse.
 void cursed_necklace()
 {
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(fighter());
     check(party.award_loot({}, {original(76, -5, {}, true)}, "test:necklace"),
           "Collect the necklace");
@@ -336,11 +344,16 @@ void fire_resistance()
 // pick a lock Advantage.
 void rogue_shop_gear()
 {
-    check(equipment_conversion(original(215, 0)) == "magic_lock_picks" &&
-              equipment_conversion(original(216, 0)) == "boots_of_elvenkind" &&
-              equipment_conversion(original(217, 0)) == "cloak_of_elvenkind" &&
-              equipment_conversion(original(218, 0)) == "stone_of_good_luck" &&
-              equipment_conversion(original(219, 0)) == "wand_of_secrets",
+    check(equipment_conversion(original(215, 0), GoldBoxGame::pool_of_radiance) ==
+                  "magic_lock_picks" &&
+              equipment_conversion(original(216, 0), GoldBoxGame::pool_of_radiance) ==
+                  "boots_of_elvenkind" &&
+              equipment_conversion(original(217, 0), GoldBoxGame::pool_of_radiance) ==
+                  "cloak_of_elvenkind" &&
+              equipment_conversion(original(218, 0), GoldBoxGame::pool_of_radiance) ==
+                  "stone_of_good_luck" &&
+              equipment_conversion(original(219, 0), GoldBoxGame::pool_of_radiance) ==
+                  "wand_of_secrets",
           "The shop's gear converts");
     const auto rules = module();
     const auto sheet = fighter().sheet();

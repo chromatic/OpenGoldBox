@@ -283,7 +283,7 @@ PendingLoot RolfTourSession::encounter_loot(unsigned area, std::vector<unsigned>
                 {
                     throw EclError("Invalid spent monster gear");
                 }
-                gear[index] = item_after_uses(std::move(*gear[index]), left);
+                gear[index] = item_after_uses(std::move(*gear[index]), left, game());
             }
             spent.erase(used);
         }
@@ -369,8 +369,10 @@ void RolfTourSession::stage_treasure(const EclRequest &request)
         {
             return machine_.host_random(request.id, sides) + 1;
         };
-        for (auto &item :
-             random_treasure(game(), items - 128, roll, town_->item_templates, town_->item_words, uses_original_pool_rules()))
+        for (auto &item : random_treasure(
+                 game(), items - 128, roll, town_->item_templates, town_->item_words,
+                 uses_original_pool_rules() ? PoolTreasure::as_curse : PoolTreasure::own,
+                 uses_original_pool_rules()))
         {
             item.index = loot.items.size();
             loot.items.push_back(std::move(item));
