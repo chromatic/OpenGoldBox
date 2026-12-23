@@ -100,7 +100,8 @@ void RolfTourSession::change_area(unsigned id)
 }
 
 // The script commands the party answers; Curse adds DUMP (62) and DESTROY
-// ITEMS (64), Secret AWARD EXPERIENCE (65).
+// ITEMS (64), Secret AWARD EXPERIENCE (65), which Gateway keeps (eclvm.pas
+// EclAwardExperience).
 void RolfTourSession::enable_party_commands()
 {
     if (is_buck_rogers(game()))
@@ -125,7 +126,8 @@ void RolfTourSession::enable_party_commands()
         machine_.enable_host(62);
         machine_.enable_host(64);
     }
-    if (game() == GoldBoxGame::secret_of_the_silver_blades || later ||
+    if (game() == GoldBoxGame::secret_of_the_silver_blades ||
+        game() == GoldBoxGame::gateway_to_the_savage_frontier || later ||
         game() == GoldBoxGame::champions_of_krynn)
     {
         machine_.enable_host(65);
