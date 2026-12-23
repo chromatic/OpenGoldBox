@@ -395,8 +395,7 @@ int dark_queen_thac0(const ClassLevels &levels)
             return slot == C::druid
                        ? 0
                        : data::attack_scores_by_level[native_slot(slot) * 22 + std::min(level, 21)];
-        },
-        40);
+        });
 }
 
 // Each class's table, the best of them kept, in the original's class order.

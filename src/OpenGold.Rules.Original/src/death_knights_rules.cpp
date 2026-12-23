@@ -239,8 +239,7 @@ int death_knights_thac0(const ClassLevels &levels)
         [](C slot, int level)
         {
             return data::thac0Table[static_cast<std::size_t>(slot)][std::clamp(level, 1, 18)];
-        },
-        40);
+        });
 }
 
 std::array<int, 5> death_knights_saving_throws(const ClassLevels &levels)

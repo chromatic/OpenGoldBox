@@ -2129,17 +2129,16 @@ namespace
 int realms_thac0(const ClassLevels &levels, GoldBoxGame game)
 {
     const bool curse = curse_tables(game);
-    // Only the classes held count; with none, 20.
+    // RecalcClassStats (classcal.pas) keeps the best over every class, and
+    // one the character has no level in counts 20: a new magic-user has that,
+    // not its own row's 21.
     int best = 40;
-    bool held = false;
     for (std::size_t slot = 0; slot < class_slot_count; ++slot)
     {
         if (levels[slot] <= 0)
         {
             continue;
         }
-        best = held ? best : 0;
-        held = true;
         if (game == GoldBoxGame::secret_of_the_silver_blades)
         {
             best = std::max(

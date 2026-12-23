@@ -1083,8 +1083,9 @@ void curse_tables_and_creation()
     ClassLevels mage5{};
     level_in(mage5, ClassSlot::magic_user) = 5;
     check(thac0(fighter2, curse) == 20 && thac0(fighter2, pool) == 19 &&
-              thac0(mage5, curse) == 21 && thac0(mage5, pool) == 20,
-          "Curse's THAC0 table: a level-2 fighter 20, a level-5 magic-user 21");
+              thac0(mage5, curse) == 20 && thac0(mage5, pool) == 20,
+          "Curse's THAC0 table: a level-2 fighter 20, and a level-5 magic-user 20, not its row's "
+          "21: the classes it does not have count 20 (classcal.pas, RecalcClassStats)");
     ClassLevels paladin1{};
     level_in(paladin1, ClassSlot::paladin) = 1;
     ClassLevels fighter11{};
