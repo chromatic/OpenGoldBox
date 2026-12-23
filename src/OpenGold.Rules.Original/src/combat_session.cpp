@@ -2848,8 +2848,10 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
         break;
     case 60:
         // A Javelin of Lightning: 1d6+20 at its mark, then a bolt of 3 squares
-        // of 20 beyond it (magic.pas, SpellJavelinOfLightning).
-        lightning_at(aim, roll(6) + 20, level);
+        // of 20 beyond it (magic.pas, SpellJavelinOfLightning). From Pools of
+        // Darkness on, its mark takes the bolt's 20 too (spellfx.c,
+        // javelin_lightning).
+        lightning_at(aim, later_spell_clouds() ? 20 : roll(6) + 20, level);
         lightning_path(caster.cell, aim, 3, 20, level, false);
         break;
     case 61:
