@@ -4094,8 +4094,9 @@ std::vector<const Actor *> Session::fears_in_sight(const Actor &a) const
 {
     std::vector<const Actor *> result;
     // Aura of Courage: Frightened has no effect while the creature is in it;
-    // Heroes' Feast makes it immune.
-    if (aura_of_courage(a) || detail::has_effect(a.effects, detail::EffectKind::feasted))
+    // Heroes' Feast and Heroism make it immune.
+    if (aura_of_courage(a) || detail::has_effect(a.effects, detail::EffectKind::feasted) ||
+        detail::has_effect(a.effects, detail::EffectKind::heroism))
     {
         return result;
     }

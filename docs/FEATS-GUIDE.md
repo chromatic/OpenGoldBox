@@ -3174,8 +3174,8 @@ hit and Use, in English and Spanish).
 - **Shield of Faith** (Bonus Action, 60 feet, Concentration up to 10 minutes):
   +2 AC. **Heroism** (Action, touch, Concentration up to 1 minute): Temporary
   HP equal to the caster's spellcasting modifier at the start of each of the
-  target's turns, kept only when higher than what it has (its immunity to
-  Frightened is not modeled). **Divine Favor** (Bonus Action, self, 1 minute): weapon hits deal an
+  target's turns, kept only when higher than what it has, and Immunity to
+  Frightened. **Divine Favor** (Bonus Action, self, 1 minute): weapon hits deal an
   extra 1d4 Radiant damage, doubled on a critical hit.
 - Concentration: a caster holds one Concentration spell; casting another ends
   the first and removes its effects. Damage calls for a Constitution save
