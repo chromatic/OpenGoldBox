@@ -5272,7 +5272,7 @@ VitalState slain(const CharacterSheet &sheet)
 void check_revival(const CharacterSheet &healer, const std::string &spell, unsigned slot,
                    const std::function<int(const CharacterSheet &)> &returns_with)
 {
-    const auto &patient = hero('P', 3);
+    const auto patient = hero('P', 3);
     const int whole = attack_bonus(patient, unhurt(patient));
     auto healer_state = unhurt(healer);
     auto body = slain(patient);
@@ -5312,7 +5312,7 @@ void resurrection()
 void revivify()
 {
     const auto sheet = preparing('C', 5, {"revivify"});
-    const auto &patient = hero('P', 1);
+    const auto patient = hero('P', 1);
     const auto battle = [&](int gold, const VitalState &state)
     {
         Encounter encounter;
@@ -6017,7 +6017,7 @@ void snake_charm()
 // on Strength checks, for one creature more from a scroll one level higher.
 void enhance_ability()
 {
-    const auto &reader = hero('W', 5);
+    const auto reader = hero('W', 5);
     const auto escapes_with_advantage = [&](const std::string &scroll, bool both, EntityId who)
     {
         auto wizard = character(caster, reader, {8, 5});
@@ -6102,7 +6102,7 @@ void check_potion(const std::string &potion, const Dice &heals)
             {
                 cast(*c, potion + "_item", caster);
             });
-        const auto &sheet = hero('P', 1);
+        const auto sheet = hero('P', 1);
         check(count_of(dice, heals.sides) == heals.count, "It rolls " + text_of(heals));
         check(hit_points(*c, caster) ==
                   std::min(sheet.hit_points, 1 + sum_of(dice, heals.sides) + heals.bonus),
@@ -6135,7 +6135,7 @@ void potion_of_greater_healing()
 void potion_of_giant_strength()
 {
     constexpr int proficiency = 2, giants_modifier = 5;
-    const auto &sheet = hero('P', 1);
+    const auto sheet = hero('P', 1);
     check(attack_bonus(sheet, unhurt(sheet)) < proficiency + giants_modifier,
           "The hero's own Strength is lower");
     const auto drunk = first_hit(
@@ -6177,7 +6177,7 @@ void dust_of_disappearance()
     check(!shows(*c, other, "Invisible") && !shows(*c, target, "Invisible"),
           "An ally 15 feet away and a foe do not");
     check(!concentrating(*c, caster) && !unit(*c, caster).action, "For an action");
-    const auto &sheet = hero('P', 1);
+    const auto sheet = hero('P', 1);
     const auto still_unseen = [&](int minutes)
     {
         const auto state = after(sheet, unit(*c, caster).persistent, std::chrono::minutes{minutes});
@@ -6249,7 +6249,7 @@ void check_dragonborn(const std::string &verb, int reach)
     const int last = reach / 5;
     for (const auto &[level, count] : {std::pair{1U, 1}, {5U, 2}, {11U, 3}})
     {
-        const auto &sheet = hero('P', level, {"dragonborn", {}, {}});
+        const auto sheet = hero('P', level, {"dragonborn", {}, {}});
         const auto breathe = [&](const std::string &kind, int squares)
         {
             const auto c =
@@ -6388,7 +6388,7 @@ void repulsion_breath()
 // Cloud's Jaunt, a Goliath's: a Bonus Action to teleport up to 30 feet.
 void clouds_jaunt()
 {
-    const auto &sheet = hero('P', 1, {"goliath", {}, {}});
+    const auto sheet = hero('P', 1, {"goliath", {}, {}});
     const auto c = fight({character(caster, sheet, {1, 5}), creature(target, "weak", {2, 5})});
     check(submit(*c, "clouds_jaunt"), "The jaunt is offered");
     check(!submit_cell(*c, "area_move", {8, 5}) || !submit(*c, "area_cast"), "Not 35 feet");
@@ -6483,7 +6483,7 @@ void natures_sanctuary()
 // one does only one thing on its turn.
 void abjure_foes()
 {
-    const auto &sheet = hero('P', 9);
+    const auto sheet = hero('P', 9);
     const auto c = fight({character(caster, sheet, {8, 5}), creature(target, "inept_4", {9, 5}),
                           creature(ally, "apt_4", {10, 5}), creature(other, "inept_4", {21, 5})});
     check(!offered(*c, "abjure_foes", other), "65 feet is too far");
