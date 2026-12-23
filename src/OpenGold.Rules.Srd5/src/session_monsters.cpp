@@ -551,9 +551,14 @@ void Session::shed_immune_conditions()
         {
             shed(a, condition);
         }
-        if (detail::has_effect(a.effects, detail::EffectKind::petrified))
+        const bool feasted = detail::has_effect(a.effects, detail::EffectKind::feasted);
+        if (feasted || detail::has_effect(a.effects, detail::EffectKind::petrified))
         {
             shed(a, "Poisoned");
+        }
+        if (feasted)
+        {
+            shed(a, "Frightened");
         }
     }
 }

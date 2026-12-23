@@ -1126,7 +1126,7 @@ class Session final : public CombatSession
                      const std::vector<Cell> &cells, int dc);
     [[nodiscard]] int area_dc(const Actor &caster, const detail::SpellDef &spell) const;
     void push_away(const Actor &from, Actor &target, int squares);
-    void push_along(Actor &target, Cell step, int squares);
+    void push_along(Actor &target, Cell direction, int squares);
     void move_wave(EntityId caster);
     [[nodiscard]] bool held_by_wave(Actor &a);
     // A pushed creature stopped by a wall, an obstacle or another creature with

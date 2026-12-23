@@ -4189,6 +4189,29 @@ void gust_of_wind()
     check(unit(*alone, target).cell == Cell{12, 5}, "And again as its turn ends there");
 }
 
+// A push goes straight away from its source, not along the nearest diagonal:
+// Thunderwave moves a creature 10 feet by the line between the two.
+void pushed_straight_away()
+{
+    struct Push
+    {
+        Cell from, to;
+    };
+
+    for (const auto &[from, to] :
+         {Push{{10, 5}, {12, 5}}, Push{{10, 7}, {12, 9}}, Push{{10, 6}, {12, 7}},
+          Push{{9, 7}, {10, 9}}, Push{{6, 4}, {4, 3}}, Push{{7, 3}, {6, 1}}})
+    {
+        const auto c = fight(
+            {creature(caster, "mage", {8, 5}, Side::party), creature(target, "inept_2", from)});
+        cast_at(*c, "thunderwave_innate", from);
+        check(unit(*c, target).cell == to, "From " + std::to_string(from.x) + "," +
+                                               std::to_string(from.y) + " it goes to " +
+                                               std::to_string(unit(*c, target).cell.x) + "," +
+                                               std::to_string(unit(*c, target).cell.y));
+    }
+}
+
 // Earthquake: a creature within 100 feet that fails a Dexterity save falls
 // Prone and loses Concentration, at once and at the end of each caster's turn.
 void earthquake()
@@ -5396,6 +5419,22 @@ void heroes_feast()
                          return harmed_by(hungry, spell, seed);
                      });
     }
+    // What it is immune to never shows on it.
+    const auto shown = [&](const VitalState &state, std::uint64_t seed)
+    {
+        const auto c = fight({character(caster, sheet, {8, 5}, {"quarterstaff"}, state),
+                              creature(target, "mage", {9, 5})},
+                             seed);
+        to_next_turn(*c, target);
+        cast(*c, "ray_of_sickness_innate", caster);
+        return unit(*c, caster).status.find("Poisoned") != std::string::npos;
+    };
+    on_some_seed("Poisoned shown",
+                 [&](std::uint64_t seed)
+                 {
+                     check(!shown(fed, seed), "The fed never show Poisoned");
+                     return shown(hungry, seed);
+                 });
     const auto later = after(sheet, fed, std::chrono::hours{24});
     check(test_rules().hit_point_maximum(sheet, later) == sheet.hit_points, "It ends after a day");
 }
@@ -6926,6 +6965,7 @@ int main()
         check_powers(report);
         report.attempt("Empowered Evocation", empowered_evocations);
         report.attempt("Elemental Affinity", elemental_affinity);
+        report.attempt("Pushed straight away", pushed_straight_away);
         check_own_effects(report);
         report.check_complete();
         return report.finish();

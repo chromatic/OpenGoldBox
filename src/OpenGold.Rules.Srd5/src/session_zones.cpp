@@ -1,6 +1,7 @@
 #include "session.h"
 #include "scope_guards.h"
 #include <cmath>
+#include <cstdlib>
 #include <limits>
 #include <stdexcept>
 #include <utility>
@@ -2965,19 +2966,33 @@ void Session::push_away(const Actor &from, Actor &target, int squares)
         return Cell{2 * a.source.cell.x + size.width - 1, 2 * a.source.cell.y + size.height - 1};
     };
     const auto away = centre(target), toward = centre(from);
-    const int sx = (away.x > toward.x) - (away.x < toward.x);
-    const int sy = (away.y > toward.y) - (away.y < toward.y);
-    push_along(target, Cell{sx, sy}, squares);
+    push_along(target, Cell{away.x - toward.x, away.y - toward.y}, squares);
 }
 
-void Session::push_along(Actor &target, Cell step, int squares)
+void Session::push_along(Actor &target, Cell direction, int squares)
 {
-    // Square by square, while the way is open.
-    const int sx = step.x, sy = step.y;
-    int moved = 0;
-    for (; moved < squares && (sx || sy); ++moved)
+    // The square nearest the line after each step of 5 feet along its longer
+    // side; a half goes away from the line's start.
+    const int length = std::max(std::abs(direction.x), std::abs(direction.y));
+    if (!length)
     {
-        const Cell next{target.source.cell.x + sx, target.source.cell.y + sy};
+        return;
+    }
+    const auto start = target.source.cell;
+    const auto along = [length](int side, int step)
+    {
+        const int offset = (2 * step * std::abs(side) + length) / (2 * length);
+        return side < 0 ? -offset : offset;
+    };
+    const auto square = [&](int step)
+    {
+        return Cell{start.x + along(direction.x, step), start.y + along(direction.y, step)};
+    };
+    // Square by square, while the way is open.
+    int moved = 0;
+    for (; moved < squares; ++moved)
+    {
+        const Cell next = square(moved + 1);
         // A Wall of Force or of Stone stops a push as the map's walls do.
         if (blocked_for(target, next, walled_board(true)))
         {
@@ -2992,15 +3007,13 @@ void Session::push_along(Actor &target, Cell step, int squares)
              {{"name", target.source.name}, {"feet", std::to_string(5 * moved)}}});
     }
     // The battlefield's edge is open ground beyond, not a wall.
-    const auto beyond =
-        squares_of({target.source.cell.x + sx, target.source.cell.y + sy}, footprint(target));
-    if (moved < squares && (sx || sy) &&
-        std::all_of(
-            beyond.begin(), beyond.end(),
-            [&](Cell square)
-            {
-                return board_.contains(square);
-            }))
+    const auto beyond = squares_of(square(moved + 1), footprint(target));
+    if (moved < squares && std::all_of(
+                               beyond.begin(), beyond.end(),
+                               [&](Cell cell)
+                               {
+                                   return board_.contains(cell);
+                               }))
     {
         slam(target, 5 * (squares - moved));
     }
