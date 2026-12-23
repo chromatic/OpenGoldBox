@@ -505,9 +505,15 @@ void CharacterCreationView::advancement_check()
     {
         capture_dialog("level-up-cleric.png");
         press("LevelUp/Confirm");
+        // It knows cantrips, so it may replace one before choosing its spells.
+        if (!required_node<Control>(*this, "LevelUp/SwapPage").is_visible())
+        {
+            throw std::runtime_error("A Cleric's replacement page follows the first page");
+        }
+        press("LevelUp/Confirm");
         if (!required_node<Control>(*this, "LevelUp/SpellChoicesPage").is_visible())
         {
-            throw std::runtime_error("A Cleric's spell page follows the first page");
+            throw std::runtime_error("A Cleric's spell page follows the replacement page");
         }
         press("LevelUp/Confirm");
         const auto cleric_id = campaign_->state().slots[2];

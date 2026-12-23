@@ -275,11 +275,37 @@ cleric-4 @ 5ft
     divine_spark|2
     dodge|0
     end|0
+    guidance_athletics|1
+    guidance_athletics|2
+    guidance_medicine|1
+    guidance_medicine|2
     healing_word_2|2
     healing_word|2
     melee|2
     melee|3
     preserve_life|1
+    resistance_acid|1
+    resistance_acid|2
+    resistance_bludgeoning|1
+    resistance_bludgeoning|2
+    resistance_cold|1
+    resistance_cold|2
+    resistance_fire|1
+    resistance_fire|2
+    resistance_lightning|1
+    resistance_lightning|2
+    resistance_necrotic|1
+    resistance_necrotic|2
+    resistance_piercing|1
+    resistance_piercing|2
+    resistance_poison|1
+    resistance_poison|2
+    resistance_radiant|1
+    resistance_radiant|2
+    resistance_slashing|1
+    resistance_slashing|2
+    resistance_thunder|1
+    resistance_thunder|2
     sacred_flame|1
     sacred_flame|2
     sacred_flame|3
@@ -303,9 +329,22 @@ cleric-4 @ 30ft
     divine_spark|2
     dodge|0
     end|0
+    guidance_athletics|1
+    guidance_medicine|1
     healing_word_2|2
     healing_word|2
     preserve_life|1
+    resistance_acid|1
+    resistance_bludgeoning|1
+    resistance_cold|1
+    resistance_fire|1
+    resistance_lightning|1
+    resistance_necrotic|1
+    resistance_piercing|1
+    resistance_poison|1
+    resistance_radiant|1
+    resistance_slashing|1
+    resistance_thunder|1
     sacred_flame|1
     sacred_flame|2
     sacred_flame|3
@@ -320,8 +359,21 @@ cleric-4 @ 60ft
     disengage|0
     dodge|0
     end|0
+    guidance_athletics|1
+    guidance_medicine|1
     healing_word_2|2
     healing_word|2
+    resistance_acid|1
+    resistance_bludgeoning|1
+    resistance_cold|1
+    resistance_fire|1
+    resistance_lightning|1
+    resistance_necrotic|1
+    resistance_piercing|1
+    resistance_poison|1
+    resistance_radiant|1
+    resistance_slashing|1
+    resistance_thunder|1
     sacred_flame|1
     sacred_flame|2
     sacred_flame|3
@@ -336,6 +388,19 @@ cleric-4 @ 120ft
     disengage|0
     dodge|0
     end|0
+    guidance_athletics|1
+    guidance_medicine|1
+    resistance_acid|1
+    resistance_bludgeoning|1
+    resistance_cold|1
+    resistance_fire|1
+    resistance_lightning|1
+    resistance_necrotic|1
+    resistance_piercing|1
+    resistance_poison|1
+    resistance_radiant|1
+    resistance_slashing|1
+    resistance_thunder|1
     sacred_flame|1
 cleric-4 @ 125ft
     adrenaline_rush|1
@@ -346,6 +411,19 @@ cleric-4 @ 125ft
     disengage|0
     dodge|0
     end|0
+    guidance_athletics|1
+    guidance_medicine|1
+    resistance_acid|1
+    resistance_bludgeoning|1
+    resistance_cold|1
+    resistance_fire|1
+    resistance_lightning|1
+    resistance_necrotic|1
+    resistance_piercing|1
+    resistance_poison|1
+    resistance_radiant|1
+    resistance_slashing|1
+    resistance_thunder|1
     sacred_flame|1
 warlock-1 @ 5ft
     adrenaline_rush|1

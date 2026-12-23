@@ -1637,7 +1637,7 @@ msgstr "Arcane Sword"
 msgid "Arcane Sword attack"
 msgstr "Arcane Sword attack"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:1428 src/OpenGoldBox/level_up_view.cpp:552 src/OpenGoldBox/level_up_view.cpp:574
+#: src/OpenGold.Rules.Srd5/src/module.cpp:1428 src/OpenGoldBox/level_up_view.cpp:558 src/OpenGoldBox/level_up_view.cpp:580
 msgid "Archery"
 msgstr "Archery"
 

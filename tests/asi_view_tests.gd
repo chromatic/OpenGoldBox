@@ -35,6 +35,9 @@ func run_checks() -> void:
         require(current_scene.get_node("PartyPanel/Sheet").get_parsed_text() == before, "Cancel preserves source records and wounds")
         await press("PartyPanel/Roster/Advance1"); await allocate_points()
         level.get_node("Confirm").grab_focus(); await key(level, KEY_ENTER)
+        if klass == "cleric":
+            require(level.visible and level.get_node("SwapPage").visible, "A Cleric may replace a cantrip it knows first")
+            level.get_node("Confirm").grab_focus(); await key(level, KEY_ENTER)
         if klass in ["wizard", "cleric", "paladin", "ranger"]:
             require(level.visible and level.get_node("SpellChoicesPage").visible, "Spellcasters use the second spell page")
             level.get_node("Confirm").grab_focus(); await key(level, KEY_ENTER)

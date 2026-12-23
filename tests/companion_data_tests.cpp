@@ -61,7 +61,7 @@ void shipped_companions()
          "Mad Man Human Male Fighter Neutral Soldier L1 HP10 scores 17 10 10 10 10 10 grants 14 "
          "spells items"},
         {3, 107,
-         "Dirten Human Male Cleric Lawful Good Acolyte L5 HP23 scores 10 10 9 15 16 15 grants 17 "
+         "Dirten Human Male Cleric Lawful Good Acolyte L5 HP23 scores 10 10 9 15 16 15 grants 20 "
          "spells inflict_wounds healing_word shield_of_faith blindness "
          "protection_from_evil_and_good command guiding_bolt bane hold_person items "
          "[mace|Mace|1|23] [chain_shirt|Chain Shirt|1|-1]"},

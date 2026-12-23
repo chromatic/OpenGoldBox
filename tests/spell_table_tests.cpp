@@ -223,14 +223,16 @@ void table()
                             spell.pattern == SpellPattern::save_condition ||
                             spell.pattern == SpellPattern::buff ||
                             spell.pattern == SpellPattern::save_damage;
-        check(spell.rider == Rider::none || riders,
+        // The Restorative Ointment heals and ends Poisoned (MAGIC-8).
+        check(spell.rider == Rider::none || riders || spell.rider == Rider::ointment,
               "Riders belong to attack and save-condition patterns");
         check(spell.pattern != SpellPattern::save_condition || spell.rider != Rider::none,
               "A save-condition spell applies a rider");
         // Heal restores a fixed 70 instead, and a potion its own dice (MAGIC-3).
         check(spell.pattern != SpellPattern::heal || spell.add_casting_modifier ||
                   spell.id == std::string_view("heal") ||
-                  std::string_view(spell.id).starts_with("potion_"),
+                  std::string_view(spell.id).starts_with("potion_") ||
+                  spell.rider == Rider::ointment,
               "Healing adds the caster's spellcasting modifier");
     }
     // Deliberately not an exact row count: that would make adding a spell an
@@ -553,11 +555,12 @@ void behaviour()
             // Missiles' level 3; scroll_tests cover both (MAGIC-6).
             row.rider == Rider::snake_charm || row.rider == Rider::missile_ward ||
             // Potions, dust and the paralysis ray are items' effects, never on
-            // a class list (MAGIC-3); neither is Enhance Ability, which only
+            // a class list (MAGIC-3, MAGIC-8); neither is Enhance Ability, which only
             // scrolls hold (MAGIC-6).
             std::string_view(row.id).starts_with("potion_") ||
             row.id == std::string_view("dust_of_disappearance") ||
-            row.id == std::string_view("wand_of_paralysis") ||
+            row.id == std::string_view("ring_of_invisibility") || row.rider == Rider::ointment ||
+            row.rider == Rider::breath_ward || row.id == std::string_view("wand_of_paralysis") ||
             row.id == std::string_view("enhance_ability"))
         {
             continue;

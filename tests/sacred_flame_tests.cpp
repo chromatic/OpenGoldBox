@@ -547,7 +547,8 @@ void ui_fixtures()
     auto rules = module();
     for (const auto &name : {"known", "blocked", "unknown"})
     {
-        const auto h = hero(3, std::string_view(name) != "unknown");
+        // At level one: a later level learns the cantrips creation left out.
+        const auto h = hero(1, std::string_view(name) != "unknown");
         const auto profile =
             // Untrained armor blocks casting; full hands do not (CLASS-11).
             rules->character_profile(h.sheet(), std::string_view(name) == "blocked"
