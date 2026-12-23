@@ -1183,12 +1183,14 @@ void RolfTourSession::read_character()
                 }
                 const auto written = machine_.variable(address);
                 // Native scripts mark a prepared entry used by setting
-                // its high bit (the New Aurim prisoner's cure, ECL31:94A2).
+                // its high bit (the New Aurim prisoner's cure, ECL31:94A2;
+                // Death Knights' charmed snakes and healed wounded, ECL1:36
+                // 9CD3h and ECL2:66 8B77h).
                 // ECL59's magic door can also overwrite a different entry
                 // with a spent Dispel Magic byte after reusing its index.
                 // Native hero_write accepts that replacement; consume the
                 // overwritten entry, without adding a new available spell.
-                const bool native_spent = dark_queen && (written & 0x80) &&
+                const bool native_spent = (dark_queen || death_knights) && (written & 0x80) &&
                                           original::canonical_spell(written & 0x7F, game()) != 0;
                 if (written != 0 && (!dark_queen || written != 255) && !native_spent)
                 {
