@@ -292,15 +292,20 @@ std::vector<Command> Session::offered_commands() const
         return area_target_commands(*area_);
     }
     // While choosing a spell's creatures, only the choice itself is open:
-    // any living creature in range toggles, then cast or cancel.
+    // any living creature in range toggles, or any corpse for a spell that
+    // raises them, then cast or cancel.
     if (selection_)
     {
         const auto &caster = actor(selection_->caster);
         const auto &spell = *detail::find_spell(selection_->verb);
         const bool split = splits_among_targets(spell);
+        const bool raises = spell.rider == detail::Rider::animate_dead ||
+                            spell.rider == detail::Rider::create_undead;
         for (const auto &other : actors_)
         {
-            if (other.life.dead || distance(caster, other) > spell.range || sealed_off(other))
+            if (raises
+                    ? !animatable(other, caster)
+                    : other.life.dead || distance(caster, other) > spell.range || sealed_off(other))
             {
                 continue;
             }
