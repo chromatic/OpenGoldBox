@@ -35,7 +35,7 @@ msgstr "   Party steel {gold}   XP {xp}"
 msgid "   THAC0 {thac0}"
 msgstr "   THAC0 {thac0}"
 
-#: src/OpenGoldBox/party_preview.cpp:737
+#: src/OpenGoldBox/party_preview.cpp:738
 msgid " (Reserve)"
 msgstr " (Reserve)"
 
@@ -1101,23 +1101,23 @@ msgstr "Add character from Pool of Radiance or Curse"
 msgid "Add character from Secret of the Silver Blades"
 msgstr "Add character from Secret of the Silver Blades"
 
-#: src/OpenGoldBox/party_preview.cpp:799
+#: src/OpenGoldBox/party_preview.cpp:800
 msgid "Add from Champions"
 msgstr "Add from Champions"
 
-#: src/OpenGoldBox/party_preview.cpp:797
+#: src/OpenGoldBox/party_preview.cpp:798
 msgid "Add from Countdown"
 msgstr "Add from Countdown"
 
-#: src/OpenGoldBox/party_preview.cpp:796
+#: src/OpenGoldBox/party_preview.cpp:797
 msgid "Add from Curse"
 msgstr "Add from Curse"
 
-#: src/OpenGoldBox/party_preview.cpp:800
+#: src/OpenGoldBox/party_preview.cpp:801
 msgid "Add from Death Knights"
 msgstr "Add from Death Knights"
 
-#: src/OpenGoldBox/party_preview.cpp:795
+#: src/OpenGoldBox/party_preview.cpp:796
 msgid "Add from Gateway"
 msgstr "Add from Gateway"
 
@@ -1125,11 +1125,11 @@ msgstr "Add from Gateway"
 msgid "Add from Pool of Radiance"
 msgstr "Add from Pool of Radiance"
 
-#: src/OpenGoldBox/party_preview.cpp:801
+#: src/OpenGoldBox/party_preview.cpp:802
 msgid "Add from Pool or Curse"
 msgstr "Add from Pool or Curse"
 
-#: src/OpenGoldBox/party_preview.cpp:798
+#: src/OpenGoldBox/party_preview.cpp:799
 msgid "Add from Secret"
 msgstr "Add from Secret"
 
@@ -1141,7 +1141,7 @@ msgstr "Add local pack…"
 msgid "Add proficiency to Initiative; optionally swap Initiative with an eligible ally before the first turn."
 msgstr "Add proficiency to Initiative; optionally swap Initiative with an eligible ally before the first turn."
 
-#: src/OpenGoldBox/godot/scenes/character_creation.tscn:1258 src/OpenGoldBox/godot/scenes/character_creation.tscn:1633 src/OpenGoldBox/godot/scenes/character_creation.tscn:1767 src/OpenGoldBox/party_preview.cpp:1426
+#: src/OpenGoldBox/godot/scenes/character_creation.tscn:1258 src/OpenGoldBox/godot/scenes/character_creation.tscn:1633 src/OpenGoldBox/godot/scenes/character_creation.tscn:1767 src/OpenGoldBox/party_preview.cpp:1427
 msgid "Add to party"
 msgstr "Add to party"
 
@@ -2920,7 +2920,7 @@ msgstr "Career skills"
 msgid "Careful Spell"
 msgstr "Careful Spell"
 
-#: src/OpenGoldBox/character_sheet_data.cpp:234 src/OpenGoldBox/character_sheet_model.cpp:589 src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/party_preview.cpp:900
+#: src/OpenGoldBox/character_sheet_data.cpp:234 src/OpenGoldBox/character_sheet_model.cpp:589 src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/party_preview.cpp:901
 msgid "Carried"
 msgstr "Carried"
 
@@ -3135,7 +3135,7 @@ msgstr "Chance"
 msgid "Change [C]"
 msgstr "Change [C]"
 
-#: src/OpenGoldBox/party_preview.cpp:821
+#: src/OpenGoldBox/party_preview.cpp:822
 msgid "Change a character's ability scores and Hit Points before it gains its first experience."
 msgstr "Change a character's ability scores and Hit Points before it gains its first experience."
 
@@ -4322,7 +4322,7 @@ msgstr "Create Undead"
 msgid "Create a character before saving"
 msgstr "Create a character before saving"
 
-#: src/OpenGoldBox/party_preview.cpp:749
+#: src/OpenGoldBox/party_preview.cpp:750
 msgid "Create a character, finish its sheet, then Add to party.\n\nA party holds six characters, and up to two others may join it on the way. Removed members remain in the roster."
 msgstr "Create a character, finish its sheet, then Add to party.\n\nA party holds six characters, and up to two others may join it on the way. Removed members remain in the roster."
 
@@ -4670,11 +4670,11 @@ msgid_plural "Deduct the remaining {count} points to continue."
 msgstr[0] "Deduct the remaining point to continue."
 msgstr[1] "Deduct the remaining {count} points to continue."
 
-#: src/OpenGoldBox/party_preview.cpp:2353
+#: src/OpenGoldBox/party_preview.cpp:2354
 msgid "Defeat"
 msgstr "Defeat"
 
-#: src/OpenGoldBox/party_preview.cpp:2438
+#: src/OpenGoldBox/party_preview.cpp:2439
 msgid "Defeat test"
 msgstr "Defeat test"
 
@@ -5361,19 +5361,19 @@ msgstr "Each award of experience is divided by {count}. The character keeps one 
 msgid "Each member gains {points} experience points."
 msgstr "Each member gains {points} experience points."
 
-#: src/OpenGoldBox/party_preview.cpp:697
+#: src/OpenGoldBox/party_preview.cpp:698
 msgid "Each new character brings 1,000 credits and its two free items. Save game keeps this party to play on later."
 msgstr "Each new character brings 1,000 credits and its two free items. Save game keeps this party to play on later."
 
-#: src/OpenGoldBox/party_preview.cpp:691
+#: src/OpenGoldBox/party_preview.cpp:692
 msgid "Each new character brings 3d6 × 10 gold pieces. Save game keeps this party to play on later."
 msgstr "Each new character brings 3d6 × 10 gold pieces. Save game keeps this party to play on later."
 
-#: src/OpenGoldBox/party_preview.cpp:702
+#: src/OpenGoldBox/party_preview.cpp:703
 msgid "Each new character brings starting steel and equipment for this campaign. Save game keeps this party to play on later."
 msgstr "Each new character brings starting steel and equipment for this campaign. Save game keeps this party to play on later."
 
-#: src/OpenGoldBox/party_preview.cpp:717
+#: src/OpenGoldBox/party_preview.cpp:718
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Each new character brings {amount} platinum."
 msgstr "Each new character brings {amount} platinum."
@@ -5764,7 +5764,7 @@ msgstr "Equipped"
 msgid "Equipped / "
 msgstr "Equipped / "
 
-#: src/OpenGoldBox/party_preview.cpp:954 src/OpenGoldBox/rolf_tour_view.cpp:1562
+#: src/OpenGoldBox/party_preview.cpp:955 src/OpenGoldBox/rolf_tour_view.cpp:1562
 msgid "Equipped."
 msgstr "Equipped."
 
@@ -5880,7 +5880,7 @@ msgstr "Exhale (Dragon's Breath)"
 msgid "Exit"
 msgstr "Exit"
 
-#: src/OpenGoldBox/party_preview.cpp:2361
+#: src/OpenGoldBox/party_preview.cpp:2362
 msgid "Exit to OS"
 msgstr "Exit to OS"
 
@@ -6267,7 +6267,7 @@ msgstr "Finish Long Rest spell choices before changing the party"
 msgid "Finish Long Rest spell choices before combat"
 msgstr "Finish Long Rest spell choices before combat"
 
-#: src/OpenGoldBox/party_preview.cpp:2130
+#: src/OpenGoldBox/party_preview.cpp:2131
 msgid "Finish combat, dialogue or shopping before returning to the party."
 msgstr "Finish combat, dialogue or shopping before returning to the party."
 
@@ -8045,7 +8045,7 @@ msgstr "Insect Plague"
 msgid "Insight"
 msgstr "Insight"
 
-#: src/OpenGoldBox/party_preview.cpp:2129
+#: src/OpenGoldBox/party_preview.cpp:2130
 msgid "Inspect your party and equipment."
 msgstr "Inspect your party and equipment."
 
@@ -9059,7 +9059,7 @@ msgstr "Load"
 msgid "Load Character"
 msgstr "Load Character"
 
-#: src/OpenGoldBox/party_preview.cpp:2357
+#: src/OpenGoldBox/party_preview.cpp:2358
 msgid "Load a saved game to continue."
 msgstr "Load a saved game to continue."
 
@@ -10937,7 +10937,7 @@ msgstr "Only an active member writes a scroll"
 msgid "Only one of each worn item may be worn"
 msgstr "Only one of each worn item may be worn"
 
-#: src/OpenGoldBox/party_preview.cpp:711
+#: src/OpenGoldBox/party_preview.cpp:712
 msgid "Only thieves bring starting gold (2d6)."
 msgstr "Only thieves bring starting gold (2d6)."
 
@@ -12624,7 +12624,7 @@ msgstr "Reliable Talent: {name}'s d20 of {roll} counts as 10."
 msgid "Religion"
 msgstr "Religion"
 
-#: src/OpenGoldBox/party_preview.cpp:2361
+#: src/OpenGoldBox/party_preview.cpp:2362
 msgid "Reload a Saved Game"
 msgstr "Reload a Saved Game"
 
@@ -14800,7 +14800,7 @@ msgstr "Starry Wisp"
 msgid "Start"
 msgstr "Start"
 
-#: src/OpenGoldBox/godot/scenes/character_creation.tscn:467 src/OpenGoldBox/party_preview.cpp:1425
+#: src/OpenGoldBox/godot/scenes/character_creation.tscn:467 src/OpenGoldBox/party_preview.cpp:1426
 msgid "Start over"
 msgstr "Start over"
 
@@ -15658,12 +15658,12 @@ msgstr "The dead cannot read"
 msgid "The dead rise when the minute of casting ends."
 msgstr "The dead rise when the minute of casting ends."
 
-#: src/OpenGoldBox/party_preview.cpp:2186
+#: src/OpenGoldBox/party_preview.cpp:2187
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "The default party could not be made: {problem}"
 msgstr "The default party could not be made: {problem}"
 
-#: src/OpenGoldBox/party_preview.cpp:715
+#: src/OpenGoldBox/party_preview.cpp:716
 msgid "The design sets each character's starting money and equipment."
 msgstr "The design sets each character's starting money and equipment."
 
@@ -18069,7 +18069,7 @@ msgstr "Your melee weapon is your pact weapon: proficiency, Charisma for its att
 msgid "Your party flees the battle."
 msgstr "Your party flees the battle."
 
-#: src/OpenGoldBox/party_preview.cpp:2355
+#: src/OpenGoldBox/party_preview.cpp:2356
 msgid "Your party has been defeated."
 msgstr "Your party has been defeated."
 
@@ -22437,7 +22437,7 @@ msgstr "{name} writes a scroll of {spell}."
 msgid "{name} yells a taunt."
 msgstr "{name} yells a taunt."
 
-#: src/OpenGoldBox/party_preview.cpp:912
+#: src/OpenGoldBox/party_preview.cpp:913
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} · Inventory"
 msgstr "{name} · Inventory"

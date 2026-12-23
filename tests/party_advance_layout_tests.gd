@@ -5,6 +5,8 @@ func _initialize() -> void:
 
 
 func run_checks() -> void:
+    root.size = Vector2i(1920, 1080)
+    await process_frame
     var list := ItemList.new()
     list.set_script(load("res://scenes/party_roster.gd"))
     list.size = Vector2(500, 120)

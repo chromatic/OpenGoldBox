@@ -1,9 +1,10 @@
 extends ItemList
 
-# Each member is a photo beside four lines: name, class, race and gender.
-# ItemList draws only one line beside an icon, so the item text stays (for
-# keyboard search and checks) but is hidden, and the lines are drawn here.
+# Keep the native list's hit testing, selection, keyboard search and icon
+# proportions. The script lays out each character's identity beside the icon.
 var _members: Array = []
+var _lines: Array[PackedStringArray] = []
+var _empty_portrait := PlaceholderTexture2D.new()
 var _leader := -1
 # While a member is dragged: the row the line marks (-1 for none), and whether
 # the line runs below it rather than above.
@@ -12,22 +13,55 @@ var _drop_below := false
 
 
 func _ready() -> void:
+    _empty_portrait.size = Vector2.ONE
     theme_changed.connect(_fit_lines)
+    resized.connect(_fit_lines)
     _fit_lines()
 
 
 func _fit_lines() -> void:
-    if fixed_icon_size.x > 0:
-        var font := get_theme_font("font")
-        var four_lines := ceili(4 * font.get_height(get_theme_font_size("font_size")))
-        fixed_icon_size.y = maxi(fixed_icon_size.x, four_lines)
+    var portrait := get_theme_constant("party_roster_portrait_size", "OpenGoldMetrics")
+    var font := get_theme_font("font")
+    var font_size := get_theme_font_size("font_size")
+    var width := _text_width(portrait)
+    var longest := 0
+    _lines.clear()
+    for member: PackedStringArray in _members:
+        var lines := PackedStringArray()
+        var fields := [member[0], member[1], "%s · %s" % [member[2], member[3]]]
+        for field: String in fields:
+            var paragraph := TextParagraph.new()
+            paragraph.width = width
+            paragraph.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND \
+                | TextServer.BREAK_ADAPTIVE
+            paragraph.add_string(field, font, font_size)
+            for row in paragraph.get_line_count():
+                var span := paragraph.get_line_range(row)
+                lines.append(field.substr(span.x, span.y - span.x).strip_edges())
+        longest = maxi(longest, lines.size())
+        _lines.append(lines)
+    # ItemList reserves the height of its icon. The artwork itself is fitted
+    # inside this envelope by the native list, so text can make the row taller.
+    fixed_icon_size = Vector2i(portrait, maxi(portrait, ceili(_line_height() * longest)))
+    queue_redraw()
+
+
+func _text_width(portrait: int) -> float:
+    var inset := get_theme_stylebox("panel").get_minimum_size().x
+    # Reserve the scrollbar's width before measuring so adding a reserve member
+    # or revealing a scrollbar cannot make an existing line run off its row.
+    return maxf(1.0, size.x - inset - get_v_scroll_bar().get_combined_minimum_size().x \
+        - portrait - get_theme_constant("icon_margin") - 2 * get_theme_constant("h_separation"))
 
 
 func show_members(members: Array) -> void:
     _members = members
     for index in item_count:
+        # A row without artwork needs the same minimum height as its peers.
+        if not get_item_icon(index):
+            set_item_icon(index, _empty_portrait)
         set_item_custom_fg_color(index, Color.TRANSPARENT)
-    queue_redraw()
+    _fit_lines()
 
 
 func mark_leader(index: int) -> void:
@@ -53,14 +87,15 @@ func set_advancement(active: bool) -> void:
 
 # Where an item's text starts, past its photo.
 func text_left(index: int) -> float:
-    return get_item_rect(index).position.x + fixed_icon_size.x + get_theme_constant("h_separation")
+    return get_item_rect(index).position.x + fixed_icon_size.x \
+        + get_theme_constant("icon_margin") + get_theme_constant("h_separation")
 
 
 # The middle of an item's last line, before scrolling, where its Level up
 # button stands (party_advance.gd).
 func last_line_center(index: int) -> float:
     var line := _line_height()
-    var count: int = (_members[index] as PackedStringArray).size() if index < _members.size() else 1
+    var count := _lines[index].size() if index < _lines.size() else 1
     var rect := get_item_rect(index)
     return rect.position.y + (rect.size.y - line * count) / 2 + line * (count - 0.5)
 
@@ -83,8 +118,8 @@ func _draw() -> void:
     var font_size := get_theme_font_size("font_size")
     var line := _line_height()
     var scroll := get_v_scroll_bar().value
-    for index in mini(_members.size(), item_count):
-        var lines: PackedStringArray = _members[index]
+    for index in mini(_lines.size(), item_count):
+        var lines := _lines[index]
         var rect := get_item_rect(index)
         var top := rect.position.y - scroll + (rect.size.y - line * lines.size()) / 2
         var color := get_theme_color("font_selected_color" if is_selected(index) else "font_color")

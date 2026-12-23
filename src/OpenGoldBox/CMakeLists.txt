@@ -403,6 +403,7 @@ if(OPENGOLD_BUILD_TESTS)
     opengold_godot_test(embedded_view_layout embedded_view_layout_tests "Embedded view layout passed")
     opengold_godot_test(party_inventory party_inventory_view_tests "Party inventory modal checks passed")
     opengold_godot_test(party_advance_layout party_advance_layout_tests "Party advance layout passed")
+    opengold_godot_test(party_roster_wrapping party_roster_wrapping_tests "Party roster wrapping passed")
     opengold_godot_test(window_layout window_layout_scene_tests "Window layout scene passed")
     opengold_godot_test(screenshots screenshot_tests "Screenshot checks passed")
     add_test(NAME opengold_godot_old_user_folder COMMAND "${CMAKE_COMMAND}"
