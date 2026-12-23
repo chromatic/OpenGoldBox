@@ -323,6 +323,7 @@ constexpr std::array class_spell_access{
     SpellAccessRow{CharacterClass::sorcerer, "invisibility", 3},
     SpellAccessRow{CharacterClass::sorcerer, "knock", 3},
     SpellAccessRow{CharacterClass::sorcerer, "magic_weapon", 3},
+    SpellAccessRow{CharacterClass::sorcerer, "flame_blade", 3},
     SpellAccessRow{CharacterClass::sorcerer, "mind_spike", 3},
     SpellAccessRow{CharacterClass::sorcerer, "mirror_image", 3},
     SpellAccessRow{CharacterClass::sorcerer, "misty_step", 3},
