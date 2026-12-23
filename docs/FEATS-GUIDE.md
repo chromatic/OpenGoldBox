@@ -1443,7 +1443,7 @@ Rest) and
 - **Prayer of Healing** (level 2, ten minutes): a camp spell, used from the Camp
   dialog's Cast / Use row ([CLASS-3](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-class-3-2026-10-05-holy-water-and-casting-outside-combat)).
   The five most hurt active members it has not healed since their last Long Rest
-  each regain 2d8 + Wisdom modifier (Disciple of Life adds 4). No member is
+  each regain 2d8 (Disciple of Life adds 4). No member is
   chosen in the dialog: the target list is hidden for it, and the result line
   shows the party's total. Adaptation: the members are chosen automatically.
   Each slot level above 2 adds 1d8 ([Spell slots](SPELLCASTING-GUIDE.md#docs-spell-slots)).
@@ -3177,8 +3177,8 @@ hit and Use, in English and Spanish).
 - **Shield of Faith** (Bonus Action, 60 feet, Concentration up to 10 minutes):
   +2 AC. **Heroism** (Action, touch, Concentration up to 1 minute): Temporary
   HP equal to the caster's spellcasting modifier at the start of each of the
-  target's turns, kept only when higher than what it has (its immunity to
-  Frightened is not modeled). **Divine Favor** (Bonus Action, self, 1 minute): weapon hits deal an
+  target's turns, kept only when higher than what it has, and Immunity to
+  Frightened. **Divine Favor** (Bonus Action, self, 1 minute): weapon hits deal an
   extra 1d4 Radiant damage, doubled on a critical hit.
 - Concentration: a caster holds one Concentration spell; casting another ends
   the first and removes its effects. Damage calls for a Constitution save
@@ -3934,7 +3934,7 @@ The Sorcerer advances to level 15, the cap
 - **Elemental Affinity** (Draconic 6): a level-up choice of Acid, Cold, Fire,
   Lightning or Poison: Resistance to it, and the Charisma modifier added to the
   damage roll of a Sorcerer's spell of that type (an area spell's one roll; a
-  single target's roll). Prismatic Spray's rays and a Breath Weapon take none.
+  single target's roll; Scorching Ray's first ray to hit). Prismatic Spray's rays and a Breath Weapon take none.
 - **Sorcery Incarnate** (7): with no Innate Sorcery use left, **Innate Sorcery
   (2 Sorcery Points)** starts it. While Innate Sorcery is active, a second
   Metamagic option may be readied for the same spell; each that applies is
@@ -4549,8 +4549,9 @@ The Wizard advances to level 15, the cap
   Binding, Scrying, Seeming, Telepathic Bond and Teleportation Circle are cut.
 - **Empowered Evocation** (Evoker 10): the Intelligence modifier is added to
   the damage roll of a Wizard Evocation spell (Fire Bolt, Fireball, Cone of
-  Cold…). Magic Missile's darts, each its own roll, take none; Arcane Hand's
-  first fist to hit takes it, and no later one.
+  Cold…). Magic Missile's darts, each its own roll, take none; Scorching Ray's
+  first ray to hit and Arcane Hand's first fist to hit take it, and no later
+  one.
 - **A fifth cantrip** (10).
 - **Level-6 spells** (11): one level-6 slot; prepared spells 16 at 11 and 12.
   Chain Lightning, Circle of Death, Contingency, Create Undead, Disintegrate,
@@ -5189,7 +5190,8 @@ baseline), and `tests/wizard_choices_view_tests.gd`.
   or higher and a duplicate takes the hit instead and vanishes. A Blinded
   attacker is not fooled. Shield is asked about before the duplicates roll.
 - **Magic Weapon** (level 2, Bonus Action, touch): the creature's weapon
-  attacks gain +1 to attack and damage rolls for an hour; casting it again
+  attacks gain +1 to attack and damage rolls for an hour, +2 from a level-3
+  slot and +3 from a level-6 one or higher; casting it again
   ends the earlier one. Adaptation: the bonus follows the creature's weapon
   attacks rather than one particular weapon.
 - Verification: `opengold_wizard_spell_tests` (Disadvantage against a blurred

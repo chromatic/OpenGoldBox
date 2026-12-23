@@ -157,7 +157,7 @@ constexpr std::array spells{
     Spell{"produce_flame", "Produce Flame", 0, 0, druid_list},
     Spell{"shillelagh", "Shillelagh", 0, 0, druid_list},
     Spell{"barkskin", "Barkskin", 2, 0, druid_list | ranger_list},
-    Spell{"flame_blade", "Flame Blade", 2, 0, druid_list},
+    Spell{"flame_blade", "Flame Blade", 2, 0, druid_list | sorcerer_list},
     Spell{"moonbeam", "Moonbeam", 2, 0, druid_list},
     Spell{"spike_growth", "Spike Growth", 2, 0, druid_list | ranger_list},
     Spell{"heat_metal", "Heat Metal", 2, 0, druid_list | bard_list},

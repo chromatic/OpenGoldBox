@@ -377,10 +377,19 @@ struct Cantrip
     std::vector<std::string> known;
     int sides{};
     bool touch{};
+    bool evocation{};
 };
 
+// Empowered Evocation (SRD 5.2.1 p. 82): from level 10 the Wizard here, an
+// Evoker, adds its Intelligence modifier (5) to an Evocation's damage.
+int evokers_bonus(const Cantrip &cantrip, unsigned level)
+{
+    return cantrip.klass == "wizard" && cantrip.evocation && level >= 10 ? 5 : 0;
+}
+
 // A cantrip cast at one creature rolls one damage die at level 1, two from
-// level 5 and three from level 11, and deals their total. (Seed 1 rolls no 8
+// level 5 and three from level 11, and deals their total, with an Evoker's
+// bonus on an Evocation. (Seed 1 rolls no 8
 // for Sorcerous Burst, which would add a die.)
 void cantrips_roll_a_die_for_each_tier()
 {
@@ -392,10 +401,10 @@ void cantrips_roll_a_die_for_each_tier()
                                                    "shocking_grasp"};
     const std::vector<std::string> cleric_prayers{"sacred_flame", "guidance", "resistance"};
     const std::vector<Cantrip> cantrips{
-        {"wizard", "fire_bolt", wizard_bolts, 10, false},
-        {"wizard", "ray_of_frost", wizard_bolts, 8, false},
+        {"wizard", "fire_bolt", wizard_bolts, 10, false, true},
+        {"wizard", "ray_of_frost", wizard_bolts, 8, false, true},
         {"wizard", "chill_touch", wizard_bolts, 10, true},
-        {"wizard", "shocking_grasp", wizard_touches, 8, true},
+        {"wizard", "shocking_grasp", wizard_touches, 8, true, true},
         {"wizard", "poison_spray", wizard_touches, 12, false},
         {"cleric", "sacred_flame", cleric_prayers, 8, false},
         {"bard", "vicious_mockery", bard_songs, 6, false},
@@ -420,7 +429,9 @@ void cantrips_roll_a_die_for_each_tier()
                 });
             const auto what = cantrip.verb + " at level " + std::to_string(tier.level);
             check(count_of(rolled, cantrip.sides) == tier.dice, what + " rolls its tier's dice");
-            check(lost(*c, 98) == sum_of(rolled, cantrip.sides) && lost(*c, 98) >= tier.dice,
+            check(lost(*c, 98) ==
+                          sum_of(rolled, cantrip.sides) + evokers_bonus(cantrip, tier.level) &&
+                      lost(*c, 98) >= tier.dice,
                   what + " deals the dice's total");
         }
     }
@@ -442,7 +453,9 @@ void acid_splash_rolls_a_die_for_each_tier()
             });
         const auto what = "Acid Splash at level " + std::to_string(tier.level);
         check(count_of(rolled, 6) == tier.dice, what + " rolls its tier's dice once for the area");
-        check(lost(*c, 98) == sum_of(rolled, 6) && lost(*c, 98) >= tier.dice,
+        const Cantrip splash{"wizard", "acid_splash", {}, 6, false, true};
+        check(lost(*c, 98) == sum_of(rolled, 6) + evokers_bonus(splash, tier.level) &&
+                  lost(*c, 98) >= tier.dice,
               what + " deals the dice's total on a failed save");
     }
 }

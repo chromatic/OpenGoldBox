@@ -278,7 +278,7 @@ struct SpellDef
     int radius{};         // or the radius of its sphere, feet
     int cone{};           // or the length of a cone from the caster toward the aim, feet
     int cube{};           // or the side of a cube beside the caster toward the aim, feet
-    bool evocation{};     // an Evocation spell, for the Evoker's Sculpt Spells
+    bool evocation{};     // for the Evoker's Sculpt Spells and Empowered Evocation
     bool humanoid_only{}; // offered only against a Humanoid
     bool not_self{};      // offered only on another creature
     int line{};           // or the length of a 10-foot-wide line from the caster, feet

@@ -1010,6 +1010,24 @@ void Session::drop_concentration_effects(const Actor &caster)
             }
         }
     }
+    // What the caster summoned vanishes. It keeps its effect, by which
+    // remove_fled() knows it is no one who ran away.
+    for (auto &other : actors_)
+    {
+        const bool summoned = std::any_of(other.effects.active.begin(), other.effects.active.end(),
+                                          [&](const auto &e)
+                                          {
+                                              return e.kind == detail::EffectKind::summoned &&
+                                                     e.source_actor == caster.source.id &&
+                                                     e.source_scope == scope_;
+                                          });
+        if (summoned && !other.fled)
+        {
+            other.fled = true;
+            log(other.source.name + " vanishes.",
+                {"{name} vanishes.", {{"name", other.source.name}}});
+        }
+    }
     // A curse from a level-5 slot is not held by Concentration.
     for (auto &other : actors_)
     {
@@ -1019,6 +1037,7 @@ void Session::drop_concentration_effects(const Actor &caster)
                           [&](const auto &e)
                           {
                               return concentration_effect(e.kind) &&
+                                     e.kind != detail::EffectKind::summoned &&
                                      e.source_actor == caster.source.id &&
                                      e.source_scope == scope_ &&
                                      !(e.kind == detail::EffectKind::cursed && e.dc >= 10) &&

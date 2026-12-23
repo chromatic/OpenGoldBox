@@ -854,10 +854,10 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
                                      e.source_actor == a.source.id && e.source_scope == scope_;
                           });
         }
-        // +1, +2 from a level-4 slot, +3 from a level-6 one.
-        detail::apply_spell_benefit(target.effects, effect_source(a), a.source.name,
-                                    detail::EffectKind::magic_weapon,
-                                    static_cast<int>(slot_level_of(verb, spell) / 2));
+        // +1, +2 from a level-3 slot, +3 from a level-6 one or higher.
+        detail::apply_spell_benefit(
+            target.effects, effect_source(a), a.source.name, detail::EffectKind::magic_weapon,
+            1 + std::min(static_cast<int>(slot_level_of(verb, spell) / 3), 2));
         log(target.source.name + " gains Magic Weapon.",
             {"{name} gains {spell}.",
              {{"name", target.source.name}, {"spell", "Magic Weapon", true}}});
@@ -1536,9 +1536,16 @@ void Session::cast_resolved_spell(const detail::SpellDef &spell, std::string_vie
                 log("The ray turns to " + actor(ray).source.name + ".",
                     {"The ray turns to {target}.", {{"target", actor(ray).source.name}}});
             }
-            attack(a, actor(ray), spell.melee ? AttackRange::melee : AttackRange::ranged,
-                   SpellAttack{
-                       .dice = rolled, .type = cast_damage_type(spell.damage), .spell = spell.id});
+            const bool struck = attack(
+                a, actor(ray), spell.melee ? AttackRange::melee : AttackRange::ranged,
+                SpellAttack{
+                    .dice = rolled, .type = cast_damage_type(spell.damage), .spell = spell.id});
+            // Empowered Evocation and Elemental Affinity add to one damage roll
+            // of the spell: the first ray's that hits.
+            if (struck)
+            {
+                rolled.bonus = 0;
+            }
         }
         return;
     }
@@ -4121,8 +4128,9 @@ std::vector<const Actor *> Session::fears_in_sight(const Actor &a) const
 {
     std::vector<const Actor *> result;
     // Aura of Courage: Frightened has no effect while the creature is in it;
-    // Heroes' Feast makes it immune.
-    if (aura_of_courage(a) || detail::has_effect(a.effects, detail::EffectKind::feasted))
+    // Heroes' Feast and Heroism make it immune.
+    if (aura_of_courage(a) || detail::has_effect(a.effects, detail::EffectKind::feasted) ||
+        detail::has_effect(a.effects, detail::EffectKind::heroism))
     {
         return result;
     }

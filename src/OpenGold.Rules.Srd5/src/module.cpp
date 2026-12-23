@@ -3870,10 +3870,9 @@ class Module final : public RulesModule, public RestResourceRules
         for (auto *patient : chosen)
         {
             // Disciple of Life adds 2 + the slot's level.
-            int amount =
-                casting_modifier(caster.definition) +
-                (caster.definition.life_domain ? 2 + static_cast<int>(slot_level_of(action, spell))
-                                               : 0);
+            int amount = caster.definition.life_domain
+                             ? 2 + static_cast<int>(slot_level_of(action, spell))
+                             : 0;
             const int count = spell.dice.count + static_cast<int>(upcast_steps(action, spell) *
                                                                   spell.upcast.extra_dice);
             for (int n = 0; n < count; ++n)
