@@ -1105,6 +1105,9 @@ relevant pull requests and pushes to `main`. It builds the demo extension on
 macOS, prepares the project, then repeats the sprite cadence, body review,
 and equipment demo checks ten times each with one busy worker per logical CPU.
 The repetition step has a three-minute limit.
+It uses the Intel runner `macos-15-intel`: GitHub often has no free arm64 macOS
+runner and then fails the job after 15 minutes without running it. GitHub plans to
+retire its Intel macOS runners in 2027, so the job must move again by then.
 Run it on demand with `gh workflow run godot-timing.yml --ref main`.
 
 <a id="docs-build-making-a-release-with-it"></a>
