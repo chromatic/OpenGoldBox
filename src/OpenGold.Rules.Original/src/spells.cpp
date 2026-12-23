@@ -241,6 +241,11 @@ constexpr std::array<NumberedSpell, 18> darkness_spells{{
      {"Monster Summoning", SpellClass::magic_user, 9, 9, 0, 0, 0, 0, 0, 0, 4, 0, 1, 9, 0, true, 0}},
 }};
 
+// The row that stands at Animate Dead's place, 36, in Curse and Gateway: no
+// class's spell (their gdconsts.pas).
+constexpr NumberedSpell unlearnable_animate_dead{
+    36, {"Animate Dead", SpellClass::item, 7, 4, 0, 0, 0, 8, 4, 1, 4, 32, 2, 0, 2, false, 0}};
+
 // The four rows Gateway to the Savage Frontier's table changes from Curse's
 // (its reconstruction's spellTable): Strength in fights too, Prayer on up
 // to four creatures within reach, Blink out of fights too, and Invisibility
@@ -580,10 +585,15 @@ std::vector<int> castable_spells(GoldBoxGame game)
     {
         numbers.insert(numbers.end(), curse_castable.begin(), curse_castable.end());
     }
+    if (game != GoldBoxGame::pool_of_radiance)
+    {
+        // After Pool of Radiance, row 36 is no class's spell: the clerics'
+        // Animate Dead is gone (gdconsts.pas; classcal.pas, RecalcSpellSlots).
+        std::erase(numbers, 36);
+    }
     if (game == GoldBoxGame::champions_of_krynn)
     {
-        std::erase(numbers, 36); // Champions' Animate Dead has no implementation in the original.
-        std::erase(numbers, 190);
+        std::erase(numbers, 190); // Champions' Animate Dead has no implementation in the original.
         for (int gift = 501; gift <= 507; ++gift)
         {
             numbers.push_back(gift);
@@ -1042,6 +1052,12 @@ const Spell *title_spell(int number, GoldBoxGame game) noexcept
             return protection;
         }();
         return &lasting;
+    }
+    if (number == unlearnable_animate_dead.number &&
+        (game == GoldBoxGame::curse_of_the_azure_bonds ||
+         game == GoldBoxGame::gateway_to_the_savage_frontier))
+    {
+        return &unlearnable_animate_dead.spell;
     }
     if (game == GoldBoxGame::gateway_to_the_savage_frontier)
     {
