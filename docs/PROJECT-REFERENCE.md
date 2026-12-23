@@ -4767,6 +4767,40 @@ outcomes, and new dice after a load.
 <a id="docs-testing"></a>
 ## Native coverage and fuzz testing
 
+### Native C++ coverage report
+
+Use Clang or AppleClang with matching `llvm-profdata` and `llvm-cov` tools.
+From the repository root, configure with the compiler for your platform:
+
+```sh
+# macOS
+cmake --preset coverage -DCMAKE_CXX_COMPILER="$(xcrun --find clang++)"
+# Linux
+cmake --preset coverage
+```
+
+Then build and run the coverage target:
+
+```sh
+OPENGOLD_GOLDBOX_DIR="$HOME/GoldBox" cmake --build --preset coverage
+```
+
+The build preset runs the `coverage` target, which builds the instrumented
+native tests and runs CTest with the `playthrough` label excluded. CTest
+still adds any fixtures required by selected tests. Configure with
+`-DOPENGOLD_COVERAGE_PLAYTHROUGHS=ON` to include all native playthroughs.
+The target refreshes
+`build/coverage/coverage-report/` on each run. Read `summary.txt` for per-file
+line, function, region, and branch counts, or open `html/index.html` to see
+execution counts and missed branches alongside the source. Check CTest's
+output for failures and skips when interpreting the report.
+
+The report covers the Core, Formats, and Rules archives, including compiled
+functions that no test links. Godot integration, platform-specific code
+excluded from this build, and development-tool code are outside its scope.
+Execution counts measure which code ran. Use assertions in focused tests
+to verify the behavior of each path you add.
+
 <a id="docs-testing-running-the-suite-use-buildcmd"></a>
 ### Running the suite: use `build.cmd`
 

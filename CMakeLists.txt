@@ -46,6 +46,21 @@ option(OPENGOLD_BUILD_GAME "Build the OpenGoldBox Windows game" OFF)
 option(OPENGOLD_BUILD_FUZZERS "Build isolated Clang libFuzzer targets with ASan/UBSan" OFF)
 option(OPENGOLD_BUILD_DOS_PROBE "Build the research-only DOS probe (dev_tools/dos_probe)" OFF)
 
+option(OPENGOLD_ENABLE_COVERAGE "Enable Clang coverage for the native test suite" OFF)
+option(OPENGOLD_COVERAGE_PLAYTHROUGHS "Include campaign playthroughs in coverage" OFF)
+
+if(OPENGOLD_ENABLE_COVERAGE)
+    if(NOT BUILD_TESTING OR NOT OPENGOLD_BUILD_TESTS OR OPENGOLD_BUILD_GAME OR
+            OPENGOLD_BUILD_GODOT OR OPENGOLD_BUILD_FUZZERS OR OPENGOLD_BUILD_DOS_PROBE)
+        message(FATAL_ERROR "Use the coverage preset for a native-only build with tests enabled")
+    endif()
+    if(NOT CMAKE_CXX_COMPILER_ID MATCHES "^(AppleClang|Clang)$" OR MSVC)
+        message(FATAL_ERROR "Coverage requires the Clang or AppleClang compiler driver")
+    endif()
+    add_compile_options(-fprofile-instr-generate -fcoverage-mapping)
+    add_link_options(-fprofile-instr-generate)
+endif()
+
 # Project-owned targets fail on compiler warnings; fetched dependencies retain
 # their own flags. Standalone dev tools use the same helper.
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/project_warnings.cmake")
@@ -1549,3 +1564,7 @@ if(OPENGOLD_BUILD_TESTS)
 endif()
 
 opengold_enable_warnings("${CMAKE_CURRENT_SOURCE_DIR}")
+
+if(OPENGOLD_ENABLE_COVERAGE)
+    include(cmake/native_coverage.cmake)
+endif()

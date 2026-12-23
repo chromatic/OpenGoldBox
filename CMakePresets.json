@@ -17,6 +17,17 @@
             }
         },
         {
+            "name": "coverage",
+            "displayName": "Clang native test coverage",
+            "inherits": "default",
+            "binaryDir": "${sourceDir}/build/coverage",
+            "cacheVariables": {
+                "CMAKE_CXX_COMPILER": "clang++",
+                "CMAKE_BUILD_TYPE": "Debug",
+                "OPENGOLD_ENABLE_COVERAGE": "ON"
+            }
+        },
+        {
             "name": "debug",
             "displayName": "Debug native build (slow checked-iterator tests)",
             "inherits": "default",
@@ -65,6 +76,12 @@
         {
             "name": "default",
             "configurePreset": "default",
+            "jobs": 6
+        },
+        {
+            "name": "coverage",
+            "configurePreset": "coverage",
+            "targets": ["coverage"],
             "jobs": 6
         },
         { "name": "debug", "configurePreset": "debug", "jobs": 6 },
