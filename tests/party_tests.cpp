@@ -318,6 +318,33 @@ void equipment_rule_boundary()
           "Existing equip/unequip no-ops preserve state");
 }
 
+void weapon_comparison_previews_the_loadout()
+{
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
+    auto fighter = character();
+    const auto sword = fighter.add_item({.definition_id = "longsword", .name = "Longsword"});
+    const auto dagger = fighter.add_item({.definition_id = "dagger", .name = "Dagger"});
+    const auto greatsword = fighter.add_item({.definition_id = "greatsword", .name = "Greatsword"});
+    const auto shield = fighter.add_item({.definition_id = "shield", .name = "Shield"});
+    const auto id = party.add_pc(std::move(fighter));
+    party.equip(id, sword);
+    party.equip(id, shield);
+    const auto before = encode_campaign(party, nullptr, "weapon comparison");
+    check(party.gear_with_weapon(id, dagger) == std::vector<std::string>{"shield", "dagger"},
+          "A one-handed replacement keeps the shield and drops the old weapon");
+    check(party.gear_with_weapon(id, greatsword) == std::vector<std::string>{"greatsword"},
+          "A two-handed replacement drops both the old weapon and shield");
+    check(party.gear_with_weapon(id, shield).empty(), "A shield is not a weapon choice");
+    rejects(
+        [&]
+        {
+            (void)party.gear_with_weapon(id, 0);
+        },
+        "A missing weapon is rejected");
+    check(encode_campaign(party, nullptr, "weapon comparison") == before,
+          "Comparing weapons preserves equipment, inventory and vitals");
+}
+
 void two_weapon_equipment()
 {
     for (bool recruited : {false, true})
@@ -3794,6 +3821,7 @@ int main()
         script_race_codes();
         srd_trap_door_save();
         forwarding_defaults();
+        weapon_comparison_previews_the_loadout();
         two_weapon_equipment();
         equipment_rule_boundary();
         combat_body_assignments();

@@ -760,6 +760,44 @@ void shining_smite()
     }
 }
 
+void warding_bond_replaces_previous_links()
+{
+    const auto priest = preparing("cleric", 5, {"warding_bond"});
+    auto c =
+        fight({party_member(1, priest, {4, 4}), ally(2, "brute", {4, 5}), ally(3, "brute", {5, 4}),
+               party_member(4, priest, {5, 5}), foe(5, "weak", {14, 4})});
+    const auto bond = [&](EntityId who)
+    {
+        return has_effect(*c, who, fx::EffectKind::warding_bond);
+    };
+    const auto first_slots = slots(unit(*c, 1).persistent, 2);
+    cast_on(*c, "warding_bond", 2);
+    check(bond(2) && !bond(3), "The first bond belongs to the chosen ally");
+    check(submit(*c, "end"), "Finish the first cast's turn");
+    to_turn(*c, 1);
+    cast_on(*c, "warding_bond", 3);
+    check(!bond(2) && bond(3) && slots(unit(*c, 1).persistent, 2) == first_slots - 2,
+          "Recasting moves the bond and spends exactly one slot each time");
+    to_turn(*c, 4);
+    const auto second_slots = slots(unit(*c, 4).persistent, 2);
+    cast_on(*c, "warding_bond", 3);
+    const auto held = effects(unit(*c, 3).persistent);
+    const auto links = std::ranges::count_if(held.active,
+                                             [](const auto &effect)
+                                             {
+                                                 return effect.kind == fx::EffectKind::warding_bond;
+                                             });
+    check(links == 1 &&
+              std::ranges::any_of(held.active,
+                                  [](const auto &effect)
+                                  {
+                                      return effect.kind == fx::EffectKind::warding_bond &&
+                                             effect.source_actor == 4;
+                                  }) &&
+              slots(unit(*c, 4).persistent, 2) == second_slots - 1,
+          "A second caster replaces the existing bond on the same ally");
+}
+
 // Protection from Poison ends the Poisoned condition of the creature touched.
 void protection_from_poison()
 {
@@ -2258,6 +2296,7 @@ int main()
         save_for_half_damage();
         higher_slots_add_dice();
         shining_smite();
+        warding_bond_replaces_previous_links();
         protection_from_poison();
         silence();
         ray_of_enfeeblement();
