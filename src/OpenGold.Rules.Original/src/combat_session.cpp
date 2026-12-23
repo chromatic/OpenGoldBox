@@ -3137,8 +3137,14 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
         break;
     }
     case 166:
-        cast_generic(caster, number, level, targets, roll_dice(2, 8) + 1, 8);
+    {
+        // Mishakal's clerics wound for 2 more in Champions (magic.pas,
+        // SpellCauseSeriousWounds).
+        constexpr int mishakal = 4;
+        const int more = champions() && caster.record && caster.record->deity == mishakal ? 2 : 0;
+        cast_generic(caster, number, level, targets, roll_dice(2, 8) + 1 + more, 8);
         break;
+    }
     case 172:
         cast_generic(caster, number, level, targets, roll_dice(3, 8) + 3, 8);
         break;
