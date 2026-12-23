@@ -443,7 +443,8 @@ func run() -> void:
 		context = file.get_basename()
 		await explore(file, full_branches <= 0 or ranks[n] < full_branches)
 	restore_settings()
-	if finish_fights and quick_ends == 0: bug("Quick", "no finished fight showed its end")
+	# A shard's events may all pass without a fight, by the dice.
+	if not finished.is_empty() and quick_ends == 0: bug("Quick", "no finished fight showed its end")
 	print("Explored ", endings, " endings; ", bugs.size(), " distinct problems")
 	for key in bugs:
 		print("  ", bugs[key].size(), "x ", key, "\n      e.g. ", bugs[key][0])
