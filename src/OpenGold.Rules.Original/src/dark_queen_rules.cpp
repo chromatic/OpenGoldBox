@@ -402,11 +402,15 @@ int dark_queen_thac0(const ClassLevels &levels)
 // After each class the original raises the save against paralysis, poison
 // and death by Constitution (herostat.c, recalc_saves), a slip that makes it
 // worse; here Constitution helps the roll instead (the owner, 2026-12-20).
+// Its rows for levels 19 to 21 are all zeros, so that any roll but a 1 saves;
+// here they are Pools of Darkness's (docs/CAMPAIGN-GUIDE.md, Bugs), a knight,
+// paladin and ranger saving as the fighter they save as below them.
 std::array<int, 5> dark_queen_saving_throws(const ClassLevels &levels)
 {
     // Cleric, knight, fighter, paladin, ranger, mage, thief.
     static constexpr std::array native_order{C::cleric, C::monk,       C::fighter, C::paladin,
                                              C::ranger, C::magic_user, C::thief};
+    constexpr int last_level_with_saves = 18;
     std::array<int, 5> saves{20, 20, 20, 20, 20};
     for (const auto slot : native_order)
     {
@@ -415,7 +419,20 @@ std::array<int, 5> dark_queen_saving_throws(const ClassLevels &levels)
         {
             continue;
         }
-        const auto base = (native_slot(slot) * 22 + std::min(level, 21)) * 5;
+        if (level > last_level_with_saves)
+        {
+            const bool fights = slot == C::monk || slot == C::paladin || slot == C::ranger;
+            ClassLevels one{};
+            level_in(one, fights ? C::fighter : slot) = level;
+            const auto own = saving_throws(one, GoldBoxGame::pools_of_darkness);
+            std::ranges::transform(saves, own, saves.begin(),
+                                   [](int best, int row)
+                                   {
+                                       return std::min(best, row);
+                                   });
+            continue;
+        }
+        const auto base = (native_slot(slot) * 22 + level) * 5;
         for (std::size_t save = 0; save < saves.size(); ++save)
         {
             saves[save] = std::min(saves[save], data::saving_throws[base + save]);

@@ -187,6 +187,29 @@ void native_constitution_raises_no_death_save()
         best = best && saves[save] == std::min(fighter[save], cleric[save]);
     }
     check(best, "A cleric/fighter saves by the better of its tables");
+
+    // Its own rows past level 18 are all zeros (chartab.c, saving_throws).
+    for (const auto slot :
+         {ClassSlot::cleric, ClassSlot::monk, ClassSlot::fighter, ClassSlot::paladin,
+          ClassSlot::ranger, ClassSlot::magic_user, ClassSlot::thief})
+    {
+        auto earlier = only(slot);
+        level_in(earlier, slot) = 18;
+        for (int level = 19; level <= 40; ++level)
+        {
+            auto later = only(slot);
+            level_in(later, slot) = level;
+            const auto before = dark_queen_saving_throws(earlier);
+            const auto after = dark_queen_saving_throws(later);
+            bool sound = true;
+            for (std::size_t save = 0; save < after.size(); ++save)
+            {
+                sound = sound && after[save] >= 2 && after[save] <= before[save];
+            }
+            check(sound, "Past level 18 a class still needs a roll, no worse than before");
+            earlier = later;
+        }
+    }
 }
 
 void native_progression_and_spells_use_dark_queen_rules()

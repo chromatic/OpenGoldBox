@@ -593,7 +593,8 @@ const std::array<int, 5> &save_row(std::span<const tables::SaveRow> rows, int le
 
 // The best of its classes' rows. A Realms paladin's are 2 better than a
 // fighter's, in every game (docs/CAMPAIGN-GUIDE.md, Bugs, for the two entries
-// that stray); Dark Queen's and Death Knights' paladins have the fighter's.
+// that stray, and for Dark Queen's empty rows past level 18); Dark Queen's and
+// Death Knights' paladins have the fighter's.
 std::array<int, 5> expected_saves(const Expected &hero)
 {
     std::array<int, 5> best{20, 20, 20, 20, 20};
@@ -609,12 +610,6 @@ std::array<int, 5> expected_saves(const Expected &hero)
                           : slot == ClassSlot::magic_user
                               ? save_row(tables::magic_user_saves, level)
                               : save_row(tables::thief_saves, level);
-        // Dark Queen's table has only zeros from level 19 on, for every class:
-        // its characters then need no number at all (chartab.c, saving_throws).
-        if (hero.game() == GoldBoxGame::dark_queen_of_krynn && level >= 19)
-        {
-            return {};
-        }
         const int better = slot == ClassSlot::paladin && !krynn_game(hero.game()) ? 2 : 0;
         for (std::size_t at = 0; at < best.size(); ++at)
         {
