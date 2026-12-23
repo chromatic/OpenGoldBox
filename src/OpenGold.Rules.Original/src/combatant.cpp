@@ -886,6 +886,14 @@ bool reflects_gazes(const CarriedItem &carried)
     return carried.item.readied() && bytes[1] == secret_reflection && bytes[2] == 0x80;
 }
 
+// Champions and Death Knights lay an item's effect by its special byte 0x82 as
+// by 0x80 (viewchar.pas, ToggleItemEffect), where in Curse 0x82 is a power over
+// Dexterity: Champions' cursed berserking swords (effect 77).
+bool special_82_grants(GoldBoxGame game) noexcept
+{
+    return game == GoldBoxGame::champions_of_krynn || game == GoldBoxGame::death_knights_of_krynn;
+}
+
 // The effect a readied item lays on its bearer while it stays readied, by
 // the fight's numbers: the effect its effect byte (61) names, when its special
 // byte (62) says the item gives one. Pool of Radiance's special byte names a
@@ -917,7 +925,7 @@ std::optional<Effect> granted_effect(const CarriedItem &carried, GoldBoxGame gam
     const bool grants =
         game == GoldBoxGame::treasures_of_the_savage_frontier
             ? (special == 0x80 || special == 0x8F || special == 0x0F) && code != spiritual_hammer
-            : special == 0x80;
+            : special == 0x80 || (special == 0x82 && special_82_grants(game));
     if (!grants)
     {
         return std::nullopt;
@@ -1960,7 +1968,7 @@ por::AbilityScores abilities_with_items(const por::CharacterRecord &record,
         }
         // Gauntlets of Dexterity give 4 to a Dexterity up to 6, 2 up to 13,
         // 1 above; Gauntlets of Fumbling take 2.
-        if (*code == power::dexterity)
+        if (*code == power::dexterity && !special_82_grants(game))
         {
             dexterity += own.dexterity <= 6 ? 4 : own.dexterity <= 13 ? 2 : 1;
             touch(Score::dexterity);

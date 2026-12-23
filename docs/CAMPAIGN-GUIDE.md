@@ -2835,7 +2835,9 @@ gear.
      of Fire Resistance's 61, which takes 2 off each die of magical fire, the
      Cloak of Displacement's 89), and 131, the
      Gauntlets of Ogre Power's, gives a power instead (below); from *Curse*
-     on the byte's 0x80 alone does, the effect read by the fight's numbers
+     on the byte's 0x80 alone does (in *Champions* and *Death Knights* 0x82
+     as well: *Champions*' cursed berserking swords), the effect read by the
+     fight's numbers
      (rings of invisibility, cloaks of displacement, *Secret*'s luckstone and
      giant-bane sword). A record that holds the effect already, as a
      monster's saved with its items does, keeps one. A flame tongue (6, in
