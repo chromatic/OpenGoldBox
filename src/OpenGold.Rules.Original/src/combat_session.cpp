@@ -3047,7 +3047,8 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
                 log({"{name} smashes them flat.", {{"name", f.name}}});
                 continue;
             }
-            (void)add_with_message(f, {203, 0, level, false}, false, false, 0, level, &known);
+            const int minutes = known.minutes_fixed + known.minutes_per_level * level;
+            (void)add_with_message(f, {203, minutes, level, false}, false, false, 0, level, &known);
         }
         break;
     case 173:
