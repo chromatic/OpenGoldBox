@@ -213,7 +213,8 @@ func run_checks() -> void:
 	pool().get_node("Close").pressed.emit(); await settle()
 	require(not pool().visible and root.gui_get_focus_owner() == opener(), "Close returns the keyboard to Character Pool")
 	var joined: String = current_scene.get_node("PartyPanel/CharacterSheet").sheet_text()
-	require(joined.begins_with(character_name + "\n") and joined.contains("Party funds"), "The added character shows on the party's sheet:\n" + joined)
+	require(roster.is_selected(2) and not joined.begins_with(character_name + "\n") and joined.contains("Party funds"),
+		"The added member is highlighted and the adjacent sheet shows the party record:\n" + joined)
 	await open()
 	await tap(KEY_ESCAPE)
 	require(not pool().visible and root.gui_get_focus_owner() == opener(), "Escape closes the pool and returns the keyboard to Character Pool")

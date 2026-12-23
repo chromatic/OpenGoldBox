@@ -92,12 +92,16 @@ static func reachable_bounds(control: Control, viewport_bounds: Rect2) -> Rect2:
     var field := control
     while field:
         if field.has_meta("scrollable_form_field"):
-            var bar := field.get_parent().get_node_or_null("LargeTextForm/FormScrollBar") as VScrollBar
-            if bar and bar.is_visible_in_tree():
-                var result := viewport_bounds
-                result.position.y -= bar.value
-                result.size.y += maxf(0, bar.max_value - bar.page)
-                return result
+            # A form can position buttons nested under an action group.
+            var host := field.get_parent()
+            while host:
+                var bar := host.get_node_or_null("LargeTextForm/FormScrollBar") as VScrollBar
+                if bar and bar.is_visible_in_tree():
+                    var result := viewport_bounds
+                    result.position.y -= bar.value
+                    result.size.y += maxf(0, bar.max_value - bar.page)
+                    return result
+                host = host.get_parent()
         field = field.get_parent_control()
     return viewport_bounds
 
