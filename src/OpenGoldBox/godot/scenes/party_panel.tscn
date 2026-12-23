@@ -53,8 +53,8 @@ anchor_bottom = 1.0
 offset_left = 350
 offset_top = 90
 offset_right = 132
-offset_bottom = -290
-metadata/layout_reference = Rect2(350, 90, 934, 700)
+offset_bottom = -242
+metadata/layout_reference = Rect2(350, 90, 934, 748)
 theme_type_variation = &"RichTextLabelTableGap16Text18"
 
 [node name="CharacterSheet" parent="." instance=ExtResource("character_sheet")]
@@ -64,8 +64,8 @@ anchor_bottom = 1.0
 offset_left = 350
 offset_top = 90
 offset_right = -20
-offset_bottom = -290
-metadata/layout_reference = Rect2(350, 90, 1550, 700)
+offset_bottom = -136
+metadata/layout_reference = Rect2(350, 90, 1550, 854)
 keys_need_focus = true
 show_inventory = false
 
@@ -164,60 +164,6 @@ size_flags_stretch_ratio = 295.833333
 theme_type_variation = &"ButtonText14"
 text = "Saving Throws"
 
-[node name="ReadyLabel" type="Label" parent="."]
-anchor_left = 0.7
-anchor_right = 0.7
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 46
-offset_top = -156
-offset_right = 166
-offset_bottom = -132
-metadata/layout_reference = Rect2(1390, 924, 120, 24)
-text = "Ready"
-horizontal_alignment = 1
-
-[node name="ActionLabel" type="Label" parent="."]
-anchor_left = 0.9
-anchor_right = 0.9
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = -38
-offset_top = -156
-offset_right = 82
-offset_bottom = -132
-metadata/layout_reference = Rect2(1690, 924, 120, 24)
-text = "Action"
-horizontal_alignment = 1
-
-[node name="ReadySprite" type="TextureRect" parent="."]
-anchor_left = 0.7
-anchor_right = 0.7
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 46
-offset_top = -280
-offset_right = 166
-offset_bottom = -160
-metadata/layout_reference = Rect2(1390, 800, 120, 120)
-expand_mode = 1
-stretch_mode = 5
-texture_filter = 1
-
-[node name="ActionSprite" type="TextureRect" parent="."]
-anchor_left = 0.9
-anchor_right = 0.9
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = -38
-offset_top = -280
-offset_right = 82
-offset_bottom = -160
-metadata/layout_reference = Rect2(1690, 800, 120, 120)
-expand_mode = 1
-stretch_mode = 5
-texture_filter = 1
-
 [node name="InventoryAction" type="Button" parent="."]
 offset_left = 440.0
 offset_top = 24.0
@@ -290,7 +236,7 @@ text = "Level up"
 
 [node name="LargeTextForm" type="Control" parent="."]
 script = ExtResource("large_text")
-rows = PackedStringArray("Title", "InventoryAction FromPool Pool Save Load", "Roster", "MakeLeader LevelUp", "Sheet", "CharacterSheet", "Portrait", "ReadyLabel ReadySprite ActionLabel ActionSprite", "Status", "ActionRow1", "ActionRow2")
+rows = PackedStringArray("Title", "InventoryAction FromPool Pool Save Load", "Roster", "MakeLeader LevelUp", "Sheet", "CharacterSheet", "Portrait", "Status", "ActionRow1", "ActionRow2")
 
 [node name="CharacterSheetHost" type="Node" parent="."]
 script = ExtResource("party_character_sheet")

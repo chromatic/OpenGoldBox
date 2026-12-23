@@ -14,8 +14,6 @@
 #include "game_combat_looks.h"
 #include "game_rules.h"
 #include "character_creation_view.h"
-#include "buck_rogers_icons.h"
-#include "opengold/buck_rogers_characters.h"
 #include "character_pool_dialog.h"
 #include "earlier_game_dialog.h"
 #include "modify_character_dialog.h"
@@ -767,35 +765,10 @@ void CharacterCreationView::refresh_party()
         required_node<TextureRect>(*this, "PartyPanel/Portrait")
             .set_texture(
                 portraits_->texture(m.character.appearance(), m.character.creation_data()));
-        // A Buck Rogers character fights as its body icon.
-        if (const auto record = original::buck_rogers_record_of(campaign_->game_record(m.id)))
-        {
-            const auto body = presentation::buck_rogers_body_icon(application_settings(*this),
-                                                                  record->creature.icon);
-            required_node<TextureRect>(*this, "PartyPanel/ReadySprite").set_texture(body.ready);
-            required_node<TextureRect>(*this, "PartyPanel/ActionSprite").set_texture(body.action);
-        }
-        else
-        {
-            const auto icons = por::party_combat_icons(m, *art_, looks_or_none(body_catalog_));
-            required_node<TextureRect>(*this, "PartyPanel/ReadySprite")
-                .set_texture(presentation::image_texture(icons.ready));
-            required_node<TextureRect>(*this, "PartyPanel/ActionSprite")
-                .set_texture(presentation::image_texture(icons.action));
-        }
     }
-    if (state.roster.empty())
+    else
     {
-        for (const char *name :
-             {"PartyPanel/Portrait", "PartyPanel/ReadySprite", "PartyPanel/ActionSprite"})
-        {
-            required_node<TextureRect>(*this, name).set_texture({});
-        }
-    }
-    // The poses' captions name nothing until there is someone to show.
-    for (const char *name : {"PartyPanel/ReadyLabel", "PartyPanel/ActionLabel"})
-    {
-        required_node<Label>(*this, name).set_visible(!state.roster.empty());
+        required_node<TextureRect>(*this, "PartyPanel/Portrait").set_texture({});
     }
     show_party_sheet(character_sheet, gs(sheet));
     required_node<Label>(*this, "PartyPanel/Status")
@@ -875,7 +848,8 @@ void CharacterCreationView::show_party_sheet(bool character_sheet, const String 
     auto data = presentation::character_sheet_data(
         presentation::character_sheet::member_sheet(*campaign_, m),
         portraits_->texture(m.character.appearance(), m.character.creation_data()),
-        required_node<TextureRect>(*this, "PartyPanel/ReadySprite").get_texture());
+        presentation::image_texture(
+            por::party_combat_icons(m, *art_, looks_or_none(body_catalog_)).ready));
     // The same member again keeps the sheet's place and the keyboard's.
     sheet.call(party_sheet_member_ == m.id ? "refresh" : "present", data);
     party_sheet_member_ = m.id;
@@ -1027,7 +1001,7 @@ void CharacterCreationView::show_leader_change()
 }
 
 // Original-data integration check, also runnable in the packaged executable.
-// Equipment actions use the real controls and inspect uploaded texture pixels.
+// Equipment actions use the real controls and inspect composited and uploaded combat pixels.
 void CharacterCreationView::equipment_art_check()
 {
     const auto require = [](bool ok, const char *message)
@@ -1078,19 +1052,16 @@ void CharacterCreationView::equipment_art_check()
                                        action ? por::IconPose::action : por::IconPose::ready))
             ->get_data();
     };
-    const auto verify_preview = [&](unsigned member, unsigned body)
+    const auto verify_equipped_art = [&](unsigned member, unsigned body)
     {
-        for (bool action : {false, true})
-        {
-            const auto texture =
-                required_node<TextureRect>(*this, action ? "PartyPanel/ActionSprite"
-                                                         : "PartyPanel/ReadySprite")
-                    .get_texture();
-            require(texture.is_valid() &&
-                        texture->get_image()->get_data() == expected(member, body, action),
-                    "Party preview differs from equipped body in ready/action pose");
-        }
-        require(campaign_->state().roster.at(member).character.appearance().combat_body == 24,
+        const auto &party_member = campaign_->state().roster.at(member);
+        const auto icons =
+            por::party_combat_icons(party_member, *art_, looks_or_none(body_catalog_));
+        require(
+            presentation::rgba_image(icons.ready)->get_data() == expected(member, body, false) &&
+                presentation::rgba_image(icons.action)->get_data() == expected(member, body, true),
+            "Composited ready/action poses differ from the equipped body");
+        require(party_member.character.appearance().combat_body == 24,
                 "Equipment display overwrote the saved base body");
     };
     const auto verify_combat = [&]
@@ -1105,7 +1076,7 @@ void CharacterCreationView::equipment_art_check()
                                            action ? por::IconPose::action : por::IconPose::ready);
                 require(texture.is_valid() &&
                             texture->get_image()->get_data() == expected(member, 34, action),
-                        "Combat textures differ from the equipment shown in party previews");
+                        "Combat textures differ from the equipped body");
             }
         }
     };
@@ -1134,7 +1105,7 @@ void CharacterCreationView::equipment_art_check()
         }
         press("Party");
         party_selected(0);
-        verify_preview(0, 0);
+        verify_equipped_art(0, 0);
     }
     else if (check_stage_ <= 16)
     {
@@ -1142,13 +1113,7 @@ void CharacterCreationView::equipment_art_check()
         const std::array<por::CombatEquipment, 1> sword{{{36, "Long Sword", "longsword"}}};
         const std::array<unsigned, 8> bodies{
             0, body_catalog_.value().choose(sword, 24).body, 24, 32, 34, 33, 0, 34};
-        verify_preview(member, bodies[step]);
-        if (step < 5)
-        {
-            const auto name = "equipment-art-" + std::string(member ? "npc" : "pc") + "-" +
-                              std::to_string(step) + ".png";
-            capture(name.c_str());
-        }
+        verify_equipped_art(member, bodies[step]);
         switch (step)
         {
         case 0:
@@ -1178,7 +1143,7 @@ void CharacterCreationView::equipment_art_check()
             break;
         case 6:
             gear(3, true);
-            verify_preview(member, 0);
+            verify_equipped_art(member, 0);
             gear(3, false);
             gear(1, true);
             gear(2, true);
@@ -1187,20 +1152,21 @@ void CharacterCreationView::equipment_art_check()
             if (member == 0)
             {
                 party_selected(1);
-                verify_preview(1, 0);
+                verify_equipped_art(1, 0);
             }
             break;
         }
         if (step < 7)
         {
-            verify_preview(member,
-                           bodies[step + 1]); // Refresh is synchronous with each control action.
+            verify_equipped_art(
+                member,
+                bodies[step + 1]); // Refresh is synchronous with each control action.
         }
     }
     else if (check_stage_ == 17)
     {
         party_selected(0);
-        verify_preview(0, 34);
+        verify_equipped_art(0, 34);
 
         // Removes the check's save file however the check ends; one owner
         // only, so copying is forbidden (Effective C++ Items 6 and 14).
@@ -1229,11 +1195,11 @@ void CharacterCreationView::equipment_art_check()
         std::filesystem::create_directories(save.path.parent_path());
         save_campaign(save.path);
         gear(2, false);
-        verify_preview(0, 33);
+        verify_equipped_art(0, 33);
         load_campaign(save.path);
-        verify_preview(0, 34);
+        verify_equipped_art(0, 34);
         party_selected(1);
-        verify_preview(1, 34);
+        verify_equipped_art(1, 34);
         start_check_fight();
         verify_combat();
     }
@@ -1307,19 +1273,15 @@ void CharacterCreationView::equipment_art_check()
             const auto resolved =
                 por::resolve_combat_appearance(campaign_->member(id), body_catalog_.value());
             require(resolved.appearance == appearance, "Game equipment changed character anatomy");
-            for (bool action : {false, true})
-            {
-                require(required_node<TextureRect>(*this, action ? "PartyPanel/ActionSprite"
-                                                                 : "PartyPanel/ReadySprite")
-                                .get_texture()
-                                ->get_image()
-                                ->get_data() ==
-                            presentation::rgba_image(
-                                resolved.icon(*art_, action ? por::IconPose::action
-                                                            : por::IconPose::ready))
+            const auto images =
+                por::party_combat_icons(campaign_->member(id), *art_, looks_or_none(body_catalog_));
+            require(presentation::rgba_image(images.ready)->get_data() ==
+                            presentation::rgba_image(resolved.icon(*art_, por::IconPose::ready))
+                                ->get_data() &&
+                        presentation::rgba_image(images.action)->get_data() ==
+                            presentation::rgba_image(resolved.icon(*art_, por::IconPose::action))
                                 ->get_data(),
-                        "Game preview differs from shared compositor");
-            }
+                    "Equipped artwork differs from the resolved poses");
         }
         require(inventory.size() == 48, "Game integration fixture missed reviewer weapons");
     }

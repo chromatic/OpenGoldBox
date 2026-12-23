@@ -1,8 +1,8 @@
 extends SceneTree
 
 # The party roster at the smallest and the design window: the sheet keeps room to
-# read beside the portrait, nothing overlaps, and the poses' captions show only
-# once there is a member to show. Uses the real character pool.
+# read beside the portrait, the visible controls fit, and the old standalone
+# combat previews are absent. Uses the real character pool.
 func _initialize() -> void:
     call_deferred("run_checks")
 
@@ -26,16 +26,13 @@ func check_layout(creation: Control, size: Vector2i) -> void:
     require(sheet.size.x >= 400, "The sheet is %d px wide at %s" % [sheet.size.x, size])
     var portrait := rect(creation, "Portrait")
     var window := root.get_visible_rect()
-    for name in ["Sheet", "Inventory", "ReadySprite", "ActionSprite", "ReadyLabel", "ActionLabel",
-            "ActionRow1", "Pool", "Load"]:
+    for name in ["Sheet", "InventoryAction", "ActionRow1", "Pool", "Load"]:
         require(preload("ui_audit_checks.gd").reachable_bounds(creation.get_node("PartyPanel/" + name), window).encloses(rect(creation, name)), "%s fits the window at %s" % [name, size])
         if name != "Pool" and name != "Load":
             require(not portrait.intersects(rect(creation, name)),
                 "The portrait clears %s at %s" % [name, size])
-    require(not rect(creation, "Inventory").intersects(rect(creation, "ReadySprite")),
-        "The inventory clears the ready pose at %s" % size)
-    require(not rect(creation, "ReadySprite").intersects(rect(creation, "ActionSprite")),
-        "The two poses stand apart at %s" % size)
+    require(not rect(creation, "InventoryAction").intersects(rect(creation, "ActionRow1")),
+        "The inventory button clears the party controls at %s" % size)
 
 func run_checks() -> void:
     TranslationServer.set_locale("en")
@@ -44,10 +41,6 @@ func run_checks() -> void:
     var creation := current_scene as Control
     creation.get_node("Party").pressed.emit()
     await settle()
-    var ready_caption: Label = creation.get_node("PartyPanel/ReadyLabel")
-    var action_caption: Label = creation.get_node("PartyPanel/ActionLabel")
-    require(not ready_caption.visible and not action_caption.visible,
-        "An empty roster shows no pose captions")
     require(not (creation.get_node("PartyPanel/Status") as Label).text.contains("PC"),
         "The status line speaks of characters")
     creation.get_node("PartyPanel/Pool").pressed.emit()
@@ -58,7 +51,11 @@ func run_checks() -> void:
     creation.get_node("PoolModal/Add").pressed.emit()
     creation.get_node("PoolModal/Close").pressed.emit()
     await settle()
-    require(ready_caption.visible and action_caption.visible, "A member's poses are captioned")
+    for obsolete in ["ReadySprite", "ActionSprite", "ReadyLabel", "ActionLabel"]:
+        require(not creation.has_node("PartyPanel/" + obsolete),
+            "The roster omits the standalone preview control " + obsolete)
+    require(creation.has_node("ReadyLabel") and creation.has_node("ActionLabel"),
+        "The creation wizard retains its combat preview captions")
     for size in [Vector2i(1120, 800), Vector2i(1920, 1080)]:
         await check_layout(creation, size)
     print("Roster layout checks passed")

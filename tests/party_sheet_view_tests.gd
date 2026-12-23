@@ -171,7 +171,7 @@ func run_checks() -> void:
 	var carried := INVENTORY.read(current_scene)
 
 	# 1920 x 1080: the sheet in its own scroll area beside the roster, its
-	# sections paired and its inventory pinned under them.
+	# sections paired and room to scroll the record.
 	var sheet: String = await pick(0)
 	var lines := sheet.split("\n")
 	var at := 0
@@ -190,8 +190,8 @@ func run_checks() -> void:
 		"At 1920 x 1080 the saving throws sit beside the ability scores")
 	var frame := page().get_global_rect()
 	require(frame.position.x >= (roster as Control).get_global_rect().end.x
-		and frame.end.y <= (panel().get_node("ReadySprite") as Control).global_position.y + 1
-		and frame.end.x <= root.get_visible_rect().size.x, "The sheet sits beside the roster, above the poses: " + str(frame))
+		and frame.end.y <= (panel().get_node("ActionRow1") as Control).global_position.y + 1
+		and frame.end.x <= root.get_visible_rect().size.x, "The sheet sits beside the roster, above the party controls: " + str(frame))
 	require(carried.size() == 4 and carried[1].begins_with("Weapon / "), "The member carries four items: " + str(carried))
 	require(not page().get_node("%StripFrame").visible,
 		"The roster does not pin an inventory strip under the character sheet")
