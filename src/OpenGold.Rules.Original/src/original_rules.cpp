@@ -2080,6 +2080,16 @@ int thief_skill(Race race, int thief_level, int dexterity, GoldBoxGame game, std
     {
         base[7] += 5;
     }
+    else if (game == GoldBoxGame::death_knights_of_krynn && level >= 11)
+    {
+        // Its thiefSkillBase (gdconsts.pas) departs from Secret's from here on.
+        constexpr std::array read_languages{60, 65, 70, 75, 80, 80, 80, 80};
+        constexpr int highest_pick_pockets = 125;
+        constexpr int climb_walls = 99;
+        base[0] = std::min(base[0], highest_pick_pockets);
+        base[6] = climb_walls;
+        base[7] = read_languages.at(static_cast<std::size_t>(level) - 11);
+    }
     const auto racial = thief_race_adjustments_of(race);
     const auto &nimble =
         thief_dexterity_adjustments[static_cast<std::size_t>(std::clamp(dexterity, 9, 19) - 9)];
