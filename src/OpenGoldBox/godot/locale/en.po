@@ -10866,8 +10866,8 @@ msgid "One extra Cleric cantrip; add your Wisdom modifier (minimum +1) to Intell
 msgstr "One extra Cleric cantrip; add your Wisdom modifier (minimum +1) to Intelligence (Arcana or Religion) checks."
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
-msgid "One extra Druid cantrip."
-msgstr "One extra Druid cantrip."
+msgid "One extra Druid cantrip; add your Wisdom modifier (minimum +1) to Intelligence (Arcana or Nature) checks."
+msgstr "One extra Druid cantrip; add your Wisdom modifier (minimum +1) to Intelligence (Arcana or Nature) checks."
 
 #: src/OpenGold.Rules.Srd5/src/actor_state.cpp:95 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "One level-one spell slot"

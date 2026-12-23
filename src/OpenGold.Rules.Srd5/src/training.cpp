@@ -466,12 +466,14 @@ std::vector<TrainingChoiceGroup> options(std::optional<CharacterClass> klass, st
     }
     if (klass == CharacterClass::druid)
     {
-        result.push_back({"class:druid:primal_order",
-                          "Primal Order",
-                          1,
-                          {{"magician", "Magician", "One extra Druid cantrip."},
-                           {"warden", "Warden", "Training with Martial weapons and Medium armor."}},
-                          TrainingChoiceControl::single_selection});
+        result.push_back(
+            {"class:druid:primal_order",
+             "Primal Order",
+             1,
+             {{"magician", "Magician",
+               "One extra Druid cantrip; add your Wisdom modifier (minimum +1) to Intelligence (Arcana or Nature) checks."},
+              {"warden", "Warden", "Training with Martial weapons and Medium armor."}},
+             TrainingChoiceControl::single_selection});
     }
     if (klass == CharacterClass::cleric)
     {
@@ -652,12 +654,14 @@ std::vector<TrainingChoiceGroup> multiclass_options(CharacterClass klass,
     }
     if (klass == CharacterClass::druid)
     {
-        result.push_back({"class:druid:primal_order",
-                          "Primal Order",
-                          1,
-                          {{"magician", "Magician", "One extra Druid cantrip."},
-                           {"warden", "Warden", "Training with Martial weapons and Medium armor."}},
-                          TrainingChoiceControl::single_selection});
+        result.push_back(
+            {"class:druid:primal_order",
+             "Primal Order",
+             1,
+             {{"magician", "Magician",
+               "One extra Druid cantrip; add your Wisdom modifier (minimum +1) to Intelligence (Arcana or Nature) checks."},
+              {"warden", "Warden", "Training with Martial weapons and Medium armor."}},
+             TrainingChoiceControl::single_selection});
     }
     if (klass == CharacterClass::cleric)
     {
@@ -738,11 +742,15 @@ AbilityCheckModifier check_modifier(std::span<const FeatureGrant> grants,
             result.sources.push_back(g);
         }
     }
-    if (ability == Ability::intelligence && (skill == "arcana" || skill == "religion"))
+    // The Thaumaturge's bonus and the Magician's, SRD 5.2.1 pp. 37 and 42.
+    if (ability == Ability::intelligence &&
+        (skill == "arcana" || skill == "religion" || skill == "nature"))
     {
         for (const auto &g : grants)
         {
-            if (g.id == "order:thaumaturge" && g.source_id == divine_order)
+            if ((skill != "nature" && g.id == "order:thaumaturge" && g.source_id == divine_order) ||
+                (skill != "religion" && g.id == "order:magician" &&
+                 g.source_id == "class:druid:primal_order"))
             {
                 result.total += std::max(1, ability_modifier(scores[Ability::wisdom]));
                 result.sources.push_back(g);
