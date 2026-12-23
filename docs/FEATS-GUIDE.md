@@ -2653,9 +2653,10 @@ records the decisions.
   - Quick members read a scroll's spell at an enemy, or to heal a creature at
     half its Hit Points or lower.
   - In a fight a spell is read from the Items menu ("Fireball (scroll)"), with
-    the SRD scroll's DC. Outside combat, the inventory's Use opens the Cast
-    menu with the spells that work there, and, for a Wizard, "Copy … into the
-    spellbook" for each spell it can copy.
+    the SRD scroll's DC. A spell with a choice, such as Contagion's ability or
+    Magic Circle's creature type, has an entry for each. Outside combat, the
+    inventory's Use opens the Cast menu with the spells that work there, and,
+    for a Wizard, "Copy … into the spellbook" for each spell it can copy.
   - Reading or copying a spell erases it from the original record; the scroll
     goes with its last spell. A Wizard's copied spells are kept with the hall
     training (`boon:scroll:<spell>`), so a save rebuilds the spellbook.
@@ -2673,7 +2674,8 @@ records the decisions.
     Paladin or Ranger, and is read like a found one. A written scroll has no
     original record; its item key holds its spell.
   - Shield, a reaction, can be copied from a scroll but not read from one: a
-    reaction offers only a member's own spells.
+    reaction offers only a member's own spells. Knock is the same: a
+    door asks only for a member's own.
 - Fixed treasure lists show magic items under their original names ("Long
   Sword +2 Flame Tongue").
 - **Identification** (#262,

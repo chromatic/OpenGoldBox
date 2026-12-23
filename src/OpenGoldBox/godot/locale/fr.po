@@ -374,12 +374,12 @@ msgstr "La fiche d’une créature de Buck Rogers est introuvable : "
 msgid "A Construct copy with half the original's Hit Points, healed only by repair."
 msgstr "Un double artificiel qui possède la moitié des PV de l’original. Seules les réparations lui rendent des PV."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3111
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3132
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "A Draconic Spirit answers {name}."
 msgstr "Un esprit draconique répond à {name}."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:2851
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:2872
 msgid "A Guardian of Faith appears."
 msgstr "Un gardien de la foi apparaît."
 
@@ -423,11 +423,11 @@ msgstr "Pour choisir une manifestation qui améliore un sort mineur, vous devez 
 msgid "A bottle writes a spell of its level or lower on a scroll, or copies one from a scroll into a Wizard's spellbook."
 msgstr "Un flacon permet d’inscrire sur un parchemin un sort de son niveau ou d’un niveau inférieur, ou de copier un sort d’un parchemin dans le grimoire d’un magicien."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3329
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3350
 msgid "A box of force closes."
 msgstr "Une boîte de force se referme."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3333
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3354
 msgid "A cage of force closes."
 msgstr "Un cage de force se referme."
 
@@ -544,12 +544,12 @@ msgstr "Ce personnage combine les classes de guerrier, magicien et voleur. L’e
 msgid "A ghoul's touch does not paralyze this race."
 msgstr "Le toucher d’une goule ne paralyse pas cette race."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:2975
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:2996
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "A giant insect answers {name}."
 msgstr "Un insecte géant répond à {name}."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3315
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3336
 msgid "A glowing bead hangs in the air."
 msgstr "Une perle lumineuse reste suspendue dans les airs."
 
@@ -561,7 +561,7 @@ msgstr "Un gardien de la nature. Caractéristique principale : Sagesse. Dé de v
 msgid "A half-elf of Krynn."
 msgstr "Un demi-elfe de Krynn."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3040
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3061
 msgid "A hand of shimmering force appears."
 msgstr "Une main de force étincelante apparaît."
 
@@ -735,7 +735,7 @@ msgstr "Un nouveau personnage"
 msgid "A new class: its level-one features and part of its training."
 msgstr "Une nouvelle classe vous confère ses aptitudes de niveau 1 et une partie de ses maîtrises."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:2863
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:2884
 msgid "A pack of spirit animals appears."
 msgstr "Une meute d’esprits animaux apparaît."
 
@@ -751,7 +751,7 @@ msgstr "Un membre du groupe n’a pas de profil selon les règles initiales : "
 msgid "A party member is badly hurt when it may lose at least this share of its most Hit Points, or be put out of the fight (asleep, held, charmed). Unless changed: 50%."
 msgstr "Un membre du groupe est considéré en danger s’il risque de perdre au moins ce pourcentage de son maximum de points de vie ou de se retrouver hors combat (endormi, immobilisé ou charmé). Valeur par défaut : 50 %."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3230
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3251
 msgid "A phantom watchdog appears."
 msgstr "Un chien de garde fantomatique apparaît."
 
@@ -812,7 +812,7 @@ msgstr "Un personnage neutre strict garde l’équilibre et ne prend durablement
 msgid "A wall of force springs up."
 msgstr "Un mur de force apparaît."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3143
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3164
 msgid "A wall of ice rises."
 msgstr "Un mur de glace s’élève."
 
@@ -820,11 +820,11 @@ msgstr "Un mur de glace s’élève."
 msgid "A wall of stone rises."
 msgstr "Un mur de pierre s’élève."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:2914
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:2935
 msgid "A wall of thorns grows."
 msgstr "Un mur d’épines s’élève."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:2895
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:2916
 msgid "A wall of water rises."
 msgstr "Un mur d’eau s’élève."
 
@@ -1466,7 +1466,7 @@ msgstr "Un rayonnement d’antivie entoure {name}."
 msgid "An aura of antimagic surrounds {name}."
 msgstr "Une aura d’antimagie entoure {name}."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3090
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3111
 msgid "An elemental spirit appears."
 msgstr "Un esprit élémentaire apparaît."
 
@@ -2241,7 +2241,7 @@ msgstr "Bénédiction (Initié à la magie)"
 msgid "Blessed Healer"
 msgstr "Guérisseur béni"
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3577
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3598
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Blessed Healer: {name} is healed too."
 msgstr "Guérisseur béni : {name} récupère aussi des points de vie."
@@ -4942,12 +4942,12 @@ msgstr "Dissipation du mal : un personnage mauvais attaque à -7 une créature q
 msgid "Dispel Magic"
 msgstr "Dissipation de la magie"
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:4492
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:4513
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Dispel Magic ends a spell on {name}."
 msgstr "Dissipation de la magie met fin à un sort affectant {name}."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:4523
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:4544
 msgid "Dispel Magic ends a spell's area."
 msgstr "Dissipation de la magie met fin à la zone d’effet d’un sort."
 
@@ -9014,7 +9014,7 @@ msgstr "Éclair"
 msgid "Lightning Breath"
 msgstr "Souffle de foudre"
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:2955
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:2976
 msgid "Lightning strikes from the storm cloud."
 msgstr "La foudre jaillit du nuage d’orage."
 
@@ -10564,7 +10564,7 @@ msgstr "Aucun pack disponible pour ce jeu."
 msgid "No packs enabled."
 msgstr "Aucun pack activé."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3021
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3042
 msgid "No plants grow there."
 msgstr "Aucune plante ne pousse là."
 
@@ -15459,7 +15459,7 @@ msgstr "Le guerrier a l’avantage à son prochain jet d’attaque contre cette 
 msgid "The Fighters' hall trains Fighters, Barbarians, Paladins and Rangers."
 msgstr "La salle des guerriers forme les guerriers, les barbares, les paladins et les rôdeurs."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3298
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3319
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "The Forcecage holds {name}."
 msgstr "La cage de force emprisonne {name}."
@@ -15468,7 +15468,7 @@ msgstr "La cage de force emprisonne {name}."
 msgid "The Gods intervene!"
 msgstr "Les dieux interviennent !"
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:4308
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:4329
 msgid "The Guardian of Faith vanishes."
 msgstr "Le gardien de la foi disparaît."
 
@@ -15563,7 +15563,7 @@ msgstr "Taille du champ de bataille au début du combat."
 msgid "The bead bursts."
 msgstr "La perle éclate."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:1479
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:1480
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "The beam turns to {target}."
 msgstr "Le faisceau se transforme en {target}."
@@ -15980,11 +15980,11 @@ msgstr "Les pilotes se jaugent. Le vaisseau ennemi manœuvre en premier à chaqu
 msgid "The pilots size each other up: the team moves first each round."
 msgstr "Les pilotes se jaugent. Votre vaisseau manœuvre en premier à chaque round."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3026
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3047
 msgid "The plants grow thick and overgrown."
 msgstr "La végétation pousse et devient impénétrable."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:1536
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:1537
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "The ray turns to {target}."
 msgstr "Le rayon se dirige vers {target}."
@@ -16024,7 +16024,7 @@ msgstr "Le marchand n’apprend rien de plus sur {item}."
 msgid "The shop offers {offer} for {item}. Press Sell again to sell it."
 msgstr "La boutique propose {offer} pour {item}. Appuyez de nouveau sur Vendre pour confirmer."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:2587
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:2608
 msgid "The spectral trees move."
 msgstr "Les arbres spectres se meurent."
 
@@ -16041,7 +16041,7 @@ msgstr "Un repos long permet de récupérer l’emplacement de sort obtenu grâc
 msgid "The spell takes hold when the minute of casting ends."
 msgstr "Le sort prend effet au terme de la minute d’incantation."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3488
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3509
 msgid "The sunlight ends the magical Darkness."
 msgstr "La lumière du jour dissout les Ténèbres magiques."
 
@@ -16183,7 +16183,7 @@ msgstr "Le vaisseau {ship} disparaît des écrans de détection."
 msgid "The {ship} tries to ram you!"
 msgstr "Le vaisseau {ship} tente de vous éperonner !"
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:2508
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:2529
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "The {spell} on the scroll is lost."
 msgstr "Le sort {spell} disparaît du parchemin."
@@ -17106,7 +17106,7 @@ msgstr "Utiliser un jetpack"
 msgid "Use Magic Device"
 msgstr "Utilisation d’objets magiques"
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:2474
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:2495
 msgid "Use Magic Device: the charge is not spent."
 msgstr "Utilisation d’objets magiques : la charge est conservée."
 
@@ -19357,7 +19357,7 @@ msgstr "{name} / {class} / groupe {funds}"
 msgid "{name} / {class} / {race} / {gender}\nLevel {level} · HP {current}/{maximum} · XP {xp}"
 msgstr "{name} / {class} / {race} / {gender}\nNiveau {level} · PV {current}/{maximum} · PX {xp}"
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3908
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3929
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} Athletics check: d20 {roll}{advantage} + {bonus} vs DC {dc} (escapes)."
 msgstr "Test d’Athlétisme de {name} : d20 {roll}{advantage} + {bonus} contre DD {dc} (libération)."
@@ -19367,7 +19367,7 @@ msgstr "Test d’Athlétisme de {name} : d20 {roll}{advantage} + {bonus} contre 
 msgid "{name} Athletics check: d20 {roll}{advantage} + {bonus} vs DC {dc} (held by the wave)."
 msgstr "Test d’Athlétisme de {name} : d20 {roll}{advantage} + {bonus} contre DD {dc} (la vague retient le personnage)."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3909
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3930
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} Athletics check: d20 {roll}{advantage} + {bonus} vs DC {dc} (still Restrained)."
 msgstr "Test d’Athlétisme de {name} : d20 {roll}{advantage} + {bonus} contre DD {dc} (l’entrave persiste)."
@@ -19407,7 +19407,7 @@ msgstr "Jet de sauvegarde de Dextérité de {name} : d20 {roll} + {bonus} (Aura 
 msgid "{name} Dexterity save: d20 {roll} + {bonus} vs DC {dc} ({result})."
 msgstr "Jet de sauvegarde de Dextérité de {name} : d20 {roll} + {bonus} contre DD {dc} ({result})."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:4448
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:4469
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} Dispel Magic check: d20 {roll} + {bonus} vs DC {dc}."
 msgstr "Test de Dissipation de la magie de {name} : d20 {roll} + {bonus} contre DD {dc}."
@@ -19552,7 +19552,7 @@ msgstr "{name} reprend une forme de chair."
 msgid "{name} becomes younger."
 msgstr "{name} rajeunit."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:2839
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:2860
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} begins a Magic Circle against {types}."
 msgstr "{name} commence un Cercle magique contre {types}."
@@ -19627,7 +19627,7 @@ msgstr "{name} exhale un souffle empoisonné."
 msgid "{name} breathes steam."
 msgstr "{name} crache de la vapeur."
 
-#: src/OpenGold.Rules.Original/src/game_specials.cpp:1089 src/OpenGold.Rules.Original/src/game_specials.cpp:378 src/OpenGold.Rules.Original/src/game_specials.cpp:524 src/OpenGold.Rules.Original/src/game_specials.cpp:596 src/OpenGold.Rules.Original/src/game_specials.cpp:904 src/OpenGold.Rules.Original/src/game_specials.cpp:977 src/OpenGold.Rules.Srd5/src/session_spells.cpp:2695
+#: src/OpenGold.Rules.Original/src/game_specials.cpp:1089 src/OpenGold.Rules.Original/src/game_specials.cpp:378 src/OpenGold.Rules.Original/src/game_specials.cpp:524 src/OpenGold.Rules.Original/src/game_specials.cpp:596 src/OpenGold.Rules.Original/src/game_specials.cpp:904 src/OpenGold.Rules.Original/src/game_specials.cpp:977 src/OpenGold.Rules.Srd5/src/session_spells.cpp:2716
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} breathes."
 msgstr "{name} utilise son souffle."
@@ -19732,7 +19732,7 @@ msgstr "{name} porte {target} (Porté par le vent)."
 msgid "{name} casts Detect Magic: a * marks each magic item."
 msgstr "{name} lance Détection de la magie: une * marque chaque objet magique."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3772
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3793
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} casts Ensnaring Strike on {target}."
 msgstr "{name} lance Frappe piégeuse sur {target}."
@@ -19762,7 +19762,7 @@ msgstr "{name} lance l’Identification : {item}."
 msgid "{name} casts Knock, and the lock opens."
 msgstr "{name} lance Déblocage et la serrure s’ouvre."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:4254
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:4275
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} casts Revivify: {target} returns to life (an offering of {gold} gp)."
 msgstr "{name} lance Retour à la vie : {target} revient à la vie (offrande de {gold} po)."
@@ -19772,7 +19772,7 @@ msgstr "{name} lance Retour à la vie : {target} revient à la vie (offrande de 
 msgid "{name} casts {spell} at {target} for {damage} {type} damage."
 msgstr "{name} lance {spell} sur {target} et inflige {damage} dégâts de type {type}."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:1626
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:1627
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} casts {spell} at {target}."
 msgstr "{name} lance {spell} sur {target}."
@@ -19782,12 +19782,12 @@ msgstr "{name} lance {spell} sur {target}."
 msgid "{name} casts {spell} for {damage} {type} damage."
 msgstr "{name} lance {spell} et inflige {damage} dégâts de type {type}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2562 src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2395 src/OpenGold.Rules.Srd5/src/session_dispatch.cpp:186 src/OpenGold.Rules.Srd5/src/session_spells.cpp:1590 src/OpenGold.Rules.Srd5/src/session_spells.cpp:2759 src/OpenGold.Rules.Srd5/src/session_spells.cpp:4058 src/OpenGold.Rules.Srd5/src/session_zones.cpp:2526
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2562 src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2395 src/OpenGold.Rules.Srd5/src/session_dispatch.cpp:186 src/OpenGold.Rules.Srd5/src/session_spells.cpp:1591 src/OpenGold.Rules.Srd5/src/session_spells.cpp:2780 src/OpenGold.Rules.Srd5/src/session_spells.cpp:4079 src/OpenGold.Rules.Srd5/src/session_zones.cpp:2526
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} casts {spell}."
 msgstr "{name} lance {spell}."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:1399
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:1400
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} casts {spell}: {target} is Stable."
 msgstr "{name} lance {spell}: {target} est Stable."
@@ -19812,7 +19812,7 @@ msgstr "{name} enduit une arme de poison de base."
 msgid "{name} collapses."
 msgstr "{name} s’effondre."
 
-#: src/OpenGold.Rules.Srd5/src/session_commands.cpp:2280
+#: src/OpenGold.Rules.Srd5/src/session_commands.cpp:2296
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} compels the charmed to go {direction}."
 msgstr "{name} ordonne à la créature charmée de se diriger vers {direction}."
@@ -19842,7 +19842,7 @@ msgstr "{name} crée une nuée toxique."
 msgid "{name} cures the healthy."
 msgstr "{name} soigne une personne en bonne santé."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:1788
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:1789
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} dances in place until the end of its next turn."
 msgstr "{name} danse sur place jusqu’à la fin de son prochain tour."
@@ -19992,7 +19992,7 @@ msgstr "{name} entre en rage."
 msgid "{name} equips {items}."
 msgstr "{name} s’équipe de {items}."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:2754
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:2775
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} exhales Dragon's Breath."
 msgstr "{name} déchaîne son Souffle du dragon."
@@ -20057,7 +20057,7 @@ msgstr "{name} s’effondre et meurt."
 msgid "{name} falls unconscious."
 msgstr "{name} perd connaissance."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3357
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3378
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} falls upward."
 msgstr "{name} tombe vers le haut."
@@ -20267,7 +20267,7 @@ msgstr "{name} dispose de 4 points de focalisation (Focalisation parfaite)."
 msgid "{name} has Disadvantage on attack rolls."
 msgstr "{name} a le désavantage aux jets d’attaque."
 
-#: src/OpenGold.Rules.Srd5/src/session_monsters.cpp:145 src/OpenGold.Rules.Srd5/src/session_spells.cpp:1798 src/OpenGold.Rules.Srd5/src/session_spells.cpp:203
+#: src/OpenGold.Rules.Srd5/src/session_monsters.cpp:145 src/OpenGold.Rules.Srd5/src/session_spells.cpp:1799 src/OpenGold.Rules.Srd5/src/session_spells.cpp:203
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} has Disadvantage on its next attack roll."
 msgstr "{name} a le désavantage à son prochain jet d’attaque."
@@ -20357,12 +20357,12 @@ msgstr "{name} perd la vue."
 msgid "{name} is Charmed by {caster}."
 msgstr "{name} tombe sous le charme de {caster}."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3274
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3295
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is Confused."
 msgstr "La confusion s’empare de {name}."
 
-#: src/OpenGold.Rules.Srd5/src/session_monsters.cpp:21 src/OpenGold.Rules.Srd5/src/session_monsters.cpp:82 src/OpenGold.Rules.Srd5/src/session_spells.cpp:4152 src/OpenGold.Rules.Srd5/src/session_spells.cpp:4430 src/OpenGold.Rules.Srd5/src/session_zones.cpp:2379
+#: src/OpenGold.Rules.Srd5/src/session_monsters.cpp:21 src/OpenGold.Rules.Srd5/src/session_monsters.cpp:82 src/OpenGold.Rules.Srd5/src/session_spells.cpp:4173 src/OpenGold.Rules.Srd5/src/session_spells.cpp:4451 src/OpenGold.Rules.Srd5/src/session_zones.cpp:2379
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is Frightened."
 msgstr "La terreur s’empare de {name}."
@@ -20397,7 +20397,7 @@ msgstr "L’esprit entrave {name}."
 msgid "{name} is Restrained by the webs."
 msgstr "Les toiles entravent {name}."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3558 src/OpenGold.Rules.Srd5/src/session_spells.cpp:3787 src/OpenGold.Rules.Srd5/src/session_zones.cpp:1830 src/OpenGold.Rules.Srd5/src/session_zones.cpp:2231
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3579 src/OpenGold.Rules.Srd5/src/session_spells.cpp:3808 src/OpenGold.Rules.Srd5/src/session_zones.cpp:1830 src/OpenGold.Rules.Srd5/src/session_zones.cpp:2231
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is Restrained."
 msgstr "Une entrave immobilise {name}."
@@ -20492,7 +20492,7 @@ msgstr "L’acide brûle {name}."
 msgid "{name} is changed back to flesh"
 msgstr "{name} reprend une forme de chair"
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:2530
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:2551
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is charmed by Snake Charm."
 msgstr "{name} succombe au sort Charme des serpents."
@@ -20772,7 +20772,7 @@ msgstr "{name} s’égare dans un dédale."
 msgid "{name} is no longer Blinded."
 msgstr "{name} recouvre la vue."
 
-#: src/OpenGold.Rules.Srd5/src/session_commands.cpp:2343 src/OpenGold.Rules.Srd5/src/session_spells.cpp:542
+#: src/OpenGold.Rules.Srd5/src/session_commands.cpp:2359 src/OpenGold.Rules.Srd5/src/session_spells.cpp:542
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is no longer Charmed."
 msgstr "Le charme cesse d’agir sur {name}."
@@ -20827,7 +20827,7 @@ msgstr "{name} retrouve sa vitesse."
 msgid "{name} is no longer {condition} (Self-Restoration)."
 msgstr "{name} se libère de l’état « {condition} » (Restauration personnelle)."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:4399
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:4420
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is no longer {condition}."
 msgstr "L’état « {condition} » prend fin pour {name}."
@@ -20877,7 +20877,7 @@ msgstr "Le poison donne le vertige à {name}."
 msgid "{name} is poisoned."
 msgstr "Le poison fait effet sur {name}."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3139 src/OpenGold.Rules.Srd5/src/session_spells.cpp:3176
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3160 src/OpenGold.Rules.Srd5/src/session_spells.cpp:3197
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is pushed aside by the wall."
 msgstr "Le mur repousse {name} sur le côté."
@@ -21032,7 +21032,7 @@ msgstr "{name} reçoit des soins."
 msgid "{name} is tripped and falls Prone."
 msgstr "{name} trébuche et tombe à terre."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:5943 src/OpenGold.Rules.Original/src/combat_session.cpp:6109 src/OpenGold.Rules.Original/src/combat_session.cpp:6279 src/OpenGold.Rules.Srd5/src/session_spells.cpp:3682
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:5943 src/OpenGold.Rules.Original/src/combat_session.cpp:6109 src/OpenGold.Rules.Original/src/combat_session.cpp:6279 src/OpenGold.Rules.Srd5/src/session_spells.cpp:3703
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is turned."
 msgstr "{name} fuit sous l’effet du renvoi."
@@ -21337,7 +21337,7 @@ msgstr "{name} détache {target} de sa victime."
 msgid "{name} radiates an Aura of Life."
 msgstr "{name} émet une Aura de Vie."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:2600
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:2621
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} raises Nature's Sanctuary."
 msgstr "{name} érige un Sanctuaire de la nature."
@@ -21367,7 +21367,7 @@ msgstr "{name} prépare {feature}."
 msgid "{name} reads the Manual of Bodily Health: Constitution rises by 2."
 msgstr "{name} lit le Manuel de santé physique. Sa Constitution augmente de 2."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:2482
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:2503
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} reads {spell} from a scroll."
 msgstr "{name} lit le sort {spell} sur un parchemin."
@@ -21447,7 +21447,7 @@ msgstr "{name} contre-attaque."
 msgid "{name} retches in the cloud and can take no action this turn."
 msgstr "{name} tousse dans le nuage et ne peut rien faire ce tour."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:4350
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:4371
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} returns from its banishment."
 msgstr "{name} revient de son bannissement."
@@ -21547,7 +21547,7 @@ msgstr "{name} cherche une porte secrète. Résultat du d6 : {die}. Il faut obte
 msgid "{name} searches: Perception d20 {roll} + {bonus} = {total}."
 msgstr "{name} fouille les lieux. Perception : d20 {roll} + {bonus} = {total}."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3204
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3225
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} seizes {target} with telekinesis."
 msgstr "{name} saisit {target} avec la Télékinésie."
@@ -21702,22 +21702,22 @@ msgstr "{name} reste à couvert sans révéler sa position (Attaque furtive)."
 msgid "{name} stays stone."
 msgstr "{name} reste de pierre."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3369
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3390
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} steps through a door in space."
 msgstr "{name} franchit une porte qui s’ouvre dans l’espace."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3500
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3521
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} steps through the mist."
 msgstr "{name} traverse la brume."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3377
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3398
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} steps through with {caster}."
 msgstr "{name} franchit le passage avec {caster}."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:1777
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:1778
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} stiffens: Speed 0 until {caster}'s next turn."
 msgstr "{name} se raidit: Vitesse 0 jusqu’au prochain tour de {caster}."
@@ -21897,7 +21897,7 @@ msgstr "Les pointes infligent {damage} dégâts perforants à {name}."
 msgid "{name} takes {damage} Piercing damage from the swarm."
 msgstr "La nuée inflige {damage} dégâts perforants à {name}."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3819
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3840
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} takes {damage} Piercing damage from the vines."
 msgstr "Les lianes infligent {damage} dégâts perforants à {name}."
@@ -21932,12 +21932,12 @@ msgstr "Faveur divine inflige {damage} dégâts radiants à {name}."
 msgid "{name} takes {damage} Radiant damage from Radiant Strikes."
 msgstr "Les Frappes radiantes infligent {damage} dégâts radiants à {name}."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3671
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3692
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} takes {damage} Radiant damage from Sear Undead."
 msgstr "Brûlure des morts-vivants inflige {damage} dégâts radiants à {name}."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:4301
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:4322
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} takes {damage} Radiant damage from the Guardian of Faith."
 msgstr "Le Gardien de la foi inflige {damage} dégâts radiants à {name}."
@@ -22007,7 +22007,7 @@ msgstr "Les esprits gardiens infligent {damage} dégâts de type {type} à {name
 msgid "{name} takes {damage} {type} damage from {source}."
 msgstr "{source} inflige {damage} dégâts de type {type} à {name}."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2086 src/OpenGold.Rules.Srd5/src/session_dispatch.cpp:477 src/OpenGold.Rules.Srd5/src/session_dispatch.cpp:530 src/OpenGold.Rules.Srd5/src/session_items.cpp:926 src/OpenGold.Rules.Srd5/src/session_monsters.cpp:113 src/OpenGold.Rules.Srd5/src/session_monsters.cpp:420 src/OpenGold.Rules.Srd5/src/session_monsters.cpp:498 src/OpenGold.Rules.Srd5/src/session_monsters.cpp:861 src/OpenGold.Rules.Srd5/src/session_spells.cpp:1608 src/OpenGold.Rules.Srd5/src/session_spells.cpp:1649 src/OpenGold.Rules.Srd5/src/session_spells.cpp:2452 src/OpenGold.Rules.Srd5/src/session_spells.cpp:3645 src/OpenGold.Rules.Srd5/src/session_spells.cpp:503 src/OpenGold.Rules.Srd5/src/session_zones.cpp:2212 src/OpenGold.Rules.Srd5/src/session_zones.cpp:2950 src/OpenGold.Rules.Srd5/src/session_zones.cpp:559 src/OpenGold.Rules.Srd5/src/session_zones.cpp:570
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2086 src/OpenGold.Rules.Srd5/src/session_dispatch.cpp:477 src/OpenGold.Rules.Srd5/src/session_dispatch.cpp:530 src/OpenGold.Rules.Srd5/src/session_items.cpp:926 src/OpenGold.Rules.Srd5/src/session_monsters.cpp:113 src/OpenGold.Rules.Srd5/src/session_monsters.cpp:420 src/OpenGold.Rules.Srd5/src/session_monsters.cpp:498 src/OpenGold.Rules.Srd5/src/session_monsters.cpp:861 src/OpenGold.Rules.Srd5/src/session_spells.cpp:1609 src/OpenGold.Rules.Srd5/src/session_spells.cpp:1650 src/OpenGold.Rules.Srd5/src/session_spells.cpp:2473 src/OpenGold.Rules.Srd5/src/session_spells.cpp:3666 src/OpenGold.Rules.Srd5/src/session_spells.cpp:503 src/OpenGold.Rules.Srd5/src/session_zones.cpp:2212 src/OpenGold.Rules.Srd5/src/session_zones.cpp:2950 src/OpenGold.Rules.Srd5/src/session_zones.cpp:559 src/OpenGold.Rules.Srd5/src/session_zones.cpp:570
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} takes {damage} {type} damage."
 msgstr "{name} subit {damage} dégâts de type {type}."
@@ -22127,7 +22127,7 @@ msgstr "{name} fixe son regard sur {target}."
 msgid "{name} turns on the party."
 msgstr "{name} se retourne contre le groupe."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:1670
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:1671
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} turns to dust."
 msgstr "{name} tombe en poussière."
@@ -22147,7 +22147,7 @@ msgstr "{name} repousse les morts-vivants."
 msgid "{name} unleashes Innate Sorcery."
 msgstr "{name} libère sa Sorcellerie innée."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:4417
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:4438
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} uses Abjure Foes."
 msgstr "{name} utilise Abjuration des ennemis."
@@ -22167,7 +22167,7 @@ msgstr "{name} utilise Poussée d’adrénaline."
 msgid "{name} uses Bite on {target}."
 msgstr "{name} mord {target}."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:2650
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:2671
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} uses Breath Weapon."
 msgstr "{name} utilise un Souffle."
@@ -22222,7 +22222,7 @@ msgstr "Mots cinglants de {name} : malgré un malus de {amount}, l’attaque tou
 msgid "{name} uses Cutting Words: -{amount}; the check still succeeds."
 msgstr "Mots cinglants de {name} : malgré un malus de {amount}, le test réussit."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3629
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3650
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} uses Divine Spark on {target}."
 msgstr "{name} utilise Éclat divin sur {target}."
@@ -22242,7 +22242,7 @@ msgstr "{name} utilise Panache ensorcelant sur {target}."
 msgid "{name} uses Flurry of Blows."
 msgstr "{name} utilise Déluge de coups."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:2667
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:2688
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} uses Heroic Inspiration and rolls the d20 again: {roll}."
 msgstr "{name} dépense son Inspiration héroïque et relance le d20 : {roll}."
@@ -22257,7 +22257,7 @@ msgstr "{name} utilise le brise-horde."
 msgid "{name} uses Indomitable and rolls the save again."
 msgstr "{name} utilise Indomptable et relance son jet de sauvegarde."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:4133
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:4154
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} uses Intimidating Presence."
 msgstr "{name} utilise une Présence intimidante."
@@ -22267,7 +22267,7 @@ msgstr "{name} utilise une Présence intimidante."
 msgid "{name} uses Land's Aid."
 msgstr "{name} utilise l’aide de la terre."
 
-#: src/OpenGold.Rules.Srd5/src/session_dispatch.cpp:1991 src/OpenGold.Rules.Srd5/src/session_dispatch.cpp:2003 src/OpenGold.Rules.Srd5/src/session_spells.cpp:4383
+#: src/OpenGold.Rules.Srd5/src/session_dispatch.cpp:1991 src/OpenGold.Rules.Srd5/src/session_dispatch.cpp:2003 src/OpenGold.Rules.Srd5/src/session_spells.cpp:4404
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} uses Lay On Hands on {target}."
 msgstr "{name} utilise l’imposition des mains sur {target}."
@@ -22292,7 +22292,7 @@ msgstr "{name} utilise Voile de la nature et reste invisible jusqu’à la fin d
 msgid "{name} uses Petrifying Gaze."
 msgstr "{name} utilise un regard pétrifiant."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3592
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3613
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} uses Preserve Life."
 msgstr "{name} utilise Préserver la vie."
@@ -22342,7 +22342,7 @@ msgstr "{name} utilise Inépuisable."
 msgid "{name} uses Trampling Charge."
 msgstr "{name} utilise Charge piétinante."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3653
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3674
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} uses Turn Undead."
 msgstr "{name} utilise Renvoi des morts-vivants."
@@ -22367,7 +22367,7 @@ msgstr "{name} utilise la plénitude physique."
 msgid "{name} uses an item."
 msgstr "{name} utilise un objet."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:2468 src/OpenGoldBox/rolf_tour_view.cpp:1747
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:2489 src/OpenGoldBox/rolf_tour_view.cpp:1747
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} uses the {item}."
 msgstr "{name} utilise l’objet {item}."
@@ -22442,7 +22442,7 @@ msgstr "{name} lance une provocation."
 msgid "{name} · Inventory"
 msgstr "{name} · Inventaire"
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:2498
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:2519
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name}'s Arcana check for the scroll: d20 {roll} + {bonus} vs DC {dc}."
 msgstr "Test d’Arcanes de {name} pour déchiffrer le parchemin : d20 {roll} + {bonus} contre DD {dc}."
@@ -22457,12 +22457,12 @@ msgstr "L’épée arcanique de {name} frappe."
 msgid "{name}'s Fire Shield strikes {attacker}."
 msgstr "Le Bouclier de feu de {name} frappe {attacker}."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3839
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:3860
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name}'s Guidance adds {amount}."
 msgstr "Le sort Assistance de {name} ajoute {amount} au résultat."
 
-#: src/OpenGold.Rules.Srd5/src/session_monsters.cpp:520 src/OpenGold.Rules.Srd5/src/session_spells.cpp:1687
+#: src/OpenGold.Rules.Srd5/src/session_monsters.cpp:520 src/OpenGold.Rules.Srd5/src/session_spells.cpp:1688
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name}'s Hit Point maximum drops by {amount}."
 msgstr "Le maximum de PV de {name} diminue de {amount}."
@@ -22472,7 +22472,7 @@ msgstr "Le maximum de PV de {name} diminue de {amount}."
 msgid "{name}'s Hit Point maximum is whole again."
 msgstr "{name} retrouve son maximum de PV."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:1735
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:1736
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name}'s Mind Blank shields its mind."
 msgstr "Esprit impénétrable protège l’esprit de {name}."
@@ -22572,7 +22572,7 @@ msgstr "Lueur d’espoir permet à {name} de récupérer le maximum de points de
 msgid "{name}'s item is un-cursed."
 msgstr "L’objet de {name} est libéré de sa malédiction."
 
-#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:2432
+#: src/OpenGold.Rules.Srd5/src/session_spells.cpp:2453
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name}'s javelin becomes a bolt of lightning."
 msgstr "La javeline de {name} se transforme en éclair."
