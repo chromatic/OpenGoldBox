@@ -464,6 +464,8 @@ bool Session::begin_turn()
     }
     // Conjure Elemental: a creature starting its turn beside the spirit may be
     // seized; one it holds saves again, taking 4d8 on a failure.
+    // The creature it seizes now saves again only from its next turn on.
+    const std::vector<detail::Effect> held_before(a.effects.active);
     for (const auto &zone : std::vector<Zone>(zones_))
     {
         if (zone.kind == ZoneKind::elemental && std::any_of(zone.cells.begin(), zone.cells.end(),
@@ -475,7 +477,7 @@ bool Session::begin_turn()
             engulf(zone, a);
         }
     }
-    for (const auto &e : std::vector<detail::Effect>(a.effects.active))
+    for (const auto &e : held_before)
     {
         if (e.kind == detail::EffectKind::engulfed && e.source_scope == scope_)
         {
