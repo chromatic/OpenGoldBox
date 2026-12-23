@@ -255,6 +255,7 @@ add_library(opengold_core STATIC
     src/OpenGold.Core/src/por_effects.cpp
     src/OpenGold.Core/src/rolf_tour.cpp
     src/OpenGold.Core/src/phlan_session.cpp
+    src/OpenGold.Core/src/script_damage.cpp
     src/OpenGold.Core/src/host_services.cpp
     src/OpenGold.Core/src/town_service_host.cpp
     src/OpenGold.Core/src/host_halls.cpp
@@ -1376,8 +1377,8 @@ if(OPENGOLD_BUILD_TESTS)
             creature_defense script_effect srd_low_spell srd_high_spell srd_item_condition buck_rogers_effect)
         set(efficacy_test opengold_${efficacy}_efficacy_tests)
         add_executable(${efficacy_test} tests/${efficacy}_efficacy_tests.cpp)
-        target_include_directories(${efficacy_test} PRIVATE src/OpenGold.Rules.Srd5/src
-            src/OpenGold.Rules.Original/src)
+        target_include_directories(${efficacy_test} PRIVATE src/OpenGold.Core/src
+            src/OpenGold.Rules.Srd5/src src/OpenGold.Rules.Original/src)
         target_link_libraries(${efficacy_test} PRIVATE opengold_core opengold_rules_srd5
             opengold_rules_original)
         target_compile_definitions(${efficacy_test} PRIVATE

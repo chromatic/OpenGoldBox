@@ -1,10 +1,11 @@
 // What an event does to the party under the original rules: a script's DAMAGE
 // in each of its forms, its level drain, heal and repair (PROGRAM 3, 12h and
 // 5), the effects an NPC it adds brings, Unlimited Adventures' damage and NPC
-// events, and the to-hit a difficulty gives the party's foes. Each script is a
-// few bytes made here, so no game's files are needed; only the NPCs, read from
-// their games' records, and the kit's events, which a session reads from the
-// kit's own area template, wait for installed games.
+// events, and the to-hit a difficulty gives the party's foes; and what DAMAGE
+// does under the SRD rules. Each script is a few bytes made here, so no game's
+// files are needed; only the NPCs, read from their games' records, the kit's
+// events, which a session reads from the kit's own area template, and the list
+// of the games' own DAMAGE calls wait for installed games.
 // The numbers are those of each game's EclDamage and EclProgram (eclvm.pas;
 // Dark Queen's eclcmds.c and eclrun.c).
 #include "opengold/campaign_encounter.h"
@@ -13,14 +14,17 @@
 #include "opengold/character_creator.h"
 #include "opengold/creature_catalog.h"
 #include "opengold/dice.h"
+#include "opengold/ecl_machine.h"
 #include "opengold/original.h"
 #include "opengold/original_combat.h"
 #include "opengold/original_content.h"
+#include "opengold/srd5.h"
 #include "opengold/ua_design.h"
 #include "opengold/ua_session.h"
 #include "dark_queen_rules.h"
 #include "installed_games.h"
 #include "original_creation_support.h"
+#include "script_damage.h"
 #include "test_support.h"
 #include "tour_access.h"
 
@@ -163,13 +167,22 @@ void load_dice(CampaignParty &party, const std::vector<Roll> &rolls)
     }
 }
 
+// Where an event stands: in this script, at this address or, at 0, the first
+// one free.
+struct Place
+{
+    unsigned script = 4;
+    std::uint16_t address{};
+};
+
 // Runs `body` as an event of `game`'s script on `party`, the member at
 // `selected` current, until it waits or ends. ADD NPC reads `creatures`.
 por::RolfTourSession run_script(const Party &party, GoldBoxGame game, const Bytes &body,
                                 unsigned selected = 0,
-                                std::shared_ptr<const por::CreatureCatalog> creatures = {})
+                                std::shared_ptr<const por::CreatureCatalog> creatures = {},
+                                Place place = {})
 {
-    constexpr unsigned script = 4;
+    const auto script = place.script;
     const auto memory = por::ecl_memory(game);
     Bytes bytes(memory.record_header_size);
     // The five entries go to an EXIT just past them; the event follows it.
@@ -181,6 +194,8 @@ por::RolfTourSession run_script(const Party &party, GoldBoxGame game, const Byte
                                    static_cast<std::uint8_t>(idle >> 8)});
     }
     bytes.push_back(0);
+    const std::uint32_t event = place.address ? place.address : idle + 1;
+    bytes.resize(memory.record_header_size + (event - memory.origin));
     bytes.insert(bytes.end(), body.begin(), body.end());
     const auto program = std::make_shared<const por::EclProgram>(
         por::EclProgram::decode(bytes, "script effect test", game));
@@ -200,7 +215,7 @@ por::RolfTourSession run_script(const Party &party, GoldBoxGame game, const Byte
     settle();
     TourAccess::select_character(session, PartySlot{selected});
     TourAccess::reload_selected_record(session);
-    TourAccess::run_from(session, script, idle + 1);
+    TourAccess::run_from(session, script, event);
     settle();
     check(session.snapshot().phase != TourPhase::faulted,
           std::string(game_title(game)) + " plays the script: " + session.snapshot().diagnostic);
@@ -212,10 +227,11 @@ struct Damage
     unsigned attack{}, dice{}, sides{}, bonus{}, value{};
 };
 
+constexpr std::uint8_t damage_opcode = 46;
+
 por::RolfTourSession run_damage(const Party &party, GoldBoxGame game, const Damage &damage,
-                                unsigned selected = 0)
+                                unsigned selected = 0, Place place = {})
 {
-    constexpr std::uint8_t damage_opcode = 46;
     Bytes body{damage_opcode};
     for (const auto operand :
          {damage.attack, damage.dice, damage.sides, damage.bonus, damage.value})
@@ -223,7 +239,31 @@ por::RolfTourSession run_damage(const Party &party, GoldBoxGame game, const Dama
         body.insert(body.end(), {0, static_cast<std::uint8_t>(operand)});
     }
     body.push_back(0);
-    return run_script(party, game, body, selected);
+    return run_script(party, game, body, selected, {}, place);
+}
+
+// The games a new campaign can play under the SRD rules.
+constexpr std::array srd_games{pool,      curse,         secret,    gateway,
+                               champions, death_knights, treasures, darkness};
+
+// A lone fighter of `race` made under the SRD rules.
+Party new_srd_party(const std::string &race)
+{
+    auto party =
+        std::make_shared<CampaignParty>(srd5::load(std::filesystem::path(OPENGOLD_SOURCE_DIR) /
+                                                   "data/rules/srd-5.2.1/combat.rules"),
+                                        srd5::character_rules());
+    CharacterCreator creator(party->character_rules(), 42);
+    creator.select(rules::CreationField::race, race);
+    creator.select(rules::CreationField::character_class, "fighter");
+    creator.roll();
+    creator.name("Fighter");
+    for (unsigned score = 0; score < 6; ++score)
+    {
+        creator.assign_roll(score, static_cast<rules::Ability>(score));
+    }
+    (void)party->add_pc(Character(creator.rules(), creator.draft(), creator.appearance()));
+    return party;
 }
 
 constexpr Roll natural_1{20, 1}, natural_20{20, 20};
@@ -396,6 +436,107 @@ void a_save_uses_its_category_and_modifier()
                               " with modifier " + std::to_string(bonus) + " on a roll of " +
                               std::to_string(roll));
                 }
+            }
+        }
+    }
+}
+
+// Under the SRD rules each of the original's saves is rolled with an ability
+// (MENDOR-1), against 13.
+void an_srd_member_saves_with_the_categorys_ability()
+{
+    using rules::Ability;
+    static constexpr std::array abilities{Ability::constitution, Ability::constitution,
+                                          Ability::dexterity, Ability::dexterity, Ability::wisdom};
+    constexpr int difficulty = 13;
+    // The games whose scripts ask the chosen member for a save.
+    for (const auto game : {curse, champions, death_knights, treasures, darkness})
+    {
+        const auto party = new_srd_party("human");
+        const auto healthy = party->member(id_at(*party, 0)).vitals;
+        const auto bonus = [&](Ability ability)
+        {
+            return party->saving_throw_bonus(id_at(*party, 0), ability).value();
+        };
+        check(bonus(Ability::constitution) != bonus(Ability::dexterity) &&
+                  bonus(Ability::wisdom) != bonus(Ability::dexterity),
+              "The fighter's saves tell the abilities apart");
+        for (unsigned category = 0; category < abilities.size(); ++category)
+        {
+            for (int face = 1; face <= 20; ++face)
+            {
+                set_vitals(*party, 0, healthy);
+                load_dice(*party, {{20, face}});
+                (void)run_damage(party, game, {special, 0, 0, harm, chosen | (category + 1)});
+                const int lost =
+                    healthy.hit_points - party->member(id_at(*party, 0)).vitals.hit_points;
+                const bool saves = face + bonus(abilities.at(category)) >= difficulty;
+                check(lost == (saves ? none : full),
+                      std::string(game_title(game)) + "'s save " + std::to_string(category) +
+                          " on a " + std::to_string(face) + " costs " + std::to_string(lost));
+            }
+        }
+    }
+}
+
+// A script's harm has the damage type of its story: a dwarf resists each
+// game's poison gas, drink or food, and no call stops the story.
+void an_srd_dwarf_resists_a_scripts_poison()
+{
+    struct Poison
+    {
+        GoldBoxGame game;
+        Place place;
+    };
+
+    for (const auto &[game, place] :
+         {Poison{pool, {14, 0x9ADD}}, Poison{curse, {33, 0x8E1B}}, Poison{secret, {51, 0x9752}},
+          Poison{champions, {81, 0x8979}}, Poison{death_knights, {66, 0x87CE}},
+          Poison{darkness, {82, 0x8F9D}}})
+    {
+        const auto lost = [&](const std::string &race, Place where)
+        {
+            const auto party = new_srd_party(race);
+            const int before = party->member(id_at(*party, 0)).vitals.hit_points;
+            (void)run_damage(party, game, {special | whole_party | no_save, 0, 0, harm, 0}, 0,
+                             where);
+            return before - party->member(id_at(*party, 0)).vitals.hit_points;
+        };
+        const std::string title{game_title(game)};
+        check(lost("human", place) == full, title + "'s poison harms a human in full");
+        check(lost("dwarf", place) == half, title + "'s poison harms a dwarf by half");
+        check(lost("dwarf", {}) == full, title + "'s plain blow harms a dwarf in full");
+    }
+}
+
+// Every blow the games' own scripts deal a member is on the list that gives
+// it a damage type.
+void the_games_scripts_harm_is_listed()
+{
+    for (const auto game : srd_games)
+    {
+        const auto folder = test::installed_game_folder(game);
+        if (folder.empty())
+        {
+            std::cout << "Left out: the DAMAGE calls of " << game_title(game)
+                      << ", whose files are not here.\n";
+            continue;
+        }
+        const auto catalog = por::EclCatalog::load(folder, game);
+        for (const auto &[id, program] : catalog.all())
+        {
+            for (const auto &instruction : por::walk_reachable(*program).instructions)
+            {
+                if (instruction.opcode != damage_opcode)
+                {
+                    continue;
+                }
+                const auto &attack = instruction.operands.at(0);
+                const bool volley = attack.tag == 0 && !(attack.value & special);
+                check(volley || por::listed_damage(game, id.record, instruction.address),
+                      std::string(game_title(game)) + "'s DAMAGE at " +
+                          std::to_string(instruction.address) + " of script " +
+                          std::to_string(id.record) + " has a damage type");
             }
         }
     }
@@ -1138,6 +1279,9 @@ int main()
         harm_to_a_random_member_weighs_its_save();
         harm_without_a_save_always_lands();
         a_save_uses_its_category_and_modifier();
+        an_srd_member_saves_with_the_categorys_ability();
+        an_srd_dwarf_resists_a_scripts_poison();
+        the_games_scripts_harm_is_listed();
         attacks_need_to_hit();
         harm_adds_its_dice_and_bonus();
         only_secret_rolls_for_each_member();
