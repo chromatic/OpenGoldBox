@@ -2070,7 +2070,8 @@ std::array<int, 9> magic_user_slots_with_items(std::array<int, 9> slots,
     const bool fifth_level = game == GoldBoxGame::secret_of_the_silver_blades ||
                              game == GoldBoxGame::treasures_of_the_savage_frontier ||
                              game == GoldBoxGame::pools_of_darkness ||
-                             game == GoldBoxGame::dark_queen_of_krynn;
+                             game == GoldBoxGame::dark_queen_of_krynn ||
+                             game == GoldBoxGame::unlimited_adventures;
     for (const auto &item : carried)
     {
         if (!item.item.readied() || item.item.effect_codes[2] != 0x80 + power::wizardry)
@@ -2088,8 +2089,9 @@ std::array<int, 9> magic_user_slots_with_items(std::array<int, 9> slots,
         {
             slots[4] *= 2;
         }
-        // Dark Queen counts its first ring alone (herostat.c, recalc_spells).
-        if (game == GoldBoxGame::dark_queen_of_krynn)
+        // Dark Queen and the kit count the first ring alone (herostat.c,
+        // recalc_spells).
+        if (game == GoldBoxGame::dark_queen_of_krynn || game == GoldBoxGame::unlimited_adventures)
         {
             break;
         }

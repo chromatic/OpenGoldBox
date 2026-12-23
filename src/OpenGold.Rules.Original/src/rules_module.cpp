@@ -483,7 +483,8 @@ std::vector<std::string> spells_with_slots(const CharacterSheet &sheet)
                                            GoldBoxGame::champions_of_krynn,
                                            GoldBoxGame::secret_of_the_silver_blades,
                                            GoldBoxGame::treasures_of_the_savage_frontier,
-                                           GoldBoxGame::pools_of_darkness};
+                                           GoldBoxGame::pools_of_darkness,
+                                           GoldBoxGame::unlimited_adventures};
     if (std::ranges::find(ring_games, game) == ring_games.end())
     {
         return sheet.prepared_spells;

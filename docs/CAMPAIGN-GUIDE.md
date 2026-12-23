@@ -2891,7 +2891,8 @@ gear.
      Powerlessness (8Dh) Strength and Intelligence 3. A Ring of Wizardry
      (81h) doubles the magic-user slots of spell levels 1 to 3 in *Curse*,
      *Gateway* and *Champions*, of level 5 in *Secret*, *Treasures*, *Pools
-     of Darkness* and *Dark Queen* (its first ring alone); as it comes off,
+     of Darkness*, *Dark Queen* and *Unlimited Adventures* (the last two
+     count the first ring alone); as it comes off,
      the memorized magic-user spells of each level past the slots it leaves,
      in memorized order, are forgotten (`ToggleItemEffect`; the
      `[ring_spells]` option keeps them, DEVIATIONS.md); Gloves of
