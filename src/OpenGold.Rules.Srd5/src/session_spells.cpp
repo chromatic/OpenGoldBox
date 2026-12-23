@@ -841,10 +841,10 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
                                      e.source_actor == a.source.id && e.source_scope == scope_;
                           });
         }
-        // +1, +2 from a level-4 slot, +3 from a level-6 one.
-        detail::apply_spell_benefit(target.effects, effect_source(a), a.source.name,
-                                    detail::EffectKind::magic_weapon,
-                                    static_cast<int>(slot_level_of(verb, spell) / 2));
+        // +1, +2 from a level-3 slot, +3 from a level-6 one or higher.
+        detail::apply_spell_benefit(
+            target.effects, effect_source(a), a.source.name, detail::EffectKind::magic_weapon,
+            1 + std::min(static_cast<int>(slot_level_of(verb, spell) / 3), 2));
         log(target.source.name + " gains Magic Weapon.",
             {"{name} gains {spell}.",
              {{"name", target.source.name}, {"spell", "Magic Weapon", true}}});

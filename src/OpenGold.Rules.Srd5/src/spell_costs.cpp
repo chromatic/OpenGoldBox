@@ -33,7 +33,7 @@ bool upcast_matters(const detail::SpellDef &spell, unsigned level)
            spell.rider == detail::Rider::aid || spell.rider == detail::Rider::false_life ||
            spell.rider == detail::Rider::ice_knife || spell.rider == detail::Rider::dispel_magic ||
            spell.rider == detail::Rider::magic_circle ||
-           (spell.rider == detail::Rider::magic_weapon && level >= 4) ||
+           (spell.rider == detail::Rider::magic_weapon && level >= 3) ||
            // Healing, later damage, summoned stat blocks and the Globe's warded
            // levels grow with the slot; Bestow Curse drops Concentration from a
            // level-5 slot.

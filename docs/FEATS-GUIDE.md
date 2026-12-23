@@ -5187,7 +5187,8 @@ baseline), and `tests/wizard_choices_view_tests.gd`.
   or higher and a duplicate takes the hit instead and vanishes. A Blinded
   attacker is not fooled. Shield is asked about before the duplicates roll.
 - **Magic Weapon** (level 2, Bonus Action, touch): the creature's weapon
-  attacks gain +1 to attack and damage rolls for an hour; casting it again
+  attacks gain +1 to attack and damage rolls for an hour, +2 from a level-3
+  slot and +3 from a level-6 one or higher; casting it again
   ends the earlier one. Adaptation: the bonus follows the creature's weapon
   attacks rather than one particular weapon.
 - Verification: `opengold_wizard_spell_tests` (Disadvantage against a blurred

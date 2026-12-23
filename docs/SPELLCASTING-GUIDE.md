@@ -981,7 +981,7 @@ Part of [#176](https://github.com/stdarg/OpenGoldBox/issues/176) (levels 5–15)
 - A spell is offered at its own level and, beside it, at each higher slot
   level that changes it: more dice, more creatures, a larger area, or a rider
   that grows (Aid +5 Hit Points a level, False Life +5, Ice Knife's burst,
-  Magic Weapon +2 from a level-4 slot, Dispel Magic's automatic level).
+  Magic Weapon +2 from a level-3 slot and +3 from a level-6 one, Dispel Magic's automatic level).
   "Cure Wounds (level 3 slot)" is the A-cycle entry, verb `cure_wounds_3`.
 - A spell a higher slot does not change (Shield of Faith, Protection from Evil
   and Good) is offered only at its own level while those slots last, then at
