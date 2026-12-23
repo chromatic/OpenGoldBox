@@ -958,6 +958,14 @@ int fight_race_code(Race race, GoldBoxGame game)
     return combat_race(record);
 }
 
+bool casts_when_used(const por::ItemRecord &item, GoldBoxGame game) noexcept
+{
+    const int effect = item.effect_codes[1], special = item.effect_codes[2];
+    const bool treasures_own =
+        game == GoldBoxGame::treasures_of_the_savage_frontier && special >= 0x0E && special <= 0x11;
+    return effect > 0 && special < 0x80 && !treasures_own;
+}
+
 // The items a creature can use: a scroll (an item whose type sits in slots
 // 11 to 13) with a spell, or another item with a spell or power. In Pool of
 // Radiance numbers above 56 are item powers 23 down (viewchar.pas, UseItem;
@@ -991,7 +999,7 @@ std::vector<UsableItem> usable_items(std::span<const CarriedItem> carried, GoldB
                 continue;
             }
         }
-        else if (bytes[1] > 0 && bytes[2] < 0x80)
+        else if (casts_when_used(c.item, game))
         {
             usable.spells[0] = canonical_item_power(bytes[1], game);
             usable.charges = bytes[0];

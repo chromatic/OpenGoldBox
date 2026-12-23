@@ -4687,7 +4687,7 @@ void make_younger(const CharacterSheet &sheet, VitalState &state, RandomState &r
 std::optional<int> item_power(std::string_view key, GoldBoxGame game)
 {
     const auto record = por::item_of_original_key(key);
-    if (!record || record->effect_codes[1] == 0 || record->effect_codes[2] >= 0x80)
+    if (!record || !casts_when_used(*record, game))
     {
         return std::nullopt;
     }

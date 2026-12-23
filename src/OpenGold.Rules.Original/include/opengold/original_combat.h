@@ -661,6 +661,13 @@ struct CarriedState
 // save version covers (docs/CAMPAIGN-GUIDE.md): a new tag needs a new save version.
 [[nodiscard]] std::vector<std::string_view> saved_record_formats();
 
+// Whether using the item casts the spell its power byte names. Treasures of the
+// Savage Frontier's lucky papers (special byte 0Eh), jumping boots (0Fh), maps
+// (10h) and effect items (11h) run routines of their own in place of a spell
+// (viewchar.pas, UseItem, ReadLuckyPaper, UseJumpItem, ShowItemMap and
+// UseEffectItem).
+[[nodiscard]] bool casts_when_used(const por::ItemRecord &item, GoldBoxGame game) noexcept;
+
 // The items a creature can use in a fight among those it carries
 // (UsableItem), each by its place among them.
 [[nodiscard]] std::vector<UsableItem> usable_items(std::span<const CarriedItem> carried,
