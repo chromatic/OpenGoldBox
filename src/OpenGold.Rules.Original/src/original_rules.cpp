@@ -828,8 +828,10 @@ int melee_attack_rate(const ClassLevels &l, GoldBoxGame game)
                                        krynn_game(game) ? level_in(l, ClassSlot::monk) : 0}) > 6;
         attacks = warrior || level_in(l, ClassSlot::ranger) > 7 ? 3 : 2;
     }
-    // Pools of Darkness's are Secret's.
-    if (game == GoldBoxGame::secret_of_the_silver_blades || vga_engine(game))
+    // Pools of Darkness's are Secret's, and so are the kit's (its herostat.c,
+    // class_update).
+    if (game == GoldBoxGame::secret_of_the_silver_blades || vga_engine(game) ||
+        game == GoldBoxGame::unlimited_adventures)
     {
         const auto warrior = std::max(fighter, level_in(l, ClassSlot::paladin));
         const auto ranger = level_in(l, ClassSlot::ranger);
