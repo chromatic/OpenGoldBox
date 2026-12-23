@@ -218,7 +218,7 @@ bool cure(const CharacterSheet &sheet, VitalState &state, std::span<const int> c
 // of disappearance, an effect of its own, still hides it.
 void end_casters_invisibility(const CharacterSheet &caster, VitalState &state)
 {
-    constexpr std::array invisibility{25};
+    static constexpr std::array invisibility{25};
     if (has_any(caster, state, invisibility))
     {
         (void)cure(caster, state, invisibility);
