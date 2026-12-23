@@ -49,6 +49,16 @@
 
 using namespace opengold;
 
+// Pool of Radiance's campaign beyond the opening tour, played through the engine.
+// Map of this file, top to bottom:
+//   helpers        route_choose, settle, recover: they play an expedition
+//   checks         purses, treasure, surprise, locks, halls and script fixes
+//   saves          resaves_byte_for_byte, resume_quest
+//   the areas      Kuto's Well to Valjevo Castle, each played from its entry
+//   whole_map      all of it in one party's campaign
+//   original rules original_campaign, a party earning the ending
+//   fixtures       the write_*_fixtures the Godot checks load
+// main's arguments (--sokal, --castle, --whole-map and so on) pick one part.
 namespace
 {
 // A Godot check runs this binary only for the save fixtures its environment

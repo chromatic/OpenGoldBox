@@ -24,6 +24,23 @@
 #include <utility>
 #include <vector>
 
+// The party between fights: who is in it, what each member has and does.
+// Map of this file, top to bottom (campaign_rest.cpp has the rests):
+//   members       member, edit, join, add_pc, recruit, remove, modify, raising
+//                 and reincarnating
+//   gear          equip and change_equipment, auto_equip, purchase, take_item,
+//                 sell, trade_item, scrolls joined and split
+//   wealth        distribute_champions_wealth to appraise_gem, award_loot
+//   experience    award_experience, the halls' training, advance, drain_level
+//   spells chosen preview_spell_choices to keep_rest_training
+//   time          advance_time, elapse
+//   doors         try_door, search_for_secret_door, cast_knock
+//   temples, harm temple_service, hazard_attack, restore_every_member
+//   camp magic    camp_actions, use_camp_action, reading and copying scrolls
+//   saving        validate, restore
+//   fights        participants, begin_combat, apply_combat
+// What an item or a spell does is the rules module's to say; the party asks it
+// and applies the answer.
 namespace opengold
 {
 // Commits that install a prepared member in place rely on this not throwing.

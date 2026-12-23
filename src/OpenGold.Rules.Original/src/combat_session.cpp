@@ -9,6 +9,24 @@
 
 // A fight under the original rules, as Pool of Radiance's combat units play it
 // (docs/CAMPAIGN-GUIDE.md, "Combat"): melee and missiles.
+//
+// Map of this file, top to bottom (combat_session_impl.h declares Session and
+// lists its other files):
+//   the round      begin_round, order_turns, next_actor, end_round
+//   blows          make_attack, shoot, sweep, free_attacks, on_hit and what a
+//                  hit brings: poison, paralyze, drain_levels
+//   casting        begin_cast and aiming, then resolve_spell, whose switch gives
+//                  each spell number its case; cast_generic does the ordinary
+//                  ones, and cast_secret_spell, cast_darkness_spell and their
+//                  neighbors the later games'
+//   gear           rework_gear, equip_best, spend_item
+//   areas          lightning_path, lay_cloud and what each cloud does
+//   turning undead turn_undead and each game's own
+//   effects        age_effects, expire, combat_start, round_end_effects
+//   defenses       weapon_damage_defenses, saving_throw
+//   morale, flight check_morale, attempt_flee, settle_outcome
+//   the interface  snapshot, legal_commands, the previews, submit
+//   making a fight create_session, restore_session
 namespace opengold::original::detail
 {
 

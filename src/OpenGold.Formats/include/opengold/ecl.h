@@ -36,6 +36,19 @@ struct EclInstruction
     std::vector<EclOperand> operands;
 };
 
+// To add a script command, or another form of one:
+//   1. Read the game's own routine for it (its DispatchEclCommand) and the
+//      operands it takes; a command's number means different things by game.
+//   2. ecl.cpp: its row in that game's *_opcodes(). `requires_host` when the
+//      host answers it, not the machine.
+//   3. The machine's own: a case in EclMachine (ecl_machine.cpp). The host's:
+//      enable it (RolfTourSession::configure_town or enable_party_commands)
+//      and answer it in handle_town_host (phlan_session.cpp), or, for the
+//      256-color and Buck Rogers games, in vga_host.cpp or buck_rogers_host.cpp.
+//   4. A command that waits for the player with new state has to be saved:
+//      see "To add a field to a save" in save_version.h.
+//   5. Cases in tests/script_catalog_tests.cpp, and its row in
+//      docs/PROJECT-REFERENCE.md, "ECL decoding and execution".
 struct EclOpcode
 {
     std::string_view name;

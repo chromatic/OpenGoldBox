@@ -15,8 +15,21 @@ namespace opengold::srd5::detail
 {
 // SRD 5.2.1 spell definitions. One row per spell; behaviour lives in
 // Session::offer_spells and Session::resolve_spell, keyed on `pattern`.
-// Adding a supported spell is a row here plus its class grant in
-// spell_access.cpp -- not an edit to legal_commands() or submit().
+//
+// To add a spell (never by editing legal_commands() or submit()):
+//   1. spell_table.cpp: a row at the END of spell_rows. A saved Contingency or
+//      Heightened Spell names its spell by its place, so a row put in the
+//      middle changes what existing saves mean. Mask 0.
+//   2. class_spell_lists.cpp: a SpellAccessRow for each class that has it.
+//   3. If it leaves something on its target: a Rider here and its case in
+//      Session::apply_rider; if that lasts, an EffectKind (status_effects.h),
+//      its duration and value limit (status_effects.cpp) and its text
+//      (effect_labels.h).
+//   4. ../../OpenGoldBox/spell_effects.h: how it looks, if cast in a fight.
+//   5. python tools/localization.py, for its label and messages.
+//   6. Tests: a case in tests/srd_spell_catalog_tests.cpp, which fails
+//      without one. The offers in tests/fixtures/spell-offer-baseline.txt
+//      change only if one of spell_table_tests' casters has the spell.
 
 // Every resolution shape the implemented catalog uses. Each is proved by at
 // least one existing spell; none is speculative.

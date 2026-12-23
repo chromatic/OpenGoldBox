@@ -27,6 +27,21 @@
 #include <string>
 #include <vector>
 
+// RolfTourSession's play of a campaign's scripts: the host's answers to them and
+// the party's steps. rolf_tour.cpp has its loading, settings and snapshot, and
+// campaign_save.cpp its saving.
+// Map of this file, top to bottom:
+//   areas and clock    change_area, configure_town, synchronize_clock
+//   character cells    script_member_slot, character_reply, read_character: what
+//                      a script reads and writes of a member
+//   steps and events   move_party, begin_event, enter_script, finish_event
+//   recall, teleport   recall, teleport_target, teleport
+//   the player's input choose, input
+//   script commands    handle_town_host, a case for each host command by opcode
+//   doors              DoorHost: locked doors, secret doors, entrances
+// Services a command opens (shops, temples, camp, treasure) are in host_*.cpp;
+// the 256-color games' commands in vga_host.cpp, the Buck Rogers games' in
+// buck_rogers_host.cpp.
 namespace opengold::por
 {
 using namespace host_services;

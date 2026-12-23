@@ -78,6 +78,19 @@ using namespace opengold;
 using namespace opengold::rules;
 using presentation::required_node;
 
+// The battlefield screen: it shows a combat session and sends it commands. The
+// rules decide everything else; nothing here changes a number of the fight.
+// Map of this file, top to bottom:
+//   starting       prepare_combat, _ready, layout, the demo's fights
+//   art            sync_art, build_art
+//   controls       the item, spell and cunning lists, select_party, move_selected
+//   aiming         aims_area, preview_spell, target_area, step_square_cell
+//   effects drawn  launch_missile, launch_spell_effects
+//   acting         act, the one way a command reaches the session
+//   keys and mouse respond_to_input, update_hover
+//   refresh        every control's text and state, from the session's snapshot
+//   drawing        draw_view, _process
+//   checks         battlefield_visuals, what the Godot tests read
 namespace
 {
 using presentation::gs;

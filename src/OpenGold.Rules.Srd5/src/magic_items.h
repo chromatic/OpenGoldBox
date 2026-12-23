@@ -22,6 +22,18 @@ enum class ItemUse
 // is a javelin with a power instead (item_key.h).
 // The inventory's quantity counts the charges, missiles or potions left; `noun`
 // names them when one item holds several ("23 charges", "6 missiles").
+//
+// To add an item:
+//   1. A row here; one worn goes in worn_items.h instead, and an enchanted or
+//      powered weapon needs no row, only its key (item_key.h).
+//   2. What it does: a row in spell_table.cpp that `spell` names, or, for one
+//      used outside a fight, Module::drink_potion or the party's own command
+//      (CampaignParty::read_manual, use_wand_of_secrets) and
+//      usable_outside_combat (srd5.cpp).
+//   3. OpenGold.Core's item_conversion.cpp: the original item that becomes it,
+//      or its authored_item number (authored_items.h) if the project adds it.
+//   4. python tools/localization.py, for its label and note.
+//   5. A case in tests/srd_item_catalog_tests.cpp, which fails without one.
 struct MagicItem
 {
     std::string_view key, label;

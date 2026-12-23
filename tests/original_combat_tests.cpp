@@ -27,6 +27,15 @@
 #include <string>
 #include <vector>
 
+// Map of this file, top to bottom; a test's name says the rule it checks:
+//   turns, blows    encoding a combatant, moves, delays, backstabs, sweeps
+//   missiles, flight ammunition, morale, fleeing
+//   touches         poison, paralysis, drains, and creatures' defenses
+//   spells          Pool of Radiance's, then Curse's, clouds and wards
+//   the computer    how it picks spells, targets and squares
+//   later games     Secret, Pools of Darkness, Gateway, Krynn, Treasures, the kit
+// What each single effect does to the numbers is in the *_efficacy_tests.cpp
+// files, and every spell and item in the *_catalog_tests.cpp files.
 namespace
 {
 

@@ -83,6 +83,21 @@ using opengold::Coin;
 using opengold::gold_value;
 using presentation::required_node;
 
+// The exploring screen, over a RolfTourSession or an Unlimited Adventures design.
+// Map of this file, top to bottom:
+//   starting       prepare_view, restart
+//   steps, menus   left to look, choices_input
+//   settings       apply_session_settings, apply_settings
+//   shop and gear  refresh_inventory, trade_item_to, equip_item, give_up_item,
+//                  use_inventory_item, scrolls
+//   camp spells    cast_menu, refresh_cast, cast_use
+//   the party      party_selected, open_member_sheet
+//   keys and mouse respond_to_input
+//   notices        the text of rests, doors, loot and gear changes
+//   refresh        every control's text and state, from the session's snapshot
+//   checks         tour_visuals, what the Godot tests read
+// Rests are in rolf_tour_rest.cpp, the ending in rolf_tour_ending.cpp and the
+// Buck Rogers solar map in rolf_tour_solar_map.cpp.
 namespace
 {
 const std::array<Vector2, 4> direction{Vector2(0, -1), Vector2(1, 0), Vector2(0, 1),

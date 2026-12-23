@@ -16,6 +16,20 @@
 
 // The SRD campaign rules module: training, advancement, equipment, rests
 // and temples; srd5.cpp reads the rules content it is built from.
+//
+// Map of the Module class, top to bottom:
+//   fights          create, restore, creature_stats
+//   training        training_options, train_at_hall, replace_rest_training
+//   advancement     advancement_options and class_level_options (what each class
+//                   chooses at each level), advance_character
+//   time and rest   elapse, recover, recover_short_rest, spend_hit_die
+//   harm, temples   hazard_attack, temple_service
+//   camp magic      camp_actions_of, use_camp_action_of, scrolls, potions,
+//                   use_party_camp_action_of
+//   gear            equipment_info to weapon_attack
+//   the profile     character_profile, the text a fight reads a character from
+// Class tables are in character_class.cpp and training.cpp, spells in
+// spell_table.cpp, and a fight in the session_*.cpp files.
 namespace opengold::srd5::detail
 {
 using namespace rules;

@@ -60,6 +60,18 @@
 #include <tuple>
 #include <vector>
 
+// Map of this file, top to bottom. It grew from that beginning and now also plays
+// the campaigns:
+//   reading the files  each game's scripts, records, shops and items
+//   routes             curse_route, secret_route, darkness_route, gateway_route,
+//                      treasure_route: a campaign as a list of RouteBeat steps
+//   checks             Curse's and Secret's halls, shops, camps and scripts
+//   earned routes      curse_earned_route, death_knights_earned_route,
+//                      champions_earned_route: a new party earns its way
+//   walk_census        plays every map of a game, or one of those routes, for
+//                      main's --<game>-walk, -route and -earned-* arguments
+// With no argument main runs the checks alone. New checks of one game belong in
+// that game's own file, such as gateway_tests.cpp or darkness_tests.cpp.
 namespace
 {
 // The spells a player picks first where creation offers a choice

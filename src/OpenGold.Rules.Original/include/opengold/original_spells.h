@@ -19,6 +19,21 @@ struct CharacterRecord;
 
 // The original rules' spells as Pool of Radiance casts them, and Curse of the
 // Azure Bonds's besides (docs/CAMPAIGN-GUIDE.md, "Combat", step 8).
+//
+// To add a spell or an item's power, or correct one:
+//   1. Read its procedure and its table row in that game's original source;
+//      the same spell often differs from game to game.
+//   2. spells.cpp: its row, and canonical_spell and native_spell to and from
+//      the game's own number. Never renumber one: saves and records keep them.
+//      A difference in one game's table goes in spell(number, game); a
+//      procedure the game left empty in empty_spell.
+//   3. A fight: a case in Session::resolve_spell (combat_session.cpp), unless
+//      cast_generic does all of it; its lasting effect's number in namespace
+//      effect (combat_session_impl.h) and wherever that effect is asked for.
+//   4. Outside a fight: camp_spells or camp_effect_spells (camp_magic.h).
+//   5. python tools/localization.py, for its name and messages.
+//   6. A case for each game in tests/original_spell_catalog_tests.cpp, which
+//      fails without one.
 namespace opengold::original
 {
 

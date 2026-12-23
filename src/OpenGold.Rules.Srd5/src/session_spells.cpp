@@ -7,6 +7,19 @@
 
 // Session: casting a spell, its riders and attacks, the spells offered, and
 // the class features cast like spells.
+//
+// Map of this file, top to bottom:
+//   apply_rider          a case for each Rider: the condition or benefit a spell
+//                        leaves on one target
+//   resolve_spell        one cast; cast_resolved_spell has the spell patterns
+//   offer_spells         which spells the actor may cast now, at what targets
+//   cast_aimed_area      spells aimed at a square; session_zones.cpp has the
+//                        areas' shapes, damage and lasting zones
+//   Channel Divinity     preserve_life, divine_spark, turn_undead
+//   choosing targets     choose_target, cast_on_selection, cast_selected
+//   auras and fear       aura_of_protection, charmed_by, fears_in_sight
+//   ending magic         abjure, dispel
+// A spell's numbers are its row in spell_table.cpp, never here.
 namespace opengold::srd5::detail
 {
 using namespace rules;

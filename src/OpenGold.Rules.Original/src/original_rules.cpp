@@ -13,6 +13,22 @@
 #include <stdexcept>
 #include <string_view>
 
+// The original rules' tables and formulas, without state: characters, not fights.
+// Map of this file, top to bottom:
+//   tables          races, ages and Hit Dice, first in the file
+//   classes         classes_of, active_class_levels, changing class
+//   creation        abilities, age, starting experience, gear and spells
+//   ability bonuses Constitution, Dexterity; Strength's are near the end
+//   thief skills    thief_skills
+//   levels          thac0, saving_throws, experience_for_level, training,
+//                   racial_level_limit
+//   spell slots     spell_slots, caster_slots
+//   loads, attacks  weight_allowance, attack_hits
+//   rule_set        the row of functions each game uses
+// A function named realms_* is the Forgotten Realms games' (Pool of Radiance's
+// and its successors'); champions_rules.cpp, death_knights_rules.cpp and
+// dark_queen_rules.cpp have the Krynn games' own. Add a game's difference to its
+// row of rule_set rather than testing for the game in a formula.
 namespace opengold::original
 {
 namespace

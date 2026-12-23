@@ -111,6 +111,9 @@ changes or cannot fast-forward, leave it alone and tell the user.
 - Use standard-library algorithms and containers when they express the operation more directly—but don’t compress logic into inscrutable one-liners.
 - Keep headers lean: expose the public interface, hide implementation details, and avoid unnecessary dependencies.
 - Write comments for why a choice or constraint exists, not to narrate code the reader can already see.
+- Never insert a new declaration between a comment and its subject: put it above the comment or below the subject.
+- The largest files open with a map of their sections; keep it true when you add, move or remove a section.
+- Follow the recipe beside a catalog when you extend it, and keep it true: "To add ..." in `spell_table.h` and `magic_items.h` (SRD rules), `original_spells.h`, `ecl.h` (script commands) and `save_version.h`.
 - Test behavior at meaningful boundaries. Clear tests double as executable examples of intended use.
 - Use blank lines for readability before and after functions and methods, as well as any
   C++ block.

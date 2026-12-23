@@ -37,6 +37,22 @@
 // through (docs/CAMPAIGN-GUIDE.md, plan step 4). A fight and a character's
 // numbers in it are built; camp, magic, training and the temple come with the
 // plan's later steps, and say so until then.
+//
+// The original rules as the campaign uses them outside a fight.
+// Map of this file, top to bottom:
+//   OriginalModule  the class, after the helpers that turn a sheet into the
+//                   original's record
+//   fights          create, restore, character_profile
+//   gear            equipment_info to weapon_attack
+//   spells chosen   spell_choice_options, check_preparations
+//   checks          ability_check, roll_ability_check
+//   advancement     train_at_hall, advancement_options, take_advancement,
+//                   drain_character, change_class, aging and raising
+//   time and rest   recover, end_rest, pass_time, elapse, clock_changes
+//   temples, harm   temple_service, hazard_attack
+//   camp magic      camp_actions, use_camp_action, potions, scrolls
+// The tables and formulas are in original_rules.cpp and the games' own files, a
+// fight in combat_session.cpp, camp spells' effects in camp_magic.cpp.
 namespace opengold::original
 {
 namespace

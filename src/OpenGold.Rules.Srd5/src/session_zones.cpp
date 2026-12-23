@@ -7,6 +7,18 @@
 
 // Session: areas and zones a spell leaves on the field, summons, pushes and
 // the creatures they strike.
+//
+// Map of this file, top to bottom:
+//   shapes            area_shape, default_area_center, room_for
+//   areas that strike damage_area, condition_area, area_dc
+//   moving zones      moonbeam, spirit packs, pillars, clouds, waves
+//   changed creatures wild shape, domination, raised and summoned creatures
+//   walls, storms     place_storm_cube, wall_burns, prismatic_rays
+//   mazes and cages   caged_apart, seek_maze_exit
+//   counterspells     can_counter, countered
+//   healing areas     grant_vitality, mass_cure
+//   entering a zone   spring_zone, spring_zones
+//   pushes            push_away, push_along, slam
 namespace opengold::srd5::detail
 {
 using namespace rules;
