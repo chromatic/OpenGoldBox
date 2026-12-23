@@ -112,10 +112,8 @@ std::optional<int> class_experience(const CharacterSheet &sheet, ClassSlot slot,
 }
 
 // The classes the character would train in at a hall with this much
-// experience. Curse and Gateway train one a visit: the ready class whose next
-// level needs the most experience (their TrainingMenu, which read every class
-// at the last one's level; each is read at its own here, docs/CAMPAIGN-GUIDE.md, Bugs).
-std::vector<ClassSlot> ready_classes(const CharacterSheet &sheet, unsigned experience)
+// experience, before Curse and Gateway pick one of them (ready_classes).
+std::vector<ClassSlot> classes_with_experience(const CharacterSheet &sheet, unsigned experience)
 {
     const auto &numbers = original_numbers(sheet);
     const auto capped = std::min<unsigned>(experience, std::numeric_limits<int>::max());
@@ -142,8 +140,20 @@ std::vector<ClassSlot> ready_classes(const CharacterSheet &sheet, unsigned exper
             }
         }
     }
+    return ready;
+}
+
+// The classes the character trains at one visit to a hall. Curse and Gateway
+// train one: the ready class whose next level needs the most experience (their
+// TrainingMenu, which read every class at the last one's level; each is read
+// at its own here, docs/CAMPAIGN-GUIDE.md, Bugs).
+std::vector<ClassSlot> ready_classes(const CharacterSheet &sheet, unsigned experience)
+{
+    auto ready = classes_with_experience(sheet, experience);
+    const auto game = game_of(sheet.identity);
     if (ready.size() > 1 && trains_one_class_a_visit(game))
     {
+        const auto &numbers = original_numbers(sheet);
         const auto needed = [&](ClassSlot slot)
         {
             return experience_for_level(slot, level_in(numbers.class_levels, slot) + 1, game)
@@ -3085,12 +3095,14 @@ std::vector<AdvancementChoice> OriginalModule::lasting_changes(const CharacterSh
 unsigned OriginalModule::experience_after_advance(const CharacterSheet &before,
                                                   unsigned experience) const
 {
-    const auto trained = ready_classes(before, experience);
+    // Every class with the experience counts, though Curse and Gateway train
+    // only one of them (chargen.pas, TrainingMenu's bestXp).
+    const auto ready = classes_with_experience(before, experience);
     const auto capped = std::min<unsigned>(experience, std::numeric_limits<int>::max());
     if (krynn_game(game_of(before.identity)))
     {
         int cap = 0;
-        for (const auto slot : trained)
+        for (const auto slot : ready)
         {
             const auto needed = class_experience(
                 before, slot, level_in(original_numbers(before).class_levels, slot) + 2);
@@ -3102,7 +3114,7 @@ unsigned OriginalModule::experience_after_advance(const CharacterSheet &before,
         return cap > 0 ? static_cast<unsigned>(cap) : capped;
     }
     return static_cast<unsigned>(experience_after_training(original_numbers(before).class_levels,
-                                                           trained, static_cast<int>(capped),
+                                                           ready, static_cast<int>(capped),
                                                            game_of(before.identity)));
 }
 

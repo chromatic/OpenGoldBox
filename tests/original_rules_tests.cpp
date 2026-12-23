@@ -435,6 +435,33 @@ void training()
           "Experience short of the level after next is kept");
     check(experience_after_training(fighter, trained, 50000, pool) == 4000,
           "Experience for two levels is cut to just short of the second");
+
+    // A fighter/thief 8/8 of 200,000 experience: the thief's level 10 needs
+    // 160,001 and the fighter's level 9, which it lacks, 250,001. The later
+    // engines keep what any class held still needs (chargen.pas, TrainingMenu).
+    ClassLevels pair{};
+    level_in(pair, ClassSlot::fighter) = 8;
+    level_in(pair, ClassSlot::thief) = 8;
+    const std::vector<ClassSlot> thief_ready{ClassSlot::thief};
+    check(experience_after_training(pair, thief_ready, 200000,
+                                    opengold::GoldBoxGame::secret_of_the_silver_blades) == 160000 &&
+              experience_after_training(pair, thief_ready, 200000,
+                                        opengold::GoldBoxGame::pools_of_darkness) == 200000 &&
+              experience_after_training(pair, thief_ready, 200000,
+                                        opengold::GoldBoxGame::treasures_of_the_savage_frontier) ==
+                  200000,
+          "Pools of Darkness and Treasures cut nothing the fighter still needs");
+    // At 7/8 with 170,000 both are ready. The kit keeps up to one short of
+    // the fighter's level 9, whose next level needs the most (train.c).
+    level_in(pair, ClassSlot::fighter) = 7;
+    const std::vector<ClassSlot> both_ready{ClassSlot::fighter, ClassSlot::thief};
+    check(experience_after_training(pair, both_ready, 170000,
+                                    opengold::GoldBoxGame::curse_of_the_azure_bonds) == 160000 &&
+              experience_after_training(pair, both_ready, 170000,
+                                        opengold::GoldBoxGame::unlimited_adventures) == 170000 &&
+              experience_after_training(pair, both_ready, 300000,
+                                        opengold::GoldBoxGame::unlimited_adventures) == 250000,
+          "The kit cuts to the level after next of the class that needs the most");
     RandomState random{4};
     for (int n = 0; n < 50; ++n)
     {

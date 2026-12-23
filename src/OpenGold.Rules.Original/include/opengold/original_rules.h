@@ -525,10 +525,12 @@ enum class ThiefSkillItem
                                                             const rules::AbilityArray<int> &scores,
                                                             int experience, GoldBoxGame game);
 // The experience a character keeps after training from these levels: just
-// short of the level after next of a class it trained in, when it had that
-// much (the most such class allows). Training never takes two levels at once.
+// short of the level after next of a class that was ready to train, when it
+// had that much (the most such class allows). Pools of Darkness, Treasures
+// and Unlimited Adventures leave a character of several classes more, for the
+// class that needs the most. Training never takes two levels at once.
 [[nodiscard]] int experience_after_training(const ClassLevels &levels,
-                                            std::span<const ClassSlot> trained, int experience,
+                                            std::span<const ClassSlot> ready, int experience,
                                             GoldBoxGame game);
 // The trained classes' Hit Dice, rolled, for these levels after training: in
 // Pool of Radiance each class's dice; in Curse the better of two rolls of one
