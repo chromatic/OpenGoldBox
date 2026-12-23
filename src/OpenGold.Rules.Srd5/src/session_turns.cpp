@@ -168,16 +168,18 @@ void Session::update_outcome()
     if (!party || !enemies)
     {
         // No member left on the field: it fled if anyone got away.
-        const bool party_fled = std::any_of(fled_.begin(), fled_.end(),
-                                            [](const auto &gone)
-                                            {
-                                                return gone.source.side == Side::party;
-                                            }) ||
-                                std::any_of(actors_.begin(), actors_.end(),
-                                            [](const auto &a)
-                                            {
-                                                return a.fled && a.source.side == Side::party;
-                                            });
+        const bool party_fled =
+            std::any_of(fled_.begin(), fled_.end(),
+                        [](const auto &gone)
+                        {
+                            return gone.source.side == Side::party;
+                        }) ||
+            std::any_of(actors_.begin(), actors_.end(),
+                        [](const auto &a)
+                        {
+                            return a.fled && a.source.side == Side::party &&
+                                   !detail::has_effect(a.effects, detail::EffectKind::summoned);
+                        });
         outcome_ = party ? Outcome::victory : party_fled ? Outcome::fled : Outcome::defeat;
         // Concentration is tracked in combat only; it ends with the combat, and
         // so do Wild Shape (WILD-1) and Befuddlement (LEVELS-5).
