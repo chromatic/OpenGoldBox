@@ -1030,29 +1030,6 @@ int constitution_bonus(ClassSlot slot, int constitution)
     return bonus + (fighter_type(slot) ? more : 0);
 }
 
-// OPEN FAULTS, asserted as the engine has them today. Mending either changes
-// the Hit Points a saved training replays, which needs a new save version.
-//
-// In Curse and Gateway a class past its Hit Dice goes on adding its
-// Constitution bonus. The original's ConHpBonus (chargen.pas) counts only the
-// classes below constitutionBonusLevelCaps (Gateway: maxClassLevels), so a
-// level 10 fighter of Constitution 18 gains 3 there and 7 here.
-constexpr bool constitution_past_the_dice = true;
-
-// And the kit counts Constitution as Curse does (every class held, divided
-// with the dice) while all the classes it trains roll dice. The original's
-// hp_adjust (charview.c) always counts the trained classes alone and divides
-// their bonus apart, as the later games do.
-bool kit_counts_constitution_as_curse(const Expected &hero, std::span<const ClassSlot> trained)
-{
-    return hero.game() == GoldBoxGame::unlimited_adventures &&
-           std::ranges::all_of(trained,
-                               [&](ClassSlot slot)
-                               {
-                                   return hero.level(slot) < first_fixed_level(slot);
-                               });
-}
-
 struct HitPointGain
 {
     // All it gains, and the part its dice and fixed amounts make.
@@ -1092,16 +1069,14 @@ HitPointGain expected_gain(const Expected &hero, std::span<const ClassSlot> trai
     const auto count = static_cast<int>(hero.classes.size());
     // Pool of Radiance, Curse and Gateway count the bonus of every class held
     // and divide it with the dice; the later games only the classes trained,
-    // apart from them.
-    const bool early = game == GoldBoxGame::pool_of_radiance || one_class_a_visit(game) ||
-                       kit_counts_constitution_as_curse(hero, trained);
+    // apart from them. None counts a class past its Hit Dice.
+    const bool early = game == GoldBoxGame::pool_of_radiance || one_class_a_visit(game);
     int bonus = 0;
     for (const auto slot : early ? std::span<const ClassSlot>(hero.classes) : trained)
     {
         // Only a single class of fighters has the higher bonus there.
         const auto counted = early && count > 1 ? ClassSlot::cleric : slot;
-        const bool counts = dies(slot) || (early && constitution_past_the_dice);
-        bonus += counts ? constitution_bonus(counted, hero.scores[Ability::constitution]) : 0;
+        bonus += dies(slot) ? constitution_bonus(counted, hero.scores[Ability::constitution]) : 0;
     }
     const auto whole = [&](int rolled)
     {

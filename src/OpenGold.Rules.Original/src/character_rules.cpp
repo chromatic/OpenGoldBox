@@ -41,18 +41,12 @@ template <class Enum> struct Named
 // The races the originals' creation offers: six in the Realms games, which
 // skip the half-orc, then the Krynn games' seven.
 constexpr std::array<Named<Race>, 13> races{{
-    {Race::dwarf, "dwarf", "Dwarf",
-     "Stout, hardy folk of the mountains and hills."},
-    {Race::elf, "elf", "Elf",
-     "Graceful, long-lived folk."},
-    {Race::gnome, "gnome", "Gnome",
-     "Small, clever folk of the hills."},
-    {Race::half_elf, "half_elf", "Half-Elf",
-     "Folk of both human and elven blood."},
-    {Race::halfling, "halfling", "Halfling",
-     "Small, nimble folk."},
-    {Race::human, "human", "Human",
-     "The most common folk of the Realms."},
+    {Race::dwarf, "dwarf", "Dwarf", "Stout, hardy folk of the mountains and hills."},
+    {Race::elf, "elf", "Elf", "Graceful, long-lived folk."},
+    {Race::gnome, "gnome", "Gnome", "Small, clever folk of the hills."},
+    {Race::half_elf, "half_elf", "Half-Elf", "Folk of both human and elven blood."},
+    {Race::halfling, "halfling", "Halfling", "Small, nimble folk."},
+    {Race::human, "human", "Human", "The most common folk of the Realms."},
     {Race::silvanesti_elf, "silvanesti_elf", "Silvanesti Elf", "An elf of Silvanesti."},
     {Race::qualinesti_elf, "qualinesti_elf", "Qualinesti Elf", "An elf of Qualinesti."},
     {Race::krynn_half_elf, "krynn_half_elf", "Half-Elf", "A half-elf of Krynn."},
@@ -187,7 +181,14 @@ template <class Enum, std::size_t N>
 }
 
 constexpr int rules_data_version = 1;
-constexpr int dark_queen_creation_version = 2;
+// Dark Queen's since its cleric's first die, and Unlimited Adventures' since its
+// starting training's Constitution bonus, are the originals'.
+constexpr int corrected_creation_version = 2;
+
+[[nodiscard]] bool has_corrected_creation(GoldBoxGame game) noexcept
+{
+    return game == GoldBoxGame::dark_queen_of_krynn || game == GoldBoxGame::unlimited_adventures;
+}
 
 // The draft's rules data: a version, the six rolls from Strength to Charisma,
 // the Strength percentile, the starting age, three Hit Dice and the gold, and
@@ -195,9 +196,9 @@ constexpr int dark_queen_creation_version = 2;
 [[nodiscard]] std::string encode(const RolledCharacter &rolled, GoldBoxGame game)
 {
     std::ostringstream out;
-    out << (game == GoldBoxGame::dark_queen_of_krynn && !rolled.legacy_dark_queen_creation
-                ? dark_queen_creation_version
-                : rules_data_version);
+    const bool corrected = has_corrected_creation(game) && !rolled.legacy_dark_queen_creation &&
+                           rolled.training_award == ConstitutionAward::original;
+    out << (corrected ? corrected_creation_version : rules_data_version);
     for (const int roll : rolled.rolls)
     {
         out << ' ' << roll;
@@ -307,7 +308,7 @@ constexpr int modified_data_version = 1;
     const bool dark_queen = game == GoldBoxGame::dark_queen_of_krynn;
     if (!read || !dice_read ||
         (version != rules_data_version &&
-         !(dark_queen && version == dark_queen_creation_version)) ||
+         !(has_corrected_creation(game) && version == corrected_creation_version)) ||
         (in >> rest) ||
         std::ranges::any_of(rolled.rolls,
                             [](int roll)
@@ -322,6 +323,14 @@ constexpr int modified_data_version = 1;
         throw std::invalid_argument("Unreadable original-rules creation rolls");
     }
     rolled.legacy_dark_queen_creation = dark_queen && version == rules_data_version;
+    if (game == GoldBoxGame::unlimited_adventures && version == rules_data_version)
+    {
+        // The earliest creation saved a die even for a fixed gain, the next a 0.
+        rolled.training_award =
+            std::ranges::find(rolled.training_hit_dice, 0) == rolled.training_hit_dice.end()
+                ? ConstitutionAward::every_class_held
+                : ConstitutionAward::kit_fixed_levels;
+    }
     return rolled;
 }
 
@@ -445,7 +454,11 @@ std::string encode_imported(const Imported &from)
         }
     }
     // Only a dual-class human has earlier levels; others leave them out.
-    if (std::ranges::any_of(from.earlier_levels, [](int level) { return level > 0; }))
+    if (std::ranges::any_of(from.earlier_levels,
+                            [](int level)
+                            {
+                                return level > 0;
+                            }))
     {
         out << ' ' << earlier_levels_marker;
         for (const int level : from.earlier_levels)
@@ -1506,7 +1519,8 @@ class OriginalCharacterRules final : public rules::CharacterRules
         {
             // create.c gives a new paladin exactly one cure, even when a design
             // awards enough experience for several levels at creation.
-            original.starting_resources = rested_state(std::array{Effect{ua_cure_allowance, 0, 1, false}});
+            original.starting_resources =
+                rested_state(std::array{Effect{ua_cure_allowance, 0, 1, false}});
         }
         sheet.original = original;
         return sheet;
@@ -1645,8 +1659,8 @@ class OriginalCharacterRules final : public rules::CharacterRules
                             exceptional_strength(character.race, character.gender,
                                                  character.profession, rolled, 18, game_);
                     }
-                    stepped.costs[ability] += change > 0 ? strength_step_cost(next)
-                                                         : -strength_step_cost(values);
+                    stepped.costs[ability] +=
+                        change > 0 ? strength_step_cost(next) : -strength_step_cost(values);
                 }
                 else
                 {

@@ -2109,6 +2109,22 @@ std::vector<std::string> OriginalModule::classes_to_train(const CharacterSheet &
     return classes;
 }
 
+namespace
+{
+constexpr std::string_view constitution_award_entry = "constitution_award";
+
+// The Constitution bonus a training was given when it was rolled.
+ConstitutionAward constitution_award(const AdvancementChoice &choice)
+{
+    if (choice.training.contains(std::string(constitution_award_entry)))
+    {
+        return ConstitutionAward::original;
+    }
+    return choice.training.contains("ua_hit_dice") ? ConstitutionAward::kit_fixed_levels
+                                                   : ConstitutionAward::every_class_held;
+}
+} // namespace
+
 // A hall trains only its classes (the choice's "hall" names them): the
 // others wait for their own hall.
 void OriginalModule::roll_advancement(const CharacterSheet &sheet, unsigned experience,
@@ -2158,11 +2174,8 @@ void OriginalModule::roll_advancement(const CharacterSheet &sheet, unsigned expe
         training.classes |= 1U << static_cast<unsigned>(slot);
         ++level_in(after, slot);
     }
-    if (game_of(sheet.identity) == GoldBoxGame::unlimited_adventures)
-    {
-        // Older saved training choices replay their original Constitution award.
-        choice.training["ua_hit_dice"] = {"dos"};
-    }
+    // A saved training without this mark replays the Constitution award it had.
+    choice.training[std::string(constitution_award_entry)] = {"original"};
     training.rolled = roll_training_hit_dice(after, trained, game_of(sheet.identity), random_state);
     choice.rules_data = encode_training(training);
 }
@@ -2607,7 +2620,7 @@ void OriginalModule::take_advancement(CharacterSheet &sheet, VitalState &state,
         gains_hit_points
             ? training_hit_points(static_cast<Profession>(numbers.profession), training.rolled,
                                   next.scores[Ability::constitution], game_of(next.identity),
-                                  levels, trained, !choice.training.contains("ua_hit_dice"))
+                                  levels, trained, constitution_award(choice))
             : 0;
     next.hit_points += gain;
     next.original->rolled_hit_points +=

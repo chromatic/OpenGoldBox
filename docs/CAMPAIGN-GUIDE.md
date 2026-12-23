@@ -2189,7 +2189,12 @@ lines in all:
     2026-11-16, [Modify Character](CAMPAIGN-GUIDE.md#docs-original-rules-modify-character));
   - Hit Points, starting gold and starting spells.
 - **Advancement:** the experience tables, the level limits, and training (one
-  level per visit, 1,000 gold pieces).
+  level per visit, 1,000 gold pieces). Constitution adds to a level's Hit
+  Points only while the class still rolls a Hit Die. *Pool of Radiance*,
+  *Curse* and *Gateway* count the bonus of every class held, the later games
+  that of the classes trained (`ConHpBonus`; `hp_adjust`). Levels saved while
+  *Curse*, *Gateway* and *Unlimited Adventures* gave more keep their Hit
+  Points.
 - **Combat** (`combat.pas`, `cbtacts.pas`, `combatai.pas`, `fxengine.pas`):
   - d6 initiative, THAC0 and descending Armor Class;
   - half-attacks, fighters' sweeps against weak foes, backstab and attacks

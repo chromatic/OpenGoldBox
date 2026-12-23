@@ -587,6 +587,8 @@ void ua_fixed_hit_points_survive_replay()
     const auto current = party.add_pc(Character(*creation, draft, {}));
     // Old UA files stored an unused d10 for this fixed level and awarded +4 Constitution.
     draft.name = "Veteran";
+    check(draft.rules_data.starts_with("2 "), "New UA rolls carry their own format");
+    draft.rules_data.front() = '1';
     draft.rules_data.back() = '6';
     const auto prior = party.add_pc(Character(*creation, draft, {}));
     const auto hp = party.member(current).character.sheet().hit_points;
@@ -627,6 +629,129 @@ void ua_fixed_hit_points_survive_replay()
     check(party.member(prior).character.sheet().level == 12 &&
               party.hit_point_maximum(prior) == hp + 4 + 7 + 3,
           "An old veteran's first new training grants the DOS fixed amount");
+}
+
+// The same party after a save and a load.
+void save_and_load(CampaignParty &party, const rules::CharacterRules &creation, GoldBoxGame game)
+{
+    const DesignSave design{"HP.DSN", {}};
+    const auto *kept = game == GoldBoxGame::unlimited_adventures ? &design : nullptr;
+    const auto saved = encode_campaign(party, nullptr, "awards", game, kept);
+    auto loaded = decode_campaign(saved, creation, party.rule_module(), "awards", nullptr);
+    party.restore(std::move(loaded.party));
+}
+
+// Curse's and Gateway's fighter gains 3 Hit Points at level 10 and no
+// Constitution bonus (chargen.pas, ConHpBonus). A save made when it still
+// gained 4 more keeps them, and its next training is the original's.
+void fixed_levels_add_no_constitution_in_curse_and_gateway()
+{
+    for (const auto game :
+         {GoldBoxGame::curse_of_the_azure_bonds, GoldBoxGame::gateway_to_the_savage_frontier})
+    {
+        original::Content content;
+        content.game = game;
+        const auto creation = std::shared_ptr<const rules::CharacterRules>(
+            original::character_rules(original::Aging::off, game));
+        CampaignParty party(original::rules_module(content), creation);
+        auto draft = made_fighter(creation).creation_data();
+        rules::AbilityArray<int> abilities{15, 15, 15, 15, 15, 15};
+        abilities[rules::Ability::constitution] = 18;
+        creation->set_rolled_scores(draft, abilities);
+        const auto id = party.add_pc(Character(*creation, draft, {}));
+
+        // A saved training holds the classes and the dice (a fighter's is 1 <<
+        // 2) and, since the correction, the award's mark.
+        const auto train = [&](const std::string &dice, bool marked)
+        {
+            auto state = party.checkpoint();
+            auto &member = state.roster.front();
+            rules::AdvancementChoice choice;
+            choice.rules_data = "1 4 " + dice;
+            if (marked)
+            {
+                choice.training["constitution_award"] = {"original"};
+            }
+            const int before = member.character.sheet().hit_points;
+            check(member.character.advance(party.rule_module(), member.vitals, choice),
+                  "A saved training replays");
+            const int gain = member.character.sheet().hit_points - before;
+            party.restore(std::move(state));
+            return gain;
+        };
+        while (party.member(id).character.sheet().level < 9)
+        {
+            check(train("5", false) == 9, "A rolled level adds 4 for Constitution 18");
+        }
+        check(train("3", false) == 7, "A level 10 saved under the earlier rule keeps its 7");
+        check(train("3", true) == 3, "A level past the Hit Dice adds 3");
+        const int whole = party.hit_point_maximum(id);
+        save_and_load(party, *creation, game);
+        check(party.hit_point_maximum(id) == whole && party.member(id).vitals.hit_points == whole &&
+                  party.member(id).character.sheet().level == 11,
+              "Both trainings load with the Hit Points they gave");
+        if (game == GoldBoxGame::curse_of_the_azure_bonds)
+        {
+            party.award_experience(3000000, "awards:next");
+            party.add_coins(Coin::platinum, 1000);
+            party.train_at_hall_level(id, TrainingHall::fighters, {});
+            save_and_load(party, *creation, game);
+            check(party.hit_point_maximum(id) == whole + 3,
+                  "The hall's next training after loading is the original's");
+        }
+    }
+}
+
+// The kit's hp_adjust counts the Constitution of the classes trained, apart
+// from the dice (charview.c). Characters saved while it counted every class
+// held keep their Hit Points, from creation and from a hall.
+void the_kit_counts_the_trained_classes_constitution()
+{
+    const auto ua = GoldBoxGame::unlimited_adventures;
+    original::Content content;
+    content.game = ua;
+    // Experience at which the thief is a level above the fighter.
+    const std::shared_ptr<const rules::CharacterRules> creation =
+        original::design_character_rules(original::Aging::off, {44002, 1000});
+    CampaignParty party(original::rules_module(content), creation);
+    auto draft = made_fighter(creation).creation_data();
+    draft.race = "dwarf";
+    draft.character_class = "fighter_thief";
+    draft.alignment = "chaotic_neutral";
+    RandomState random{2026};
+    creation->roll_in_place(draft, random);
+    rules::AbilityArray<int> abilities{15, 15, 15, 15, 15, 15};
+    abilities[rules::Ability::constitution] = 16;
+    creation->set_rolled_scores(draft, abilities);
+    const auto current = party.add_pc(Character(*creation, draft, {}));
+    draft.name = "Veteran";
+    draft.rules_data.front() = '1';
+    const auto prior = party.add_pc(Character(*creation, draft, {}));
+    const int hp = party.hit_point_maximum(current), prior_hp = party.hit_point_maximum(prior);
+    check(prior_hp > hp, "An earlier roll keeps the bonus of the class that did not train");
+
+    // The thief alone (1 << 6) rolls 4: 4 / 2 + 2 / 2 by the original, and
+    // (4 + 2 + 2) / 2 with both classes' bonus.
+    auto state = party.checkpoint();
+    rules::AdvancementChoice choice;
+    choice.rules_data = "1 64 4";
+    auto historical = choice, between = choice;
+    between.training["ua_hit_dice"] = {"dos"};
+    choice.training["constitution_award"] = {"original"};
+    const auto train = [&](std::size_t at, const rules::AdvancementChoice &training)
+    {
+        auto &member = state.roster.at(at);
+        check(member.character.advance(party.rule_module(), member.vitals, training),
+              "A kit training replays");
+    };
+    train(0, choice);
+    train(1, historical);
+    train(1, between);
+    party.restore(std::move(state));
+    save_and_load(party, *creation, ua);
+    check(party.hit_point_maximum(current) == hp + 3, "Only the thief's Constitution counts");
+    check(party.hit_point_maximum(prior) == prior_hp + 8,
+          "Both earlier awards load with the Hit Points they gave");
 }
 
 // Add Character checks the active level in the ranger slot. Load Game and
@@ -7501,6 +7626,8 @@ int main(int argc, char **argv)
         the_original_pages_in_their_order();
         a_fighter_trains_and_keeps_the_level();
         ua_fixed_hit_points_survive_replay();
+        fixed_levels_add_no_constitution_in_curse_and_gateway();
+        the_kit_counts_the_trained_classes_constitution();
         three_rangers_can_join();
         curse_humans_change_class();
         sequel_humans_change_class();
