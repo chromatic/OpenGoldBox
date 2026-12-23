@@ -1620,11 +1620,13 @@ class Module final : public RulesModule, public RestResourceRules
         {
             choice.feat = "ability_score_improvement";
             const Ability primary =
-                (klass == CharacterClass::fighter || klass == CharacterClass::paladin)
+                (klass == CharacterClass::fighter || klass == CharacterClass::paladin ||
+                 klass == CharacterClass::barbarian)
                     ? Ability::strength
                 : (klass == CharacterClass::cleric || klass == CharacterClass::druid)
                     ? Ability::wisdom
-                : (klass == CharacterClass::rogue || klass == CharacterClass::ranger)
+                : (klass == CharacterClass::rogue || klass == CharacterClass::ranger ||
+                   klass == CharacterClass::monk)
                     ? Ability::dexterity
                 : (klass == CharacterClass::sorcerer || klass == CharacterClass::warlock ||
                    klass == CharacterClass::bard)

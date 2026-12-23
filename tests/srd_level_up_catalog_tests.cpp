@@ -1388,6 +1388,17 @@ std::vector<Character> climb(std::string_view klass)
         check(party.can_advance(id), who.name() + ": ready at the table's experience");
 
         check_demands(party, id, klass, level + 1, choice);
+        if (level + 1 == 4)
+        {
+            const auto offered = party.default_advancement(id).abilities;
+            const auto &primary = table_of(klass).primary;
+            check(std::any_of(primary.begin(), primary.end(),
+                              [&](Ability ability)
+                              {
+                                  return offered[ability] > 0;
+                              }),
+                  who.name() + ": the default first raises an ability the class is built on");
+        }
         party.advance(id, choice);
         equal(party.member(id).experience, needed, who.name() + ": levels cost no experience");
         who.classes.push_back(klass);
