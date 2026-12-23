@@ -867,11 +867,16 @@ int gateway_traits(const por::CharacterRecord &record)
     return traits;
 }
 
-// Treasures' monster a Charm Person may take: bit 2 of its "immunities"
-// (its magic.pas, SpellCharmPerson). Its other flags are not checked yet.
+// Treasures' monster by its "immunities": bit 1 a giant-slaying sword's quarry
+// and 20h proof against a vorpal blade (effhndlr.pas, EffGiantSlayingSword and
+// EffVorpal), and bit 2 one a Charm Person may take (magic.pas,
+// SpellCharmPerson).
 int treasures_traits(const por::CharacterRecord &record)
 {
-    return (record.target_flags & 0x02) ? trait::person : 0;
+    int traits = (record.target_flags & 0x02) ? trait::person : 0;
+    traits |= (record.target_flags & 0x01) ? trait::giant_bane : 0;
+    traits |= (record.target_flags & 0x20) ? trait::beheading_proof : 0;
+    return traits;
 }
 
 // Secret's effect that turns a gaze back on the gazer (EffPetrifyingGaze in
