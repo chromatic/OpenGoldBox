@@ -137,8 +137,9 @@ void PartyTestBridge::load_game_data()
     const auto creation = srd5::character_rules();
     pool_ = character_pool(*creation, por::CharacterArt::load(dir));
     const auto &encounters = game_encounters();
-    town_ =
-        por::RolfTourSession::load(dir, encounters, game_wall_art(), game_monsters()).resources();
+    town_ = por::RolfTourSession::load(
+                dir, encounters, game_wall_art(GoldBoxGame::pool_of_radiance), game_monsters())
+                .resources();
     // Valjevo Castle's maps have scripts of their own under one name, so maps
     // are counted by the name they are listed under.
     std::map<std::string, unsigned> maps_per_name;
