@@ -131,7 +131,7 @@ void RolfTourSession::enable_party_commands()
         machine_.enable_host(65);
     }
     if (game() == GoldBoxGame::dark_queen_of_krynn ||
-        game() == GoldBoxGame::curse_of_the_azure_bonds)
+        game() == GoldBoxGame::curse_of_the_azure_bonds || game() == GoldBoxGame::pools_of_darkness)
     {
         machine_.enable_host(63);
     }
@@ -3984,10 +3984,9 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
     {
         // FIND SPECIAL: the equal flag when the selected member has the
         // effect (Curse's EclFindSpecial; the Salamander Cavern's casks ask
-        // for Resist Fire, ECL5:50 0x83BE).
-        if ((game() != GoldBoxGame::dark_queen_of_krynn &&
-             game() != GoldBoxGame::curse_of_the_azure_bonds) ||
-            !campaign_)
+        // for Resist Fire, ECL5:50 0x83BE; Pools of Darkness's for a blinded
+        // or held member, ECL1:48 0x93CC).
+        if (!campaign_)
         {
             throw EclError("Native effect lookup requires a campaign rules module");
         }
