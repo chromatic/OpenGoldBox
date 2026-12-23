@@ -4657,7 +4657,7 @@ void OriginalModule::use_camp_action(const CharacterSheet &user, VitalState &use
 
 namespace
 {
-constexpr int keoghtums_ointment = 58, potion_of_healing = 62, youth = 263;
+constexpr int cure_light_wounds = 3, keoghtums_ointment = 58, potion_of_healing = 62, youth = 263;
 constexpr int potion_of_speed = 57, potion_of_giant_strength = 59;
 constexpr int potion_of_invisibility = 197, potion_of_extra_healing = 199;
 
@@ -4717,16 +4717,17 @@ bool OriginalModule::shoots(std::string_view weapon, std::string_view ammunition
 // Ointment takes poison away, else disease, else heals 1d4+8, as in one
 // (magic.pas). The potions of speed, giant strength, invisibility and extra
 // healing work there too: every game's table gives them a camp target, their
-// drinker (gdconsts.pas; magic.pas, CastSpell). Secret, Death Knights and the
-// 256-color games also allow their dragon-breath protection scroll before a
-// fight (viewchar.pas, UseItem; its spell may be cast anywhere, castContext 2).
+// drinker (gdconsts.pas; magic.pas, CastSpell); so does the potion that casts
+// Cure Light Wounds, for 1d8. The games from Secret on also allow their
+// dragon-breath protection scroll before a fight (viewchar.pas, UseItem; its
+// spell may be cast anywhere, castContext 2).
 bool OriginalModule::usable_outside_combat(std::string_view item) const
 {
     const auto power = item_power(item, content_.game);
     return power == potion_of_healing || power == potion_of_extra_healing ||
            power == keoghtums_ointment || power == youth || power == native_elixir_youth ||
            power == potion_of_speed || power == potion_of_giant_strength ||
-           power == potion_of_invisibility ||
+           power == potion_of_invisibility || power == cure_light_wounds ||
            (breath_scroll_before_fights(content_.game) && power == 195);
 }
 
@@ -4820,8 +4821,9 @@ void OriginalModule::drink_potion(const CharacterSheet &sheet, VitalState &state
     {
         return;
     }
-    const int healing = ointment ? roll_die(random_state, 4) + 8
-                                 : roll_die(random_state, 4) + roll_die(random_state, 4) + 2;
+    const int healing = power == cure_light_wounds ? roll_die(random_state, 8)
+                        : ointment ? roll_die(random_state, 4) + 8
+                                   : roll_die(random_state, 4) + roll_die(random_state, 4) + 2;
     heal_ordinary(sheet, state, healing);
 }
 
