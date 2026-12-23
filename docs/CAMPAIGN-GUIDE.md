@@ -3641,6 +3641,7 @@ scales Hit Points takes only the table's to-hit and Armor Class.
 
 | Bug | Direction |
 |---|---|
+| When both sides roll surprise, the SURPRISE command sets 3, both, and then writes 2 over it, so only the monsters are surprised (`eclvm.pas`, `EclSurprise`), though a fight reads one bit a side | Both sides are surprised (the user, 2026-12-23) |
 | *Curse:* a *Pool of Radiance* character brought across looks for its items in `NAME.SWG`, a file *Pool of Radiance* never writes (it keeps them in `NAME.ITM`), so it arrives with none (`saveload.pas`, `LoadChar`) | Its items come across, as they were readied (2026-11-30) |
 | *Curse* and *Gateway:* a creature a Fire Shield kills while it attacks goes on striking with its other attack form (`RollAttacks` stops only the form it struck with) | It strikes no more (2026-11-30) |
 | *Curse*, *Gateway* and *Champions:* Gloves of Thievery's 5 makes a skill a racial penalty lowers more likely to fall to none (`RecalcThiefSkills` tests the penalty against the chance less the 5) | A skill falls to none only where the penalty is more than the chance and the 5 (2026-11-30) |
