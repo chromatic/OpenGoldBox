@@ -1708,10 +1708,14 @@ class Module final : public RulesModule, public RestResourceRules
             next.grants.push_back(detail::advancement_grant(klass, next.level, choice));
         }
         // A Lore Bard's Magical Discoveries and a Land Druid's circle spells
-        // are always prepared, so the level's preparations leave them out.
+        // are always prepared, so the level's preparations leave them out. A
+        // new Cleric's Thaumaturge and a new Druid's Magician order teach one
+        // more cantrip (MULTI-1).
         for (const auto &[source, prefix] : {std::pair<std::string_view, std::string_view>{
                                                  "subclass:bard:discoveries", "discovery:"},
-                                             {"subclass:druid:land", "land:"}})
+                                             {"subclass:druid:land", "land:"},
+                                             {"class:cleric:divine_order", "order:"},
+                                             {"class:druid:primal_order", "order:"}})
         {
             const auto picked = choice.training.find(std::string(source));
             if (picked == choice.training.end())
