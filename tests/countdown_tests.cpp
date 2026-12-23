@@ -3151,10 +3151,14 @@ void native_quick_equips_and_aims_for_both_sides(GoldBoxGame game)
             std::vector<br::Item> inventory;
             Cell gun{2, 3}, victim{3, 3};
             if (scene == Scene::melee)
+            {
                 inventory = {ground_item(2, 0, false), ground_item(22, 0, false),
                              ground_item(24, 0, false)};
+            }
             if (scene == Scene::ammunition)
+            {
                 inventory = {ground_item(9, 0, true), ground_item(7, 20, false)};
+            }
             if (scene == Scene::heavy)
             {
                 inventory = {ground_item(17, 3, false, 10)};
@@ -3179,7 +3183,9 @@ void native_quick_equips_and_aims_for_both_sides(GoldBoxGame game)
                 group.push_back(ground_participant(4, side, {3, 3}, other, {}));
             }
             if (scene == Scene::no_aim)
+            {
                 group.push_back(ground_participant(3, side, {7, 3}, other, {}));
+            }
             auto battle = ground_fight(std::move(group), 77, false, false, game);
             auto &session = *battle.session;
             check(to_turn_of(session, 1), "The native actor gets a turn");
@@ -3194,13 +3200,17 @@ void native_quick_equips_and_aims_for_both_sides(GoldBoxGame game)
                 og::decode_ground_record(view_of(state, 1).persistent.resources).value();
             const auto &items = record.items;
             if (scene == Scene::melee)
+            {
                 check(readied(items[0]) && !readied(items[1]) && readied(items[2]) &&
                           view_of(state, 2).hit_points < 200,
                       "An unarmed actor equips its melee weapon and best armor before attacking");
+            }
             if (scene == Scene::ammunition)
+            {
                 check(!readied(items[0]) && readied(items[1]) && items[0].quantity == 0 &&
                           items[1].quantity < 20,
                       "An empty laser is put away and the alternate gun spends its own ammunition");
+            }
             if (scene == Scene::heavy)
             {
                 check(readied(items[0]) && items[0].quantity == 3 &&
@@ -3222,13 +3232,17 @@ void native_quick_equips_and_aims_for_both_sides(GoldBoxGame game)
                       "A fired heavy weapon spends one round and must be readied again");
             }
             if (scene == Scene::area)
+            {
                 check(view_of(state, 2).hit_points < 200 && view_of(state, 3).hit_points < 200 &&
                           view_of(state, 4).hit_points == 200 && items[0].quantity == 1,
                       "The chosen empty aim hits both separated enemies and spares the ally");
+            }
             if (scene == Scene::no_aim)
+            {
                 check(items[0].quantity == 2 && !readied(items[0]) && readied(items[1]) &&
                           view_of(state, 2).hit_points < 200 && view_of(state, 3).hit_points == 200,
                       "With no useful aim, the actor keeps its grenade and attacks with a blade");
+            }
         }
     }
 }
@@ -3281,9 +3295,15 @@ void native_blast_changes_terrain_and_the_first_eligible_companion(GoldBoxGame g
             if (scene == Scene::no_escape)
             {
                 for (int y = 0; y < 8; ++y)
+                {
                     for (int x = 0; x < 12; ++x)
+                    {
                         if (std::abs(x - aim.x) > 1 || std::abs(y - aim.y) > 1)
+                        {
                             tiles[slot(x, y)] = 8;
+                        }
+                    }
+                }
             }
             tiles[slot(4, 2)] = *native;
             tiles[slot(5, 2)] = 118;
@@ -3309,8 +3329,10 @@ void native_blast_changes_terrain_and_the_first_eligible_companion(GoldBoxGame g
                                    {weapon}),
                 ally, ground_participant(3, Side::opposition, aim, soldier, {})};
             if (scene == Scene::behind_wall)
+            {
                 participants.push_back(
                     ground_participant(4, Side::opposition, {6, 3}, soldier, {}));
+            }
             auto battle =
                 ground_fight(std::move(participants), seed, false, false, game, {}, {}, tiles);
             auto &session = *battle.session;
@@ -3398,12 +3420,16 @@ void native_blast_changes_terrain_and_the_first_eligible_companion(GoldBoxGame g
                 }
             }
             if (scene == Scene::no_escape)
+            {
                 check(view_of(out, 2).cell == starting && view_of(out, 2).hit_points < 120,
                       "A companion with no empty exit is among the ordinary blast targets");
+            }
             if (scene == Scene::behind_wall)
+            {
                 check(
                     board.buck_terrain[slot(6, 3)] == 131 && view_of(out, 4).hit_points == 120,
                     "Native terrain changes across a wall while the wall protects the creature there");
+            }
         }
     }
     check(seen_paired && seen_unpaired, "Both native terrain variants were exercised");

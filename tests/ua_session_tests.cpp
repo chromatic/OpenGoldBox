@@ -1085,7 +1085,9 @@ void read_a_bundle_in_a_design(const std::filesystem::path &kit)
     scroll.stored.write_item_fields();
     scroll.base = content.item_types.at(40);
     for (int n = 0; n < 2; ++n)
+    {
         party->take_item(member, scroll);
+    }
     const auto id = party->member(member).character.inventory().items().back().id;
     session.join_scrolls(member, id);
     party->equip(member, id, opengold::rules::EquipmentOperation::equip);
@@ -1094,14 +1096,18 @@ void read_a_bundle_in_a_design(const std::filesystem::path &kit)
               party->member(member).item_sources.at(id).stored.type == 40,
           "The UA inventory reads a joined party spell and retains the last child in the same row");
     for (int n = 0; n < 10; ++n)
+    {
         party->take_item(member, scroll);
+    }
     session.join_scrolls(member, id);
     const auto full = party->member(member).item_sources.at(id);
     check(full.bundle_scrolls.size() == 10 &&
               party->member(member).character.inventory().items().size() == 2,
           "UA keeps the tenth child and leaves the eleventh scroll loose");
     for (int n = 0; n < 11; ++n)
+    {
         party->take_item(member, full, opengold::ItemAcquisition::native_import);
+    }
     const auto loose = party->member(member).character.inventory().items()[1].id;
     bool limited = false;
     try
@@ -2173,8 +2179,12 @@ void the_kits_fights_end_as_the_kit_ends_them(const std::filesystem::path &kit)
         if (disintegrated)
         {
             for (auto &unit : result.combatants)
+            {
                 if (unit.side == opengold::rules::Side::opposition)
+                {
                     unit.equipment_destroyed = true;
+                }
+            }
         }
         check(result.outcome == opengold::rules::Outcome::victory && session.resolve_combat(result),
               "The party defeats the thug");
@@ -2248,7 +2258,9 @@ void the_kits_wight_drains_and_two_restorations_recover_live_progress(
     {
         const auto monster = ua::decode_monster(*files.data("MONST", number));
         if (monster && monster->name == "WIGHT")
+        {
             break;
+        }
     }
     check(number <= 127, "Find the installed kit's wight");
     auto wight = content.bestiary.at(ua::monster_key(number));
@@ -2486,13 +2498,17 @@ void the_town_serves_the_party(const std::filesystem::path &kit)
         };
         clear_pack();
         while (party->member(first).character.inventory().items().size() < 15)
+        {
             party->take_item(first, filler);
+        }
         visit(3, 1, {"Buy"});
         check(party->member(first).character.inventory().items().size() == 16,
               "The kit's actual shop fills its sixteenth inventory record");
         clear_pack();
         for (unsigned i = 0; i < 16; ++i)
+        {
             party->take_item(first, filler);
+        }
         const auto held = party->state().wealth;
         visit(3, 1, {"Buy"});
         check(player.heard("overloaded") && party->state().wealth == held &&
