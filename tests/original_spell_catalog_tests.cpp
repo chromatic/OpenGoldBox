@@ -577,6 +577,9 @@ Camper camper_of(const Entry &entry, std::vector<Effect> conditions = {})
     camper.sheet.original->class_levels[static_cast<std::size_t>(slot)] = cast_level;
     camper.sheet.hit_points = most_hit_points;
     camper.sheet.original->saving_throws.fill(fails_saves);
+    // Weak enough for every Strength spell to make stronger.
+    camper.sheet.scores[rules::Ability::strength] = 10;
+    camper.sheet.original->exceptional_strength = 0;
     camper.sheet.prepared_spells.assign(1, original::spell_id(entry.number));
     camper.state.hit_points = most_hit_points / 2;
     if (!conditions.empty())
@@ -1929,32 +1932,35 @@ std::string item_holding(const Entry &entry)
     return {};
 }
 
-// The powers whose tables let them be used in a camp and that the rules only
-// allow in fights, as things stand (UseItem and CastSpell: viewchar.pas and
-// magic.pas). Take a row away when its power works in camp. The same goes for
-// the ordinary spells an item can hold: of those, camps offer only the potion
-// of Cure Light Wounds.
-struct NotYetInCamp
-{
-    unsigned games{};
-    int number{};
-};
-
-constexpr std::array<NotYetInCamp, 6> not_yet_in_camp{{
-    {pool | curse | gateway | champions, 63}, // Dust of Disappearance
-    {pool, 67},                               // Manual of Bodily Health
-    {curse | gateway | champions, 196},       // Resist Paralysis
-    {curse | gateway, 195},                   // Protection from Dragon Breath
-    {curse | gateway, 36},                    // Animate Dead, which no item holds
-    {curse | gateway, 190},                   // The same
-}};
-
 // The powers no camp can want: Pool of Radiance's row 66 is unused, and
-// Secret's 301, 303 to 305 and Champions' 36 are empty.
+// Secret's 301, 303 to 305 and Champions' 36 are empty, and no item of Curse or
+// Gateway holds their Animate Dead.
 bool does_nothing_in_camp(const Entry &entry)
 {
     return original::empty_spell(entry.number, entry.game) ||
-           (entry.in(pool) && entry.number == 66);
+           (entry.in(pool) && entry.number == 66) ||
+           (entry.in(curse | gateway) && (entry.number == 36 || entry.number == 190));
+}
+
+// Uses an item on its user in camp: the action it offers, or drinks it.
+void use_in_camp(const rules::RulesModule &module, Camper &user, const std::string &item,
+                 RandomState &random)
+{
+    const auto actions = module.scroll_actions(user.sheet, user.state, item);
+    if (actions.empty())
+    {
+        module.drink_potion(user.sheet, user.state, item, random);
+        return;
+    }
+    if (actions.front().whole_party)
+    {
+        std::vector<rules::CampTarget> party{{user.sheet, user.state}};
+        (void)module.use_original_party_scroll(user.sheet, user.state, party, item,
+                                               actions.front().id, random);
+        return;
+    }
+    (void)module.use_original_scroll(user.sheet, user.state, user.sheet, user.state, item,
+                                     actions.front().id, random);
 }
 
 // What a potion or scroll used in camp comes to: Hit Points, an effect or
@@ -1970,7 +1976,7 @@ void drink_in_camp(const Entry &entry, const std::string &item)
     RandomState random{seed};
     {
         const DiceTally tally{rolled};
-        module->drink_potion(user.sheet, user.state, item, random);
+        use_in_camp(*module, user, item, random);
     }
     const auto lays_for = [&](int code, int lasts)
     {
@@ -1996,7 +2002,14 @@ void drink_in_camp(const Entry &entry, const std::string &item)
         expect_equal(entry, user.state.hit_points, start + sum_of(rolled, 2, 4) + 2,
                      "Hit Points healed in camp");
         return;
+    case 63:
+        lays_for(entry.effect(), 10 * (sum_of(rolled, 1, 10) + 10));
+        return;
+    case 67:
+        lays_for(entry.effect(), 1440);
+        return;
     case 195:
+    case 196:
     case 197:
         lays_for(entry.effect(), entry.lasting());
         return;
@@ -2020,16 +2033,9 @@ bool used_from_an_item_in_camp(const Entry &entry)
         return false;
     }
     const bool belongs = entry.fact(camp_target) != 0 && !does_nothing_in_camp(entry);
-    const bool waits =
-        std::ranges::any_of(not_yet_in_camp,
-                            [&entry](const NotYetInCamp &one)
-                            {
-                                return entry.in(one.games) && one.number == entry.number;
-                            });
-    expect(entry, belongs || !waits, "is no gap in the camp's items");
     const auto module = original::rules_module({{}, {}, entry.game});
     const bool usable = module->usable_outside_combat(item);
-    expect(entry, usable == (belongs && !waits),
+    expect(entry, usable == belongs,
            usable ? "is not used from an item in camp" : "is used from an item in camp");
     if (usable)
     {

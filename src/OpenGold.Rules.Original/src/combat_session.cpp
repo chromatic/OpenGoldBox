@@ -153,6 +153,35 @@ bool slays_dragon(const Fighter &attacker, const Fighter &defender)
     return champions_dragon || curse_dragon;
 }
 
+// Whether its blows are a hoopak's effect's: Champions' and Death Knights'
+// (EffSetAttackDamage) or Dark Queen's (fx_fixed_dice_attack).
+bool strikes_with_hoopak(const Fighter &attacker)
+{
+    return attacker.has(effect::hoopak_attack) || attacker.has(dkk_effect::fixed_attack);
+}
+
+// What the hoopak's effect does to its bearer's attack roll: it starts from
+// the bearer's own THAC0 again, taking neither the weapon's plus nor the 2 a
+// kender has with it, and adds Strength's bonus beside the target or
+// Dexterity's from afar, of which the weapon itself gives neither
+// (effhndlr.pas, EffSetAttackDamage; fxcombat.c, fx_fixed_dice_attack).
+int hoopak_modifier(const Fighter &attacker, const Fighter &defender)
+{
+    if (!strikes_with_hoopak(attacker))
+    {
+        return 0;
+    }
+    constexpr int hoopak_type = 67, kender_race = 5, kender_skill = 2;
+    const auto &numbers = attacker.numbers;
+    const int plus = numbers.striker ? numbers.striker->plus : 0;
+    const bool skilled = numbers.weapon_type == hoopak_type && numbers.race == kender_race;
+    const int own_bonus =
+        distance(attacker, defender) < 2
+            ? strength_to_hit_bonus(numbers.strength, numbers.exceptional_strength)
+            : numbers.initiative_bonus;
+    return own_bonus - plus - (skilled ? kender_skill : 0);
+}
+
 // Haste doubles a creature's rates of movement and attacks and Slow halves
 // them; together they cancel (effhndlr.pas, EffHasted, EffSlowed).
 int paced(const Fighter &f, int rate)
@@ -172,7 +201,7 @@ int paced(const Fighter &f, int rate)
 // a ranger's druid spells at its level less 7 and its magic-user spells at
 // its level less 8, and cast at level 6 for one with no cleric or magic-user
 // levels that is no paladin above 8 nor ranger above 7.
-int caster_level(const Fighter &caster, const Spell &spell, GoldBoxGame game)
+int unaided_caster_level(const Fighter &caster, const Spell &spell, GoldBoxGame game)
 {
     // From an item a spell is cast at level 6, an item's own power at 12
     // (magic.pas, GetCasterLevel).
@@ -221,6 +250,14 @@ int caster_level(const Fighter &caster, const Spell &spell, GoldBoxGame game)
     }
 }
 
+// The same with the levels Treasures' potion of spell enhancing adds.
+int caster_level(const Fighter &caster, const Spell &spell, GoldBoxGame game)
+{
+    const bool aided =
+        game == GoldBoxGame::treasures_of_the_savage_frontier && caster.has(empowered);
+    return unaided_caster_level(caster, spell, game) + (aided ? empowered_levels : 0);
+}
+
 // A spell's range in squares at a level: a touch is 1 (magic.pas).
 int spell_range(const Spell &spell, int level)
 {
@@ -267,7 +304,8 @@ bool spell_built(int number)
         236, 256, 263, 290, 296, 298, 310, 311, 312, 313, 314, 315, 316, 317,
         // Pools of Darkness's that are cast in fights (spells.cpp, darkness_spells).
         301, 303, 304, 308, 309, 318, 319, 320, 321, 322, 323, 324, 325, 326, 501, 502, 503, 504,
-        505, 506, 507, native_power_strike, native_stone_gaze};
+        505, 506, 507, native_power_strike, native_stone_gaze, treasures_jump,
+        treasures_empowerment};
     return std::find(built.begin(), built.end(), number) != built.end();
 }
 
@@ -286,21 +324,12 @@ void Session::log(Message message)
     log_.push_back({english(message), std::move(message)});
 }
 
-// A creature's own movement, doubled by boots of speed: Secret's, Pools of
-// Darkness's, Treasures' and Death Knights' (charhlp.pas, RecalcMovement) and
-// the kit's and Dark Queen's (hero.c, recalc_stats).
-static int shod_movement(const Fighter &f)
-{
-    const bool shod = f.has(effect::boots_of_speed) || f.has(effect::speed_boots);
-    return shod ? 2 * f.numbers.movement : f.numbers.movement;
-}
-
 // A creature's movement in squares before Haste and Slow (cbtacts.pas,
 // CalcCreatureMovement): the party's side moves by the script's modifier
 // too, a byte that wraps, and a movement outside 1 to 96 is 1.
 int Session::squares_of_movement(const Fighter &f) const
 {
-    int squares = shod_movement(f);
+    int squares = f.numbers.movement;
     if (f.side == Side::party)
     {
         squares = (squares + party_move_modifier_) % 256;
@@ -309,17 +338,27 @@ int Session::squares_of_movement(const Fighter &f) const
 }
 
 // The half-moves it has this round: twice its movement, doubled by Haste and
-// halved by Slow. Pools of Darkness adds its script's modifier (cell 1Ch, a
-// signed byte) to a party member's movement after Haste and Slow, and a sum
-// below 1 is 1 (charhlp.pas, RecalcMovement).
+// halved by Slow. The games with boots of speed double the squares left after
+// those, and add their script's modifier (a signed byte) to a party member's
+// last, where a sum below 1 is 1 (charhlp.pas, RecalcMovement; hero.c,
+// calc_move).
 int Session::half_moves_of(const Fighter &f) const
 {
-    if (darkness() && f.side == Side::party && party_move_modifier_ != 0)
+    int moves = 0;
+    if (boots_double_movement(game_))
     {
-        const int modifier = static_cast<std::int8_t>(party_move_modifier_ & 0xFF);
-        return 2 * std::max(paced(f, shod_movement(f)) + modifier, 1);
+        const int modifier =
+            f.side == Side::party ? static_cast<std::int8_t>(party_move_modifier_ & 0xFF) : 0;
+        const bool slowed = f.has(effect::slowed) && !f.has(dq_effect::free_action);
+        const bool boots = f.has(effect::boots_of_speed) || f.has(effect::speed_boots);
+        const int squares =
+            whole_squares(f.numbers.movement, {f.has(effect::hasted), slowed, boots});
+        moves = 2 * (modifier != 0 ? std::max(squares + modifier, 1) : squares);
     }
-    const int moves = paced(f, 2 * squares_of_movement(f));
+    else
+    {
+        moves = paced(f, 2 * squares_of_movement(f));
+    }
     return underwater_ && !f.has(2150) ? moves / 3 : moves;
 }
 
@@ -837,10 +876,10 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
             {
                 attacker.remove(effect::invisible);
             }
-            const int modifier = attack_modifier(attacker, defender, game_) +
-                                 prayer_bonus(attacker) + love_modifier(attacker, defender) +
-                                 undead_bane_bonus(attacker, defender) -
-                                 (aura_protects(attacker, defender) ? 2 : 0);
+            const int modifier =
+                attack_modifier(attacker, defender, game_) + prayer_bonus(attacker) +
+                love_modifier(attacker, defender) + undead_bane_bonus(attacker, defender) +
+                hoopak_modifier(attacker, defender) - (aura_protects(attacker, defender) ? 2 : 0);
             // One made helpless partway through is hit by the rest (cbtacts.pas, RollAttacks).
             const bool aside = natural > 1 && turned_aside(defender);
             if ((aside || !attack_hits(natural, attacker.numbers.thac0, armor_class, modifier)) &&
@@ -1241,7 +1280,8 @@ bool Session::sweep(Fighter &attacker, Fighter &defender)
 // Each enemy next to the mover now but not after its step strikes once, as
 // from behind, while the mover stays up: unless it no longer acts this round,
 // has already been attacked and has the mover out of the five directions in
-// front of it (cbtacts.pas, AttacksOfOpportunity).
+// front of it (cbtacts.pas, AttacksOfOpportunity). In Curse and Gateway the
+// bearer of its ring of spell failure or dragon slayer (74 and 75) makes none.
 void Session::free_attacks(Fighter &mover, Cell next)
 {
     auto stepped = mover;
@@ -1250,6 +1290,7 @@ void Session::free_attacks(Fighter &mover, Cell next)
     {
         if (!mover.able() || enemy.side == mover.side || !enemy.able() || enemy.helpless() ||
             enemy.has(effect::bite_hold) || enemy.has(effect::blood_drain) || entangled(enemy) ||
+            enemy.has(effect::spell_failure) || enemy.has(effect::curse_dragon_slayer) ||
             !can_target(enemy, mover) || !adjacent(enemy, mover) || adjacent(enemy, stepped))
         {
             continue;
@@ -1447,6 +1488,13 @@ void Session::end_effects_at_zero(Fighter &f)
         }
         else
         {
+            // Training with the manual ends well however it ends, as its
+            // handler runs (EffTrainManual).
+            if (code == training_with_manual && game_ == GoldBoxGame::pool_of_radiance &&
+                f.has(code))
+            {
+                finish_manual(f.numbers.effects);
+            }
             f.remove(code);
         }
     }
@@ -2289,6 +2337,72 @@ void Session::miscast(Fighter &caster)
     end_actions(caster);
 }
 
+// A creature that leaves its square at once is free of whatever holds it
+// there, in Treasures a squeeze too (its CANNOT_MOVE, 156).
+void Session::leave_holds(Fighter &held)
+{
+    for (auto &other : fighters_)
+    {
+        for (const int hold :
+             {effect::hugging, effect::engulfing, effect::bite_hold, effect::squeezing})
+        {
+            if (const auto *grip = other.find_effect(hold);
+                grip && grip->strength == static_cast<int>(held.id))
+            {
+                release(other, hold);
+            }
+        }
+    }
+    held.remove(effect::immobile);
+    if (game_ == GoldBoxGame::treasures_of_the_savage_frontier)
+    {
+        held.remove(effect::held_still);
+    }
+}
+
+// Treasures' jumping boots (viewchar.pas, UseJumpItem): to the free square
+// aimed at, out of any hold. It takes no action. On a square no creature can
+// stand on the original lost the jumper from the field (an obvious bug, fixed).
+void Session::jump(Fighter &jumper, Cell to)
+{
+    const int item = jumper.using_item;
+    jumper.using_item = -1;
+    jumper.aiming = jumper.picks_left = 0;
+    if (standing_at(to) || !board_.contains(to) || rules::blocks_movement(board_.at(to)))
+    {
+        log({"{name} cannot go there.", {{"name", jumper.name}}});
+        return;
+    }
+    if (jumper.has(effect::immobile) || jumper.has(effect::held_still))
+    {
+        log({"{name} is free to move.", {{"name", jumper.name}}});
+    }
+    leave_holds(jumper);
+    jumper.direction = direction_toward(jumper.cell, to);
+    jumper.facing_left = to.x < jumper.cell.x;
+    jumper.cell = to;
+    log({"{name} jumps.", {{"name", jumper.name}}});
+    spend_item(jumper, item, treasures_jump);
+}
+
+// Treasures' potion of spell enhancing (viewchar.pas, UseEffectItem;
+// effhndlr.pas, EffEmpowered), which takes no action. The original wrote its
+// 1d4 x 10 + 40 minutes through an empty pointer, so that it never ended (an
+// obvious bug, fixed).
+void Session::empower(Fighter &drinker)
+{
+    const int item = drinker.using_item;
+    drinker.using_item = -1;
+    if (drinker.has(empowered))
+    {
+        log({"{name} is already affected.", {{"name", drinker.name}}});
+        return;
+    }
+    drinker.numbers.effects.push_back({empowered, roll(4) * 10 + 40, 255, true});
+    log({"{name} is empowered.", {{"name", drinker.name}}});
+    spend_item(drinker, item, treasures_empowerment);
+}
+
 // Choosing targets as the spell goes off (cbtacts.pas, SelectCombatTargets):
 // a spell on the caster goes off at once; others wait for their aim.
 void Session::start_aiming(Fighter &caster, int spell_number)
@@ -2415,8 +2529,12 @@ std::vector<rules::Command> Session::aiming_commands(const Fighter &caster) cons
         }
     }
     commands.push_back(command("abort"));
-    // The AI aims a spell that comes due on its turn (combat.pas, ManualControl).
-    commands.push_back(command("quick"));
+    // The AI aims a spell that comes due on its turn (combat.pas, ManualControl),
+    // but never jumps.
+    if (caster.aiming != treasures_jump)
+    {
+        commands.push_back(command("quick"));
+    }
     return commands;
 }
 
@@ -3140,18 +3258,7 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
         {
             break;
         }
-        for (auto &other : fighters_)
-        {
-            for (const int hold : {effect::hugging, effect::engulfing, effect::bite_hold})
-            {
-                if (const auto *held = other.find_effect(hold);
-                    held && held->strength == static_cast<int>(caster.id))
-                {
-                    release(other, hold);
-                }
-            }
-        }
-        caster.remove(effect::immobile);
+        leave_holds(caster);
         caster.cell = aim;
         log({"{name} teleports.", {{"name", caster.name}}});
         break;
@@ -3642,6 +3749,17 @@ void Session::toggle_readied(Fighter &f, std::size_t index)
     const auto before = held_now(f);
     auto after = before;
     const bool putting_away = after[index].carried.item.readied();
+    if (!putting_away)
+    {
+        const auto burn =
+            aligned_weapon_burn(after[index].carried.item, f.numbers.alignment, game_);
+        if (burn)
+        {
+            constexpr int magic = 8;
+            nonweapon_damage(f, *burn, 0, false, magic, 0, 0, false);
+            return;
+        }
+    }
     place_readied(after, index, !putting_away);
     rework_gear(f, before, std::move(after));
     f.readied_changed = true;
@@ -3657,6 +3775,10 @@ void Session::toggle_readied(Fighter &f, std::size_t index)
         f.remove(effect::spiritual_hammer);
     }
     settle_hammers();
+    if (!putting_away && stones_bearer(f.held[index].carried.item, game))
+    {
+        turn_to_stone(f);
+    }
 }
 
 // Remove Curse on one with no Bestow Curse to lift (magic.pas,
@@ -3869,7 +3991,8 @@ void Session::equip_best(Fighter &f)
                                     return power.code == effect::baaz_banked_weapon &&
                                            power.strength == static_cast<int>(at + 1);
                                 });
-        if (held.gone || banked || class_refusal(held.carried, item_user(*f.record), game_))
+        if (held.gone || banked || class_refusal(held.carried, item_user(*f.record), game_) ||
+            too_heavy_a_boulder(held.carried.item, f.numbers.strength, game_))
         {
             continue;
         }
@@ -6638,6 +6761,30 @@ void Session::rot_a_month(Fighter &f, const Effect &ended)
     put_out_of_play(f, Condition::gone);
 }
 
+// The Manual of Bodily Health's study, training and hourly healing go on
+// through a fight (effhndlr.pas, EffTrainStart, EffTrainManual and
+// EffConRegeneration).
+void Session::manual_moves_on(Fighter &f, int code)
+{
+    constexpr int lasting_strength = 255;
+    auto &effects = f.numbers.effects;
+    if (code == studying_manual)
+    {
+        effects.push_back({training_with_manual, manual_training_minutes, lasting_strength, true});
+        return;
+    }
+    if (code == training_with_manual)
+    {
+        finish_manual(effects);
+        return;
+    }
+    effects.push_back({constitution_heals, constitution_heals_minutes, lasting_strength, true});
+    if (f.able())
+    {
+        f.hit_points = std::min(f.hit_points + 1, f.numbers.max_hit_points);
+    }
+}
+
 // An effect whose time ran out, by its handler (effhndlr.pas): a troll's
 // regeneration starts 3 rounds after its first wound; one fighting on past
 // its death falls dead; a troll comes back with all its Hit Points when its
@@ -6687,6 +6834,14 @@ void Session::expire(Fighter &f, const Effect &ended)
     case effect::mummy_rot:
     case effect::kit_rotting:
         rot_a_month(f, ended);
+        break;
+    case studying_manual:
+    case training_with_manual:
+    case constitution_heals:
+        if (game_ == GoldBoxGame::pool_of_radiance)
+        {
+            manual_moves_on(f, ended.code);
+        }
         break;
     case effect::acid_pool_timer:
         std::erase_if(clouds_,
@@ -7366,7 +7521,7 @@ int Session::weapon_damage_defenses(Fighter &attacker, Fighter &defender, int da
     // A hoopak's effect sets its blow: 1d6+2 and the Strength bonus beside its
     // target, 1d4+1 from afar, and its plus (Krynn's effhndlr.pas,
     // EffSetAttackDamage; Dark Queen's fxcombat.c, fx_fixed_dice_attack).
-    if (attacker.has(effect::hoopak_attack) || attacker.has(dkk_effect::fixed_attack))
+    if (strikes_with_hoopak(attacker))
     {
         damage = plus + (distance(attacker, defender) < 2
                              ? roll(6) + 2 +
@@ -8743,8 +8898,8 @@ std::vector<rules::Command> Session::legal_commands() const
             if (item.gone || banked || (!item.inventory_id && !item.conjured) ||
                 (is_readied
                      ? item.carried.item.cursed_raw != 0
-                     : readying_refusal(item.carried, readied, item_user(*actor->record), game_)
-                           .has_value()))
+                     : readying_refusal(item.carried, readied, item_user(*actor->record), game_) ||
+                           too_heavy_a_boulder(item.carried.item, actor->numbers.strength, game_)))
             {
                 continue;
             }
@@ -9028,6 +9183,16 @@ bool Session::submit(const rules::Command &command)
             actor.using_item = -1;
             end_actions(actor);
         }
+        else if (number == treasures_empowerment)
+        {
+            empower(actor);
+        }
+        else if (number == treasures_jump)
+        {
+            // No spell, so a ring of spell failure does not spoil it.
+            actor.aiming = number;
+            actor.picks_left = 1;
+        }
         else
         {
             start_aiming(actor, number);
@@ -9037,7 +9202,11 @@ bool Session::submit(const rules::Command &command)
     {
         const auto &known = *game_spell(actor.aiming);
         const int area = known.area & 0x0F;
-        if (area >= 8 && area <= 14)
+        if (actor.aiming == treasures_jump)
+        {
+            jump(actor, command.destination);
+        }
+        else if (area >= 8 && area <= 14)
         {
             const int radius = area & 7;
             resolve_spell(actor, within(command.destination, radius), command.destination);
@@ -9062,6 +9231,11 @@ bool Session::submit(const rules::Command &command)
     else if (command.verb == "aim_done")
     {
         resolve_spell(actor, actor.picked, find(actor.picked.back())->cell);
+    }
+    else if (command.verb == "abort" && actor.aiming == treasures_jump)
+    {
+        actor.aiming = actor.picks_left = 0;
+        actor.using_item = -1;
     }
     else if (command.verb == "abort")
     {

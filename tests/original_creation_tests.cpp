@@ -4173,6 +4173,58 @@ original::Combatant fought_from(const rules::RulesModule &module,
     return *original::Combatant::decode(aldo.persistent.resources);
 }
 
+// What Enlarge cast in camp by a magic-user of `level` leaves on a member of
+// this Strength, who has `before` on it already.
+std::vector<original::Effect> enlarged_in_camp(GoldBoxGame game, int level, int own_strength,
+                                               std::vector<original::Effect> before)
+{
+    const auto module = original::rules_module({{}, {}, game});
+    auto mage = original_character(game, "magic_user", "neutral_good", 73);
+    mage.original->class_levels[5] = level;
+    mage.prepared_spells = {"magic_user:enlarge"};
+    auto fighter = original_character(game, "fighter", "neutral_good", 79);
+    fighter.scores[rules::Ability::strength] = own_strength;
+    fighter.original->exceptional_strength = 0;
+    RandomState random{83};
+    rules::VitalState own{mage.hit_points, false, {}, {}};
+    auto state = left_with(fighter, std::move(before));
+    module->use_camp_action(mage, own, fighter, state, "cast:magic_user:enlarge", random);
+    auto left = original::carried_state(state.resources, game).conditions;
+    std::erase_if(left,
+                  [](const original::Effect &effect)
+                  {
+                      return effect.code != 12;
+                  });
+    return left;
+}
+
+// Enlarge in camp follows each game's own spell (magic.pas, SpellEnlarge):
+// after Pool of Radiance it lays nothing on one it would not strengthen; a
+// second casting joins the first, whose greater Strength still counts;
+// Secret's only lengthens the first.
+void camp_enlarge_keeps_the_stronger()
+{
+    const auto pool = GoldBoxGame::pool_of_radiance;
+    const auto curse = GoldBoxGame::curse_of_the_azure_bonds;
+    const auto secret = GoldBoxGame::secret_of_the_silver_blades;
+    check(enlarged_in_camp(curse, 1, 18, {}).empty(),
+          "Curse's Enlarge does nothing for one as strong already");
+    check(enlarged_in_camp(pool, 1, 18, {}).size() == 1,
+          "Pool's Enlarge lies on one as strong already");
+    const original::Effect strong{12, 5, original::strength_code(18, 100), false};
+    const auto twice = enlarged_in_camp(curse, 1, 12, {strong});
+    check(twice.size() == 2 && twice.front().strength == strong.strength,
+          "A weaker Enlarge leaves the stronger one");
+    const auto longer = enlarged_in_camp(secret, 1, 12, {strong});
+    check(longer.size() == 1 && longer.front().strength == strong.strength &&
+              longer.front().minutes == 10,
+          "Secret's second Enlarge only lengthens the first");
+    const original::Effect globe{263, 5, 7, false};
+    check(enlarged_in_camp(GoldBoxGame::pools_of_darkness, 5, 12, {globe}).empty(),
+          "Pools of Darkness's Enlarge stops at a globe");
+    check(enlarged_in_camp(curse, 5, 12, {globe}).size() == 1, "Curse's Enlarge passes a globe");
+}
+
 // The Strength spells cast in camp last into the next fight (magic.pas);
 // a disease that has taken hold wastes Strength and Hit Points through a
 // day's rest and leaves its member helpless (effhndlr.pas, 43 and 44), until
@@ -4195,10 +4247,11 @@ void camp_spells_last_and_diseases_waste()
         original::enlarged_strength(mage.original->class_levels[5], curse);
     const bool gains = original::stronger_than(base, exceptional, own_strength,
                                                fighter.original->exceptional_strength);
-    check(carries(fighter, fresh, 12) &&
+    check(carries(fighter, fresh, 12) == gains &&
               (gains ? enlarged.strength == base && enlarged.exceptional_strength == exceptional
                      : enlarged.strength == own_strength),
           "Enlarge cast in camp makes the next fight's Strength");
+    camp_enlarge_keeps_the_stronger();
 
     auto sick = left_with(fighter, {{43, 0, 1, false}, {44, 0, 1, false}});
     rest_a_day(*module, sick, fighter);
@@ -6913,7 +6966,7 @@ void original_inventory_scrolls_use_each_games_table(
                   party.member(reader).item_sources.at(id).stored.effect_codes ==
                       item.stored.effect_codes,
               "A rejected selection leaves every entry available");
-        check(party.read_scroll(reader, id, subject, cure->id) &&
+        check(party.read_scroll(reader, id, subject, cure->id).worked &&
                   party.member(subject).vitals.hit_points > 1,
               "Native inventory reads a cure on the wounded member");
         const DesignSave design{"SCROLL.DSN", {}};
@@ -6928,7 +6981,7 @@ void original_inventory_scrolls_use_each_games_table(
                   party.member(reader).item_sources.at(id).stored.effect_codes[0] == 0,
               "The original item ID survives reload with just its remaining party spell");
         check(party.member(reader).character.inventory().find(id)->get().quantity == 1 &&
-                  party.read_scroll(reader, id, reader, actions.front().id) &&
+                  party.read_scroll(reader, id, reader, actions.front().id).worked &&
                   !party.member(reader).character.inventory().find(id),
               "Reading the final spell removes the scroll in game " +
                   std::to_string(static_cast<int>(game)));
@@ -7159,7 +7212,7 @@ void original_inventory_scrolls_use_each_games_table(
                       "A qualified former mage supplies CKIT scroll entries");
             }
         }
-        check(party.read_scroll(mage, scroll, mage, readable.front().id) &&
+        check(party.read_scroll(mage, scroll, mage, readable.front().id).worked &&
                   party.member(mage).item_sources.at(scroll).stored.hidden_name_words ==
                       (krynn_game(game) ? 0x30 : 0),
               "Reading identifies the remaining scroll and consumes one entry");
@@ -7186,7 +7239,7 @@ void original_inventory_scrolls_use_each_games_table(
         {
             const int hp = party.member(subject).vitals.hit_points;
             check(!denied.empty() &&
-                      !party.read_scroll(subject, extra, subject, denied.front().id) &&
+                      !party.read_scroll(subject, extra, subject, denied.front().id).worked &&
                       party.member(subject).vitals.hit_points == hp &&
                       party.member(subject).item_sources.at(extra).stored.effect_codes[0] == 0,
                   "Failed reading spends the attempted spell and leaves hit points alone");
@@ -7197,11 +7250,11 @@ void original_inventory_scrolls_use_each_games_table(
             party.equip(mage, flames, rules::EquipmentOperation::equip);
             auto options = party.scroll_actions(mage, flames);
             check(options.size() == 4 &&
-                      !party.read_scroll(mage, flames, mage, options.front().id, true),
+                      !party.read_scroll(mage, flames, mage, options.front().id, true).worked,
                   "Underwater hot flames use the first entry without a shield");
             options = party.scroll_actions(mage, flames);
             check(options.size() == 2 &&
-                      party.read_scroll(mage, flames, mage, options.back().id, true) &&
+                      party.read_scroll(mage, flames, mage, options.back().id, true).worked &&
                       carries(party.member(mage).character.sheet(), party.member(mage).vitals, 254),
                   "The remaining cold flame entry works underwater");
         }
@@ -7427,7 +7480,7 @@ void original_linked_scrolls_spend_in_native_order()
                   }) &&
                   save() == before,
               "A stale choice leaves the complete bundle and random state intact");
-        check(party.read_scroll(reader, id, subject, chosen),
+        check(party.read_scroll(reader, id, subject, chosen).worked,
               "Read the spell listed on the second child");
         const auto saved = save();
         party.restore(
@@ -7439,7 +7492,7 @@ void original_linked_scrolls_spend_in_native_order()
                 children[0].stored.name_components[0] == 100 &&
                 children[1].stored.raw == second.stored.raw,
             "DOS consumes the last matching slot of the first child and preserves the next child's record");
-        check(party.read_scroll(reader, id, subject, chosen),
+        check(party.read_scroll(reader, id, subject, chosen).worked,
               "The remaining first-child cure is readable");
         const auto &promoted = party.member(reader).item_sources.at(id);
         check(
@@ -7478,7 +7531,7 @@ void pool_scrolls_are_read_in_camp()
 
     const auto charisma = party.member(mage).character.sheet().scores[rules::Ability::charisma];
     const auto now = party.state().time_minutes;
-    check(party.read_scroll(mage, arcane, priest, "0:cast:magic_user:friends"),
+    check(party.read_scroll(mage, arcane, priest, "0:cast:magic_user:friends").worked,
           "Friends can be read from the first scroll slot");
     const auto effects =
         original::carried_state(party.member(mage).vitals.resources, GoldBoxGame::pool_of_radiance)
@@ -7490,11 +7543,11 @@ void pool_scrolls_are_read_in_camp()
             party.reaction_charisma(mage) == std::min(25, charisma + active->strength) &&
             !carries(party.member(priest).character.sheet(), party.member(priest).vitals, friends),
         "Friends from a scroll affects only the reader for six minutes");
-    check(party.read_scroll(mage, arcane, mage, "1:cast:magic_user:blink") &&
+    check(party.read_scroll(mage, arcane, mage, "1:cast:magic_user:blink").worked &&
               carries(party.member(mage).character.sheet(), party.member(mage).vitals, 37),
           "Blink from a scroll lasts into the next fight");
     check(!party.detecting_magic() &&
-              party.read_scroll(mage, arcane, mage, "2:cast:magic_user:detect_magic") &&
+              party.read_scroll(mage, arcane, mage, "2:cast:magic_user:detect_magic").worked &&
               party.state().detect_magic_until == now + 12 && party.detecting_magic(),
           "A magic-user's Detect Magic from a scroll marks magic items for 12 minutes");
     check(!party.member(mage).character.inventory().find(arcane),
@@ -7506,12 +7559,12 @@ void pool_scrolls_are_read_in_camp()
         carried(party, priest, cleric_scroll(types, {find_traps, spiritual_hammer, 0}));
     party.equip(priest, divine, rules::EquipmentOperation::equip);
     check(!party.finding_traps() &&
-              party.read_scroll(priest, divine, priest, "0:cast:cleric:find_traps") &&
+              party.read_scroll(priest, divine, priest, "0:cast:cleric:find_traps").worked &&
               carries(party.member(priest).character.sheet(), party.member(priest).vitals, 19) &&
               party.finding_traps(),
           "Find Traps from a scroll warns of traps for 30 minutes");
     const auto items_before = party.member(priest).character.inventory().items().size();
-    check(party.read_scroll(priest, divine, priest, "1:cast:cleric:spiritual_hammer"),
+    check(party.read_scroll(priest, divine, priest, "1:cast:cleric:spiritual_hammer").worked,
           "Spiritual Hammer is read");
     const auto &holder = party.member(priest);
     const auto inventory = holder.character.inventory().items();
@@ -7531,7 +7584,7 @@ void pool_scrolls_are_read_in_camp()
     const auto second_scroll =
         carried(party, second, magic_user_scroll(types, {friends, 0, 0}, true));
     party.equip(second, second_scroll, rules::EquipmentOperation::equip);
-    check(party.read_scroll(second, second_scroll, mage, "0:cast:magic_user:friends"),
+    check(party.read_scroll(second, second_scroll, mage, "0:cast:magic_user:friends").worked,
           "A second mage reads Friends before the first expires");
     const int first_score = party.reaction_charisma(mage);
     const int second_score = party.reaction_charisma(second);
@@ -7589,7 +7642,7 @@ void pool_restoration_scroll_gives_a_level_back()
     const auto read = party.scroll_actions(priest, scroll);
     check(read.size() == 2 && read[0].id == "0:cast:cleric:restoration",
           "The scroll offers its two Restorations");
-    check(party.read_scroll(priest, scroll, fighter, "0:cast:cleric:restoration"),
+    check(party.read_scroll(priest, scroll, fighter, "0:cast:cleric:restoration").worked,
           "The cleric reads Restoration on the fighter");
     const auto &restored = party.member(fighter);
     check(restored.character.sheet().original->class_levels[2] == 2 &&

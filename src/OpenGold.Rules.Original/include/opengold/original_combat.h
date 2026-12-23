@@ -516,17 +516,29 @@ void end_pool_animation(Combatant &target);
 // strength the points); and Spiritual Hammer (23), whose hammer goes with it.
 [[nodiscard]] bool lasting_condition(const Effect &effect, GoldBoxGame game) noexcept;
 
-// Whether the game lets its Scroll of Protection from Dragon Breath be read
-// outside a fight, its protection (273) lasting into the next: every game from
-// Secret on, where it lasts a minute a level (viewchar.pas, UseItem; their
-// spell tables' row 95: gdconsts.pas and spelltab.c). Curse's and Gateway's
-// lasts no time.
-[[nodiscard]] constexpr bool breath_scroll_before_fights(GoldBoxGame game) noexcept
+// The games whose own boots of speed double a movement: Secret, Death Knights,
+// the 256-color games and Unlimited Adventures. There a movement takes whole
+// squares at each step, Haste's double, Slow's half and then the boots' double
+// (charhlp.pas, RecalcMovement; hero.c, calc_move), so that a slowed 9 squares
+// in the boots are 8.
+[[nodiscard]] constexpr bool boots_double_movement(GoldBoxGame game) noexcept
 {
     return game == GoldBoxGame::secret_of_the_silver_blades ||
-           game == GoldBoxGame::champions_of_krynn || game == GoldBoxGame::death_knights_of_krynn ||
-           vga_engine(game) || game == GoldBoxGame::dark_queen_of_krynn ||
+           game == GoldBoxGame::death_knights_of_krynn || vga_engine(game) ||
            game == GoldBoxGame::unlimited_adventures;
+}
+
+// A creature's squares a round in those games, before its script's modifier.
+struct MovementEffects
+{
+    bool hasted{}, slowed{}, boots{};
+};
+
+[[nodiscard]] constexpr int whole_squares(int movement, MovementEffects effects) noexcept
+{
+    const int hasted = effects.hasted ? movement * 2 : movement;
+    const int slowed = effects.slowed ? hasted / 2 : hasted;
+    return effects.boots ? slowed * 2 : slowed;
 }
 
 // Spiritual Hammer's hammer as each game makes it (effhndlr.pas,
@@ -559,6 +571,7 @@ struct HammerMaking
                ? 0xff
                : 0x07;
 }
+
 // Removes one stored spell and updates the native spell-count name component.
 void clear_scroll_entry(por::ItemRecord &item, unsigned entry, GoldBoxGame game);
 
@@ -599,6 +612,17 @@ inline constexpr int rot_month_minutes = 43200, rot_charisma_a_month = 2;
 // takes it off the sheet's score (RulesModule::clock_changes). Past the
 // kit's last effect (228), so no record of the kit's names it.
 inline constexpr int charisma_rotted = kit_effect_offset + 251;
+// Pool of Radiance's Manual of Bodily Health (effhndlr.pas, EffTrainStart,
+// EffTrainManual and EffConRegeneration): a day of study, then 30 days of
+// training, then a point of Constitution. From 20 on Constitution heals a Hit
+// Point each hour instead of adding any.
+inline constexpr int studying_manual = 4, training_with_manual = 7, constitution_heals = 62;
+inline constexpr int manual_study_minutes = 1440, manual_training_minutes = 43200,
+                     constitution_heals_minutes = 60;
+// A training by the manual that is over and the sheet has yet to gain from,
+// OpenGoldBox's own marker, its strength how many (RulesModule::clock_changes
+// and lasting_changes). Past the kit's last effect, as charisma_rotted.
+inline constexpr int manual_finished = kit_effect_offset + 252;
 // UA's native weekly paladin allowance, carried separately from its cooldown.
 // The number of cures already spent remains on the cooldown, as in older saves.
 inline constexpr int ua_cure_allowance = kit_effect_offset + 249;
@@ -672,6 +696,13 @@ struct CarriedState
 // (viewchar.pas, UseItem, ReadLuckyPaper, UseJumpItem, ShowItemMap and
 // UseEffectItem).
 [[nodiscard]] bool casts_when_used(const por::ItemRecord &item, GoldBoxGame game) noexcept;
+// The power, by the spell table's numbers, of an item that is no scroll: the
+// spell it casts, or Treasures' jump or empowerment; nothing for none.
+[[nodiscard]] std::optional<int> used_item_power(const por::ItemRecord &item,
+                                                 GoldBoxGame game) noexcept;
+// Treasures' potion of spell enhancing: its bearer casts 3 levels higher
+// (its effect 159; charhlp.pas, GetCasterLevel).
+inline constexpr int empowered = vga_effect_offset + 159, empowered_levels = 3;
 
 // The items a creature can use in a fight among those it carries
 // (UsableItem), each by its place among them.
@@ -721,8 +752,21 @@ enum class ReadyRefusal
 // Why the creature may not ready `chosen`; nothing when it may.
 [[nodiscard]] std::optional<ReadyRefusal> readying_refusal(const CarriedItem &chosen,
                                                            std::span<const CarriedItem> readied,
-                                                           const ItemUser &user,
-                                                           GoldBoxGame game);
+                                                           const ItemUser &user, GoldBoxGame game);
+// What the game's own handler of a readied item does to one it is not for,
+// once nothing above refuses it. Pool of Radiance's aligned weapons (special
+// byte 132) leave the hand of a creature whose alignment is not their effect
+// byte's low half and burn it for the high half (effhndlr.pas,
+// EffAlignedWeapon): the damage, or nothing for one it suits.
+[[nodiscard]] std::optional<int> aligned_weapon_burn(const por::ItemRecord &item, int alignment,
+                                                     GoldBoxGame game) noexcept;
+// Its boulder (135) leaves the hand of one whose Strength now is below 19
+// (EffBoulder).
+[[nodiscard]] bool too_heavy_a_boulder(const por::ItemRecord &item, int strength,
+                                       GoldBoxGame game) noexcept;
+// Dark Queen's item of effect 140 turns its bearer to stone as it is readied
+// (charview.c, item_effect; spellfx.c, power_stone_self).
+[[nodiscard]] bool stones_bearer(const por::ItemRecord &item, GoldBoxGame game) noexcept;
 // The readied items, by their indices in `readied`, that stand in the way
 // of readying `chosen`: the one whose place or stack of arrows or quarrels
 // it would take (place_taken), and those whose hands it needs (hands_full).
@@ -730,9 +774,8 @@ enum class ReadyRefusal
 // for it; a one-handed item needs the hand of a two-handed one. Where the
 // rules cannot tell which (a third ring, or two one-handed items beside a
 // one-handed one), that refusal names none.
-[[nodiscard]] std::vector<std::size_t> items_in_the_way(const CarriedItem &chosen,
-                                                        std::span<const CarriedItem> readied,
-                                                        GoldBoxGame game);
+[[nodiscard]] std::vector<std::size_t>
+items_in_the_way(const CarriedItem &chosen, std::span<const CarriedItem> readied, GoldBoxGame game);
 // A creature's record as a fight keeps it to work its numbers out again as
 // it readies an item (combatant_from_record): the fields those numbers read.
 [[nodiscard]] std::string encode_fight_record(const por::CharacterRecord &record);

@@ -5,6 +5,7 @@
 #include "application_settings.h"
 #include "game_lifecycle.h"
 #include "character_text.h"
+#include "character_sheet_data.h"
 #include "character_sheet_text.h"
 #include "hp_presentation.h"
 #include "localization.h"
@@ -1219,10 +1220,12 @@ void RolfTourView::detect_treasure_magic()
     {
         return;
     }
-    campaign_->use_camp_action(id, id, *action);
+    const bool miscast = campaign_->use_camp_action(id, id, *action).miscast;
     treasure_leave_warned_ = false;
-    treasure_notice_ = i18n::format(N_("{name} casts Detect Magic: a * marks each magic item."),
-                                    {{"name", member_name(id)}});
+    treasure_notice_ =
+        i18n::format(miscast ? N_("{name} miscasts a spell.")
+                             : N_("{name} casts Detect Magic: a * marks each magic item."),
+                     {{"name", member_name(id)}});
     // The pile is listed again, marked, at the next refresh.
     displayed_ticket_ = std::numeric_limits<std::uint64_t>::max();
     refresh();
@@ -1438,6 +1441,7 @@ void RolfTourView::inventory_selected(std::int64_t index)
     required_node<Button>(*this, "InventoryPanel/%UseItem")
         .set_visible(!(dax() && dax()->magic_barred()) &&
                      (campaign_->rule_module().usable_outside_combat(item.definition_id) ||
+                      (dax() && dax()->item_page(m.id, item.id)) ||
                       !campaign_->copyable_spells(campaign_->selected(), item.id).empty() ||
                       !campaign_->scroll_actions(campaign_->selected(), item.id).empty()));
     try
@@ -1568,9 +1572,13 @@ void RolfTourView::equip_item(bool equip)
         if (burn)
         {
             required_node<Label>(*this, "InventoryPanel/%Status")
-                .set_text(i18n::format(
-                    N_("The sword will not stay in {name}'s hand and burns for {damage} Force damage."),
-                    {{"name", member_name(id)}, {"damage", burn->damage}}));
+                .set_text(presentation::burn_notice(*campaign_, id, burn->damage));
+            return;
+        }
+        if (equip && campaign_->rule_module().stones_wielder(picked.item.definition_id))
+        {
+            required_node<Label>(*this, "InventoryPanel/%Status")
+                .set_text(i18n::format(N_("{name} turns to stone."), {{"name", member_name(id)}}));
             return;
         }
         required_node<Label>(*this, "InventoryPanel/%Status")
@@ -1703,6 +1711,22 @@ String wand_of_secrets_notice(const String &name, const std::optional<WandSign> 
 }
 } // namespace
 
+// One of Treasures' maps, or what a lucky paper says by the crystals held.
+void RolfTourView::show_item_page(const opengold::por::ItemPage &page, const String &item)
+{
+    auto &map = required_node<TextureRect>(*this, "%ItemPageMap");
+    map.set_visible(page.map.has_value());
+    map.set_texture(page.map ? Ref<Texture2D>(presentation::image_texture(*page.map))
+                             : Ref<Texture2D>());
+    auto &text = required_node<Label>(*this, "%ItemPageText");
+    text.set_visible(!page.map);
+    text.set_text(String::utf8(page.text.c_str()));
+    auto &dialog = required_node<AcceptDialog>(*this, "%ItemPage");
+    dialog.set_title(page.map ? item : i18n::format(N_("The {item} reads:"), {{"item", item}}));
+    dialog.reset_size();
+    dialog.popup_centered();
+}
+
 void RolfTourView::use_inventory_item()
 {
     try
@@ -1712,6 +1736,11 @@ void RolfTourView::use_inventory_item()
         const auto id = campaign_->selected();
         const auto &item = picked.item;
         const auto name = member_name(id);
+        if (const auto page = dax() ? dax()->item_page(id, item.id) : std::nullopt)
+        {
+            show_item_page(*page, i18n::text(item.name));
+            return;
+        }
         // A scroll's spells are read, or copied, from the Cast menu (MAGIC-6);
         // an original scroll's are scribed.
         if (opengold::rules::parse_scroll_key(item.definition_id) ||
@@ -1743,9 +1772,10 @@ void RolfTourView::use_inventory_item()
         }
         else
         {
-            campaign_->drink_potion(id, item.id);
-            result = i18n::format(N_("{name} uses the {item}."),
-                                  {{"name", name}, {"item", i18n::text(item.name)}});
+            const bool miscast = campaign_->drink_potion(id, item.id).miscast;
+            result = miscast ? i18n::format(N_("{name} miscasts a spell."), {{"name", name}})
+                             : i18n::format(N_("{name} uses the {item}."),
+                                            {{"name", name}, {"item", i18n::text(item.name)}});
         }
         refresh_inventory();
         refresh();
@@ -1755,6 +1785,21 @@ void RolfTourView::use_inventory_item()
     {
         required_node<Label>(*this, "InventoryPanel/%Status").set_text(i18n::text(e.what()));
     }
+}
+
+// The name of the charged item the Cast menu uses, not a scroll it reads;
+// empty when it is neither.
+String RolfTourView::charged_item_name() const
+{
+    if (!scroll_item_ || !campaign_->rule_module().plays_original_records())
+    {
+        return {};
+    }
+    const auto item =
+        campaign_->member(campaign_->selected()).character.inventory().find(*scroll_item_);
+    return item && campaign_->rule_module().usable_outside_combat(item->get().definition_id)
+               ? i18n::text(item->get().name)
+               : String();
 }
 
 // Reads the scroll's spell `id` on `patient`, or copies one ("copy:N") into
@@ -1777,14 +1822,19 @@ void RolfTourView::read_or_copy_scroll(const std::string &id, opengold::MemberId
     }
     else
     {
-        const bool cast =
+        const auto used = charged_item_name();
+        const auto casting =
             dax() && campaign_->rule_module().plays_original_records()
                 ? dax_session().read_scroll_outside_combat(caster, *scroll_item_, patient, id)
                 : campaign_->read_scroll(caster, *scroll_item_, patient, id);
-        result = cast ? i18n::format(N_("{name} reads {spell} from the scroll."),
-                                     {{"name", name}, {"spell", label}})
-                      : i18n::format(N_("{name} fails to read {spell}, and it is lost."),
-                                     {{"name", name}, {"spell", label}});
+        result = casting.miscast ? i18n::format(N_("{name} miscasts a spell."), {{"name", name}})
+                 : !used.is_empty()
+                     ? i18n::format(N_("{name} uses the {item}."), {{"name", name}, {"item", used}})
+                 : casting.worked
+                     ? i18n::format(N_("{name} reads {spell} from the scroll."),
+                                    {{"name", name}, {"spell", label}})
+                     : i18n::format(N_("{name} fails to read {spell}, and it is lost."),
+                                    {{"name", name}, {"spell", label}});
     }
     refresh_cast();
     refresh();
@@ -1860,10 +1910,13 @@ void RolfTourView::refresh_cast()
         scroll_item_.reset();
     }
     const auto name = String::utf8(member.character.sheet().name.c_str());
+    const auto used = charged_item_name();
     required_node<Label>(*this, "CastPanel/%Header")
-        .set_text(scroll_item_ ? i18n::format(N_("{name}: read a scroll"), {{"name", name}})
-                               : i18n::format(N_("{name}: cast a spell or use a feature"),
-                                              {{"name", name}}));
+        .set_text(!used.is_empty()
+                      ? i18n::format(N_("{name}: use the {item}"), {{"name", name}, {"item", used}})
+                  : scroll_item_ ? i18n::format(N_("{name}: read a scroll"), {{"name", name}})
+                                 : i18n::format(N_("{name}: cast a spell or use a feature"),
+                                                {{"name", name}}));
     cast_options_.clear();
     const auto add = [&](const String &label, const std::string &id, bool whole_party)
     {
@@ -3267,7 +3320,8 @@ void RolfTourView::refresh()
         .set_text(note_seconds_ > 0
                       ? note_
                       : i18n::text(completed ? N_("Arrows / numpad") : N_("Movement paused")));
-    for (const char *name : {"%Left", "%Forward", "%Right", "%TurnAround", "%Camp", "%Cast", "%Search"})
+    for (const char *name :
+         {"%Left", "%Forward", "%Right", "%TurnAround", "%Camp", "%Cast", "%Search"})
     {
         required_node<Button>(*this, name).set_disabled(!completed);
     }
@@ -3677,8 +3731,8 @@ void RolfTourView::show_party_rows()
         const auto name = (leader ? String::utf8("★ ") : String()) + String::utf8(cs.name.c_str());
         const auto gear = gear_lines(*campaign_, m);
         const auto maximum = campaign_->hit_point_maximum(id);
-        const auto health = armor_and_hit_points(campaign_->profile(id).armor_class,
-                                                 m.vitals.hit_points, maximum);
+        const auto health =
+            armor_and_hit_points(campaign_->profile(id).armor_class, m.vitals.hit_points, maximum);
         auto *arrow = &required_node<Button>(*button, "Advance");
         arrow->set_visible(embedded_party_ && campaign_->can_advance(id) && session_->can_leave());
         arrow->set_tooltip_text(
@@ -3688,8 +3742,7 @@ void RolfTourView::show_party_rows()
             portraits_->texture(m.character.appearance(), m.character.creation_data()),
             PackedStringArray({name, i18n::text(cs.race) + " / " + i18n::class_summary(cs)}),
             health, StringName(presentation::hp_color_name(m.vitals.hit_points, maximum)),
-            PackedStringArray(),
-            leader, session_ && session_->turns_on_party(id));
+            PackedStringArray(), leader, session_ && session_->turns_on_party(id));
         button->set_tooltip_text(String("\n").join(PackedStringArray(
             {name, i18n::class_summary(cs), i18n::text(cs.race), i18n::text(cs.gender),
              String().join(health), gear.weapons, gear.armor})));

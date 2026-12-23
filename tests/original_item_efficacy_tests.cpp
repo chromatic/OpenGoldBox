@@ -3,6 +3,7 @@
 // damage, Armor Class, a saving throw, Hit Points, an effect and what the
 // effect then does), not the item's name or its table row.
 #include "opengold/campaign_party.h"
+#include "opengold/campaign_save.h"
 #include "opengold/character_creator.h"
 #include "opengold/dice.h"
 #include "opengold/formats.h"
@@ -16,6 +17,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -1154,6 +1156,146 @@ void a_potion_of_giant_strength_wears_off()
     }
 }
 
+// The strength and minutes of an effect the member carries.
+std::optional<original::Effect> carried_effect(const rules::CharacterSheet &sheet,
+                                               const rules::VitalState &state, int code)
+{
+    const auto carried =
+        original::carried_state(state.resources, original::game_of(sheet.identity));
+    const auto found = std::ranges::find(carried.conditions, code, &original::Effect::code);
+    return found == carried.conditions.end() ? std::nullopt : std::optional(*found);
+}
+
+// Pool of Radiance's Manual of Bodily Health, read by a fighter of these
+// scores, through its day and month (effhndlr.pas, EffTrainStart and
+// EffTrainManual).
+struct Reader
+{
+    rules::CharacterSheet sheet;
+    rules::VitalState state;
+};
+
+Reader trained_by_the_manual(int constitution, int level, int hit_points, int rolled)
+{
+    constexpr int manual_stored = 90, studying = 4, training = 7;
+    const auto module = module_for();
+    Reader reader{fighter_sheet(pool, constitution), {hit_points, false, {}, {}}};
+    reader.sheet.base[Ability::constitution] = constitution;
+    reader.sheet.original->class_levels[static_cast<std::size_t>(original::ClassSlot::fighter)] =
+        level;
+    reader.sheet.hit_points = hit_points;
+    reader.sheet.original->rolled_hit_points = rolled;
+    const auto manual = item_key(power_item(manual_stored));
+    check(module->usable_outside_combat(manual), "The Manual is read in camp");
+    RandomState random{31};
+    module->drink_potion(reader.sheet, reader.state, manual, random);
+    // Past the day's end by an hour, which counts toward the month.
+    const auto studies = carried_effect(reader.sheet, reader.state, studying);
+    check(studies && studies->minutes == 1440, "A day of study comes first");
+    module->pass_time(reader.state, reader.sheet, 0, 1500);
+    const auto trains = carried_effect(reader.sheet, reader.state, training);
+    check(trains && trains->minutes == 43200 - 60, "Then 30 days of training");
+    check(module->clock_changes(reader.sheet, reader.state, 0, 1500).empty(),
+          "Nothing is gained before the month is over");
+    module->pass_time(reader.state, reader.sheet, 1500, 1440 + 43200);
+    const auto changes = module->clock_changes(reader.sheet, reader.state, 1500, 1440 + 43200);
+    check(changes.size() == 1, "The month's end is one entry in the level history");
+    check(module->advance_character(reader.sheet, reader.state, changes.front()),
+          "The gain is kept");
+    check(reader.sheet.scores[Ability::constitution] == constitution + 1 &&
+              reader.sheet.base[Ability::constitution] == constitution + 1,
+          "The reader is hardier by a point of Constitution");
+    check(module->clock_changes(reader.sheet, reader.state, 1440 + 43200, 1440 + 43201).empty(),
+          "The gain comes once");
+    return reader;
+}
+
+void the_manual_trains_for_a_month()
+{
+    // A fighter of level 4 at Constitution 16 has 8 Hit Points from it, shared
+    // by (17 - 15) x 4: one more.
+    const auto fighter = trained_by_the_manual(16, 4, 38, 30);
+    check(fighter.sheet.hit_points == 39 && fighter.state.hit_points == 39,
+          "At 17 the fighter gains a Hit Point");
+    const auto frail = trained_by_the_manual(10, 4, 30, 30);
+    check(frail.sheet.hit_points == 30, "Below 15 no Hit Points come");
+    auto hardy = trained_by_the_manual(19, 4, 50, 30);
+    check(hardy.sheet.hit_points == 50, "At 20 no Hit Points come");
+    hardy.state.hit_points = 5;
+    module_for()->pass_time(hardy.state, hardy.sheet, 0, 180);
+    check(hardy.state.hit_points == 8, "At 20 Constitution heals a Hit Point an hour");
+}
+
+// A fight that ends the month, or fells the reader, ends the training as the
+// clock does (fxengine.pas, RemoveEffect).
+void a_fight_can_end_the_manuals_month()
+{
+    constexpr int training = 7;
+    const auto sheet = fighter_sheet();
+    auto numbers = creature(30);
+    numbers.class_levels = sheet.original->class_levels;
+    numbers.effects = {{training, 1, 255, true}};
+    auto fight = arrange({{.name = "Reader", .cell = {3, 3}, .numbers = numbers},
+                          foe("Monster", {6, 3}, creature(30))},
+                         31, pool);
+    play_until(
+        *fight.session,
+        [&](const std::string &)
+        {
+            return order(*fight.session, "end");
+        },
+        [&]
+        {
+            return fight.session->snapshot().round > 2;
+        });
+    const auto after = view_of(fight.session->snapshot(), "Reader").persistent;
+    check(!carries(sheet, after, training) &&
+              module_for()->lasting_changes(sheet, after).size() == 1,
+          "A month that ends in a fight makes the reader hardier after it");
+}
+
+// The other charged items work in camp as their tables say (viewchar.pas,
+// UseItem; magic.pas, CastSpell): the dust on the whole party, each for a time
+// of its own; the protections on their user, in Curse and Gateway with no end.
+void protections_and_dust_work_in_camp()
+{
+    constexpr int dust = 71, paralysis = 109, breath = 273;
+    for (const auto game : {pool, curse, gateway, champions})
+    {
+        const auto module = module_for(game);
+        const auto sheet = fighter_sheet(game);
+        const auto item = item_key(power_item(game == pool ? 86 : 63));
+        rules::VitalState user{10, false, {}, {}}, friendly = user;
+        const auto actions = module->scroll_actions(sheet, user, item);
+        check(actions.size() == 1 && actions.front().whole_party, "The dust is for the party");
+        std::vector<rules::CampTarget> party{{sheet, user}, {sheet, friendly}};
+        RandomState random{31};
+        check(
+            module->use_original_party_scroll(sheet, user, party, item, actions.front().id, random),
+            "The dust never fails");
+        for (const auto *state : {&user, &friendly})
+        {
+            const auto hidden = carried_effect(sheet, *state, dust);
+            check(hidden && hidden->minutes >= 110 && hidden->minutes <= 200 &&
+                      hidden->minutes % 10 == 0,
+                  "The dust hides each member for (1d10 + 10) x 10 minutes");
+        }
+        if (game == pool)
+        {
+            continue;
+        }
+        for (const auto &[stored, code] : {std::pair{95, breath}, {96, paralysis}})
+        {
+            rules::VitalState guarded{10, false, {}, {}};
+            module->drink_potion(sheet, guarded, item_key(power_item(stored)), random);
+            check(carries(sheet, guarded, code), "The protection lies on its user");
+            module->pass_time(guarded, sheet, 0, 10000);
+            check(carries(sheet, guarded, code) == (game != champions),
+                  "Curse's and Gateway's protections have no end");
+        }
+    }
+}
+
 // The other potions a member drinks in camp work there as in a fight.
 void potions_of_speed_and_invisibility_work_in_camp()
 {
@@ -2251,6 +2393,342 @@ void a_cursed_item_outlasts_a_change_of_class()
           "The new cleric puts the fighter's shield away but keeps the cursed sword");
 }
 
+// A charged item's spell goes on the member chosen and spends a charge; one of
+// no charges never runs out (viewchar.pas, UseItem).
+void a_party_uses_charged_items_on_a_chosen_member()
+{
+    constexpr std::uint8_t cure = 3, bless = 1;
+    auto made = adventurer(curse);
+    auto &party = *made.party;
+    const auto user = made.id;
+    const auto mark = add_member(party, "fighter", "Mark");
+    auto hurt = party.checkpoint();
+    std::ranges::find(hurt.roster, mark, &PartyMember::id)->vitals.hit_points = 1;
+    party.restore(std::move(hurt));
+    const auto use = [&](std::uint64_t item, MemberId target)
+    {
+        const auto actions = party.scroll_actions(user, item);
+        check(actions.size() == 1, "The item offers its spell, readied or not");
+        check(party.read_scroll(user, item, target, actions.front().id).worked,
+              "An item never fails");
+    };
+    const auto wand = given(party, user, {.type = potion_type, .effect_codes = {2, cure, 0}});
+    const auto uses_left = [&](std::uint64_t item)
+    {
+        const auto left = party.member(user).character.inventory().find(item);
+        return left ? left->get().quantity : 0U;
+    };
+    use(wand, mark);
+    check(party.member(mark).vitals.hit_points > 1, "Its cure goes on the member chosen");
+    check(uses_left(wand) == 1, "A use spends a charge");
+    use(wand, mark);
+    check(uses_left(wand) == 0, "The last charge takes the item");
+    const auto endless = given(party, user, {.type = potion_type, .effect_codes = {0, bless, 0}});
+    use(endless, user);
+    use(endless, user);
+    check(uses_left(endless) == 1, "An item of no charges never runs out");
+    for (const auto id : {user, mark})
+    {
+        const auto &member = party.member(id);
+        check(carries(member.character.sheet(), member.vitals, bless), "Its Bless is the party's");
+    }
+}
+
+// A ring of spell failure spoils half of what its bearer uses in camp, too
+// (magic.pas, CastSpell, effect 74): Curse's keeps the item's charge, Gateway's
+// spends it.
+void spell_failure_spoils_camp_magic()
+{
+    constexpr std::uint8_t cure = 3, failure = 74;
+    constexpr int uses = 40;
+    for (const auto game : {curse, gateway})
+    {
+        const auto made = adventurer(game);
+        auto &party = *made.party;
+        const auto wand =
+            given(party, made.id, {.type = potion_type, .effect_codes = {100, cure, 0}});
+        const auto charges = [&]
+        {
+            return party.member(made.id).character.inventory().find(wand)->get().quantity;
+        };
+        const auto cast = "0:cast:cleric:cure_light_wounds";
+        for (int use = 0; use < uses; ++use)
+        {
+            check(!party.read_scroll(made.id, wand, made.id, cast).miscast,
+                  "Without the ring nothing goes astray");
+        }
+        const auto ring =
+            given(party, made.id, {.type = ring_type, .effect_codes = {0, failure, 0x80}});
+        party.equip(made.id, ring, rules::EquipmentOperation::equip);
+        const auto before = charges();
+        unsigned miscast = 0;
+        for (int use = 0; use < uses; ++use)
+        {
+            const auto casting = party.read_scroll(made.id, wand, made.id, cast);
+            check(casting.worked != casting.miscast, "A use works or goes astray");
+            miscast += casting.miscast ? 1 : 0;
+        }
+        check(miscast > uses / 5 && miscast < uses * 4 / 5, "About half go astray");
+        check(before - charges() == (game == curse ? uses - miscast : unsigned{uses}),
+              "Only Curse's miscast keeps the charge");
+    }
+}
+
+// The same for a memorized spell, which its caster keeps.
+void a_miscast_camp_spell_stays_memorized()
+{
+    constexpr std::uint8_t failure = 74;
+    auto made = adventurer(curse);
+    auto &party = *made.party;
+    const auto priest = add_member(party, "cleric", "Priest");
+    const auto ring = given(party, priest, {.type = ring_type, .effect_codes = {0, failure, 0x80}});
+    party.equip(priest, ring, rules::EquipmentOperation::equip);
+    auto prepared = party.checkpoint();
+    auto &caster = *std::ranges::find(prepared.roster, priest, &PartyMember::id);
+    original::Combatant numbers =
+        *original::Combatant::decode(party.participants().back().character_profile);
+    numbers.spells.assign(1, 1);
+    caster.vitals.resources = numbers.encode();
+    party.restore(std::move(prepared));
+    const std::string bless = "cast:cleric:bless";
+    bool miscast = true;
+    for (int tries = 0; miscast && tries < 100; ++tries)
+    {
+        const auto offered = party.camp_actions(priest);
+        check(std::ranges::find(offered, bless, &rules::CampAction::id) != offered.end(),
+              "The spell is there until it is cast");
+        miscast = party.use_camp_action(priest, priest, bless).miscast;
+    }
+    const auto offered = party.camp_actions(priest);
+    check(!miscast && std::ranges::find(offered, bless, &rules::CampAction::id) == offered.end(),
+          "Cast at last, the spell is spent");
+}
+
+// The campaign's clock plays the Manual's month, and a save keeps the gain.
+void a_party_member_keeps_the_manuals_gain()
+{
+    constexpr std::uint8_t manual = 90;
+    constexpr int days = 31;
+    const auto made = adventurer(pool);
+    auto &party = *made.party;
+    const auto constitution = [&]
+    {
+        return party.member(made.id).character.sheet().scores[Ability::constitution];
+    };
+    const int before = constitution();
+    party.drink_potion(made.id, given(party, made.id, power_item(manual)));
+    party.advance_time(std::chrono::hours{24 * days - 1});
+    check(constitution() == before, "The month is not over yet");
+    party.advance_time(std::chrono::hours{1});
+    check(constitution() == before + 1, "The month's end adds a point of Constitution");
+    const auto loaded = decode_campaign(encode_campaign(party, nullptr, "manual"), *made.creation,
+                                        *module_for(), "manual", nullptr);
+    const auto &kept = loaded.party.roster.front().character.sheet();
+    const auto &sheet = party.member(made.id).character.sheet();
+    check(kept.scores == sheet.scores && kept.hit_points == sheet.hit_points,
+          "A save keeps the hardier member");
+}
+
+// Pool's aligned weapons burn the hand of another alignment and stay out of it
+// (effhndlr.pas, EffAlignedWeapon), in camp as in a fight.
+void an_aligned_weapon_burns_another_alignment()
+{
+    constexpr std::uint8_t aligned_weapon = 132;
+    constexpr int burn = 2;
+    const auto blade_for = [](int alignment)
+    {
+        const auto bound = static_cast<std::uint8_t>(burn * 16 + alignment);
+        return ItemBytes{.type = long_sword_type, .effect_codes = {0, bound, aligned_weapon}};
+    };
+    auto hero = adventurer();
+    auto &party = *hero.party;
+    const auto &sheet = party.member(hero.id).character.sheet();
+    const int own = sheet.original->alignment;
+    const auto bound = given(party, hero.id, blade_for((own + 1) % 9));
+    const auto before = party.member(hero.id).vitals.hit_points;
+    const auto burned = party.equip(hero.id, bound);
+    check(burned && burned->damage == burn && !worn(hero, bound) &&
+              party.member(hero.id).vitals.hit_points == before - burn,
+          "Another alignment's weapon burns the hand and stays packed");
+
+    auto session = clerics_fight(party, pool, {});
+    const auto name = party.member(hero.id).character.inventory().find(bound)->get().name;
+    until_turn_of(*session, "Brand");
+    const auto commands = session->legal_commands();
+    const auto ready =
+        std::ranges::find_if(commands,
+                             [&](const rules::Command &command)
+                             {
+                                 return command.verb == "ready" && command.label == name;
+                             });
+    check(ready != commands.end() && session->submit(*ready), "A fight lets it be tried");
+    check(view_of(session->snapshot(), "Brand").hit_points == before - 2 * burn &&
+              offers_item(*session, "ready", name),
+          "It burns there too, and is not in hand");
+
+    auto suited = adventurer();
+    const auto blade = given(*suited.party, suited.id, blade_for(own));
+    check(!suited.party->equip(suited.id, blade) && worn(suited, blade),
+          "Its own alignment wields it");
+}
+
+// Pool's boulder is for one of giant strength (EffBoulder), which its potion
+// gives.
+void a_boulder_needs_giant_strength()
+{
+    constexpr std::uint8_t boulder = 135, giant_strength = 82;
+    auto hero = adventurer();
+    auto &party = *hero.party;
+    const auto rock =
+        given(party, hero.id, {.type = long_sword_type, .effect_codes = {0, 0, boulder}});
+    std::string refusal;
+    try
+    {
+        party.equip(hero.id, rock);
+    }
+    catch (const std::runtime_error &error)
+    {
+        refusal = error.what();
+    }
+    check(refusal == "Must have Giant Strength" && !worn(hero, rock), "A man cannot lift it");
+    const auto name = party.member(hero.id).character.inventory().find(rock)->get().name;
+    {
+        auto weak = adventurer();
+        given(*weak.party, weak.id, {.type = long_sword_type, .effect_codes = {0, 0, boulder}});
+        const auto session = clerics_fight(*weak.party, pool, {});
+        until_turn_of(*session, "Brand");
+        check(!offers_item(*session, "ready", name), "Nor in a fight");
+    }
+    const auto potion =
+        given(party, hero.id, {.type = potion_type, .effect_codes = {1, giant_strength, 0}});
+    check(party.drink_potion(hero.id, potion).worked, "The potion is drunk");
+    check(!party.equip(hero.id, rock) && worn(hero, rock), "A giant's strength lifts it");
+}
+
+// Dark Queen's item of effect 140 turns whoever readies it to stone
+// (charview.c, item_effect), in camp as in a fight.
+void a_stoning_item_petrifies_its_bearer()
+{
+    constexpr std::uint8_t stone_self = 140, grants_effect = 0x80;
+    const ItemBytes idol{
+        .type = long_sword_type, .cursed = true, .effect_codes = {0, stone_self, grants_effect}};
+    auto camped = adventurer(dark_queen);
+    const auto taken = given(*camped.party, camped.id, idol);
+    check(!camped.party->equip(camped.id, taken) && worn(camped, taken), "The item is readied");
+    const auto &vitals = camped.party->member(camped.id).vitals;
+    check(vitals.hit_points == 0 && vitals.description == original::stoned_description,
+          "Its bearer is a statue");
+
+    auto hero = adventurer(dark_queen);
+    const auto carried = given(*hero.party, hero.id, idol);
+    const auto name = hero.party->member(hero.id).character.inventory().find(carried)->get().name;
+    const auto session = clerics_fight(*hero.party, dark_queen, {});
+    until_turn_of(*session, "Brand");
+    const auto commands = session->legal_commands();
+    const auto ready =
+        std::ranges::find_if(commands,
+                             [&](const rules::Command &command)
+                             {
+                                 return command.verb == "ready" && command.label == name;
+                             });
+    check(ready != commands.end() && session->submit(*ready), "A fight lets it be readied");
+    check(logged(*session, "{name} is stoned.") == 1, "And its bearer is stoned there");
+}
+
+// Treasures' jumping boots (viewchar.pas, UseJumpItem) carry their wearer to a
+// free square within 4, out of whatever holds it, and cost no action.
+void jumping_boots_leap_out_of_a_hold()
+{
+    constexpr std::uint8_t boots_effect = 160, jumps = 0x0F;
+    constexpr int cannot_move = 336;
+    const auto boots = item_key({.type = ring_type, .effect_codes = {0, boots_effect, jumps}});
+    auto user = member("User", {3, 3}, {{boots}}, fighter_sheet(treasures));
+    user.numbers.effects.push_back({cannot_move, 0, 0, false});
+    auto fight = arrange({user, foe("Foe", {4, 3}, creature(500))}, 31, treasures);
+    auto &session = *fight.session;
+    until_turn_of(session, "User");
+    check(!offered(session, "move"), "Held, it cannot walk");
+    check(session.submit(order(session, "use")), "The boots are used");
+    check(!offered(session, "aim", {}, rules::Cell{3, 8}), "Four squares are as far as it leaps");
+    const auto onto_foe = offered(session, "aim", {}, rules::Cell{4, 3});
+    check(onto_foe && session.submit(*onto_foe), "A taken square may be aimed at");
+    check(logged(session, "{name} cannot go there.") == 1 &&
+              view_of(session.snapshot(), "User").cell == rules::Cell{3, 3},
+          "But not jumped to");
+    check(session.submit(order(session, "use")), "The boots never run out");
+    const auto away = offered(session, "aim", {}, rules::Cell{1, 1});
+    check(away && session.submit(*away), "A free square is aimed at");
+    check(view_of(session.snapshot(), "User").cell == rules::Cell{1, 1} &&
+              logged(session, "{name} is free to move.") == 1 &&
+              logged(session, "{name} jumps.") == 1 && actor_name(session) == "User",
+          "It jumps there, free, its turn its own still");
+}
+
+// Treasures' potion of spell enhancing (UseEffectItem, EffEmpowered) lasts 1d4 x
+// 10 + 40 minutes, in camp as in a fight, and does nothing more to one empowered.
+void spell_enhancing_empowers_its_drinker()
+{
+    constexpr std::uint8_t empowerment = 159, lays_effect = 0x11;
+    const auto potion =
+        item_key({.type = potion_type, .effect_codes = {2, empowerment, lays_effect}});
+    auto fight = arrange({member("User", {3, 3}, {{potion}}, fighter_sheet(treasures)),
+                          foe("Foe", {6, 6}, creature(500))},
+                         31, treasures);
+    auto &session = *fight.session;
+    until_turn_of(session, "User");
+    check(session.submit(order(session, "use")) && session.submit(order(session, "use")),
+          "The potion is drunk twice");
+    check(logged(session, "{name} is empowered.") == 1 &&
+              logged(session, "{name} is already affected.") == 1 && actor_name(session) == "User",
+          "The second draught does nothing, and neither takes the turn");
+
+    const auto module = module_for(treasures);
+    const auto sheet = fighter_sheet(treasures);
+    RandomState random{31};
+    rules::VitalState state{10, false, {}, {}};
+    check(module->usable_outside_combat(potion), "It may be drunk in camp");
+    module->drink_potion(sheet, state, potion, random);
+    check(carries(sheet, state, original::empowered), "It empowers there too");
+    bool refused = false;
+    try
+    {
+        module->drink_potion(sheet, state, potion, random);
+    }
+    catch (const std::runtime_error &)
+    {
+        refused = true;
+    }
+    check(refused, "Not twice over");
+    module->pass_time(state, sheet, 0, 49);
+    check(carries(sheet, state, original::empowered), "For 50 minutes at least");
+    module->pass_time(state, sheet, 49, 80);
+    check(!carries(sheet, state, original::empowered), "And 80 at most");
+}
+
+// An empowered cleric casts 3 levels higher (charhlp.pas, GetCasterLevel):
+// its Prayer lasts as many minutes longer.
+void empowerment_raises_the_caster_level()
+{
+    static constexpr int prayer = 42, prayer_effect = 49;
+    const auto minutes = [](std::vector<original::Effect> effects)
+    {
+        auto caster = member("Caster", {3, 3}, {}, fighter_sheet(treasures));
+        caster.numbers.class_levels[static_cast<std::size_t>(original::ClassSlot::cleric)] = 6;
+        caster.numbers.spells = {prayer};
+        caster.numbers.effects = std::move(effects);
+        auto fight = arrange({caster, foe("Foe", {6, 6}, creature(500))}, 31, treasures);
+        cast_at(*fight.session, "Caster", "Caster");
+        const auto left = original::Combatant::decode(
+            view_of(fight.session->snapshot(), "Caster").persistent.resources);
+        check(left.has_value(), "The caster's numbers are kept");
+        const auto cast = std::ranges::find(left->effects, prayer_effect, &original::Effect::code);
+        check(cast != left->effects.end(), "The Prayer lies on its caster");
+        return cast->minutes;
+    };
+    check(minutes({{original::empowered, 60, 255, true}}) == minutes({}) + 3,
+          "Empowered, it casts 3 levels higher");
+}
+
 } // namespace
 
 int main()
@@ -2277,6 +2755,13 @@ int main()
         keoghtums_ointment_works_in_camp();
         a_potion_of_giant_strength_wears_off();
         potions_of_speed_and_invisibility_work_in_camp();
+        the_manual_trains_for_a_month();
+        a_fight_can_end_the_manuals_month();
+        protections_and_dust_work_in_camp();
+        a_party_uses_charged_items_on_a_chosen_member();
+        spell_failure_spoils_camp_magic();
+        a_miscast_camp_spell_stays_memorized();
+        a_party_member_keeps_the_manuals_gain();
         death_knights_items_have_their_powers();
         a_javelin_of_lightning_strikes_and_runs_on();
         a_wand_of_paralyzation_holds_for_its_rounds();
@@ -2306,6 +2791,12 @@ int main()
         auto_equip_leaves_a_known_cursed_item_packed();
         a_packed_cursed_item_can_be_dropped();
         a_cursed_item_outlasts_a_change_of_class();
+        an_aligned_weapon_burns_another_alignment();
+        a_boulder_needs_giant_strength();
+        a_stoning_item_petrifies_its_bearer();
+        jumping_boots_leap_out_of_a_hold();
+        spell_enhancing_empowers_its_drinker();
+        empowerment_raises_the_caster_level();
     }
     catch (const std::exception &error)
     {

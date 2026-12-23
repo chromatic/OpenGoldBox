@@ -26,6 +26,11 @@ struct ItemNotice
     godot::String text;
 };
 
+// What the player reads as a weapon bound to another alignment burns the
+// member who took it up: an SRD blade's Force, or the originals' magic.
+[[nodiscard]] godot::String burn_notice(const opengold::CampaignParty &party,
+                                        opengold::MemberId member, int damage);
+
 // A click on a party member's item, as the sheet's rows ask (item_activated):
 // readies it with the party's equip, in place of the readied items in its
 // way (TakenPlace::swap), or puts a readied one away with its

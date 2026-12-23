@@ -133,17 +133,18 @@ class RolfTourSession final : private TourHost
     // spending anything.
     void teleport(opengold::MemberId caster, const std::string &action, unsigned map);
     void join_scrolls(MemberId reader, std::uint64_t item);
-    bool read_scroll_outside_combat(opengold::MemberId reader, std::uint64_t item,
-                                    opengold::MemberId patient, std::string_view action);
+    CampCasting read_scroll_outside_combat(opengold::MemberId reader, std::uint64_t item,
+                                           opengold::MemberId patient, std::string_view action);
     // A spell cast outside combat while exploring, `action` its camp action,
     // on `patient`. Treasures' scripts may wait for one (the last spell's
     // cell, 4Bh, at FFh, as before Cortarra's twins): the spell's number is
     // recorded there and the square's event runs again, as its map menu runs
     // the step and location entries after a cast (its NoncombatCastMenu).
     // Throws, casting nothing, while magic_barred().
-    // Returns false when the spell was spent but its flame failed underwater.
-    bool cast_outside_combat(opengold::MemberId caster, opengold::MemberId patient,
-                             const std::string &action);
+    // It has not worked when it was miscast, or was spent but its flame failed
+    // underwater.
+    CampCasting cast_outside_combat(opengold::MemberId caster, opengold::MemberId patient,
+                                    const std::string &action);
     // While a Pools of Darkness or Pool of Radiance script bars magic
     // (VgaHost::magic_barred).
     [[nodiscard]] bool magic_barred() const override;
@@ -183,10 +184,12 @@ class RolfTourSession final : private TourHost
     {
         return buck_rogers_menus_.gear_open();
     }
+
     [[nodiscard]] std::uint32_t pooled_buck_rogers_credits() const noexcept
     {
         return buck_rogers_menus_.pooled_credits();
     }
+
     void advance(double seconds) override;
     // Treasures' overland colors turn (VgaHost::turn_colors).
     bool turn_colors(double seconds);
@@ -279,6 +282,8 @@ class RolfTourSession final : private TourHost
     [[nodiscard]] bool camp_offers_crown() const;
     bool camp_crown();
     [[nodiscard]] unsigned camp_crystals() const;
+    // What the member's item shows when read (VgaHost::item_page).
+    [[nodiscard]] std::optional<ItemPage> item_page(MemberId member, std::uint64_t item) const;
     [[nodiscard]] GatewayCampQuest gateway_camp_quest() const;
     // The party leaves a camp a script offered without resting. In Curse's
     // wilderness its menu returns, as the original runs the script again.
@@ -390,8 +395,8 @@ class RolfTourSession final : private TourHost
     RolfTourSession &operator=(const RolfTourSession &) = default;
     // Tests set a flag the route cannot reach through the game (tests/tour_access.h).
     friend struct opengold::test::TourAccess;
-    bool apply_camp_spell(opengold::MemberId caster, opengold::MemberId patient,
-                          const std::string &action, std::optional<std::uint64_t> scroll);
+    CampCasting apply_camp_spell(opengold::MemberId caster, opengold::MemberId patient,
+                                 const std::string &action, std::optional<std::uint64_t> scroll);
     // Clears everything one run of the tour builds up; restart() also reloads
     // the town's map and a fresh script machine.
     void reset_run();

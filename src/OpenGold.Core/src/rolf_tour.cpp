@@ -1878,6 +1878,13 @@ unsigned RolfTourSession::camp_crystals() const
     return vga_.camp_crystals(*this);
 }
 
+std::optional<ItemPage> RolfTourSession::item_page(MemberId member, std::uint64_t item) const
+{
+    const auto &sources = campaign()->member(member).item_sources;
+    const auto source = sources.find(item);
+    return source == sources.end() ? std::nullopt : vga_.item_page(*this, source->second.stored);
+}
+
 GatewayCampQuest RolfTourSession::gateway_camp_quest() const
 {
     return vga_.gateway_camp_quest(*this);

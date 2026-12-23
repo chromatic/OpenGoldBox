@@ -67,6 +67,7 @@ class RolfTourView : public godot::Control
 
     [[nodiscard]] bool can_open_crew_menu(CrewMenuPage page) const;
     bool open_crew_menu(opengold::MemberId owner, CrewMenuPage page, OpenedFrom from);
+
     void resume_party()
     {
         shown_revision_ = 0;
@@ -427,6 +428,8 @@ class RolfTourView : public godot::Control
     void refresh_cast();
     void cast_action_selected(std::int64_t index);
     void cast_use();
+    [[nodiscard]] godot::String charged_item_name() const;
+    void show_item_page(const opengold::por::ItemPage &page, const godot::String &item);
     void read_or_copy_scroll(const std::string &id, opengold::MemberId patient,
                              const godot::String &label);
     bool refresh_rest_use(const std::vector<opengold::MemberRestInfo> &infos, bool spending);

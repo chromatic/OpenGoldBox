@@ -973,6 +973,27 @@ bool casts_when_used(const por::ItemRecord &item, GoldBoxGame game) noexcept
     return effect > 0 && special < 0x80 && !treasures_own;
 }
 
+std::optional<int> used_item_power(const por::ItemRecord &item, GoldBoxGame game) noexcept
+{
+    constexpr int jumps = 0x0F, lays_effect = 0x11, empowerment = 159;
+    const int effect = item.effect_codes[1], special = item.effect_codes[2];
+    if (casts_when_used(item, game))
+    {
+        return canonical_item_power(effect, game);
+    }
+    if (game != GoldBoxGame::treasures_of_the_savage_frontier || effect == 0)
+    {
+        return std::nullopt;
+    }
+    if (special == jumps)
+    {
+        return treasures_jump;
+    }
+    // The one effect its data's items of this kind lay.
+    return special == lays_effect && effect == empowerment ? std::optional{treasures_empowerment}
+                                                           : std::nullopt;
+}
+
 // The items a creature can use: a scroll (an item whose type sits in slots
 // 11 to 13) with a spell, or another item with a spell or power. In Pool of
 // Radiance numbers above 56 are item powers 23 down (viewchar.pas, UseItem;
@@ -1006,9 +1027,9 @@ std::vector<UsableItem> usable_items(std::span<const CarriedItem> carried, GoldB
                 continue;
             }
         }
-        else if (casts_when_used(c.item, game))
+        else if (const auto power = used_item_power(c.item, game))
         {
-            usable.spells[0] = canonical_item_power(bytes[1], game);
+            usable.spells[0] = *power;
             usable.charges = bytes[0];
         }
         else
@@ -2335,7 +2356,6 @@ bool lasting_condition(const Effect &effect, GoldBoxGame game) noexcept
         (code == canonical_effect(50, game) || code == canonical_effect(57, game) ||
          code == canonical_effect(68, game));
     const bool helpless_for_good = code == helpless && effect.minutes == 0;
-    const bool breath_scroll = breath_scroll_before_fights(game) && code == 273;
     const bool native_venom =
         game == GoldBoxGame::dark_queen_of_krynn &&
         (code == dark_queen_effect::venomed || code == dark_queen_effect::rot_recovery ||
@@ -2347,12 +2367,20 @@ bool lasting_condition(const Effect &effect, GoldBoxGame game) noexcept
     const bool animal_spell =
         (code == 269 && game != GoldBoxGame::pool_of_radiance) ||
         (game == GoldBoxGame::death_knights_of_krynn && code == canonical_effect(69, game));
+    // The charged items' own effects, which no game's clean-up after a fight
+    // takes away (gdconsts.pas, its lists of effects).
+    constexpr int dust = 71, resist_paralysis = 109, breath_protection = 273;
+    const bool item_power =
+        code == dust || code == resist_paralysis || code == breath_protection || code == empowered;
+    const bool manual = game == GoldBoxGame::pool_of_radiance &&
+                        (code == studying_manual || code == training_with_manual ||
+                         code == constitution_heals || code == manual_finished);
     const bool kit_detection = game == GoldBoxGame::unlimited_adventures && code == 5;
     return (game == GoldBoxGame::unlimited_adventures && code == ua_cure_allowance) ||
            (code != 0 && code == barkskin_spell_effect(game)) || fire_shield || animal_spell ||
            (game == GoldBoxGame::pool_of_radiance && code == pool_animation) || kit_detection ||
            effect.saved_native_id != 0 || pool_rot || kit_rot || champions_ailment ||
-           helpless_for_good || breath_scroll || native_venom ||
+           helpless_for_good || item_power || manual || native_venom ||
            std::ranges::find(lasting, code) != lasting.end();
 }
 
@@ -2670,6 +2698,33 @@ std::optional<ReadyRefusal> readying_refusal(const CarriedItem &chosen,
         return ReadyRefusal::hands_full;
     }
     return std::nullopt;
+}
+
+std::optional<int> aligned_weapon_burn(const por::ItemRecord &item, int alignment,
+                                       GoldBoxGame game) noexcept
+{
+    constexpr int aligned_weapon = 132;
+    const int bound = item.effect_codes[1];
+    if (game != GoldBoxGame::pool_of_radiance || item.effect_codes[2] != aligned_weapon ||
+        (bound & 0x0F) == alignment)
+    {
+        return std::nullopt;
+    }
+    return bound >> 4;
+}
+
+bool too_heavy_a_boulder(const por::ItemRecord &item, int strength, GoldBoxGame game) noexcept
+{
+    constexpr int boulder = 135, giant_strength = 19;
+    return game == GoldBoxGame::pool_of_radiance && item.effect_codes[2] == boulder &&
+           strength < giant_strength;
+}
+
+bool stones_bearer(const por::ItemRecord &item, GoldBoxGame game) noexcept
+{
+    constexpr int stone_self = 140, grants_effect = 0x80;
+    return game == GoldBoxGame::dark_queen_of_krynn && item.effect_codes[1] == stone_self &&
+           item.effect_codes[2] == grants_effect;
 }
 
 namespace

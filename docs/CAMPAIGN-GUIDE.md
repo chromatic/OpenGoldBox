@@ -2875,7 +2875,11 @@ gear.
      the undead (type 4) 2 better and harder (`EffUndeadSlayer`).
      *Curse*'s ring of spell failure (74) spoils half its bearer's spells in
      a fight: a memorized one is kept, an item's charge is spent and the
-     caster's actions end (`magic.pas`, `CastSpell`). *Champions*' mace of
+     caster's actions end (`magic.pas`, `CastSpell`). In camp it spoils half
+     too: a memorized spell is kept, and an item's charge in *Curse* but not
+     in *Gateway*. Its bearer, and that of
+     *Curse*'s dragon slayer (75), strikes no enemy leaving its side, there
+     and in *Gateway* (`cbtacts.pas`, `AttacksOfOpportunity`). *Champions*' mace of
      disruption (117) destroys the undead its records flag and strikes the
      others they flag twice as hard; *Death Knights*' strikes twice as hard
      at all it flags and destroys every other undead (`EffDisruption`).
@@ -2883,7 +2887,12 @@ gear.
      Adventures* grant by the byte's 0x80 alone, as *Curse* does (the kit's
      `item_effect`); *Treasures* by 0x0F and 0x8F too, but never Spiritual
      Hammer's own effect (23); each read by its game's numbers (Effects of the
-     later games, below). The aligned weapon is its own item.
+     later games, below). *Pool of
+     Radiance*'s aligned weapons (special byte 132) leave the hand of another
+     alignment and burn it for their effect byte's high half
+     (`EffAlignedWeapon`), and its boulder (135) needs a Strength of 19
+     (`EffBoulder`); *Dark Queen*'s item of effect 140 turns whoever readies
+     it to stone (`power_stone_self`).
    - **Remove Curse and cursed items** (`magic.pas`, `SpellRemoveCurse`;
      `temple.pas`, `RemoveCurse`): the spell lifts a Bestow Curse, or with
      none to lift frees its target of one cursed item, which stays its
@@ -3122,7 +3131,10 @@ gear.
      as the original's is, before Haste and Slow. The fight's end clears it,
      as before. Boots of speed double a creature's movement in *Secret*,
      *Pools of Darkness*, *Treasures* and *Death Knights* (`RecalcMovement`),
-     *Dark Queen* and *Unlimited Adventures* (`hero.c`, `recalc_stats`).
+     *Dark Queen* and *Unlimited Adventures* (`hero.c`, `calc_move`). These
+     games count whole squares, Haste's double, then Slow's half, then the
+     boots' double (a slowed 9 is 4, and 8 in the boots), and add the
+     script's modifier last, where a sum below 1 is 1.
    - Out of doors a fireball catches only those within 2 squares of its aim
      (`SpellFireball`).
 8. Spells in combat. In parts:
@@ -3176,7 +3188,11 @@ gear.
      Animate Dead (the human dead rise whole for the caster, and collapse at
      0), Slow Poison (one killed by poison stands with 1 Hit Point, and dies
      if the poison outlasts the spell) and Snake Charm. Enlarge, Reduce and
-     Strength came with magic (plan step 5). Restoration, in the fights of
+     Strength came with magic (plan step 5). Cast in camp they join what the
+     member has, and the greatest Strength counts; after *Pool of Radiance*
+     one that would not strengthen the member lays nothing, a globe of
+     invulnerability stops the 256-color games' Enlarge, and *Secret*'s only
+     lengthens an earlier one (`AdjustForNewStrength`). Restoration, in the fights of
      *Pool of Radiance*, *Curse* and *Gateway* as in camp, gives a drained
      level and its share of the Hit Points back at once (`SpellRestoration`;
      `drained_level` marks what it would give).
@@ -3222,14 +3238,27 @@ gear.
      Shield does not stop), the Potion of Healing, Dust of Disappearance
      (never singled out, 4 harder to hit) and the Necklace of Missiles; the
      Potion of Giant Strength came with Strength (plan step 5) and lasts 1d4
-     x 10 + 40 rounds in every game (`CalcSpellDuration`). The potions of
-     healing, speed, giant strength and invisibility, and the one that casts
-     Cure Light Wounds (1d8), may be drunk in camp as well, their effects
-     running by the minute (`CastSpell`); every game from *Secret* on lets its
-     Scroll of Protection from Dragon Breath be read there too. *Treasures*'
-     lucky papers, jumping boots, maps and one more item (special bytes 0Eh
-     to 11h) cast no spell when used (`UseItem`); what they do instead is not
-     played yet. *Death
+     x 10 + 40 rounds in every game (`CalcSpellDuration`). A camp lets
+     every item be used whose power has a camp target in its game's table
+     (`CastSpell`): the potions and protections work on their user, Dust of
+     Disappearance on the party, each member for (1d10 + 10) x 10 minutes, and
+     an ordinary spell (Bless, Cure Light Wounds, Find Traps, Stone to Flesh)
+     or Keoghtum's Ointment as from a scroll, on the member chosen in the Cast
+     panel. A use takes a charge as in a fight. The protections last by the
+     table: for good in *Curse* and *Gateway*. *Pool of Radiance*'s Manual of
+     Bodily Health takes a day's study and 30 days' training, on the road or
+     in a fight, and then adds a point of Constitution with its share of Hit
+     Points, or from 20 on heals a Hit Point an hour (`EffTrainManual`). *Treasures*'
+     special bytes 0Eh to 11h run routines of their own instead of casting
+     (`UseItem`). Outside fights the inventory's Use reads a lucky paper
+     (`ReadLuckyPaper`: its letters take the red, the green and the blue
+     crystal in turn, and one whose crystal the party lacks shows as @) and
+     shows a map whole (`ShowItemMap`). In a fight the jumping boots carry
+     their wearer to a free square within 4, out of any hold
+     (`UseJumpItem`). The potion of spell enhancing makes its drinker cast 3
+     levels higher for 1d4 x 10 + 40 minutes, in a fight or a camp
+     (`UseEffectItem`, `EffEmpowered`). The boots and the potion take no
+     action. *Death
      Knights*' charged items have the same powers (57, 59, 61, 62, 64, 65, 95,
      97 and 99), and its 96 makes its user 1d4 + 1 years younger
      (`SpellYouth`).
@@ -3523,7 +3552,9 @@ item none of the buyer's classes may use is shown in red.
   a neighbor too, for 1d6+2, the Strength bonus and its plus beside its
   target and 1d4+1 and its plus from afar (`HasThrowableWeapon`,
   `HasReadiedHoopak`, `EffSetAttackDamage`; `fxcombat.c`,
-  `fx_fixed_dice_attack`). A robe
+  `fx_fixed_dice_attack`). A magic one's attack roll starts from its bearer's
+  own THAC0: Strength's bonus counts beside the target and Dexterity's from
+  afar, but not its plus nor the 2 a kender has with a plain one. A robe
   of the other magical order is refused ("Wrong Magical Order"); from *Death
   Knights* on a thief of level 10 or more wears any, and one of a lower
   level is told "Thief Level Too Low".
@@ -3774,6 +3805,8 @@ scales Hit Points takes only the table's to-hit and Armor Class.
 | *Treasures:* Lightning Bolt keeps the distance its legs walked before it turns at a wall and takes it, in a byte that wraps, from its first leg after, so a turned bolt most often ends at the first creature it meets (`magic.pas`, LightningPath; *Pools of Darkness*' the same) | Each walk counts its own legs: the turned bolt runs on for what is left |
 | *Curse*, *Secret*, *Gateway*, *Champions:* Lightning Bolt keeps the distance its legs walked before it turns at a wall and takes it, in a byte that wraps, from its first leg after, so a turned bolt most often ends there (`magic.pas`, LightningPath) | Each walk counts its own legs, as *Treasures*' does |
 | *Treasures:* Lightning Bolt at the field's edge strikes the square before the edge again, so the creature it has just struck there is struck twice (`magic.pas`, LightningPath) | The edge ends the bolt; no one is struck again |
+| *Treasures:* the potion of spell enhancing writes its 1d4 x 10 + 40 minutes through an empty pointer, so its effect never ends (`viewchar.pas`, UseEffectItem; `effhndlr.pas`, EffGrantItemEffect and EffEmpowered) | It lasts those minutes |
+| *Treasures:* the jumping boots take their wearer off the field when aimed at a square nothing can stand on (`viewchar.pas`, UseJumpItem; `cbtmap.pas`, IsValidCreatureLoc) | It cannot go there, and stays |
 | *Treasures:* the camp tells the romance's lovers at bands 4 and 3 with the scene of 3 and 3 (LUCK 112, a kiss), where every other pair of bands is told alike either way round and 3 and 4 is 113 (`romance.pas`, UpdateRelationship) | 4 and 3 is told as 3 and 4 (113) |
 | *Gateway:* a giant squid's constricting hold (effect 156) has its squeeze, two blows of 1d2, but the fight never calls it, so the squid only holds (`effhndlr.pas`, condition 14; `cbtacts.pas`, `AttackConstrict`) | It squeezes with them, as the owlbear's hug does |
 | Modify lowers a score below its class's minimum to its race's minimum, which may be lower still: a fighter's Strength of 9 lowered becomes 3 (`chargen.pas`, `ModifyCharacterMenu`) | It stops at the higher of the two, as from *Curse* on |

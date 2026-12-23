@@ -2125,66 +2125,100 @@ void check_charges(const Catalog &catalog, const por::ItemRecord &item, const Po
 enum class CampUse
 {
     works,
-    refused, // "is a combat-only item"
-    missing  // KNOWN GAP, as the rules stand today: the original allows it
+    refused // "is a combat-only item"
 };
 
-CampUse camp_use(int number, GoldBoxGame game)
+CampUse camp_use(int number)
 {
     switch (number)
     {
+    case 1:
     case 3:
+    case 22:
     case 57:
     case 59:
     case 62:
+    case 63:
+    case 67:
+    case 95:
+    case 96:
     case 97:
     case 99:
-        return CampUse::works;
-    case 63:
-        return power_of(number, game)->use == Use::makes_younger ? CampUse::works
-                                                                 : CampUse::missing;
-    case 95:
-        return one_of(game, {curse, gateway}) ? CampUse::missing : CampUse::works;
-    case 96:
-        return game == death_knights ? CampUse::works : CampUse::missing;
-    case 1:
-    case 22:
-    case 67:
     case 113:
-        return CampUse::missing;
+        return CampUse::works;
     default:
         return CampUse::refused;
     }
 }
 
+// Uses an item in camp: the spell or power it offers, on the user and the
+// mark or on the mark alone, or drunk by its user.
+void use_in_camp(const Catalog &catalog, const std::string &key, const rules::CharacterSheet &sheet,
+                 rules::VitalState &user_state, rules::VitalState &mark_state, RandomState &random)
+{
+    const auto offered = catalog.rules->scroll_actions(sheet, user_state, key);
+    if (offered.empty())
+    {
+        catalog.rules->drink_potion(sheet, user_state, key, random);
+        return;
+    }
+    const auto &action = offered.front();
+    if (action.whole_party)
+    {
+        std::vector<rules::CampTarget> party{{sheet, user_state}, {sheet, mark_state}};
+        (void)catalog.rules->use_original_party_scroll(sheet, user_state, party, key, action.id,
+                                                       random);
+        return;
+    }
+    (void)catalog.rules->use_original_scroll(sheet, user_state, sheet, mark_state, key, action.id,
+                                             random);
+}
+
+// Bless and the dust go on the whole party, Cure Light Wounds and Stone to
+// Flesh on the member chosen, and every other power on its user.
 void check_camp_use(const Catalog &catalog, const por::ItemRecord &item, int number,
                     const Power &power)
 {
     const auto key = por::original_item_key(item);
     const auto name = describe(catalog.game, item);
-    const bool works = camp_use(number, catalog.game) == CampUse::works;
+    const bool works = camp_use(number) == CampUse::works;
     expect(catalog.rules->usable_outside_combat(key) == works,
            name + (works ? " is refused in camp" : " works in camp: check it"));
     if (!works)
     {
         return;
     }
-    const auto sheet = sheet_of(holders[0], catalog.game);
+    constexpr int find_traps_effect = 19, studying = 4;
+    const bool for_party = number == 1 || power.effect == dust;
+    const bool on_mark = number == 3 || number == 113;
+    const int effect = number == 22 ? find_traps_effect : number == 67 ? studying : power.effect;
+    const auto lies_on = [&](const rules::VitalState &state)
+    {
+        const auto carried = original::carried_state(state.resources, catalog.game);
+        return std::ranges::find(carried.conditions, effect, &original::Effect::code) !=
+               carried.conditions.end();
+    };
     Rolled healed;
     for (std::uint64_t seed = 1; seed <= power_seeds; ++seed)
     {
         // Hurt by more than any of them heals.
         constexpr int wounds = 20;
-        auto hale = sheet;
+        auto hale = sheet_of(holders[0], catalog.game);
         hale.hit_points = 50;
-        rules::VitalState state{hale.hit_points - wounds, false, {}, {}};
+        rules::VitalState user_state{hale.hit_points - wounds, false, {}, {}};
+        rules::VitalState mark_state = user_state;
+        if (number == 113)
+        {
+            mark_state = {0, false, {}, std::string(original::stoned_description)};
+        }
         RandomState random{seed};
-        catalog.rules->drink_potion(hale, state, key, random);
-        healed.add(state.hit_points - (hale.hit_points - wounds));
-        const auto carried = original::carried_state(state.resources, catalog.game);
-        const bool laid = std::ranges::find(carried.conditions, power.effect,
-                                            &original::Effect::code) != carried.conditions.end();
-        expect(power.use != Use::lays || laid, name + " lays its effect in camp");
+        use_in_camp(catalog, key, hale, user_state, mark_state, random);
+        healed.add((on_mark ? mark_state : user_state).hit_points - (hale.hit_points - wounds));
+        expect(effect == 0 || lies_on(user_state), name + " lays its effect in camp");
+        expect(effect == 0 || lies_on(mark_state) == for_party,
+               name + (for_party ? " misses the party in camp" : " reaches others in camp"));
+        expect(number != 113 || (mark_state.hit_points == 1 && mark_state.description.empty()),
+               name + " frees a statue in camp");
     }
     expect(power.use != Use::heals || healed.are(power.dice),
            name + " heals " + healed.text() + " in camp");
@@ -2210,6 +2244,16 @@ bool has_own_routine(const por::ItemRecord &item, GoldBoxGame game)
     return game == treasures && special >= 0x0E && special <= 0x11;
 }
 
+bool logged_nothing_cast(const rules::CombatSession &session)
+{
+    const auto state = session.snapshot();
+    return std::ranges::none_of(state.log_entries,
+                                [](const rules::LogEntry &entry)
+                                {
+                                    return entry.message.source == "{name} casts {spell}.";
+                                });
+}
+
 void every_used_power(const Catalog &catalog)
 {
     std::set<std::pair<int, int>> powers;
@@ -2221,12 +2265,19 @@ void every_used_power(const Catalog &catalog)
         }
         if (has_own_routine(item, catalog.game))
         {
-            // KNOWN GAP, as the rules stand today: none of the four routines
-            // is written, so these items offer nothing to use. They must not
-            // cast the spell their effect byte happens to number.
-            expect(!use_in_fight(catalog, item, {}, 1, victim()).offered &&
-                       !catalog.rules->usable_outside_combat(por::original_item_key(item)),
-                   describe(catalog.game, item) + " casts a spell");
+            // Papers and maps are only read, on the town screen (treasure_tests);
+            // the boots jump in a fight, and the potion empowers anywhere.
+            // None casts the spell its effect byte happens to number.
+            constexpr int jumps = 0x0F, lays_effect = 0x11;
+            const int special = item.effect_codes[2];
+            const auto used = use_in_fight(catalog, item, {}, 1, victim());
+            const auto name = describe(catalog.game, item);
+            expect(used.offered == (special == jumps || special == lays_effect) &&
+                       logged_nothing_cast(*used.session),
+                   name + " is misused in a fight");
+            expect(catalog.rules->usable_outside_combat(por::original_item_key(item)) ==
+                       (special == lays_effect),
+                   name + " is misused in camp");
             continue;
         }
         const int number = power_number(item, catalog.game);
@@ -2274,12 +2325,13 @@ Blow strike(const Catalog &catalog, const Fighter &attacker, const Fighter &defe
     blow.session = fight(catalog, {attacker, defender, bystander}, seed);
     auto &session = *blow.session;
     check(turn_of(session, attacker.name), "The attacker gets a turn");
-    const auto melee = offered(session, "melee", defender.name);
-    if (!melee)
+    auto attack = offered(session, "melee", defender.name);
+    attack = attack ? attack : offered(session, "ranged", defender.name);
+    if (!attack)
     {
         return blow;
     }
-    check(session.submit(*melee), "The attacker strikes");
+    check(session.submit(*attack), "The attacker strikes");
     blow.hit = logged(session, "{attacker} hits {name} for {damage}.") > 0;
     blow.harm = lost_hit_points(session, defender.name);
     return blow;
@@ -2435,6 +2487,32 @@ void undead_slayer(const Catalog &catalog, const por::ItemRecord &item)
     check_bane(catalog, item, {of_type(4), 2, blow}, "type 4");
 }
 
+// How often the bearer strikes, in 20 fights, at an enemy that steps away from
+// beside it (cbtacts.pas, AttacksOfOpportunity).
+int free_attacks_of(const Catalog &catalog, const por::ItemRecord &item)
+{
+    const std::array items{&item};
+    int struck = 0;
+    for (std::uint64_t seed = 1; seed <= 20; ++seed)
+    {
+        const auto session =
+            fight(catalog, {wearer(catalog, items), foe(beside_cell, victim())}, seed);
+        check(turn_of(*session, mark), "The enemy gets a turn");
+        constexpr rules::Cell away{beside_cell.x + 1, beside_cell.y};
+        obey(*session, offered(*session, "move", {}, away), "a step away");
+        struck += logged(*session, "{attacker} strikes {name} leaving.");
+    }
+    return struck;
+}
+
+// The bearers of Curse's effects 74 and 75 strike no one leaving them.
+void check_no_free_attacks(const Catalog &catalog, const por::ItemRecord &item)
+{
+    expect(free_attacks_of(catalog, without_effect(item)) >= 10 &&
+               free_attacks_of(catalog, item) == 0,
+           describe(catalog.game, item) + " keeps its bearer from free attacks");
+}
+
 // Curse's EffDragonSlayer: three times a d12, and 4, at creature type 3.
 void curse_dragon_slayer(const Catalog &catalog, const por::ItemRecord &item)
 {
@@ -2455,6 +2533,7 @@ void curse_dragon_slayer(const Catalog &catalog, const por::ItemRecord &item)
     }
     expect(dice.are({1, 12, 0}),
            describe(catalog.game, item) + " slays dragons for " + dice.text());
+    check_no_free_attacks(catalog, item);
 }
 
 // Curse's EffBaneWeapon: 3 better and harder at creature type 8.
@@ -2811,6 +2890,16 @@ void boots_of_speed(const Catalog &catalog, const por::ItemRecord &item)
     const int better = hit_better_through(catalog, item, victim());
     expect(better == (catalog.game == secret ? -2 : 0),
            describe(catalog.game, item) + " is hit " + std::to_string(better) + " better");
+    // A slowed 9 squares are 4, which the boots double.
+    constexpr int slowed = 42, feet_a_square = 5;
+    const std::array items{&item};
+    auto mover = wearer(catalog, items);
+    mover.numbers.movement = 9;
+    mover.numbers.effects.push_back({slowed, 0, 255, false});
+    const auto session = fight(catalog, {mover, foe({7, 7}, victim())}, 5);
+    check(turn_of(*session, user), "The wearer gets a turn");
+    expect(view_of(session->snapshot(), user).movement_feet == 8 * feet_a_square,
+           describe(catalog.game, item) + " doubles the whole squares Slow leaves");
 }
 
 // EffDisplaced: the first attack at its wearer each fight goes astray.
@@ -2992,6 +3081,7 @@ void spell_failure(const Catalog &catalog, const por::ItemRecord &item)
     }
     expect(std::abs(failed - 50) <= 20,
            name + " spoils " + std::to_string(failed) + " spells of 100");
+    check_no_free_attacks(catalog, item);
 }
 
 // EffSetAttackDamage and fx_fixed_dice_attack: a hoopak's own dice, whatever
@@ -3021,6 +3111,32 @@ void hoopak(const Catalog &catalog, const por::ItemRecord &item)
     const auto beside = harm_of("melee", beside_cell), afar = harm_of("ranged", mark_cell);
     expect(beside.are({1, 6, 2 + item.magic_bonus}), name + " strikes for " + beside.text());
     expect(afar.are({1, 4, 1 + item.magic_bonus}), name + " shoots for " + afar.text());
+
+    // It hits by its bearer's own THAC0 and Strength's bonus beside the target
+    // or Dexterity's from afar: neither its plus nor a kender's 2 counts, of
+    // which the bearer's numbers here have the plus alone.
+    constexpr int kender = 5, strength_bonus = 1, dexterity_bonus = 3;
+    auto bearer = striker_with(catalog, item, false);
+    bearer.numbers.strength = 18;
+    bearer.numbers.exceptional_strength = 0;
+    bearer.numbers.initiative_bonus = dexterity_bonus;
+    for (const auto &[cell, bonus] :
+         {std::pair{beside_cell, strength_bonus}, std::pair{mark_cell, dexterity_bonus}})
+    {
+        bearer.numbers.race = kender;
+        auto plain = bearer;
+        std::erase_if(plain.numbers.effects,
+                      [own = original::canonical_effect(item.effect_codes[1], catalog.game)](
+                          const original::Effect &effect)
+                      {
+                          return effect.code == own;
+                      });
+        check(plain.numbers.effects != bearer.numbers.effects, "The hoopak lays its effect");
+        const auto target = foe(cell, victim());
+        const int better = hits_better(catalog, {bearer, target}, {plain, target});
+        expect(better == bonus - item.magic_bonus - 2,
+               name + " hits " + std::to_string(better) + " better by its effect");
+    }
 }
 
 // Dark Queen's effect 150 (fx_slowed; hero.c, calc_move; spellcst.c, the hold
@@ -3049,15 +3165,16 @@ void free_action(const Catalog &catalog, const por::ItemRecord &item)
     expect(held >= 10, "Hold Person holds one without the item");
 }
 
-// KNOWN GAP, as the rules stand today: readying Dark Queen's item of effect
-// 140 turns its bearer to stone (charview.c, item_effect; spellfx.c,
-// power_stone_self). Here it is only cursed.
+// Readying Dark Queen's item of effect 140 turns its bearer to stone
+// (charview.c, item_effect; spellfx.c, power_stone_self). One already readied
+// as a fight begins does nothing more.
 void turns_bearer_to_stone(const Catalog &catalog, const por::ItemRecord &item)
 {
     const std::array items{&item};
     const auto session = fight(catalog, {wearer(catalog, items), foe({7, 7}, victim())}, 5);
-    expect(item.cursed_raw != 0 && lost_hit_points(*session, user) == 0,
-           describe(catalog.game, item) + " has its effect now: check it");
+    expect(lost_hit_points(*session, user) == 0 &&
+               catalog.rules->stones_wielder(por::original_item_key(item)),
+           describe(catalog.game, item) + " does not turn whoever readies it to stone");
 }
 
 using WornCheck = void (*)(const Catalog &, const por::ItemRecord &);
@@ -3224,13 +3341,13 @@ bool worn_power_is_known(int special, GoldBoxGame game)
     }
 }
 
-// KNOWN GAP, as the rules stand today: Pool's aligned weapons (handler 132,
-// EffAlignedWeapon) should leave the hand of one whose alignment is not their
-// effect byte's low half, and burn it for the high half; and its boulder (135,
-// EffBoulder) the hand of one with a Strength below 19. Anyone may ready them.
+// Pool's aligned weapons (handler 132, EffAlignedWeapon) leave the hand of one
+// whose alignment is not their effect byte's low half, and burn it for the high
+// half; and its boulder (135, EffBoulder) the hand of one with a Strength below
+// 19.
 void pools_particular_weapons(const Catalog &catalog)
 {
-    constexpr int aligned = 132, boulder = 135;
+    constexpr int aligned = 132, boulder = 135, alignments = 9;
     for (const auto &item : catalog.items)
     {
         const int special = item.effect_codes[2];
@@ -3238,11 +3355,29 @@ void pools_particular_weapons(const Catalog &catalog)
         {
             continue;
         }
+        const auto key = por::original_item_key(item);
         auto sheet = sheet_with_levels(every_class, pool);
-        sheet.original->alignment = (item.effect_codes[1] % 16 + 1) % 9;
-        check(fight_numbers(catalog, holders[0], {}).strength < 19, "The holder is no giant");
-        expect(refusal(catalog, sheet, item, {}).empty(),
-               describe(pool, item) + " is refused now: check whom and how");
+        const auto rebuff = [&]
+        {
+            return catalog.rules->wielder_rebuff(sheet, {}, {}, key);
+        };
+        if (special == boulder)
+        {
+            sheet.scores[rules::Ability::strength] = 18;
+            expect(rebuff().refusal == "Must have Giant Strength",
+                   describe(pool, item) + " is readied without giant strength");
+            sheet.scores[rules::Ability::strength] = 19;
+            expect(rebuff().refusal.empty(), describe(pool, item) + " is refused to a giant");
+            continue;
+        }
+        for (int alignment = 0; alignment < alignments; ++alignment)
+        {
+            sheet.original->alignment = alignment;
+            const auto burn = rebuff().burn;
+            const bool suits = alignment == item.effect_codes[1] % 16;
+            expect(suits ? !burn : burn == item.effect_codes[1] / 16,
+                   describe(pool, item) + " meets alignment " + std::to_string(alignment));
+        }
     }
 }
 

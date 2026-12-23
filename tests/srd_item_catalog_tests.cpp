@@ -3546,7 +3546,8 @@ void raising_scroll(std::uint8_t number, GoldBoxGame game, const std::string &sp
     camp.party.restore(std::move(state));
     const auto scroll = camp.collect(original_item(scroll_type(game, true), {number, 0, 0}));
     check(camp.definition(scroll) == "scroll:divine:" + spell &&
-              camp.party.read_scroll(camp.id, scroll, fallen, "0:" + spell) && !camp.holds(scroll),
+              camp.party.read_scroll(camp.id, scroll, fallen, "0:" + spell).worked &&
+              !camp.holds(scroll),
           spell + " is read in camp");
     const auto &risen = camp.party.member(fallen).vitals;
     check(!risen.dead && risen.hit_points == (whole ? full : 1), spell + " brings the dead back");

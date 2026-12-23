@@ -743,6 +743,53 @@ void mend_gateway_scripts(por::PhlanResources &town)
     add_purple_rocks_scrag_fight(town);
 }
 
+// The whole map of each of Treasures' map items (special byte 10h), its effect
+// byte the GEO record: a square is the automap's symbol of its walls, 1 north,
+// 2 east, 4 south and 8 west (viewchar.pas, ShowItemMap).
+void add_treasures_item_maps(const por::detail::AreaFiles &files, const VgaPicture &symbols,
+                             const VgaColorTable &colors, por::PhlanResources &root)
+{
+    constexpr int shows_map = 0x10;
+    constexpr unsigned wall_symbols = 16;
+    std::vector<Image> squares;
+    for (unsigned walls = 0; walls < wall_symbols; ++walls)
+    {
+        squares.push_back(vga_rgba(symbols.frames.at(walls), colors));
+    }
+    for (const auto &definition : root.item_definitions)
+    {
+        const auto &codes = definition.second.stored.effect_codes;
+        if (codes[2] != shows_map || root.item_maps.contains(codes[1]))
+        {
+            continue;
+        }
+        const auto map = por::decode_geo_map(files.record("GEO1.DAX", codes[1]));
+        if (!map)
+        {
+            throw EclError("Invalid item map " + std::to_string(codes[1]));
+        }
+        const unsigned size = squares.front().width;
+        Image picture;
+        picture.width = static_cast<std::uint16_t>(map->width * size);
+        picture.height = static_cast<std::uint16_t>(map->height * size);
+        picture.rgba = std::vector<std::uint8_t>(std::size_t{4} * picture.width * picture.height);
+        for (unsigned y = 0; y < map->height; ++y)
+        {
+            for (unsigned x = 0; x < map->width; ++x)
+            {
+                const auto &walls = map->at(x, y).walls;
+                std::size_t symbol = 0;
+                for (std::size_t side = 0; side < walls.size(); ++side)
+                {
+                    symbol |= walls[side] != 0 ? std::size_t{1} << side : 0U;
+                }
+                por::detail::draw_over(picture, squares[symbol], x * size, y * size);
+            }
+        }
+        root.item_maps.emplace(codes[1], std::move(picture));
+    }
+}
+
 // Treasures' overland (docs/PROJECT-REFERENCE.md, The overland): each map's
 // picture (OVER 51 to 57) in the colors of each record that only sets colors
 // (1 to 4), which the cell 42h picks, and the party's arrow on it (the
@@ -788,6 +835,7 @@ void add_treasures_overland(const por::detail::AreaFiles &files, por::PhlanResou
         root.overland_arrows[facing] =
             vga_rgba(symbols->frames[first_arrow + facing], symbol_colors, see_through);
     }
+    add_treasures_item_maps(files, *symbols, symbol_colors, root);
     for (const auto &record : files.archive("LUCK.DAX").records)
     {
         if (auto text = treasures::decode_luck_text(record.bytes))

@@ -315,6 +315,16 @@ Dictionary character_sheet_data(const CharacterSheet &sheet, const Ref<Texture2D
     return data;
 }
 
+String burn_notice(const opengold::CampaignParty &party, opengold::MemberId member, int damage)
+{
+    const auto &name = party.member(member).character.sheet().name;
+    return i18n::format(
+        party.rule_module().plays_original_records()
+            ? N_("The weapon will not stay in {name}'s hand and burns for {damage} magic damage.")
+            : N_("The sword will not stay in {name}'s hand and burns for {damage} Force damage."),
+        {{"name", String::utf8(name.c_str())}, {"damage", damage}});
+}
+
 ItemNotice toggle_readied(opengold::CampaignParty &party, opengold::MemberId member,
                           std::uint64_t item)
 {
@@ -324,17 +334,21 @@ ItemNotice toggle_readied(opengold::CampaignParty &party, opengold::MemberId mem
         party.unequip(member, item);
         return {};
     }
+    const auto readied = party.member(member).character.inventory().find(item);
+    const bool stones = readied && party.rule_module().stones_wielder(readied->get().definition_id);
     const auto burn = party.equip(member, item, opengold::rules::EquipmentOperation::equip,
                                   opengold::TakenPlace::swap);
+    if (stones)
+    {
+        const auto &name = party.member(member).character.sheet().name;
+        return {item,
+                i18n::format(N_("{name} turns to stone."), {{"name", String::utf8(name.c_str())}})};
+    }
     if (!burn)
     {
         return {};
     }
-    return {item,
-            i18n::format(
-                N_("The sword will not stay in {name}'s hand and burns for {damage} Force damage."),
-                {{"name", String::utf8(party.member(member).character.sheet().name.c_str())},
-                 {"damage", burn->damage}})};
+    return {item, burn_notice(party, member, burn->damage)};
 }
 
 Dictionary auto_equip_options(opengold::GearPreference current)

@@ -104,6 +104,10 @@ inline constexpr int native_elixir_youth = 201;
 // Dark Queen's own item powers 138 and 139 (spellfx.c, power_strike and
 // power_stone_gaze).
 inline constexpr int native_power_strike = 508, native_stone_gaze = 509;
+// What Treasures' jumping boots and potion of spell enhancing do when used
+// (viewchar.pas, UseJumpItem and UseEffectItem): routines of their own, no
+// spells, by special bytes 0Fh and 11h. The jump aims as its table's row 127.
+inline constexpr int treasures_jump = 510, treasures_empowerment = 511;
 
 // The spell or item power of this number (1 to 67, Curse's 158 and 166 to
 // 200, Secret's 236, 256, 290, 296, 298 and 310 to 317, and Pools of

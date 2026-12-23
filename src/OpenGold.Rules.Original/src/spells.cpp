@@ -774,6 +774,13 @@ const Spell *spell(int number) noexcept
     {
         return &powers[static_cast<std::size_t>(number - native_power_strike)];
     }
+    static constexpr std::array<Spell, 2> treasures_routines{
+        {{"Jump", SpellClass::item, 4, 4, 0, 0, 0, 8, 0, 0, 4, 0, 1, 1, 0, false, 0},
+         {"Spell Enhancing", SpellClass::item, 6, 0, 0, 0, 0, 0, 1, 0, 4, 0, 2, 0, 0, false, 0}}};
+    if (number == treasures_jump || number == treasures_empowerment)
+    {
+        return &treasures_routines[static_cast<std::size_t>(number - treasures_jump)];
+    }
     // Champions' deity gifts share a separate level-zero preparation allowance.
     // Their caster level is the cleric's; IDs stay distinct from ordinary spells.
     static constexpr std::array<Spell, 7> gifts{

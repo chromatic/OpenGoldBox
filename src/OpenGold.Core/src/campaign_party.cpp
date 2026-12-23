@@ -409,6 +409,27 @@ void keep_item_uses(PartyMember &member, std::uint64_t id, unsigned left, GoldBo
     member.character.replace_inventory(std::move(inventory));
 }
 
+// A use outside a fight takes one of a stack or a charge; an original item of
+// no charges never runs out (viewchar.pas, UseItem).
+void spend_item_use(PartyMember &member, std::uint64_t id, GoldBoxGame game)
+{
+    const auto &item = member.character.inventory().find(id)->get();
+    const auto record = por::item_of_original_key(item.definition_id);
+    if (record && record->effect_codes[0] == 0)
+    {
+        return;
+    }
+    keep_item_uses(member, id, item.quantity - 1, game);
+}
+
+// An original item, not a scroll, whose power works outside a fight.
+bool charged_original(const rules::RulesModule &rules, const PartyMember &member, std::uint64_t id)
+{
+    const auto item = member.character.inventory().find(id);
+    return rules.plays_original_records() && item && !original_scroll(member, id) &&
+           rules.usable_outside_combat(item->get().definition_id);
+}
+
 // An original item whose magic the fight changed (a black pudding's acid on
 // armor) keeps the plus it has left in its record, and so in its key; its name
 // stays, as the original's does.
@@ -527,8 +548,16 @@ void remove_ended_items(const rules::RestRules &rules, PartyMember &member)
 {
     if (auto inventory = lasting_inventory(rules, member.character, member.vitals))
     {
-        std::erase_if(member.equipped, [&](auto id) { return !inventory->find(id); });
-        std::erase_if(member.item_sources, [&](const auto &entry) { return !inventory->find(entry.first); });
+        std::erase_if(member.equipped,
+                      [&](auto id)
+                      {
+                          return !inventory->find(id);
+                      });
+        std::erase_if(member.item_sources,
+                      [&](const auto &entry)
+                      {
+                          return !inventory->find(entry.first);
+                      });
         member.character.replace_inventory(std::move(*inventory));
     }
 }
@@ -1743,11 +1772,23 @@ std::optional<rules::HazardAttackResult> CampaignParty::equip(MemberId id, std::
     {
         throw std::runtime_error("Invalid equip operation");
     }
+    // The original asks a weapon whom it is for once nothing else keeps it
+    // from the hand (viewchar.pas, ToggleReadyItem).
+    if (rules_->plays_original_records() && !equipment_outcome(id, item, operation, taken_place))
+    {
+        return std::nullopt;
+    }
     if (auto burn = refuse_bound_weapon(id, item))
     {
         return burn;
     }
+    const auto carried = member(id).character.inventory().find(item);
+    const bool stones = carried && rules_->stones_wielder(carried->get().definition_id);
     change_equipment(id, item, operation, taken_place);
+    if (stones && !member(id).vitals.dead)
+    {
+        turn_to_stone(id);
+    }
     return std::nullopt;
 }
 
@@ -1756,15 +1797,33 @@ std::optional<rules::HazardAttackResult> CampaignParty::refuse_bound_weapon(Memb
 {
     editable();
     const auto &wielder = member(id);
-    if (!refuses_wielder(wielder, item))
+    rules::HazardAttack burn;
+    burn.damage_type = "force";
+    if (refuses_wielder(wielder, item))
+    {
+        // Byte 61's high four bits are the damage, as Force (the user, 2026-10-22).
+        burn.damage_bonus = wielder.item_sources.at(item).stored.effect_codes[1] >> 4;
+    }
+    else if (const auto carried = wielder.character.inventory().find(item))
+    {
+        const auto rebuff =
+            rules_->wielder_rebuff(wielder.character.sheet(), wielder.vitals,
+                                   equipped_definitions(wielder), carried->get().definition_id);
+        if (!rebuff.refusal.empty())
+        {
+            throw std::runtime_error(std::string(rebuff.refusal));
+        }
+        if (!rebuff.burn)
+        {
+            return std::nullopt;
+        }
+        burn.damage_bonus = *rebuff.burn;
+        burn.damage_type = "magic";
+    }
+    else
     {
         return std::nullopt;
     }
-    const auto source = wielder.item_sources.find(item);
-    // Byte 61's high four bits are the damage, as Force (the user, 2026-10-22).
-    rules::HazardAttack burn;
-    burn.damage_bonus = source->second.stored.effect_codes[1] >> 4;
-    burn.damage_type = "force";
     burn.automatic = true;
     auto next = state_;
     auto &burned = member_in(next, id);
@@ -1814,8 +1873,8 @@ std::vector<std::uint64_t> CampaignParty::swapped_out(MemberId id, std::uint64_t
         readied.push_back(m.character.inventory().find(worn)->get().definition_id);
     }
     std::vector<std::uint64_t> out;
-    for (const auto at : rules_->readied_in_the_way(m.character.sheet(), readied,
-                                                    chosen->get().definition_id))
+    for (const auto at :
+         rules_->readied_in_the_way(m.character.sheet(), readied, chosen->get().definition_id))
     {
         if (at >= m.equipped.size() ||
             equipment_refusal(id, m.equipped[at], rules::EquipmentOperation::unequip))
@@ -1829,8 +1888,7 @@ std::vector<std::uint64_t> CampaignParty::swapped_out(MemberId id, std::uint64_t
 
 std::optional<CampaignParty::EquipmentOutcome>
 CampaignParty::equipment_outcome(MemberId id, std::uint64_t item,
-                                 rules::EquipmentOperation operation,
-                                 TakenPlace taken_place) const
+                                 rules::EquipmentOperation operation, TakenPlace taken_place) const
 {
     editable();
     const auto &before = member(id);
@@ -1983,6 +2041,12 @@ CampaignParty::equipment_plans(const PartyMember &m, std::uint64_t item,
 {
     using rules::EquipmentOperation;
     using rules::EquipmentSlot;
+    const auto rebuffed = [&](std::string_view definition)
+    {
+        const auto rebuff = rules_->wielder_rebuff(m.character.sheet(), m.vitals,
+                                                   equipped_definitions(m), definition);
+        return rebuff.burn || !rebuff.refusal.empty();
+    };
     // Whether auto-equip may put this item on at all.
     const auto may_equip = [&](std::uint64_t id)
     {
@@ -1992,9 +2056,10 @@ CampaignParty::equipment_plans(const PartyMember &m, std::uint64_t item,
         const bool gear = (info.slot == EquipmentSlot::weapon && !info.ranged) ||
                           info.slot == EquipmentSlot::armor || info.slot == EquipmentSlot::shield ||
                           info.slot == EquipmentSlot::worn;
-        const bool refused =
-            known.unidentified ? unidentified == UnidentifiedMagic::skip
-                               : rules_->cursed_item(entry.definition_id) || refuses_wielder(m, id);
+        const bool refused = known.unidentified
+                                 ? unidentified == UnidentifiedMagic::skip
+                                 : rules_->cursed_item(entry.definition_id) ||
+                                       refuses_wielder(m, id) || rebuffed(entry.definition_id);
         return gear && !refused && rules_->suits(m.character.sheet(), entry.definition_id);
     };
     if (!m.character.inventory().find(item) || !may_equip(item) ||
@@ -2650,7 +2715,7 @@ void CampaignParty::read_manual(MemberId id, std::uint64_t item)
     edit(id) = std::move(reader);
 }
 
-void CampaignParty::drink_potion(MemberId id, std::uint64_t item)
+CampCasting CampaignParty::drink_potion(MemberId id, std::uint64_t item)
 {
     editable();
     auto next = state_;
@@ -2660,7 +2725,17 @@ void CampaignParty::drink_potion(MemberId id, std::uint64_t item)
     {
         throw std::runtime_error("Unknown item");
     }
-    const auto left = potion->get().quantity - 1;
+    const auto miscast = rules_->camp_miscast(drinker.character.sheet(),
+                                              equipped_definitions(drinker), next.random_state);
+    if (miscast != rules::CampMiscast::none)
+    {
+        if (miscast == rules::CampMiscast::spends_use)
+        {
+            spend_item_use(drinker, item, game());
+        }
+        state_ = std::move(next);
+        return {.worked = false, .miscast = true};
+    }
     rules_->drink_potion(drinker.character.sheet(), drinker.vitals, potion->get().definition_id,
                          next.random_state);
     // What it changes for good goes into the level history (the original
@@ -2672,8 +2747,9 @@ void CampaignParty::drink_potion(MemberId id, std::uint64_t item)
             throw std::runtime_error("An item's lasting change cannot be kept");
         }
     }
-    keep_item_uses(drinker, item, left, game());
+    spend_item_use(drinker, item, game());
     state_ = std::move(next);
+    return {};
 }
 
 void CampaignParty::use_wand_of_secrets(MemberId id, std::uint64_t item)
@@ -3393,7 +3469,9 @@ unsigned CampaignParty::appraise_gem(Coin kind, GoldBoxGame game)
                                                 return roll <= value.highest_roll;
                                             });
     return row.base / scale +
-           static_cast<unsigned>(roll_die(state_.random_state, static_cast<int>(row.span / scale))) - 1;
+           static_cast<unsigned>(
+               roll_die(state_.random_state, static_cast<int>(row.span / scale))) -
+           1;
 }
 
 bool CampaignParty::award_loot(const std::array<unsigned, 7> &wealth,
@@ -3706,8 +3784,8 @@ void CampaignParty::train_by_sting(MemberId id, std::vector<std::string> spells)
     auto choice = rules_->default_advancement(before.character.sheet());
     choice.spells = std::move(spells);
     auto random = state_.random_state;
-    rules_->roll_advancement(before.character.sheet(), std::numeric_limits<unsigned>::max(),
-                             choice, random);
+    rules_->roll_advancement(before.character.sheet(), std::numeric_limits<unsigned>::max(), choice,
+                             random);
     auto advanced = preview_level(id, choice);
     advanced.experience =
         rules_->experience_after_advance(before.character.sheet(), before.experience);
@@ -4687,7 +4765,8 @@ void CampaignParty::repair_at_temple()
             continue;
         }
         auto &patient = member_in(next, id);
-        while (const auto change = rules_->repair_temple_member(sheet_as_worn(patient), patient.vitals))
+        while (const auto change =
+                   rules_->repair_temple_member(sheet_as_worn(patient), patient.vitals))
         {
             if (!patient.character.advance(*rules_, patient.vitals, *change))
             {
@@ -4976,7 +5055,8 @@ std::vector<rules::CampAction> CampaignParty::scroll_actions(MemberId id, std::u
     const bool readied_original =
         carried && original_scroll(reader, item) &&
         std::find(reader.equipped.begin(), reader.equipped.end(), item) != reader.equipped.end();
-    if (!carried || (!rules::parse_scroll_key(carried->get().definition_id) && !readied_original))
+    if (!carried || (!rules::parse_scroll_key(carried->get().definition_id) && !readied_original &&
+                     !charged_original(*rules_, reader, item)))
     {
         return {};
     }
@@ -5076,11 +5156,13 @@ void keep_spell_outcome(PartyState &state, PartyMember &caster,
     }
     constexpr std::size_t most_items = 16;
     const auto &items = caster.character.inventory().items();
-    const auto prior = std::ranges::find_if(items, [game](const InventoryItem &item)
-    {
-        const auto record = por::item_of_original_key(item.definition_id);
-        return record && original::is_spiritual_hammer(*record, game);
-    });
+    const auto prior =
+        std::ranges::find_if(items,
+                             [game](const InventoryItem &item)
+                             {
+                                 const auto record = por::item_of_original_key(item.definition_id);
+                                 return record && original::is_spiritual_hammer(*record, game);
+                             });
     if (prior != items.end())
     {
         if (game != GoldBoxGame::treasures_of_the_savage_frontier)
@@ -5115,8 +5197,8 @@ void keep_spell_outcome(PartyState &state, PartyMember &caster,
 }
 } // namespace
 
-bool CampaignParty::read_scroll(MemberId user, std::uint64_t item, MemberId target,
-                                std::string_view action, bool underwater)
+CampCasting CampaignParty::read_scroll(MemberId user, std::uint64_t item, MemberId target,
+                                       std::string_view action, bool underwater)
 {
     editable();
     require_active({user, target});
@@ -5130,7 +5212,7 @@ bool CampaignParty::read_scroll(MemberId user, std::uint64_t item, MemberId targ
     {
         throw std::runtime_error("That spell cannot be read from the scroll now");
     }
-    if (original_scroll(member(user), item))
+    if (original_scroll(member(user), item) || charged_original(*rules_, member(user), item))
     {
         return read_original_scroll(user, item, target, *chosen, underwater);
     }
@@ -5164,14 +5246,15 @@ bool CampaignParty::read_scroll(MemberId user, std::uint64_t item, MemberId targ
     const auto spells = rules::parse_scroll_key(key)->spells.size();
     keep_scroll_spells(reader, item, ((1U << spells) - 1) & ~(1U << (action[0] - '0')), game());
     state_ = std::move(next);
-    return cast;
+    return {.worked = cast};
 }
 
 // An original scroll's spell read outside a fight (viewchar.pas, UseItem):
 // cast as the camp casts it, at the sixth level, and gone from the scroll,
-// which goes with its last (magic.pas, RemoveSpellFromScroll).
-bool CampaignParty::read_original_scroll(MemberId user, std::uint64_t item, MemberId target,
-                                         const rules::CampAction &choice, bool underwater)
+// which goes with its last (magic.pas, RemoveSpellFromScroll). A charged item's
+// power is used the same way, for a charge.
+CampCasting CampaignParty::read_original_scroll(MemberId user, std::uint64_t item, MemberId target,
+                                                const rules::CampAction &choice, bool underwater)
 {
     auto next = state_;
     auto &reader = member_in(next, user);
@@ -5199,17 +5282,28 @@ bool CampaignParty::read_original_scroll(MemberId user, std::uint64_t item, Memb
     }
     else
     {
-        identify_item(reader, item);
+        if (original_scroll(reader, item))
+        {
+            identify_item(reader, item);
+        }
         key = rules_definition(reader, reader.character.inventory().find(item)->get());
     }
+    const auto miscast = rules_->camp_miscast(reader.character.sheet(),
+                                              equipped_definitions(reader), next.random_state);
+    if (miscast == rules::CampMiscast::keeps_use)
+    {
+        state_.random_state = next.random_state;
+        return {.worked = false, .miscast = true};
+    }
+    const bool astray = miscast != rules::CampMiscast::none;
     bool cast = false;
-    if (chosen.whole_party)
+    if (chosen.whole_party && !astray)
     {
         auto party = camp_targets(next);
         cast = rules_->use_original_party_scroll(reader.character.sheet(), reader.vitals, party,
                                                  key, chosen.id, next.random_state);
     }
-    else
+    else if (!astray)
     {
         auto &patient = member_in(next, target);
         const bool was_dead = patient.vitals.dead;
@@ -5239,7 +5333,13 @@ bool CampaignParty::read_original_scroll(MemberId user, std::uint64_t item, Memb
     {
         spend_bundle_spell(reader, item, bundled_spell, *rules_);
         state_ = std::move(next);
-        return cast;
+        return {.worked = cast, .miscast = astray};
+    }
+    if (!original_scroll(reader, item))
+    {
+        spend_item_use(reader, item, game());
+        state_ = std::move(next);
+        return {.worked = cast, .miscast = astray};
     }
     // RemoveSpellFromScroll consumes the last matching spell in this record.
     const auto &codes = reader.item_sources.at(item).stored.effect_codes;
@@ -5253,7 +5353,7 @@ bool CampaignParty::read_original_scroll(MemberId user, std::uint64_t item, Memb
     }
     keep_original_scroll_spells(reader, item, ~(1U << spent));
     state_ = std::move(next);
-    return cast;
+    return {.worked = cast, .miscast = astray};
 }
 
 namespace
@@ -5516,10 +5616,13 @@ bool CampaignParty::detecting_magic() const
     {
         return false;
     }
-    return std::ranges::any_of(state_.slots, [this](MemberId id)
-    {
-        return id && rules_->script_has_effect(profile(id), member(id).vitals, 5).value_or(false);
-    });
+    return std::ranges::any_of(
+        state_.slots,
+        [this](MemberId id)
+        {
+            return id &&
+                   rules_->script_has_effect(profile(id), member(id).vitals, 5).value_or(false);
+        });
 }
 
 bool CampaignParty::finding_traps() const
@@ -5533,10 +5636,13 @@ bool CampaignParty::finding_traps() const
     {
         return false;
     }
-    return std::ranges::any_of(state_.slots, [this](MemberId id)
-    {
-        return id && rules_->script_has_effect(profile(id), member(id).vitals, 19).value_or(false);
-    });
+    return std::ranges::any_of(
+        state_.slots,
+        [this](MemberId id)
+        {
+            return id &&
+                   rules_->script_has_effect(profile(id), member(id).vitals, 19).value_or(false);
+        });
 }
 
 int CampaignParty::reaction_charisma(MemberId id) const
@@ -5556,8 +5662,8 @@ bool CampaignParty::camp_action_needs_confirmation(MemberId target, std::string_
                                                   action);
 }
 
-void CampaignParty::use_camp_action(MemberId user, MemberId target, std::string_view action,
-                                    bool confirmed)
+CampCasting CampaignParty::use_camp_action(MemberId user, MemberId target, std::string_view action,
+                                           bool confirmed)
 {
     editable();
     if (action.starts_with("identify"))
@@ -5582,6 +5688,13 @@ void CampaignParty::use_camp_action(MemberId user, MemberId target, std::string_
                                      {
                                          return a.id == action;
                                      });
+    if (chosen != actions.end() && action.starts_with("cast:") &&
+        rules_->camp_miscast(caster.character.sheet(), equipped_definitions(caster),
+                             next.random_state) != rules::CampMiscast::none)
+    {
+        state_ = std::move(next);
+        return {.worked = false, .miscast = true};
+    }
     // A whole-party action such as Prayer of Healing picks its own members
     // among the active ones; `target` is not used.
     if (chosen != actions.end() && chosen->whole_party)
@@ -5626,6 +5739,7 @@ void CampaignParty::use_camp_action(MemberId user, MemberId target, std::string_
         }
     }
     state_ = std::move(next);
+    return {};
 }
 
 std::optional<CoinExchange> CampaignParty::read_character(PartySlot slot, const por::EclMachine &vm,

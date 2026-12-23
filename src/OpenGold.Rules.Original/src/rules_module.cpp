@@ -808,6 +808,10 @@ class OriginalModule final : public RulesModule, public SheetDisplayRules
                                                    std::span<const std::string> candidates,
                                                    unsigned selected,
                                                    EquipmentOperation) const override;
+    [[nodiscard]] WielderRebuff wielder_rebuff(const CharacterSheet &, const VitalState &,
+                                               std::span<const std::string> gear,
+                                               std::string_view item) const override;
+    [[nodiscard]] bool stones_wielder(std::string_view item) const override;
     [[nodiscard]] std::vector<unsigned> readied_in_the_way(const CharacterSheet &,
                                                            std::span<const std::string> readied,
                                                            std::string_view item) const override;
@@ -889,6 +893,8 @@ class OriginalModule final : public RulesModule, public SheetDisplayRules
     }
 
     [[nodiscard]] bool usable_outside_combat(std::string_view item) const override;
+    CampMiscast camp_miscast(const CharacterSheet &user, std::span<const std::string> gear,
+                             RandomState &random_state) const override;
     [[nodiscard]] bool cursed_item(std::string_view item) const override;
 
     [[nodiscard]] CursedItemRelief cursed_item_relief() const override
@@ -939,6 +945,7 @@ class OriginalModule final : public RulesModule, public SheetDisplayRules
     void apply_native_raise(CharacterSheet &sheet) const;
     void age_character(CharacterSheet &sheet, int years) const;
     static void lose_charisma(CharacterSheet &sheet, VitalState &state, int points);
+    static void gain_from_manual(CharacterSheet &sheet, VitalState &state);
     static void refuse_romance(CharacterSheet &sheet, VitalState &state);
     [[nodiscard]] bool receives_experience(const CharacterSheet &sheet,
                                            const VitalState &state) const override;
@@ -1493,6 +1500,31 @@ EquipmentChange OriginalModule::equipment_change(const CharacterSheet &sheet,
     }
     change.indices.push_back(selected);
     return change;
+}
+
+WielderRebuff OriginalModule::wielder_rebuff(const CharacterSheet &sheet, const VitalState &state,
+                                             std::span<const std::string> gear,
+                                             std::string_view item) const
+{
+    const auto game = game_of(sheet.identity);
+    const auto chosen = item_for(item).item;
+    if (const auto burn = aligned_weapon_burn(chosen, original_numbers(sheet).alignment, game))
+    {
+        return {.burn = burn};
+    }
+    auto wielder = character_combatant(sheet, readied(gear));
+    std::ranges::copy(conditions_of(sheet, state), std::back_inserter(wielder.effects));
+    recalculate_combat_strength(wielder, game);
+    if (too_heavy_a_boulder(chosen, wielder.strength, game))
+    {
+        return {.refusal = "Must have Giant Strength"};
+    }
+    return {};
+}
+
+bool OriginalModule::stones_wielder(std::string_view item) const
+{
+    return stones_bearer(item_for(item).item, content_.game);
 }
 
 std::vector<unsigned> OriginalModule::readied_in_the_way(const CharacterSheet &sheet,
@@ -2515,6 +2547,11 @@ void OriginalModule::take_advancement(CharacterSheet &sheet, VitalState &state,
         lose_charisma(sheet, state, *points);
         return;
     }
+    if (choice.rules_data == manual_entry)
+    {
+        gain_from_manual(sheet, state);
+        return;
+    }
     if (choice.rules_data == romance_refused_entry)
     {
         refuse_romance(sheet, state);
@@ -2838,6 +2875,66 @@ void OriginalModule::lose_charisma(CharacterSheet &sheet, VitalState &state, int
     (void)cure(sheet, state, std::array{charisma_rotted});
 }
 
+namespace
+{
+// The Hit Points a point of Constitution from the Manual of Bodily Health
+// adds (effhndlr.pas, EffTrainManual), `constitution` the new score: what
+// Constitution gave before, shared by a count of the levels.
+int manual_hit_points(const CharacterSheet::Original &numbers, int hit_points, int constitution)
+{
+    constexpr int first_bonus = 15, best_for_most = 16;
+    const int fighter = level_in(numbers.class_levels, ClassSlot::fighter);
+    if (constitution < first_bonus || (constitution > best_for_most && fighter == 0))
+    {
+        return 0;
+    }
+    int levels = 0;
+    for (std::size_t slot = 0; slot < class_slot_count; ++slot)
+    {
+        const int each = slot == static_cast<std::size_t>(ClassSlot::fighter)
+                             ? constitution - first_bonus
+                             : (constitution > first_bonus ? 2 : 1);
+        levels += each * numbers.class_levels[slot];
+    }
+    return std::max(hit_points - numbers.rolled_hit_points, 0) / std::max(levels, 1);
+}
+} // namespace
+
+// A month's training with the Manual of Bodily Health is over: a point of
+// Constitution, and its Hit Points, or from 20 on a Hit Point healed an hour
+// (effhndlr.pas, EffTrainManual).
+void OriginalModule::gain_from_manual(CharacterSheet &sheet, VitalState &state)
+{
+    constexpr int heals_from = 20, lasting_strength = 255;
+    const int constitution = ++sheet.scores[Ability::constitution];
+    ++sheet.base[Ability::constitution];
+    change_conditions(sheet, state,
+                      [&](std::vector<Effect> &conditions)
+                      {
+                          const auto finished =
+                              std::ranges::find(conditions, manual_finished, &Effect::code);
+                          if (finished != conditions.end() && --finished->strength <= 0)
+                          {
+                              conditions.erase(finished);
+                          }
+                          if (constitution >= heals_from)
+                          {
+                              conditions.push_back({constitution_heals, constitution_heals_minutes,
+                                                    lasting_strength, true});
+                          }
+                      });
+    if (constitution >= heals_from)
+    {
+        return;
+    }
+    const int gained = manual_hit_points(*sheet.original, sheet.hit_points, constitution);
+    sheet.hit_points += gained;
+    if (state.hit_points > 0)
+    {
+        state.hit_points += gained;
+    }
+}
+
 // The member whose proposal the party refused loses 6 Charisma for good,
 // to 0 at least, and its love (131) is a refused one from now on: its
 // attacks 2 worse, attacks on it 2 better (its romance.pas,
@@ -3083,9 +3180,25 @@ std::vector<AdvancementChoice> OriginalModule::revival_changes(const CharacterSh
     return {change};
 }
 
+namespace
+{
+// An entry for each training by the manual that is over (manual_finished).
+void add_manual_gains(std::vector<AdvancementChoice> &changes,
+                      const std::vector<Effect> &conditions)
+{
+    const auto *finished = condition(conditions, manual_finished);
+    for (int left = finished ? finished->strength : 0; left > 0; --left)
+    {
+        AdvancementChoice change;
+        change.rules_data = std::string(manual_entry);
+        changes.push_back(std::move(change));
+    }
+}
+} // namespace
+
 // What a fight, or an item used outside one, left that the character keeps:
-// the levels drained, the level Restoration gives back (restoring), and the
-// years its age changed by (age_in_years).
+// a training by the manual that ended in it, the levels drained, the level Restoration gives back
+// (restoring), and the years its age changed by (age_in_years).
 std::vector<AdvancementChoice> OriginalModule::lasting_changes(const CharacterSheet &sheet,
                                                                const VitalState &after) const
 {
@@ -3134,6 +3247,7 @@ std::vector<AdvancementChoice> OriginalModule::lasting_changes(const CharacterSh
         }
     }
     const auto &effects = carried.last_fight ? carried.last_fight->effects : carried.conditions;
+    add_manual_gains(changes, effects);
     if (std::ranges::find(effects, restoring, &Effect::code) != effects.end())
     {
         if (const auto given_back = restoration_of(sheet))
@@ -3459,6 +3573,58 @@ void renew_stopped_healing(const CharacterSheet &sheet, VitalState &state,
         }
     }
 }
+
+[[nodiscard]] bool from_the_manual(const Effect &effect, GoldBoxGame game)
+{
+    return game == GoldBoxGame::pool_of_radiance &&
+           (effect.code == studying_manual || effect.code == training_with_manual ||
+            effect.code == constitution_heals);
+}
+
+// The Manual of Bodily Health as time passes (manual_moves_on, in a fight):
+// the month's training starts the moment the day's study ends.
+void follow_manual(const CharacterSheet &sheet, VitalState &state, std::vector<Effect> &conditions,
+                   int passed)
+{
+    const auto game = game_of(sheet.identity);
+    int finished = 0;
+    for (auto &effect : conditions)
+    {
+        if (!from_the_manual(effect, game))
+        {
+            continue;
+        }
+        effect.minutes -= passed;
+        if (effect.code == studying_manual && effect.minutes <= 0)
+        {
+            effect.code = training_with_manual;
+            effect.minutes += manual_training_minutes;
+        }
+        if (effect.code == training_with_manual && effect.minutes <= 0)
+        {
+            ++finished;
+        }
+        if (effect.code == constitution_heals && effect.minutes <= 0)
+        {
+            const int hours = 1 - effect.minutes / constitution_heals_minutes;
+            effect.minutes += hours * constitution_heals_minutes;
+            if (state.description != stoned_description)
+            {
+                state.hit_points = std::max(state.hit_points,
+                                            std::min(state.hit_points + hours, sheet.hit_points));
+            }
+        }
+    }
+    std::erase_if(conditions,
+                  [game](const Effect &effect)
+                  {
+                      return from_the_manual(effect, game) && effect.minutes <= 0;
+                  });
+    for (; finished > 0; --finished)
+    {
+        finish_manual(conditions);
+    }
+}
 } // namespace
 
 // Time passing for a member outside a fight, as the original's clock counts
@@ -3516,6 +3682,7 @@ void OriginalModule::pass_time(VitalState &state, const CharacterSheet &sheet, s
             {
                 renew_stopped_healing(sheet, state, effects, passed);
             }
+            follow_manual(sheet, state, effects, passed);
             bool renew_cures = false;
             std::vector<Effect> taking_hold;
             std::erase_if(
@@ -3523,7 +3690,7 @@ void OriginalModule::pass_time(VitalState &state, const CharacterSheet &sheet, s
                 [&](Effect &e)
                 {
                     if (e.minutes == 0 || e.code == mummy_rot_of(game).code ||
-                        stops_healing_for_good(e, game) ||
+                        stops_healing_for_good(e, game) || from_the_manual(e, game) ||
                         e.code == dark_queen_effect::green_fire || !lasting_condition(e, game))
                     {
                         return false;
@@ -3763,6 +3930,7 @@ std::vector<AdvancementChoice> OriginalModule::clock_changes(const CharacterShee
         change.rules_data = encode_charisma_loss(rotted->strength);
         changes.push_back(std::move(change));
     }
+    add_manual_gains(changes, conditions);
     return changes;
 }
 
@@ -4549,17 +4717,40 @@ void apply_fire_shield(const CharacterSheet &user, VitalState &user_state, const
                       });
 }
 
-int camp_scroll_level(const CharacterSheet &reader, const VitalState &state)
+// The levels Treasures' potion of spell enhancing adds to the caster's.
+int levels_empowered(const CharacterSheet &caster, const VitalState &state)
 {
-    const auto game = game_of(reader.identity);
-    const bool empowered = game == GoldBoxGame::treasures_of_the_savage_frontier &&
-                           condition(conditions_of(reader, state), canonical_effect(159, game));
-    return scroll_caster_level + (empowered ? 3 : 0);
+    const bool aided = game_of(caster.identity) == GoldBoxGame::treasures_of_the_savage_frontier &&
+                       condition(conditions_of(caster, state), empowered);
+    return aided ? empowered_levels : 0;
 }
 
-// A spell's number from an action's "cast:" and the spell's id.
+int camp_scroll_level(const CharacterSheet &reader, const VitalState &state)
+{
+    return scroll_caster_level + levels_empowered(reader, state);
+}
+
+// The level an item casts at: its own powers at 12, another spell as a
+// scroll's (charhlp.pas, GetCasterLevel).
+int camp_item_level(const CharacterSheet &user, const VitalState &state, const Spell &known)
+{
+    constexpr int item_power_level = 12;
+    const int own_power =
+        known.caster_class == SpellClass::item ? item_power_level - scroll_caster_level : 0;
+    return camp_scroll_level(user, state) + own_power;
+}
+
+// A spell's number from an action's "cast:" and the spell's id, or an item
+// power's from its "power:" and number.
 std::optional<int> cast_number(std::string_view action, GoldBoxGame game)
 {
+    if (action.starts_with(power_prefix))
+    {
+        const auto digits = action.substr(power_prefix.size());
+        int number = 0;
+        const auto read = std::from_chars(digits.data(), digits.data() + digits.size(), number);
+        return read.ec == std::errc{} ? std::optional(number) : std::nullopt;
+    }
     if (action == hot_fire_shield || action == cold_fire_shield)
     {
         return 185;
@@ -4573,6 +4764,21 @@ std::optional<int> cast_number(std::string_view action, GoldBoxGame game)
 std::string scroll_action_id(std::size_t at, int number)
 {
     return std::to_string(at) + ":" + std::string(cast_prefix) + spell_id(number);
+}
+
+// The action that uses a charged item's power, as a scroll's.
+CampAction item_action(int number, const Spell &known)
+{
+    const bool for_party = known.camp_target == party_target;
+    if (known.caster_class == SpellClass::item)
+    {
+        return {"0:" + std::string(power_prefix) + std::to_string(number),
+                {"Use {spell}", {{"spell", std::string(known.name), true}}},
+                for_party};
+    }
+    return {scroll_action_id(0, number),
+            {"Cast {spell}", {{"spell", std::string(known.name), true}}},
+            for_party};
 }
 } // namespace
 
@@ -4669,7 +4875,7 @@ void OriginalModule::use_camp_action(const CharacterSheet &user, VitalState &use
             throw std::runtime_error("That spell cannot be cast now");
         }
         const auto &known = *spell(185, game);
-        const int level = camp_caster_level(user, known);
+        const int level = camp_caster_level(user, known) + levels_empowered(user, user_state);
         spend_spell(user, user_state, 185);
         apply_fire_shield(user, user_state, known, level, action == cold_fire_shield);
         return;
@@ -4724,7 +4930,8 @@ void OriginalModule::use_camp_action(const CharacterSheet &user, VitalState &use
     check_camp_target(target, target_state, *number, game);
     spend_spell(user, user_state, *number);
     cast_on_one(user, user_state, target, target_state, *number,
-                camp_caster_level(user, *spell(*number, game)), random_state);
+                camp_caster_level(user, *spell(*number, game)) + levels_empowered(user, user_state),
+                random_state);
 }
 
 namespace
@@ -4732,6 +4939,8 @@ namespace
 constexpr int cure_light_wounds = 3, keoghtums_ointment = 58, potion_of_healing = 62, youth = 263;
 constexpr int potion_of_speed = 57, potion_of_giant_strength = 59;
 constexpr int potion_of_invisibility = 197, potion_of_extra_healing = 199;
+constexpr int dragon_breath_protection = 195, resist_paralysis = 196;
+constexpr int manual_of_bodily_health = 67;
 
 // Youth used outside a fight (Secret's SpellYouth): its user becomes 1d4+1
 // years younger, but not below 18, which the game keeps (lasting_changes).
@@ -4759,11 +4968,7 @@ void make_younger(const CharacterSheet &sheet, VitalState &state, RandomState &r
 std::optional<int> item_power(std::string_view key, GoldBoxGame game)
 {
     const auto record = por::item_of_original_key(key);
-    if (!record || !casts_when_used(*record, game))
-    {
-        return std::nullopt;
-    }
-    return canonical_item_power(record->effect_codes[1], game);
+    return record ? used_item_power(*record, game) : std::nullopt;
 }
 } // namespace
 
@@ -4785,24 +4990,112 @@ bool OriginalModule::shoots(std::string_view weapon, std::string_view ammunition
     return launcher_shoots(content_.item_types[launcher->type], shot->type, content_.game);
 }
 
-// Out of a fight the original's Potion of Healing heals 2d4+2, and Keoghtum's
-// Ointment takes poison away, else disease, else heals 1d4+8, as in one
-// (magic.pas). The potions of speed, giant strength, invisibility and extra
-// healing work there too: every game's table gives them a camp target, their
-// drinker (gdconsts.pas; magic.pas, CastSpell); so does the potion that casts
-// Cure Light Wounds, for 1d8. The games from Secret on also allow their
-// dragon-breath protection scroll before a fight (viewchar.pas, UseItem; its
-// spell may be cast anywhere, castContext 2).
-bool OriginalModule::usable_outside_combat(std::string_view item) const
+namespace
 {
-    const auto power = item_power(item, content_.game);
-    return power == potion_of_healing || power == potion_of_extra_healing ||
-           power == keoghtums_ointment || power == youth || power == native_elixir_youth ||
-           power == potion_of_speed || power == potion_of_giant_strength ||
-           power == potion_of_invisibility || power == cure_light_wounds ||
-           (breath_scroll_before_fights(content_.game) && power == 195);
+// Whether an item's own power does something in a camp: all of a camp target
+// but Pool of Radiance's unused 66, Curse's staff that animates the dead (190,
+// which no item holds), and the powers a title's source leaves empty.
+bool power_works_in_camp(int number)
+{
+    switch (number)
+    {
+    case potion_of_speed:
+    case keoghtums_ointment:
+    case potion_of_giant_strength:
+    case potion_of_healing:
+    case dust_of_disappearance:
+    case manual_of_bodily_health:
+    case dragon_breath_protection:
+    case resist_paralysis:
+    case potion_of_invisibility:
+    case potion_of_extra_healing:
+    case native_elixir_youth:
+    case youth:
+    case treasures_empowerment:
+        return true;
+    default:
+        return false;
+    }
 }
 
+// The power a charged item has outside a fight (viewchar.pas, UseItem, and
+// magic.pas, CastSpell, which refuses there only a spell of no camp target):
+// one of the items' own, or an ordinary spell the camp casts. A scroll's
+// spells are read instead (scroll_actions).
+std::optional<int> camp_item_power(std::string_view key, const Content &content)
+{
+    const auto power = item_power(key, content.game);
+    const auto *known = power ? spell(*power, content.game) : nullptr;
+    if (!known || known->camp_target == 0 || empty_spell(*power, content.game))
+    {
+        return std::nullopt;
+    }
+    const auto type = por::item_of_original_key(key)->type;
+    if (type < content.item_types.size() &&
+        original_scroll_type(content.game, type, content.item_types[type].worn_location))
+    {
+        return std::nullopt;
+    }
+    const bool works = known->caster_class == SpellClass::item ? power_works_in_camp(*power)
+                                                               : read_in_camp(*power, content.game);
+    return works ? power : std::nullopt;
+}
+
+// Whether a charged item's power is aimed, at a member or the party, or is an
+// ordinary spell: these are used through scroll_actions, the rest drunk.
+bool cast_from_item(int number, const Spell &known)
+{
+    return known.caster_class != SpellClass::item || known.camp_target == party_target ||
+           number == keoghtums_ointment;
+}
+
+// Keoghtum's Ointment takes poison away, else disease, else heals 1d4+8, and
+// raises no one (magic.pas, SpellKeoghtomsOintment).
+void spread_ointment(const CharacterSheet &sheet, VitalState &state, RandomState &random_state)
+{
+    if (cure(sheet, state, poison_codes) ||
+        cure(sheet, state, disease_codes(game_of(sheet.identity))))
+    {
+        return;
+    }
+    if (state.dead)
+    {
+        throw std::runtime_error("The dead cannot be healed");
+    }
+    heal_ordinary(sheet, state, roll_die(random_state, 4) + 8);
+}
+} // namespace
+
+// Out of a fight every charged item works whose power has a camp target in
+// its game's table (gdconsts.pas; magic.pas, CastSpell).
+bool OriginalModule::usable_outside_combat(std::string_view item) const
+{
+    return camp_item_power(item, content_).has_value();
+}
+
+// Curse's and Gateway's effect 74, a ring of spell failure's: half of what its
+// bearer casts goes astray (magic.pas, CastSpell). Gateway's still uses up the
+// item; neither forgets a memorized spell.
+CampMiscast OriginalModule::camp_miscast(const CharacterSheet &user,
+                                         std::span<const std::string> gear,
+                                         RandomState &random_state) const
+{
+    constexpr int spell_failure = 274;
+    const bool gateway = content_.game == GoldBoxGame::gateway_to_the_savage_frontier;
+    if (!user.original || (!gateway && content_.game != GoldBoxGame::curse_of_the_azure_bonds))
+    {
+        return CampMiscast::none;
+    }
+    const auto worn = Combatant::decode(character_profile(user, gear).data, content_.game);
+    if (!worn || !condition(worn->effects, spell_failure) || roll_die(random_state, 2) != 1)
+    {
+        return CampMiscast::none;
+    }
+    return gateway ? CampMiscast::spends_use : CampMiscast::keeps_use;
+}
+
+// A member's use of an item on itself: the original's Potion of Healing heals
+// 2d4+2 and the one that casts Cure Light Wounds 1d8 (magic.pas).
 void OriginalModule::drink_potion(const CharacterSheet &sheet, VitalState &state,
                                   std::string_view item, RandomState &random_state) const
 {
@@ -4810,7 +5103,12 @@ void OriginalModule::drink_potion(const CharacterSheet &sheet, VitalState &state
     {
         throw std::runtime_error("That cannot be used now");
     }
-    const auto power = item_power(item, content_.game);
+    const auto power = camp_item_power(item, content_);
+    const auto &known = *spell(*power, content_.game);
+    if (cast_from_item(*power, known) && power != cure_light_wounds && power != keoghtums_ointment)
+    {
+        throw std::runtime_error("Choose what the item does first");
+    }
     if (power == potion_of_speed || power == potion_of_giant_strength ||
         power == potion_of_invisibility)
     {
@@ -4881,21 +5179,44 @@ void OriginalModule::drink_potion(const CharacterSheet &sheet, VitalState &state
         make_younger(sheet, state, random_state);
         return;
     }
-    if (item_power(item, content_.game) == 195)
+    if (power == manual_of_bodily_health)
     {
-        lay_camp_effect(sheet, camp_caster_level(sheet, *spell(195, content_.game)), sheet, state,
-                        195, random_state);
+        // Magic none can dispel (magic.pas, its strength 255).
+        change_conditions(sheet, state,
+                          [](std::vector<Effect> &effects)
+                          {
+                              effects.push_back({studying_manual, manual_study_minutes, 255, true});
+                          });
         return;
     }
-    const bool ointment = item_power(item, content_.game) == keoghtums_ointment;
-    if (ointment && (cure(sheet, state, poison_codes) ||
-                     cure(sheet, state, disease_codes(game_of(sheet.identity)))))
+    if (power == treasures_empowerment)
     {
+        if (levels_empowered(sheet, state) != 0)
+        {
+            throw std::runtime_error("The member is already affected");
+        }
+        const int minutes = roll_die(random_state, 4) * 10 + 40;
+        change_conditions(sheet, state,
+                          [minutes](std::vector<Effect> &effects)
+                          {
+                              effects.push_back({empowered, minutes, 255, true});
+                          });
         return;
     }
-    const int healing = power == cure_light_wounds ? roll_die(random_state, 8)
-                        : ointment ? roll_die(random_state, 4) + 8
-                                   : roll_die(random_state, 4) + roll_die(random_state, 4) + 2;
+    if (power == dragon_breath_protection || power == resist_paralysis)
+    {
+        lay_camp_effect(sheet, camp_item_level(sheet, state, known), sheet, state, *power,
+                        random_state);
+        return;
+    }
+    if (power == keoghtums_ointment)
+    {
+        spread_ointment(sheet, state, random_state);
+        return;
+    }
+    const int healing = power == cure_light_wounds
+                            ? roll_die(random_state, 8)
+                            : roll_die(random_state, 4) + roll_die(random_state, 4) + 2;
     heal_ordinary(sheet, state, healing);
 }
 
@@ -4919,7 +5240,9 @@ void OriginalModule::use_party_camp_action(const CharacterSheet &user, VitalStat
         throw std::runtime_error("That spell cannot be cast now");
     }
     spend_spell(user, user_state, *number);
-    cast_on_party(user, party, *number, camp_caster_level(user, *spell(*number, game)),
+    cast_on_party(user, party, *number,
+                  camp_caster_level(user, *spell(*number, game)) +
+                      levels_empowered(user, user_state),
                   random_state);
 }
 
@@ -4951,15 +5274,26 @@ bool OriginalModule::reveals_scroll(const CharacterSheet &sheet, const VitalStat
 // Pool of Radiance, one awake and alive, a scroll readable (known, or by
 // Read Magic, or a cleric's scroll for a cleric) that the campaign has
 // readied, and each spell on it the camp casts (read_in_camp), on the party
-// for a party's spell.
+// for a party's spell. A charged item offers its own spell or power the same
+// way, readied or not.
 std::vector<CampAction> OriginalModule::scroll_actions(const CharacterSheet &sheet,
                                                        const VitalState &state,
                                                        std::string_view scroll) const
 {
     const auto record = por::item_of_original_key(scroll);
-    if (!sheet.original || !record || record->type >= content_.item_types.size() || state.dead ||
-        state.hit_points <= 0 || state.description == stoned_description ||
-        state.description == animated_description)
+    if (!sheet.original || !record || state.dead || state.hit_points <= 0 ||
+        state.description == stoned_description || state.description == animated_description)
+    {
+        return {};
+    }
+    if (const auto power = camp_item_power(scroll, content_))
+    {
+        const auto &known = *spell(*power, content_.game);
+        return cast_from_item(*power, known)
+                   ? std::vector<CampAction>(1, item_action(*power, known))
+                   : std::vector<CampAction>{};
+    }
+    if (record->type >= content_.item_types.size())
     {
         return {};
     }
@@ -5029,12 +5363,18 @@ bool OriginalModule::use_original_scroll(const CharacterSheet &user, VitalState 
     {
         throw std::runtime_error("That spell is read on the party");
     }
+    if (number == keoghtums_ointment)
+    {
+        spread_ointment(target, target_state, random_state);
+        return true;
+    }
     check_camp_target(target, target_state, number, game);
-    if (!reads_camp_scroll(user, random_state))
+    // Only a scroll's reader may fail (viewchar.pas, UseItem).
+    if (!usable_outside_combat(scroll) && !reads_camp_scroll(user, random_state))
     {
         return false;
     }
-    const int level = camp_scroll_level(user, user_state);
+    const int level = camp_item_level(user, user_state, *spell(number, game));
     if (number == 185)
     {
         const bool cold = action.ends_with(cold_fire_shield);
@@ -5062,11 +5402,12 @@ bool OriginalModule::use_original_party_scroll(const CharacterSheet &user, Vital
     {
         throw std::runtime_error("That spell is read on one member");
     }
-    if (!reads_camp_scroll(user, random_state))
+    if (!usable_outside_combat(scroll) && !reads_camp_scroll(user, random_state))
     {
         return false;
     }
-    cast_on_party(user, party, number, camp_scroll_level(user, user_state), random_state);
+    cast_on_party(user, party, number, camp_item_level(user, user_state, *spell(number, game)),
+                  random_state);
     return true;
 }
 
@@ -5115,8 +5456,9 @@ CampSpellOutcome OriginalModule::camp_spell_outcome(const CharacterSheet &caster
         return {};
     }
     const auto &known = *spell(*number, game);
-    const int level =
-        from_scroll ? camp_scroll_level(caster, state) : camp_caster_level(caster, known);
+    const int level = from_scroll
+                          ? camp_scroll_level(caster, state)
+                          : camp_caster_level(caster, known) + levels_empowered(caster, state);
     const std::chrono::minutes lasting{known.minutes_fixed + known.minutes_per_level * level};
     CampSpellOutcome outcome;
     if (detects)
@@ -5170,8 +5512,8 @@ std::vector<ScrollCopy> OriginalModule::scroll_copies(const CharacterSheet &shee
                                                       std::optional<unsigned> bundle_flags) const
 {
     const auto record = por::item_of_original_key(scroll);
-    if (!sheet.original || !record || record->type >= content_.item_types.size() || state.dead ||
-        state.hit_points <= 0 || state.description == animated_description)
+    if (!sheet.original || !record || state.dead || state.hit_points <= 0 ||
+        state.description == animated_description)
     {
         return {};
     }
