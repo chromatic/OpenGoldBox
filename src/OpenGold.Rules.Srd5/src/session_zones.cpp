@@ -3171,6 +3171,9 @@ bool Session::provokes(const Actor &other, const Actor &moving, Cell from, Cell 
            !detail::has_effect(other.effects, detail::EffectKind::turned) &&
            !detail::incapacitated(other.effects) && !detail::opportunity_blocked(other.effects) &&
            !charmed_by(other, moving.source.id) &&
+           // Nothing passes in or out of a Resilient Sphere.
+           !detail::has_effect(other.effects, detail::EffectKind::sphered) &&
+           !detail::has_effect(moving.effects, detail::EffectKind::sphered) &&
            has_weapon_reaction(other, from, to, footprint(moving)) && can_see(other, moving);
 }
 

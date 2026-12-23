@@ -2127,6 +2127,14 @@ std::vector<Command> Session::offered_commands() const
                                  !line_of_effect(a, actor(command.target));
                       });
     }
+    // Resilient Sphere: nothing reaches the creature sealed in it.
+    std::erase_if(offered,
+                  [&](const Command &command)
+                  {
+                      return command.target && command.target != id &&
+                             detail::has_effect(actor(command.target).effects,
+                                                detail::EffectKind::sphered);
+                  });
     // Forcecage: nothing crosses its box, and no weapon its cage's bars.
     std::erase_if(offered,
                   [&](const Command &command)
