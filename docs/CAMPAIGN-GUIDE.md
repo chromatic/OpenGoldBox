@@ -3198,8 +3198,13 @@ gear.
      (never singled out, 4 harder to hit) and the Necklace of Missiles; the
      Potion of Giant Strength came with Strength (plan step 5) and lasts 1d4
      x 10 + 40 rounds in every game (`CalcSpellDuration`). The potions of
-     healing, speed, giant strength and invisibility may be drunk in camp as
-     well, their effects running by the minute (`CastSpell`). *Death
+     healing, speed, giant strength and invisibility, and the one that casts
+     Cure Light Wounds (1d8), may be drunk in camp as well, their effects
+     running by the minute (`CastSpell`); every game from *Secret* on lets its
+     Scroll of Protection from Dragon Breath be read there too. *Treasures*'
+     lucky papers, jumping boots, maps and one more item (special bytes 0Eh
+     to 11h) cast no spell when used (`UseItem`); what they do instead is not
+     played yet. *Death
      Knights*' charged items have the same powers (57, 59, 61, 62, 64, 65, 95,
      97 and 99), and its 96 makes its user 1d4 + 1 years younger
      (`SpellYouth`).

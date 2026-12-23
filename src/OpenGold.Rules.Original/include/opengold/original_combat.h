@@ -514,14 +514,16 @@ void end_pool_animation(Combatant &target);
 [[nodiscard]] bool lasting_condition(const Effect &effect, GoldBoxGame game) noexcept;
 
 // Whether the game lets its Scroll of Protection from Dragon Breath be read
-// outside a fight, its protection (273) lasting into the next: Secret's, Death
-// Knights', the 256-color games' and Dark Queen's (viewchar.pas, UseItem;
-// their spell may be cast anywhere).
+// outside a fight, its protection (273) lasting into the next: every game from
+// Secret on, where it lasts a minute a level (viewchar.pas, UseItem; their
+// spell tables' row 95: gdconsts.pas and spelltab.c). Curse's and Gateway's
+// lasts no time.
 [[nodiscard]] constexpr bool breath_scroll_before_fights(GoldBoxGame game) noexcept
 {
     return game == GoldBoxGame::secret_of_the_silver_blades ||
-           game == GoldBoxGame::death_knights_of_krynn || vga_engine(game) ||
-           game == GoldBoxGame::dark_queen_of_krynn;
+           game == GoldBoxGame::champions_of_krynn || game == GoldBoxGame::death_knights_of_krynn ||
+           vga_engine(game) || game == GoldBoxGame::dark_queen_of_krynn ||
+           game == GoldBoxGame::unlimited_adventures;
 }
 
 // Spiritual Hammer's hammer as each game makes it (effhndlr.pas,
