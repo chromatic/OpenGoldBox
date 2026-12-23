@@ -1755,8 +1755,9 @@ Combatant combatant_from_record(const por::CharacterRecord &record,
                                       std::find(words.begin(), words.end(), 118) != words.end();
                            });
     // The kit's gaze turns back on a gazer from one with its effect 72, as
-    // Secret's does (effects.c, fx_stone_gaze).
-    if (secret || kit)
+    // Secret's does (effects.c, fx_stone_gaze), and Treasures' from one with
+    // the same effect (effhndlr.pas, EffPetrifyingGaze and EffParalyzeGaze).
+    if (secret || kit || record.game == GoldBoxGame::treasures_of_the_savage_frontier)
     {
         c.mirror = std::ranges::any_of(carried, reflects_gazes) ||
                    std::ranges::any_of(effects,
