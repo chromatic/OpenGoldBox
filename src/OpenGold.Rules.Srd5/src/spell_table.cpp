@@ -342,9 +342,9 @@ constexpr std::array spell_rows{
              .upcast = {.extra_dice = 1},
              .rider = Rider::spiritual_weapon,
              .concentration = true},
-    // SRD 5.2.1 p. 155: ten minutes of prayer; up to five creatures regain
-    // 2d8 + the spellcasting modifier, once each until a Long Rest, 1d8 more
-    // for each slot level above 2. A camp spell.
+    // SRD 5.2.1 p. 154: ten minutes of prayer; up to five creatures regain 2d8,
+    // once each until a Long Rest, 1d8 more for each slot level above 2. A camp
+    // spell.
     SpellDef{.id = "prayer_of_healing",
              .label = "Prayer of Healing",
              .level = 2,
@@ -352,7 +352,6 @@ constexpr std::array spell_rows{
              .target = SpellTarget::ally,
              .range = 30,
              .dice = {2, 8, 0},
-             .add_casting_modifier = true,
              .instances = 5,
              .upcast = {.extra_dice = 1}},
     // SRD 5.2.1 p. 114: a 15-foot cone, Dexterity save for half.

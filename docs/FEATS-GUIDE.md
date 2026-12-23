@@ -1443,7 +1443,7 @@ Rest) and
 - **Prayer of Healing** (level 2, ten minutes): a camp spell, used from the Camp
   dialog's Cast / Use row ([CLASS-3](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-class-3-2026-10-05-holy-water-and-casting-outside-combat)).
   The five most hurt active members it has not healed since their last Long Rest
-  each regain 2d8 + Wisdom modifier (Disciple of Life adds 4). No member is
+  each regain 2d8 (Disciple of Life adds 4). No member is
   chosen in the dialog: the target list is hidden for it, and the result line
   shows the party's total. Adaptation: the members are chosen automatically.
   Each slot level above 2 adds 1d8 ([Spell slots](SPELLCASTING-GUIDE.md#docs-spell-slots)).
