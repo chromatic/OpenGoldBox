@@ -2631,7 +2631,11 @@ gear.
    turn (`RecalcStats`): Strength unarmed or with a weapon that takes it, the
    weapon's dice and magic, an elf's +1 with swords and bows, ammunition's
    magic, the best armor, shield, ring and protective magic, Armor Class from
-   behind, and armor's weight on movement. Every one of *Pool of Radiance*'s
+   behind, and armor's weight on movement. Beside magic body armor the ring
+   adds nothing, nor a cloak from *Pools of Darkness* on (*Dark Queen*'s and
+   *Unlimited Adventures*' cloak of type 3Ah does), nor what hangs from the
+   neck in *Treasures*, though a cursed one still harms
+   (`AddItemArmorAdjust`; `hero.c`, `item_ac`). Every one of *Pool of Radiance*'s
    172 records fights with sensible numbers, and the Slums' kobolds fight a
    party to the end.
 3. The rest of melee: free attacks, guarding, delaying, attacks from behind,
@@ -2831,7 +2835,9 @@ gear.
      of Fire Resistance's 61, which takes 2 off each die of magical fire, the
      Cloak of Displacement's 89), and 131, the
      Gauntlets of Ogre Power's, gives a power instead (below); from *Curse*
-     on the byte's 0x80 alone does, the effect read by the fight's numbers
+     on the byte's 0x80 alone does (in *Champions* and *Death Knights* 0x82
+     as well: *Champions*' cursed berserking swords), the effect read by the
+     fight's numbers
      (rings of invisibility, cloaks of displacement, *Secret*'s luckstone and
      giant-bane sword). A record that holds the effect already, as a
      monster's saved with its items does, keeps one. A flame tongue (6, in
@@ -2846,9 +2852,15 @@ gear.
      harder (`EffBaneWeapon`); and its berserking sword (77) turns its bearer
      at each of its turns on the creature nearest it, of either side, joining
      the side against it, fighting under the computer's control and casting
-     nothing (`EffBerserk`). The effects the fight does not play yet do
-     nothing: *Pool of Radiance*'s undead slayer (3) and *Curse*'s spell
-     failure (74) (2026-11-30). *Gateway*, *Pools of Darkness* and *Unlimited
+     nothing (`EffBerserk`). *Pool of Radiance*'s undead slayer (3) strikes
+     the undead (type 4) 2 better and harder (`EffUndeadSlayer`).
+     *Curse*'s ring of spell failure (74) spoils half its bearer's spells in
+     a fight: a memorized one is kept, an item's charge is spent and the
+     caster's actions end (`magic.pas`, `CastSpell`). *Champions*' mace of
+     disruption (117) destroys the undead its records flag and strikes the
+     others they flag twice as hard; *Death Knights*' strikes twice as hard
+     at all it flags and destroys every other undead (`EffDisruption`).
+     *Gateway*, *Pools of Darkness* and *Unlimited
      Adventures* grant by the byte's 0x80 alone, as *Curse* does (the kit's
      `item_effect`); *Treasures* by 0x0F and 0x8F too, but never Spiritual
      Hammer's own effect (23); each read by its game's numbers (Effects of the
@@ -2885,7 +2897,8 @@ gear.
      Powerlessness (8Dh) Strength and Intelligence 3. A Ring of Wizardry
      (81h) doubles the magic-user slots of spell levels 1 to 3 in *Curse*,
      *Gateway* and *Champions*, of level 5 in *Secret*, *Treasures*, *Pools
-     of Darkness* and *Dark Queen* (its first ring alone); as it comes off,
+     of Darkness*, *Dark Queen* and *Unlimited Adventures* (the last two
+     count the first ring alone); as it comes off,
      the memorized magic-user spells of each level past the slots it leaves,
      in memorized order, are forgotten (`ToggleItemEffect`; the
      `[ring_spells]` option keeps them, DEVIATIONS.md); Gloves of
@@ -3088,8 +3101,9 @@ gear.
      the movement of every creature on the party's side for the fight, a
      byte that wraps, so 253 takes 3 away; a movement outside 1 to 96 is 1,
      as the original's is, before Haste and Slow. The fight's end clears it,
-     as before. *Secret*'s boots of speed (its effect 74) double a
-     creature's movement (`RecalcMovement`).
+     as before. Boots of speed double a creature's movement in *Secret*,
+     *Pools of Darkness*, *Treasures* and *Death Knights* (`RecalcMovement`),
+     *Dark Queen* and *Unlimited Adventures* (`hero.c`, `recalc_stats`).
    - Out of doors a fireball catches only those within 2 squares of its aim
      (`SpellFireball`).
 8. Spells in combat. In parts:
@@ -3190,8 +3204,13 @@ gear.
      (never singled out, 4 harder to hit) and the Necklace of Missiles; the
      Potion of Giant Strength came with Strength (plan step 5) and lasts 1d4
      x 10 + 40 rounds in every game (`CalcSpellDuration`). The potions of
-     healing, speed, giant strength and invisibility may be drunk in camp as
-     well, their effects running by the minute (`CastSpell`). *Death
+     healing, speed, giant strength and invisibility, and the one that casts
+     Cure Light Wounds (1d8), may be drunk in camp as well, their effects
+     running by the minute (`CastSpell`); every game from *Secret* on lets its
+     Scroll of Protection from Dragon Breath be read there too. *Treasures*'
+     lucky papers, jumping boots, maps and one more item (special bytes 0Eh
+     to 11h) cast no spell when used (`UseItem`); what they do instead is not
+     played yet. *Death
      Knights*' charged items have the same powers (57, 59, 61, 62, 64, 65, 95,
      97 and 99), and its 96 makes its user 1d4 + 1 years younger
      (`SpellYouth`).
@@ -3480,7 +3499,12 @@ item none of the buyer's classes may use is shown in red.
   level it changed class at, when it is carried to the next game; an NPC's
   record brings its own.
 - **In the *Krynn* games** only a kender readies a hoopak ("Usable Only By
-  Kender"); in *Dark Queen* a kender readies it whatever its classes. A robe
+  Kender"); in *Dark Queen* a kender readies it whatever its classes. In all
+  three it stays in the hand it shoots from, needs no ammunition and strikes
+  a neighbor too, for 1d6+2, the Strength bonus and its plus beside its
+  target and 1d4+1 and its plus from afar (`HasThrowableWeapon`,
+  `HasReadiedHoopak`, `EffSetAttackDamage`; `fxcombat.c`,
+  `fx_fixed_dice_attack`). A robe
   of the other magical order is refused ("Wrong Magical Order"); from *Death
   Knights* on a thief of level 10 or more wears any, and one of a lower
   level is told "Thief Level Too Low".

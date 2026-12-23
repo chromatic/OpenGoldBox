@@ -615,11 +615,14 @@ Missile missile_of(const por::CharacterRecord &record, std::span<const CarriedIt
     m.rate_per_two_rounds = std::max<int>(type.rate_of_fire, 2);
     m.thrown = type.has(bit::thrown);
     m.throwable = m.thrown && type.has(bit::strength_bonus);
-    // Native hoopaks fire without consuming the staff (cbaction.c's wields_43).
-    // Other thrown weapons retain their physical inventory.
-    if (record.game == GoldBoxGame::dark_queen_of_krynn && weapon.item.type == 67)
+    // Krynn's hoopak never leaves the hand it shoots from, needs no ammunition
+    // and strikes one beside its bearer too (charhlp.pas, HasReadiedHoopak and
+    // HasThrowableWeapon; Dark Queen's hero.c, wields_43).
+    const bool hoopak = krynn_game(record.game) && weapon.item.type == 67;
+    if (hoopak)
     {
-        m.thrown = m.throwable = false;
+        m.thrown = false;
+        m.throwable = true;
     }
     const CarriedItem *shot = m.thrown ? &weapon : nullptr;
     const auto ammunition = ammunition_types(record.game);
@@ -634,7 +637,8 @@ Missile missile_of(const por::CharacterRecord &record, std::span<const CarriedIt
             shot = readied_quarrels(carried, ammunition);
         }
     }
-    m.needs_no_ammunition = type.properties == (bit::dexterity_missile | bit::fires_ammunition) ||
+    m.needs_no_ammunition = hoopak ||
+                            type.properties == (bit::dexterity_missile | bit::fires_ammunition) ||
                             (record.game == GoldBoxGame::dark_queen_of_krynn &&
                              type.properties == (bit::strength_bonus | bit::fires_ammunition));
     m.loaded = shot || m.needs_no_ammunition;
@@ -865,11 +869,16 @@ int gateway_traits(const por::CharacterRecord &record)
     return traits;
 }
 
-// Treasures' monster a Charm Person may take: bit 2 of its "immunities"
-// (its magic.pas, SpellCharmPerson). Its other flags are not checked yet.
+// Treasures' monster by its "immunities": bit 1 a giant-slaying sword's quarry
+// and 20h proof against a vorpal blade (effhndlr.pas, EffGiantSlayingSword and
+// EffVorpal), and bit 2 one a Charm Person may take (magic.pas,
+// SpellCharmPerson).
 int treasures_traits(const por::CharacterRecord &record)
 {
-    return (record.target_flags & 0x02) ? trait::person : 0;
+    int traits = (record.target_flags & 0x02) ? trait::person : 0;
+    traits |= (record.target_flags & 0x01) ? trait::giant_bane : 0;
+    traits |= (record.target_flags & 0x20) ? trait::beheading_proof : 0;
+    return traits;
 }
 
 // Secret's effect that turns a gaze back on the gazer (EffPetrifyingGaze in
@@ -882,6 +891,14 @@ bool reflects_gazes(const CarriedItem &carried)
 {
     const auto &bytes = carried.item.effect_codes;
     return carried.item.readied() && bytes[1] == secret_reflection && bytes[2] == 0x80;
+}
+
+// Champions and Death Knights lay an item's effect by its special byte 0x82 as
+// by 0x80 (viewchar.pas, ToggleItemEffect), where in Curse 0x82 is a power over
+// Dexterity: Champions' cursed berserking swords (effect 77).
+bool special_82_grants(GoldBoxGame game) noexcept
+{
+    return game == GoldBoxGame::champions_of_krynn || game == GoldBoxGame::death_knights_of_krynn;
 }
 
 // The effect a readied item lays on its bearer while it stays readied, by
@@ -915,7 +932,7 @@ std::optional<Effect> granted_effect(const CarriedItem &carried, GoldBoxGame gam
     const bool grants =
         game == GoldBoxGame::treasures_of_the_savage_frontier
             ? (special == 0x80 || special == 0x8F || special == 0x0F) && code != spiritual_hammer
-            : special == 0x80;
+            : special == 0x80 || (special == 0x82 && special_82_grants(game));
     if (!grants)
     {
         return std::nullopt;
@@ -946,6 +963,14 @@ int fight_race_code(Race race, GoldBoxGame game)
     record.game = game;
     record.race = static_cast<std::uint8_t>(record_race(race, game));
     return combat_race(record);
+}
+
+bool casts_when_used(const por::ItemRecord &item, GoldBoxGame game) noexcept
+{
+    const int effect = item.effect_codes[1], special = item.effect_codes[2];
+    const bool treasures_own =
+        game == GoldBoxGame::treasures_of_the_savage_frontier && special >= 0x0E && special <= 0x11;
+    return effect > 0 && special < 0x80 && !treasures_own;
 }
 
 // The items a creature can use: a scroll (an item whose type sits in slots
@@ -981,7 +1006,7 @@ std::vector<UsableItem> usable_items(std::span<const CarriedItem> carried, GoldB
                 continue;
             }
         }
-        else if (bytes[1] > 0 && bytes[2] < 0x80)
+        else if (casts_when_used(c.item, game))
         {
             usable.spells[0] = canonical_item_power(bytes[1], game);
             usable.charges = bytes[0];
@@ -1405,6 +1430,46 @@ int canonical_effect(int code, GoldBoxGame game) noexcept
     return code + curse_effect_offset;
 }
 
+namespace
+{
+// The protection the games from Pools of Darkness on count apart from the
+// other items without armor of their own (charhlp.pas, AddItemArmorAdjust;
+// hero.c, item_ac): a cloak's, and in Treasures what hangs from the neck.
+struct CloakAndNecklace
+{
+    int cloak{}, necklace{};
+    bool cloak_yields{true};
+
+    // Whether the item is one of the two; its plus is then taken.
+    bool take(const CarriedItem &item, GoldBoxGame game)
+    {
+        constexpr int neck_slot = 5, cloak_slot = 7, steadfast_cloak = 0x3A;
+        const bool c_engine =
+            game == GoldBoxGame::dark_queen_of_krynn || game == GoldBoxGame::unlimited_adventures;
+        if (item.type.worn_location == cloak_slot && (vga_engine(game) || c_engine))
+        {
+            cloak = item.item.magic_bonus;
+            cloak_yields = !c_engine || item.item.type != steadfast_cloak;
+            return true;
+        }
+        if (item.type.worn_location == neck_slot &&
+            game == GoldBoxGame::treasures_of_the_savage_frontier)
+        {
+            necklace = item.item.magic_bonus;
+            return true;
+        }
+        return false;
+    }
+
+    // Beside magic body armor neither helps, though a cursed one still harms.
+    void yield_to_magic_armor()
+    {
+        cloak = cloak_yields ? std::min(cloak, 0) : cloak;
+        necklace = std::min(necklace, 0);
+    }
+};
+} // namespace
+
 Combatant combatant_from_record(const por::CharacterRecord &record,
                                 std::span<const CarriedItem> carried,
                                 std::span<const por::EffectRecord> effects,
@@ -1493,6 +1558,10 @@ Combatant combatant_from_record(const por::CharacterRecord &record,
     // armor of their own, the best ring and the best armor, never worse than
     // the creature's own (charhlp.pas, AddItemArmorAdjust).
     std::array<int, 5> adjustments{dexterity_armor_class_bonus(dexterity), 0, 0, 0, 0};
+    // The later games count a cloak apart from the other items, and Treasures
+    // what hangs from the neck, which does nothing from behind.
+    CloakAndNecklace apart;
+    bool magic_body_armor = false;
     for (const auto &r : carried)
     {
         if (!r.item.readied() || r.type.protection_raw <= 0x7F)
@@ -1511,7 +1580,7 @@ Combatant combatant_from_record(const por::CharacterRecord &record,
             {
                 adjustments[3] = std::max(adjustments[3], r.item.magic_bonus);
             }
-            else
+            else if (!apart.take(r, record.game))
             {
                 adjustments[2] += r.item.magic_bonus;
             }
@@ -1521,8 +1590,18 @@ Combatant combatant_from_record(const por::CharacterRecord &record,
         {
             adjustments[4] = protection + r.item.magic_bonus;
             parts.armor = &r;
+            magic_body_armor =
+                magic_body_armor || (r.item.magic_bonus > 0 && r.type.worn_location == armor_slot);
         }
     }
+    // Magic body armor takes the place of the other magic protection
+    // (charhlp.pas, RecalcStats; hero.c, recalc_stats): the ring adds nothing.
+    if (magic_body_armor)
+    {
+        adjustments[3] = 0;
+        apart.yield_to_magic_armor();
+    }
+    adjustments[2] += apart.cloak + apart.necklace;
     if (stored(record.base_armor_class) >= adjustments[4])
     {
         adjustments[4] = stored(record.base_armor_class);
@@ -1545,7 +1624,8 @@ Combatant combatant_from_record(const por::CharacterRecord &record,
         stored(adjustments[0] + adjustments[1] + adjustments[2] + adjustments[3] + adjustments[4]);
     // From behind: the armor, its pluses and the ring, without Dexterity and
     // the shield, and 2 worse (charhlp.pas, RecalcStats).
-    c.rear_armor_class = stored(adjustments[4] + adjustments[2] + adjustments[3] - 2);
+    c.rear_armor_class =
+        stored(adjustments[4] + adjustments[2] - apart.necklace + adjustments[3] - 2);
     c.saving_throws = {record.saves.paralysis_poison_death, record.saves.petrification_polymorph,
                        record.saves.rods_staves_wands, record.saves.breath, record.saves.spells};
     // A dual-class human fights with its earlier class's levels too once
@@ -1677,8 +1757,9 @@ Combatant combatant_from_record(const por::CharacterRecord &record,
                                       std::find(words.begin(), words.end(), 118) != words.end();
                            });
     // The kit's gaze turns back on a gazer from one with its effect 72, as
-    // Secret's does (effects.c, fx_stone_gaze).
-    if (secret || kit)
+    // Secret's does (effects.c, fx_stone_gaze), and Treasures' from one with
+    // the same effect (effhndlr.pas, EffPetrifyingGaze and EffParalyzeGaze).
+    if (secret || kit || record.game == GoldBoxGame::treasures_of_the_savage_frontier)
     {
         c.mirror = std::ranges::any_of(carried, reflects_gazes) ||
                    std::ranges::any_of(effects,
@@ -1903,7 +1984,7 @@ por::AbilityScores abilities_with_items(const por::CharacterRecord &record,
         }
         // Gauntlets of Dexterity give 4 to a Dexterity up to 6, 2 up to 13,
         // 1 above; Gauntlets of Fumbling take 2.
-        if (*code == power::dexterity)
+        if (*code == power::dexterity && !special_82_grants(game))
         {
             dexterity += own.dexterity <= 6 ? 4 : own.dexterity <= 13 ? 2 : 1;
             touch(Score::dexterity);
@@ -2005,7 +2086,8 @@ std::array<int, 9> magic_user_slots_with_items(std::array<int, 9> slots,
     const bool fifth_level = game == GoldBoxGame::secret_of_the_silver_blades ||
                              game == GoldBoxGame::treasures_of_the_savage_frontier ||
                              game == GoldBoxGame::pools_of_darkness ||
-                             game == GoldBoxGame::dark_queen_of_krynn;
+                             game == GoldBoxGame::dark_queen_of_krynn ||
+                             game == GoldBoxGame::unlimited_adventures;
     for (const auto &item : carried)
     {
         if (!item.item.readied() || item.item.effect_codes[2] != 0x80 + power::wizardry)
@@ -2023,8 +2105,9 @@ std::array<int, 9> magic_user_slots_with_items(std::array<int, 9> slots,
         {
             slots[4] *= 2;
         }
-        // Dark Queen counts its first ring alone (herostat.c, recalc_spells).
-        if (game == GoldBoxGame::dark_queen_of_krynn)
+        // Dark Queen and the kit count the first ring alone (herostat.c,
+        // recalc_spells).
+        if (game == GoldBoxGame::dark_queen_of_krynn || game == GoldBoxGame::unlimited_adventures)
         {
             break;
         }

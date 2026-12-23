@@ -120,8 +120,9 @@ bool giant_bane_strikes(const Fighter &attacker, const Fighter &defender, GoldBo
 // A weapon's bonus against the defender's creature type (its record's type
 // byte), to the attack roll and the damage alike: a flame tongue's 1 against
 // a regenerating creature (type 10), 2 against a cold-using or avian one (9
-// and 12) and 3 against the undead (4); Curse's bane weapon's 3 against
-// type 8 (effhndlr.pas, EffFlameTongue and EffBaneWeapon).
+// and 12) and 3 against the undead (4); Pool of Radiance's undead slayer's 2
+// against type 4; Curse's bane weapon's 3 against type 8 (effhndlr.pas,
+// EffFlameTongue, EffUndeadSlayer and EffBaneWeapon).
 int creature_type_bonus(const Fighter &attacker, const Fighter &defender)
 {
     const int type = defender.numbers.creature_type;
@@ -129,6 +130,10 @@ int creature_type_bonus(const Fighter &attacker, const Fighter &defender)
     if (attacker.has(effect::flame_tongue))
     {
         bonus += type == 10 ? 1 : type == 9 || type == 12 ? 2 : type == 4 ? 3 : 0;
+    }
+    if (attacker.has(effect::undead_slayer) && type == 4)
+    {
+        bonus += 2;
     }
     if (attacker.has(effect::type_eight_bane) && type == 8)
     {
@@ -281,18 +286,21 @@ void Session::log(Message message)
     log_.push_back({english(message), std::move(message)});
 }
 
+// A creature's own movement, doubled by boots of speed: Secret's, Pools of
+// Darkness's, Treasures' and Death Knights' (charhlp.pas, RecalcMovement) and
+// the kit's and Dark Queen's (hero.c, recalc_stats).
+static int shod_movement(const Fighter &f)
+{
+    const bool shod = f.has(effect::boots_of_speed) || f.has(effect::speed_boots);
+    return shod ? 2 * f.numbers.movement : f.numbers.movement;
+}
+
 // A creature's movement in squares before Haste and Slow (cbtacts.pas,
 // CalcCreatureMovement): the party's side moves by the script's modifier
-// too, a byte that wraps, and a movement outside 1 to 96 is 1. Secret's
-// boots of speed double it (charhlp.pas, RecalcMovement), as the kit's do
-// (hero.c, recalc_stats).
+// too, a byte that wraps, and a movement outside 1 to 96 is 1.
 int Session::squares_of_movement(const Fighter &f) const
 {
-    int squares = f.numbers.movement;
-    if ((secret() && f.has(effect::boots_of_speed)) || f.has(effect::speed_boots))
-    {
-        squares *= 2;
-    }
+    int squares = shod_movement(f);
     if (f.side == Side::party)
     {
         squares = (squares + party_move_modifier_) % 256;
@@ -309,7 +317,7 @@ int Session::half_moves_of(const Fighter &f) const
     if (darkness() && f.side == Side::party && party_move_modifier_ != 0)
     {
         const int modifier = static_cast<std::int8_t>(party_move_modifier_ & 0xFF);
-        return 2 * std::max(paced(f, f.numbers.movement) + modifier, 1);
+        return 2 * std::max(paced(f, shod_movement(f)) + modifier, 1);
     }
     const int moves = paced(f, 2 * squares_of_movement(f));
     return underwater_ && !f.has(2150) ? moves / 3 : moves;
@@ -2264,6 +2272,23 @@ void Session::begin_cast(Fighter &caster, int spell_number)
     actor_ = 0;
 }
 
+// Curse's ring of spell failure (its effect 74) spoils half its bearer's
+// spells before they find a target (magic.pas, CastSpell): a memorized one is
+// kept, an item's charge is spent, and the caster's actions end.
+void Session::miscast(Fighter &caster)
+{
+    const int number = caster.aiming;
+    log({"{name} miscasts {spell}.",
+         {{"name", caster.name}, {"spell", std::string(game_spell(number)->name), true}}});
+    if (caster.using_item >= 0)
+    {
+        spend_item(caster, caster.using_item, number);
+        caster.using_item = -1;
+    }
+    caster.aiming = caster.picks_left = 0;
+    end_actions(caster);
+}
+
 // Choosing targets as the spell goes off (cbtacts.pas, SelectCombatTargets):
 // a spell on the caster goes off at once; others wait for their aim.
 void Session::start_aiming(Fighter &caster, int spell_number)
@@ -2273,6 +2298,11 @@ void Session::start_aiming(Fighter &caster, int spell_number)
     caster.aiming = spell_number;
     caster.picked.clear();
     caster.blast_delay = -1;
+    if (caster.has(effect::spell_failure) && roll(2) == 1)
+    {
+        miscast(caster);
+        return;
+    }
     // Fire Shield waits for its flames to be chosen (SpellFireShield).
     if (spell_number == fire_shield)
     {
@@ -7333,6 +7363,17 @@ int Session::weapon_damage_defenses(Fighter &attacker, Fighter &defender, int da
                  : weapon_class != 0 ? std::min(damage, attacker.numbers.attacks[0].modifier + 1)
                                      : damage;
     }
+    // A hoopak's effect sets its blow: 1d6+2 and the Strength bonus beside its
+    // target, 1d4+1 from afar, and its plus (Krynn's effhndlr.pas,
+    // EffSetAttackDamage; Dark Queen's fxcombat.c, fx_fixed_dice_attack).
+    if (attacker.has(effect::hoopak_attack) || attacker.has(dkk_effect::fixed_attack))
+    {
+        damage = plus + (distance(attacker, defender) < 2
+                             ? roll(6) + 2 +
+                                   strength_damage_bonus(attacker.numbers.strength,
+                                                         attacker.numbers.exceptional_strength)
+                             : roll(4) + 1);
+    }
     // A black pudding's acid spends the blow on the armor it eats (the kit's
     // 186), as the attacker's effects come before the defender's.
     if (attacker.has(effect::eats_armor) && eat_armor(attacker, defender))
@@ -7405,15 +7446,21 @@ int Session::weapon_damage_defenses(Fighter &attacker, Fighter &defender, int da
         {
             damage += 3;
         }
-        if (attacker.has(effect::mace_disruption) && (defender.numbers.traits & trait::unliving))
+        // Champions' mace disrupts the undead its flag names and strikes others
+        // it names twice as hard; Death Knights' strikes all it names so, and
+        // disrupts every other undead (effhndlr.pas, EffDisruption).
+        if (attacker.has(effect::mace_disruption))
         {
-            if (defender.numbers.undead_level > 0)
+            const bool named = (defender.numbers.traits & trait::unliving) != 0;
+            const bool undead = defender.numbers.undead_level > 0;
+            const bool champions_mace = game_ == GoldBoxGame::champions_of_krynn;
+            if (undead && named == champions_mace)
             {
                 log({"{name} is disrupted.", {{"name", defender.name}}});
                 put_out_of_play(defender, Condition::gone);
                 return 0;
             }
-            damage *= 2;
+            damage *= named ? 2 : 1;
         }
     }
     // Pools of Darkness's dragon fear takes 2 from a blow (EffDragonFeared).
