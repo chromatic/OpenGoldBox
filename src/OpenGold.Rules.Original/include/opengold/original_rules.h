@@ -298,6 +298,21 @@ enum class AgeCategory : unsigned
 [[nodiscard]] rules::AbilityArray<int> age_changes(Aging aging, Race race, int age,
                                                    GoldBoxGame game);
 
+// Whose Constitution bonus a training after the first level adds. Saves keep
+// the dice of each training, not its Hit Points, so one saved under an earlier
+// rule is replayed by it.
+enum class ConstitutionAward
+{
+    // The original games' (training_hit_points).
+    original,
+    // Unlimited Adventures between the other two: every class held, but as the
+    // original when a class trained is past its Hit Dice.
+    kit_fixed_levels,
+    // The earliest saves of Curse, Gateway and Unlimited Adventures: every
+    // class held, past its Hit Dice too.
+    every_class_held
+};
+
 // A character as rolled at creation, before it is named. Its scores are
 // worked out from these rolls for the game's aging rule (ability_scores).
 struct RolledCharacter
@@ -319,6 +334,9 @@ struct RolledCharacter
     std::vector<int> training_hit_dice;
     // Earlier Dark Queen creation rolls used a different cleric die and deity table.
     bool legacy_dark_queen_creation{};
+    // The bonus the starting training adds; not the original's in an Unlimited
+    // Adventures character saved before.
+    ConstitutionAward training_award{ConstitutionAward::original};
 };
 
 // Rolls a new character as the game's creation does, the racial adjustments
@@ -541,11 +559,12 @@ enum class ThiefSkillItem
 // What training adds to the Hit Points: the roll and the Constitution bonus
 // of all the profession's classes, divided among them, at least 1. From
 // Secret on, the bonus is only the trained classes' (at these levels after
-// training), none past a class's Hit Dice, divided apart from the roll.
-// Old UA histories replay the Constitution awards already on their sheets.
+// training), divided apart from the roll. After Pool of Radiance a class past
+// its Hit Dice adds none.
 [[nodiscard]] int training_hit_points(Profession profession, int rolled, int constitution,
                                       GoldBoxGame game, const ClassLevels &trained_levels,
-                                      std::span<const ClassSlot> trained, bool legacy_ua = false);
+                                      std::span<const ClassSlot> trained,
+                                      ConstitutionAward award = ConstitutionAward::original);
 // What training adds to the Hit Points rolled: the roll divided among the
 // classes, at least 1 (chargen.pas, TrainingMenu).
 [[nodiscard]] int training_rolled_hit_points(Profession profession, int rolled);

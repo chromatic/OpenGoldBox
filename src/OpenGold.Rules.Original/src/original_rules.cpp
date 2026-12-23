@@ -720,10 +720,13 @@ constexpr std::array<std::array<int, 5>, 11> thief_dexterity_adjustments{{{-15, 
 
 // UA's hp_adjust assigns the fixed amount to the running dice total. An
 // earlier class's Constitution bonus is counted separately and survives.
-[[nodiscard]] int with_fixed_hit_points(int total, C slot, GoldBoxGame game, bool legacy_ua = false)
+[[nodiscard]] int with_fixed_hit_points(int total, C slot, GoldBoxGame game,
+                                        ConstitutionAward award = ConstitutionAward::original)
 {
     const auto fixed = fixed_hp_amount(slot, game);
-    return game == GoldBoxGame::unlimited_adventures && !legacy_ua ? fixed : total + fixed;
+    const bool replaces =
+        game == GoldBoxGame::unlimited_adventures && award != ConstitutionAward::every_class_held;
+    return replaces ? fixed : total + fixed;
 }
 
 [[nodiscard]] int starting_reach_for(C slot, int experience, GoldBoxGame game, KrynnOrders orders)
@@ -1718,11 +1721,6 @@ StartingTraining starting_training(Race race, Profession profession,
                                    const AbilityArray<int> &scores, const RolledCharacter &rolled,
                                    GoldBoxGame game, int experience, KrynnOrders orders)
 {
-    // Old UA creation saved a positive die even for fixed gains. Replay those
-    // gains as originally awarded so the existing character keeps its HP.
-    const bool legacy_ua =
-        game == GoldBoxGame::unlimited_adventures &&
-        std::ranges::find(rolled.training_hit_dice, 0) == rolled.training_hit_dice.end();
     StartingTraining trained;
     trained.levels = first_levels(profession);
     const auto classes = classes_of(profession);
@@ -1774,7 +1772,7 @@ StartingTraining starting_training(Race race, Profession profession,
                 static_cast<std::size_t>(std::ranges::find(classes, slot) - classes.begin());
             if (level >= fixed_hp_level(slot, game))
             {
-                rolled_dice = with_fixed_hit_points(rolled_dice, slot, game, legacy_ua);
+                rolled_dice = with_fixed_hit_points(rolled_dice, slot, game, rolled.training_award);
             }
             else
             {
@@ -1796,7 +1794,7 @@ StartingTraining starting_training(Race race, Profession profession,
         }
         trained.hit_points +=
             training_hit_points(profession, rolled_dice, scores[Ability::constitution], game,
-                                trained.levels, ready, legacy_ua);
+                                trained.levels, ready, rolled.training_award);
         trained.rolled_hit_points += training_rolled_hit_points(profession, rolled_dice);
     }
 }
@@ -2462,25 +2460,27 @@ int roll_training_hit_dice(const ClassLevels &trained_levels, std::span<const Cl
 
 int training_hit_points(Profession profession, int rolled, int constitution, GoldBoxGame game,
                         const ClassLevels &trained_levels, std::span<const ClassSlot> trained,
-                        bool legacy_ua)
+                        ConstitutionAward award)
 {
-    const int classes = static_cast<int>(classes_of(profession).size());
-    const bool ua_fixed =
-        game == GoldBoxGame::unlimited_adventures && !legacy_ua &&
-        std::ranges::any_of(trained,
-                            [&](ClassSlot slot)
-                            {
-                                return level_in(trained_levels, slot) >= fixed_hp_level(slot, game);
-                            });
-    if (secret_hit_points(game) || ua_fixed)
+    const auto held = classes_of(profession);
+    const int classes = static_cast<int>(held.size());
+    const auto rolls_dice = [&](ClassSlot slot)
+    {
+        return level_in(trained_levels, slot) < fixed_hp_level(slot, game);
+    };
+    const bool kit_counts_trained =
+        game == GoldBoxGame::unlimited_adventures &&
+        (award == ConstitutionAward::original || (award == ConstitutionAward::kit_fixed_levels &&
+                                                  !std::ranges::all_of(trained, rolls_dice)));
+    if (secret_hit_points(game) || kit_counts_trained)
     {
         // Only the classes that trained add their bonus, and none past its
         // Hit Dice (Secret's RollFirstLevelHp, the later games'
-        // AdjustLevelHitPoints).
+        // AdjustLevelHitPoints, the kit's hp_adjust).
         int bonus = 0;
         for (const auto slot : trained)
         {
-            if (level_in(trained_levels, slot) < fixed_hp_level(slot, game))
+            if (rolls_dice(slot))
             {
                 bonus +=
                     constitution_hit_point_bonus(static_cast<Profession>(slot), constitution, game);
@@ -2488,7 +2488,16 @@ int training_hit_points(Profession profession, int rolled, int constitution, Gol
         }
         return std::max(1, rolled / classes) + bonus / classes;
     }
-    const int bonus = constitution_hit_point_bonus(profession, constitution, game);
+    // Curse and Gateway leave out a class past its Hit Dice (chargen.pas,
+    // ConHpBonus); Pool of Radiance's levels end before it.
+    const bool every_class =
+        game == GoldBoxGame::pool_of_radiance || award != ConstitutionAward::original;
+    const auto shares = constitution_hit_point_adjustments(profession, constitution, game);
+    int bonus = 0;
+    for (std::size_t at = 0; at < held.size(); ++at)
+    {
+        bonus += every_class || rolls_dice(held[at]) ? shares[at] : 0;
+    }
     return std::max(1, (rolled + bonus) / classes);
 }
 

@@ -80,7 +80,9 @@ void native_quick_target_picks_use_the_candidate_count()
         fighters.front().side = rules::Side::opposition;
         fighters.front().cell = {0, 0};
         if (yeller)
+        {
             fighters.front().numbers.effects.push_back({effect::kender_taunted, 0, yeller, false});
+        }
         for (int i = 1; i <= count; ++i)
         {
             fighters[i].id = i + 1;
@@ -150,7 +152,9 @@ void native_quick_target_picks_use_the_candidate_count()
     fighters[1].numbers.effects.push_back({effect::invisible});
     RandomState actual{91}, expected{91};
     for (int i = 0; i < 4; ++i)
+    {
         (void)roll_die(expected, 1);
+    }
     check(acquire_combat_target(board, fighters, fighters.front(), 255, TargetChoice::relaxed,
                                 TargetLock::keep, game, actual) &&
               fighters.front().lock == 2 && actual.value == expected.value,
@@ -183,6 +187,29 @@ void native_constitution_raises_no_death_save()
         best = best && saves[save] == std::min(fighter[save], cleric[save]);
     }
     check(best, "A cleric/fighter saves by the better of its tables");
+
+    // Its own rows past level 18 are all zeros (chartab.c, saving_throws).
+    for (const auto slot :
+         {ClassSlot::cleric, ClassSlot::monk, ClassSlot::fighter, ClassSlot::paladin,
+          ClassSlot::ranger, ClassSlot::magic_user, ClassSlot::thief})
+    {
+        auto earlier = only(slot);
+        level_in(earlier, slot) = 18;
+        for (int level = 19; level <= 40; ++level)
+        {
+            auto later = only(slot);
+            level_in(later, slot) = level;
+            const auto before = dark_queen_saving_throws(earlier);
+            const auto after = dark_queen_saving_throws(later);
+            bool sound = true;
+            for (std::size_t save = 0; save < after.size(); ++save)
+            {
+                sound = sound && after[save] >= 2 && after[save] <= before[save];
+            }
+            check(sound, "Past level 18 a class still needs a roll, no worse than before");
+            earlier = later;
+        }
+    }
 }
 
 void native_progression_and_spells_use_dark_queen_rules()
@@ -635,7 +662,9 @@ void native_readied_eyes_resist_stone_to_flesh()
     using namespace original;
     const auto folder = test::installed_game_folder(game);
     if (folder.empty())
+    {
         return;
+    }
     const auto items = dark_queen::decode_items(read(folder / "DISK1/ITEM.DAT"));
     const auto &eyes = items->at(218);
     check(eyes.type == 47 && eyes.cursed_raw != 0 && dark_queen_petrification_eyes(eyes),
@@ -660,10 +689,14 @@ void native_readied_eyes_resist_stone_to_flesh()
     {
         party->restore(initial);
         if (mode > 0)
+        {
             party->take_item(id, item);
+        }
         const auto member_items = party->member(id).character.inventory().items();
         if (mode == 2)
+        {
             (void)party->equip(id, member_items.back().id);
+        }
         auto stoned = party->state();
         stoned.roster.front().vitals.description = stoned_description;
         stoned.roster.front().vitals.hit_points = 0;
@@ -676,7 +709,9 @@ void native_readied_eyes_resist_stone_to_flesh()
             "The temple can select all statues, but Fix can only help a statue without readied Eyes");
         Bytes script;
         for (unsigned i = 0; i < 5; ++i)
+        {
             script.insert(script.end(), {1, 1, 0x14, 0x80});
+        }
         script.insert(script.end(), {9, 0, 1, 1, 0x14, 0, 36, 0, 0});
         const auto program = std::make_shared<const por::EclProgram>(
             por::EclProgram::decode(script, "Stone to Flesh temple", game));
@@ -734,7 +769,9 @@ void native_readied_eyes_resist_stone_to_flesh()
     const auto before_fix = party->checkpoint();
     Bytes fix_script;
     for (int i = 0; i < 5; ++i)
+    {
         fix_script.insert(fix_script.end(), {1, 1, 0x14, 0x80});
+    }
     fix_script.push_back(0);
     const auto fix_program =
         std::make_shared<const por::EclProgram>(por::EclProgram::decode(fix_script, "Fix", game));
@@ -749,7 +786,9 @@ void native_readied_eyes_resist_stone_to_flesh()
         party->restore(before_fix);
         party->take_item(id, item);
         if (wear)
+        {
             (void)party->equip(id, party->member(id).character.inventory().items().back().id);
+        }
         party->turn_to_stone(id);
         por::RolfTourSession camp(*camp_resources->map, fix_program, {}, fix_program->entries()[4],
                                   {}, camp_resources);
@@ -933,7 +972,9 @@ void native_camp_fire_shield_observes_the_underwater_script_flag()
 
     Bytes bytes;
     for (int entry = 0; entry < 5; ++entry)
+    {
         bytes.insert(bytes.end(), {1, 1, 0x14, 0x80});
+    }
     bytes.insert(bytes.end(), {9, 0, 1, 1, 0x3C, 0, 0});
     const auto program =
         std::make_shared<const EclProgram>(EclProgram::decode(bytes, "Underwater camp", game));
@@ -1306,7 +1347,9 @@ void a_companion_added_again_carries_his_record_gear_once()
     using namespace por;
     const auto folder = test::installed_game_folder(game);
     if (folder.empty())
+    {
         return;
+    }
     const auto content = load_original_content(folder, game);
     const std::shared_ptr<const rules::CharacterRules> creation =
         character_rules(default_aging, game);
@@ -1344,8 +1387,7 @@ void a_companion_added_again_carries_his_record_gear_once()
     check(session.snapshot().diagnostic.empty() && joined &&
               party->member(joined).character.inventory().items().size() ==
                   daenor->get().equipment.size(),
-          "Daenor joins once with one copy of his record's gear: " +
-              session.snapshot().diagnostic);
+          "Daenor joins once with one copy of his record's gear: " + session.snapshot().diagnostic);
 }
 
 // ADD NPC adds its NPC while the party has fewer than eight members, whatever
@@ -1360,7 +1402,9 @@ void a_companion_joins_any_party_below_eight()
     using namespace por;
     const auto folder = test::installed_game_folder(game);
     if (folder.empty())
+    {
         return;
+    }
     const auto content = load_original_content(folder, game);
     const std::shared_ptr<const rules::CharacterRules> creation =
         character_rules(default_aging, game);
@@ -1535,8 +1579,10 @@ void native_quest_inventory_reads_live_campaign_flags()
     restored.town->attach_restored_party(party);
     check(restored.town->quest_items() == both, "The restored dungeon reads the saved quest flags");
     for (unsigned i = 0; i < 40; ++i)
+    {
         test::TourAccess::set_variable(*restored.town,
                                        EclAddress{static_cast<std::uint16_t>(0x6F + i)}, 1);
+    }
     const auto all = restored.town->quest_items();
     check(all.size() == 40 && all.front() == "Crylokon" && all.back() == "Item 39",
           "The native quest inventory includes both end flags");
@@ -2049,8 +2095,6 @@ void rectangular_maps_keep_every_square()
           "Reject areas exceeding the native 784-square allocation");
 }
 
-
-
 void released_death_knights_winners_keep_their_save_bytes()
 {
     using namespace opengold;
@@ -2287,11 +2331,17 @@ void installed_records_decode()
     party->take_item(hero, definitions.at(82));
     const auto bow = party->member(hero).character.inventory().items().back().id;
     for (const auto id : std::vector(party->member(hero).equipped))
+    {
         party->unequip(hero, id);
+    }
     const auto held_items = party->member(hero).character.inventory().items();
     for (const auto &item : std::vector(held_items.begin(), held_items.end()))
+    {
         if (item.original_type == 30 || item.original_type == 12 || item.original_type == 74)
+        {
             party->drop(hero, item.id);
+        }
+    }
     (void)party->equip(hero, bow);
     auto archer = opengold::original::Combatant::decode(party->profile(hero).data);
     check(archer && archer->missile && !archer->missile->loaded &&

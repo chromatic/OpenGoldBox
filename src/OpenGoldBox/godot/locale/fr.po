@@ -443,19 +443,19 @@ msgstr "Un personnage chaotique bon suit sa conscience plutôt que la loi. Il es
 msgid "A chaotic neutral character values their own freedom above all. They follow their whims and distrust authority and tradition, and set out neither to help others nor to harm them."
 msgstr "Un personnage chaotique neutre place sa propre liberté au-dessus de tout. Il suit ses envies et se méfie de l’autorité et de la tradition, sans chercher ni à aider les autres ni à leur nuire."
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:87
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:81
 msgid "A cleric and a fighter at once, sharing experience between the two."
 msgstr "Ce personnage combine les classes de clerc et guerrier. L’expérience est répartie entre les deux classes."
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:95
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:89
 msgid "A cleric and a magic-user at once, sharing experience between the two."
 msgstr "Ce personnage combine les classes de clerc et magicien. L’expérience est répartie entre les deux classes."
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:93
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:87
 msgid "A cleric and a ranger at once, sharing experience between the two."
 msgstr "Ce personnage combine les classes de clerc et rôdeur. L’expérience est répartie entre les deux classes."
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:97
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:91
 msgid "A cleric and a thief at once, sharing experience between the two."
 msgstr "Ce personnage combine les classes de clerc et voleur. L’expérience est répartie entre les deux classes."
 
@@ -463,7 +463,7 @@ msgstr "Ce personnage combine les classes de clerc et voleur. L’expérience es
 msgid "A cleric of this race may serve only Reorx."
 msgstr "Un clerc de cette race ne peut servir que Reorx."
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:89
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:83
 msgid "A cleric, fighter and magic-user at once, sharing experience among the three."
 msgstr "Ce personnage combine les classes de clerc, guerrier et magicien. L’expérience est répartie entre les trois classes."
 
@@ -491,7 +491,7 @@ msgstr "Un maître des arts martiaux. Caractéristiques principales : Dextérit�
 msgid "A divine scroll: a Cleric, Druid, Paladin or Ranger reads its spells. A level-13 Thief reads any scroll."
 msgstr "Un parchemin divin : un Clerc, un Druide, un Paladin ou un Rôdeur lit ses sorts. Un Voleur de niveau 13 lit n’importe quel parchemin."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2637
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2650
 msgid "A drain takes more levels than the character has"
 msgstr "La perte de niveaux dépasse le niveau du personnage"
 
@@ -500,11 +500,11 @@ msgstr "La perte de niveaux dépasse le niveau du personnage"
 msgid "A dwarf cleric of Reorx has {bonus} to hit."
 msgstr "Un clerc nain de Reorx a {bonus} pour toucher."
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:60
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:54
 msgid "A dwarf of the hill clans."
 msgstr "Un nain des clans des collines."
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:59
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:53
 msgid "A dwarf of the mountain clans."
 msgstr "Un nain des clans des montagnes."
 
@@ -528,15 +528,15 @@ msgstr "Un don ou des points de caractéristique.\nForme sauvage : le tigre."
 msgid "A fierce warrior. Primary ability: Strength. Hit Die: d12."
 msgstr "Un guerrier féroce. Caractéristique principale : Force. Dé de vie : d12."
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:99
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:93
 msgid "A fighter and a magic-user at once, sharing experience between the two."
 msgstr "Ce personnage combine les classes de guerrier et magicien. L’expérience est répartie entre les deux classes."
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:101
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:95
 msgid "A fighter and a thief at once, sharing experience between the two."
 msgstr "Ce personnage combine les classes de guerrier et voleur. L’expérience est répartie entre les deux classes."
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:103
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:97
 msgid "A fighter, magic-user and thief at once, sharing experience among the three."
 msgstr "Ce personnage combine les classes de guerrier, magicien et voleur. L’expérience est répartie entre les trois classes."
 
@@ -557,7 +557,7 @@ msgstr "Une perle lumineuse reste suspendue dans les airs."
 msgid "A guardian of nature. Primary ability: Wisdom. Hit Die: d8."
 msgstr "Un gardien de la nature. Caractéristique principale : Sagesse. Dé de vie : d8."
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:58
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:52
 msgid "A half-elf of Krynn."
 msgstr "Un demi-elfe de Krynn."
 
@@ -582,7 +582,7 @@ msgstr "Un humain en armure de corps ne peut pas lancer de sorts de magicien en 
 msgid "A human may change to another class once."
 msgstr "Un humain peut changer de classe une fois."
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:62
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:56
 msgid "A human of Krynn."
 msgstr "Un humain de Krynn."
 
@@ -598,11 +598,11 @@ msgstr "Un personnage loyal mauvais prend ce qu’il veut dans le cadre d’un c
 msgid "A lawful good character believes an ordered, honest society does the most good. They keep their word, respect rightful authority and protect the weak, even at a cost to themselves."
 msgstr "Un personnage loyal bon croit qu’une société ordonnée et honnête fait le plus de bien. Il tient parole, respecte l’autorité légitime et protège les faibles, même à ses dépens."
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:107
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:101
 msgid "A lawful good warrior of the Crown, who may petition the Sword and Rose. First Hit Dice: 2d10."
 msgstr "Un chevalier loyal bon de l’ordre de la Couronne. Il peut demander à rejoindre les ordres de l’Épée et de la Rose. Dés de vie de départ : 2d10."
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:82
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:76
 msgid "A lawful good warrior who heals by touch, cures disease and is shielded from evil. Hit Die: d10."
 msgstr "Un guerrier loyal bon qui guérit par imposition des mains, soigne les maladies et bénéficie d’une protection contre le mal. Dé de vie : d10."
 
@@ -699,7 +699,7 @@ msgstr "On ne gagne un niveau qu'en s'entraînant dans une salle qui forme la cl
 msgid "A level is gained only by training at a hall that trains the class. Training is free."
 msgstr "On ne gagne un niveau qu'en s'entraînant dans une salle qui forme la classe. L'entraînement est gratuit."
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:105
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:99
 msgid "A magic-user and a thief at once, sharing experience between the two."
 msgstr "Ce personnage combine les classes de magicien et voleur. L’expérience est répartie entre les deux classes."
 
@@ -755,7 +755,7 @@ msgstr "Un membre du groupe est considéré en danger s’il risque de perdre au
 msgid "A phantom watchdog appears."
 msgstr "Un chien de garde fantomatique apparaît."
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:72
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:66
 msgid "A priest who fights in armor and casts healing and protective spells. Hit Die: d8."
 msgstr "Un prêtre qui combat en armure et lance des sorts de soins et de protection. Dé de vie : d8."
 
@@ -763,7 +763,7 @@ msgstr "Un prêtre qui combat en armure et lance des sorts de soins et de protec
 msgid "A rest lasts from 5 minutes to 99 days, 23 hours and 55 minutes"
 msgstr "Un repos dure de 5 minutes à 99 jours, 23 heures et 55 minutes"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:80
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:74
 msgid "A rogue who opens locks, finds traps and strikes from behind. Hit Die: d6."
 msgstr "Un roublard qui crochète les serrures, repère les pièges et frappe dans le dos. Dé de vie : d6."
 
@@ -828,11 +828,11 @@ msgstr "Un mur d’épines s’élève."
 msgid "A wall of water rises."
 msgstr "Un mur d’eau s’élève."
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:85
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:79
 msgid "A warrior of the wilds who strikes giant kind hard. Hit Dice: 2d8 at first level, then d8."
 msgstr "Un guerrier des terres sauvages dont les coups sont redoutables contre les géants et leurs semblables. Dés de vie : 2d8 au niveau 1, puis d8."
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:74
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:68
 msgid "A warrior who uses every weapon and armor and gains more attacks with experience. Hit Die: d10."
 msgstr "Un guerrier qui manie toutes les armes, porte toutes les armures et gagne des attaques supplémentaires avec l’expérience. Dé de vie : d10."
 
@@ -845,7 +845,7 @@ msgstr "Une vague de léthargie submerge {name}."
 msgid "A wielder of divine magic. Primary ability: Wisdom. Hit Die: d8."
 msgstr "Un lanceur de sorts qui puise dans la magie divine. Caractéristique principale : Sagesse. Dé de vie : d8."
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:77
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:71
 msgid "A wizard who learns powerful spells from a spellbook but fights poorly and wears no armor. Hit Die: d4."
 msgstr "Un magicien qui apprend de puissants sorts dans son grimoire, combat peu efficacement et ne porte pas d’armure. Dé de vie : d4."
 
@@ -1041,7 +1041,7 @@ msgstr "Les conditions actives sont affichées dans l’état du personnage."
 msgid "Acts destructively with little regard for rules or others."
 msgstr "Agit de manière destructive, sans tenir compte des règles ni des autres."
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:142
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:136
 msgid "Acts destructively, with little regard for rules or others."
 msgstr "Agit de manière destructive, sans tenir compte des règles ni des autres."
 
@@ -1470,11 +1470,11 @@ msgstr "Une aura d’antimagie entoure {name}."
 msgid "An elemental spirit appears."
 msgstr "Un esprit élémentaire apparaît."
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:57
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:51
 msgid "An elf of Qualinesti."
 msgstr "Un elfe de Qualinesti."
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:56
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:50
 msgid "An elf of Silvanesti."
 msgstr "Un elfe de Silvanesti."
 
@@ -1962,7 +1962,7 @@ msgstr "Risque de blessure grave"
 msgid "Balances competing principles or acts according to circumstances."
 msgstr "Concilie des principes opposés ou agit selon les circonstances."
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:134
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:128
 msgid "Balances competing principles, or acts as circumstances demand."
 msgstr "Concilie des principes opposés ou agit selon les circonstances."
 
@@ -3008,12 +3008,12 @@ msgstr "Lancer un sort ou utiliser une capacité en dehors du combat."
 msgid "Cast spell"
 msgstr "Lancer le sort"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4599 src/OpenGold.Rules.Original/src/rules_module.cpp:4617 src/OpenGold.Rules.Original/src/rules_module.cpp:4629 src/OpenGold.Rules.Original/src/rules_module.cpp:4985 src/OpenGoldBox/combat_view.cpp:123
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4612 src/OpenGold.Rules.Original/src/rules_module.cpp:4630 src/OpenGold.Rules.Original/src/rules_module.cpp:4642 src/OpenGold.Rules.Original/src/rules_module.cpp:4998 src/OpenGoldBox/combat_view.cpp:123
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Cast {spell}"
 msgstr "Lancer {spell}"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4514
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4527
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Cast {spell} ({choice})"
 msgstr "Lancer {spell} ({choice})"
@@ -3199,15 +3199,15 @@ msgstr "Conduit divin"
 msgid "Channel Divinity: two uses, one back on a Short Rest, for Divine Spark (heal or harm 1d8 + Wisdom within 30 feet) or Turn Undead."
 msgstr "Conduit divin : deux utilisations, une récupérée lors d’un repos court, pour Étincelle divine (guérison ou contamination de 1d8 + Sagesse à 30 pieds) ou Renvoi des morts-vivants."
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:142 src/OpenGold.Rules.Srd5/src/character_rules.cpp:361
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:136 src/OpenGold.Rules.Srd5/src/character_rules.cpp:361
 msgid "Chaotic Evil"
 msgstr "Chaotique Mauvais"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:138 src/OpenGold.Rules.Srd5/src/character_rules.cpp:353
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:132 src/OpenGold.Rules.Srd5/src/character_rules.cpp:353
 msgid "Chaotic Good"
 msgstr "Chaotique Bon"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:140 src/OpenGold.Rules.Srd5/src/character_rules.cpp:357
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:134 src/OpenGold.Rules.Srd5/src/character_rules.cpp:357
 msgid "Chaotic Neutral"
 msgstr "Chaotique Neutre"
 
@@ -3799,7 +3799,7 @@ msgstr "Laissez-passer d’argile"
 msgid "Cleave"
 msgstr "Enchaînement"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:72 src/OpenGold.Rules.Srd5/src/character_class.cpp:21 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:66 src/OpenGold.Rules.Srd5/src/character_class.cpp:21 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Cleric"
 msgstr "Clerc"
 
@@ -3848,23 +3848,23 @@ msgstr "Sorts quotidiens de clerc"
 msgid "Cleric spells of level {level}"
 msgstr "Sorts de clerc de niveau {level}"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:87
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:81
 msgid "Cleric/Fighter"
 msgstr "Clerc/Guerrier"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:89
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:83
 msgid "Cleric/Fighter/Magic-User"
 msgstr "Clerc/Guerrier/Magicien"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:95
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:89
 msgid "Cleric/Magic-User"
 msgstr "Clerc/Magicien"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:93
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:87
 msgid "Cleric/Ranger"
 msgstr "Clerc/Rôdeur"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:97
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:91
 msgid "Cleric/Thief"
 msgstr "Clerc/Voleur"
 
@@ -3949,7 +3949,7 @@ msgstr "Gourdin"
 msgid "Cold"
 msgstr "Froid"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2375 src/OpenGold.Rules.Original/src/rules_module.cpp:4511
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2375 src/OpenGold.Rules.Original/src/rules_module.cpp:4524
 msgid "Cold flames"
 msgstr "Flammes froides"
 
@@ -4463,7 +4463,7 @@ msgstr "Soins (Initié à la magie)"
 msgid "Cure Wounds (level 2 slot)"
 msgstr "Soins (emplacement de niveau 2)"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4591
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4604
 msgid "Cure disease"
 msgstr "Guérir une maladie"
 
@@ -5581,7 +5581,7 @@ msgstr "Les esprits élémentaires voltigent autour de {name}."
 msgid "Elementals"
 msgstr "Élémentaires"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:46 src/OpenGold.Rules.Srd5/src/character_rules.cpp:318
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:45 src/OpenGold.Rules.Srd5/src/character_rules.cpp:318
 msgid "Elf"
 msgstr "Elfe"
 
@@ -6169,7 +6169,7 @@ msgstr "Aptitudes au niveau 1"
 msgid "Feeblemind"
 msgstr "Esprit faible"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:67 src/OpenGold.Rules.Srd5/src/character_rules.cpp:333 src/OpenGoldBox/ship_combat_view.cpp:69
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:61 src/OpenGold.Rules.Srd5/src/character_rules.cpp:333 src/OpenGoldBox/ship_combat_view.cpp:69
 msgid "Female"
 msgstr "Féminin"
 
@@ -6233,7 +6233,7 @@ msgstr "Combattre"
 msgid "Fight end chance"
 msgstr "Chance de terminer le combat"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:74 src/OpenGold.Rules.Srd5/src/character_class.cpp:23 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:68 src/OpenGold.Rules.Srd5/src/character_class.cpp:23 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Fighter"
 msgstr "Guerrier"
 
@@ -6258,15 +6258,15 @@ msgstr "Aptitudes de guerrier"
 msgid "Fighter skills"
 msgstr "Compétences de guerrier"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:99
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:93
 msgid "Fighter/Magic-User"
 msgstr "Guerrier/Magicien"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:103
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:97
 msgid "Fighter/Magic-User/Thief"
 msgstr "Guerrier/Magicien/Voleur"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:101
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:95
 msgid "Fighter/Thief"
 msgstr "Guerrier/Voleur"
 
@@ -6363,7 +6363,7 @@ msgstr "Trait de feu"
 msgid "Fire Knife Hideout"
 msgstr "Repaire des Couteaux de feu"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4515 src/OpenGold.Rules.Original/src/spells.cpp:144 src/OpenGold.Rules.Srd5/src/effect_labels.h:287 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4528 src/OpenGold.Rules.Original/src/spells.cpp:144 src/OpenGold.Rules.Srd5/src/effect_labels.h:287 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Fire Shield"
 msgstr "Bouclier de feu"
 
@@ -6567,7 +6567,7 @@ msgstr "Nappe de brouillard (Initié à la magie)"
 msgid "Folder missing or incompatible"
 msgstr "Dossier absent ou incompatible"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:50
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:47
 msgid "Folk of both human and elven blood."
 msgstr "Un peuple de sang humain et elfique."
 
@@ -6962,7 +6962,7 @@ msgstr "Genre"
 msgid "Gender does not change attributes or restrict class or appearance choices."
 msgstr "Le genre ne modifie pas les attributs ni ne restreint les choix de classe ou d’apparence."
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:66 src/OpenGold.Rules.Original/src/character_rules.cpp:67 src/OpenGold.Rules.Original/src/character_rules.cpp:68
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:60 src/OpenGold.Rules.Original/src/character_rules.cpp:61 src/OpenGold.Rules.Original/src/character_rules.cpp:62
 msgid "Gender has no effect on ability scores."
 msgstr "Le genre n’a aucun effet sur les caractéristiques."
 
@@ -7066,7 +7066,7 @@ msgstr "Gants de larcin"
 msgid "Gnoll Warrior"
 msgstr "Guerrier gnoll"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:48 src/OpenGold.Rules.Srd5/src/character_rules.cpp:320
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:46 src/OpenGold.Rules.Srd5/src/character_rules.cpp:320
 msgid "Gnome"
 msgstr "Gnome"
 
@@ -7130,7 +7130,7 @@ msgstr "Coup de corne"
 msgid "Grab"
 msgstr "Saisir"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:46
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:45
 msgid "Graceful, long-lived folk."
 msgstr "Un peuple gracieux à la longue vie."
 
@@ -7251,7 +7251,7 @@ msgstr "Assistance : Athlétisme"
 msgid "Guidance: Medicine"
 msgstr "Assistance : Médecine"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:127
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:121
 msgid "Guided by compassion, duty and order."
 msgstr "Sous l’influence de la compassion, du devoir et de l’ordre."
 
@@ -7259,7 +7259,7 @@ msgstr "Sous l’influence de la compassion, du devoir et de l’ordre."
 msgid "Guided by compassion, duty, and order."
 msgstr "Sous l’influence de la compassion, du devoir et de l’ordre."
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:128
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:122
 msgid "Guided by rules, tradition or a personal code."
 msgstr "Sous l’influence des règles, de la tradition ou d’un code personnel."
 
@@ -7333,7 +7333,7 @@ msgstr "Demi-plate"
 msgid "Half Speed, -2 to Armor Class and Dexterity saves, no Reactions, and only an action or a Bonus Action and one attack each turn. A Wisdom save at the end of each of its turns ends it."
 msgstr "Vitesse réduite de moitié, −2 à la CA et aux jets de sauvegarde de Dextérité, aucune réaction. À chaque tour, la cible doit choisir entre une action et une action bonus et ne peut attaquer qu’une fois. À la fin de chacun de ses tours, elle peut réussir un jet de sauvegarde de Sagesse pour mettre fin à l’effet."
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:50 src/OpenGold.Rules.Original/src/character_rules.cpp:58 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:47 src/OpenGold.Rules.Original/src/character_rules.cpp:52 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Half-Elf"
 msgstr "Demi-elfe"
 
@@ -7341,7 +7341,7 @@ msgstr "Demi-elfe"
 msgid "Half-Orc"
 msgstr "Demi-orc"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:52 src/OpenGold.Rules.Srd5/src/character_rules.cpp:324
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:48 src/OpenGold.Rules.Srd5/src/character_rules.cpp:324
 msgid "Halfling"
 msgstr "Halfelin"
 
@@ -7611,7 +7611,7 @@ msgstr "Sort mineur de haut-elfe"
 msgid "Highest level"
 msgstr "Niveau maximal"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:60
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:54
 msgid "Hill Dwarf"
 msgstr "Nain des collines"
 
@@ -7771,7 +7771,7 @@ msgstr "Destructeur de hordes"
 msgid "Hosttower of the Arcane"
 msgstr "Tour des Arcanes"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2375 src/OpenGold.Rules.Original/src/rules_module.cpp:4511
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2375 src/OpenGold.Rules.Original/src/rules_module.cpp:4524
 msgid "Hot flames"
 msgstr "Flammes chaudes"
 
@@ -7813,7 +7813,7 @@ msgstr "Combien de pièces de platine voulez-vous donner ?"
 msgid "Hull"
 msgstr "Coque"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:54 src/OpenGold.Rules.Original/src/character_rules.cpp:62 src/OpenGold.Rules.Srd5/src/character_rules.cpp:326
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:49 src/OpenGold.Rules.Original/src/character_rules.cpp:56 src/OpenGold.Rules.Srd5/src/character_rules.cpp:326
 msgid "Human"
 msgstr "Humain"
 
@@ -8205,7 +8205,7 @@ msgstr "Terrain du champ de bataille de Buck Rogers non valide"
 msgid "Invalid Buck Rogers combat terrain"
 msgstr "Terrain de combat de Buck Rogers non valide"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2340
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2353
 msgid "Invalid Krynn calendar change"
 msgstr "Changement de calendrier de Krynn invalide"
 
@@ -8229,7 +8229,7 @@ msgstr "Image incorrecte"
 msgid "Invalid artwork credit."
 msgstr "Crédit d’image incorrect."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2123
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2139
 msgid "Invalid hall petition"
 msgstr "Demande d’admission auprès de l’ordre invalide"
 
@@ -8237,7 +8237,7 @@ msgstr "Demande d’admission auprès de l’ordre invalide"
 msgid "Invalid knight petition"
 msgstr "Demande d’admission dans la chevalerie invalide"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2395
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2408
 msgid "Invalid native scripted drain"
 msgstr "Drain scripté natif invalide"
 
@@ -8257,7 +8257,7 @@ msgstr "Profil de règles d’origine invalide"
 msgid "Invalid pack or incompatible game."
 msgstr "Pack incorrect ou jeu incompatible."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2324
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2337
 msgid "Invalid recorded hall petition"
 msgstr "Demande d’admission enregistrée auprès de l’ordre invalide"
 
@@ -8609,7 +8609,7 @@ msgstr "Conserver le jet échoué"
 msgid "Keep initiative"
 msgstr "Conserver l’initiative"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:61
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:55
 msgid "Kender"
 msgstr "Kender"
 
@@ -8633,7 +8633,7 @@ msgstr "Kiri-Jolith"
 msgid "Knight"
 msgstr "Chevalier"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:107
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:101
 msgid "Knight of Solamnia"
 msgstr "Chevalier de Solamnia"
 
@@ -8747,15 +8747,15 @@ msgstr "Tirer ou lancer"
 msgid "Law"
 msgstr "Droit"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:130 src/OpenGold.Rules.Srd5/src/character_rules.cpp:358
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:124 src/OpenGold.Rules.Srd5/src/character_rules.cpp:358
 msgid "Lawful Evil"
 msgstr "Loyal Mauvais"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:127 src/OpenGold.Rules.Srd5/src/character_rules.cpp:351
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:121 src/OpenGold.Rules.Srd5/src/character_rules.cpp:351
 msgid "Lawful Good"
 msgstr "Loyal Bon"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:128 src/OpenGold.Rules.Srd5/src/character_rules.cpp:354
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:122 src/OpenGold.Rules.Srd5/src/character_rules.cpp:354
 msgid "Lawful Neutral"
 msgstr "Loyal Neutre"
 
@@ -8779,7 +8779,7 @@ msgstr "Imposition des mains : guérir l’empoisonnement"
 msgid "Lay On Hands: cure Poisoned (5)"
 msgstr "Imposition des mains : guérir l’empoisonnement (5)"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4587
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4600
 msgid "Lay on hands"
 msgstr "Imposition des mains"
 
@@ -9478,11 +9478,11 @@ msgstr "Arme magique"
 msgid "Magic items are marked * for ten minutes."
 msgstr "Les objets magiques sont marqués * pendant dix minutes."
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:77 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:71 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Magic-User"
 msgstr "Magicien"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:105
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:99
 msgid "Magic-User/Thief"
 msgstr "Magicien/Voleur"
 
@@ -9564,7 +9564,7 @@ msgstr "Placer en tête du groupe"
 msgid "Make the species' choices."
 msgstr "Choisissez les options propres à votre espèce."
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:66 src/OpenGold.Rules.Srd5/src/character_rules.cpp:335 src/OpenGoldBox/ship_combat_view.cpp:69
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:60 src/OpenGold.Rules.Srd5/src/character_rules.cpp:335 src/OpenGoldBox/ship_combat_view.cpp:69
 msgid "Male"
 msgstr "Masculin"
 
@@ -10162,7 +10162,7 @@ msgstr "Rayon de lune"
 msgid "Morningstar"
 msgstr "Morgenstern"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:59
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:53
 msgid "Mountain Dwarf"
 msgstr "Nain des montagnes"
 
@@ -10323,7 +10323,7 @@ msgstr "Nommez votre personnage (jusqu’à 40 caractères), puis choisissez une
 msgid "Name, Race & Gender"
 msgstr "Nom, race et genre"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:3113
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:3126
 msgid "Native combat drain receipts do not match its levels"
 msgstr "Les reçus de drain en combat natif ne correspondent pas à ses niveaux"
 
@@ -10405,11 +10405,11 @@ msgstr "Nesme"
 msgid "Neutral"
 msgstr "Neutre"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:136 src/OpenGold.Rules.Srd5/src/character_rules.cpp:359
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:130 src/OpenGold.Rules.Srd5/src/character_rules.cpp:359
 msgid "Neutral Evil"
 msgstr "Neutre Mauvais"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:132 src/OpenGold.Rules.Srd5/src/character_rules.cpp:352
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:126 src/OpenGold.Rules.Srd5/src/character_rules.cpp:352
 msgid "Neutral Good"
 msgstr "Neutre Bon"
 
@@ -10532,7 +10532,7 @@ msgstr "Évasion agile : se désengager"
 msgid "Nimble Escape: Hide"
 msgstr "Évasion agile : se cacher"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:61
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:55
 msgid "Nimble, fearless folk."
 msgstr "Un peuple agile et sans peur."
 
@@ -10744,7 +10744,7 @@ msgstr "Campement nomade"
 msgid "Non-binary"
 msgstr "Non-binaire"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:68 src/OpenGold.Rules.Srd5/src/character_rules.cpp:337
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:62 src/OpenGold.Rules.Srd5/src/character_rules.cpp:337
 msgid "Nonbinary"
 msgstr "Non-binaire"
 
@@ -11045,7 +11045,7 @@ msgstr "Seul un ennemi qui occupe une seule case peut subir une attaque sournois
 msgid "Only a knight, fighter, paladin or ranger rolls a Strength above 18."
 msgstr "Seuls un chevalier, un guerrier, un paladin ou un rôdeur tirent une Force supérieure à 18."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2557
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2570
 msgid "Only a magic-user's training learns a spell"
 msgstr "Seule la formation de magicien permet d’apprendre un sort."
 
@@ -11353,7 +11353,7 @@ msgstr "Armure matelassée"
 msgid "Paint/Draw"
 msgstr "Peinture et dessin"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:82 src/OpenGold.Rules.Srd5/src/character_class.cpp:25 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:76 src/OpenGold.Rules.Srd5/src/character_class.cpp:25 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Paladin"
 msgstr "Paladin"
 
@@ -12138,11 +12138,11 @@ msgstr "Laser chargé"
 msgid "Purple Rocks"
 msgstr "Les rochers violets"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:130 src/OpenGold.Rules.Srd5/src/character_rules.cpp:358
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:124 src/OpenGold.Rules.Srd5/src/character_rules.cpp:358
 msgid "Pursues selfish ends through structure and rules."
 msgstr "S’appuie sur les lois et l’ordre établi pour servir ses propres intérêts."
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:136 src/OpenGold.Rules.Srd5/src/character_rules.cpp:359
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:130 src/OpenGold.Rules.Srd5/src/character_rules.cpp:359
 msgid "Pursues selfish ends without loyalty to order or freedom."
 msgstr "Ne sert que ses propres intérêts, sans attachement particulier à l’ordre ou à la liberté."
 
@@ -12179,7 +12179,7 @@ msgstr "La pyramide, la prison des âmes"
 msgid "QUICK"
 msgstr "MODE AUTOMATIQUE"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:57
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:51
 msgid "Qualinesti Elf"
 msgstr "Elfe Qualinesti"
 
@@ -12319,7 +12319,7 @@ msgstr "Le sort Rappel à la vie peut le ramener dans les dix jours suivant sa m
 msgid "Raise Dead cannot bring back {name}, who has been dead too long or is dust."
 msgstr "Rappel à la vie ne peut pas ramener {name} : la mort remonte à trop longtemps ou le corps est réduit en poussière."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4309
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4322
 msgid "Raise Dead cannot bring this member back"
 msgstr "Le sort Rappel à la vie ne peut pas ramener ce membre"
 
@@ -12526,7 +12526,7 @@ msgstr "Attaque de sort à distance : 1d8 dégâts radiants, 60 pieds ; la cible
 msgid "Ranged spell attack: 1d8 damage of a chosen type, 120 feet; an 8 rolls another d8."
 msgstr "Attaque de sort à distance : 1d8 dégâts du type choisi, portée de 120 pieds. Sur un 8, lancez un d8 supplémentaire."
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:85 src/OpenGold.Rules.Srd5/src/character_class.cpp:26 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:79 src/OpenGold.Rules.Srd5/src/character_class.cpp:26 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Ranger"
 msgstr "Rôdeur"
 
@@ -13927,7 +13927,7 @@ msgstr "Sort de recherche"
 msgid "Seeking Spell rerolls the missed attack."
 msgstr "Sort de recherche relance le jet de l’attaque manquée."
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:132 src/OpenGold.Rules.Srd5/src/character_rules.cpp:352
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:126 src/OpenGold.Rules.Srd5/src/character_rules.cpp:352
 msgid "Seeks to help others, with flexibility about rules."
 msgstr "Cherche à aider les autres tout en gardant une certaine souplesse vis-à-vis des règles."
 
@@ -14265,7 +14265,7 @@ msgstr "Silence, rayon de 15 pieds"
 msgid "Silence, 15' Radius"
 msgstr "Silence, rayon de 15 pieds"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:56
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:50
 msgid "Silvanesti Elf"
 msgstr "Elfe Silvanesti"
 
@@ -14473,11 +14473,11 @@ msgstr "Petit"
 msgid "Small / medium"
 msgstr "Petite / moyenne"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:48
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:46
 msgid "Small, clever folk of the hills."
 msgstr "Un petit peuple astucieux des collines."
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:52
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:48
 msgid "Small, nimble folk."
 msgstr "Un petit peuple agile."
 
@@ -14974,7 +14974,7 @@ msgstr "Esprits gardiens"
 msgid "Spirit guardians flit around {name}."
 msgstr "Les esprits gardiens voltigent autour de {name}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:3727 src/OpenGold.Rules.Original/src/rules_module.cpp:5124 src/OpenGold.Rules.Original/src/spells.cpp:49
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:3727 src/OpenGold.Rules.Original/src/rules_module.cpp:5137 src/OpenGold.Rules.Original/src/spells.cpp:49
 msgid "Spiritual Hammer"
 msgstr "Marteau spirituel"
 
@@ -15593,11 +15593,11 @@ msgstr "Merci pour votre généreuse offrande."
 msgid "That attempt did not succeed."
 msgstr "Cet essai n’a pas abouti."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4670
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4683
 msgid "That cannot be done now"
 msgstr "Cela ne peut pas être fait maintenant"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4798
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4811
 msgid "That cannot be used now"
 msgstr "Cela ne peut pas être utilisé maintenant"
 
@@ -15617,7 +15617,7 @@ msgstr "Cet objet n’est pas un Manuel de santé physique"
 msgid "That potion works only in combat"
 msgstr "Cette potion ne fonctionne qu’en combat"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4291 src/OpenGold.Rules.Original/src/rules_module.cpp:4656 src/OpenGold.Rules.Original/src/rules_module.cpp:4709 src/OpenGold.Rules.Original/src/rules_module.cpp:4906 src/OpenGold.Rules.Original/src/rules_module.cpp:5343
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4304 src/OpenGold.Rules.Original/src/rules_module.cpp:4669 src/OpenGold.Rules.Original/src/rules_module.cpp:4722 src/OpenGold.Rules.Original/src/rules_module.cpp:4919 src/OpenGold.Rules.Original/src/rules_module.cpp:5356
 msgid "That spell cannot be cast now"
 msgstr "Ce sort ne peut pas être lancé maintenant"
 
@@ -15625,7 +15625,7 @@ msgstr "Ce sort ne peut pas être lancé maintenant"
 msgid "That spell cannot be copied into the spellbook"
 msgstr "Ce sort ne peut pas être copié dans le grimoire"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2568
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2581
 msgid "That spell cannot be learned"
 msgstr "Ce sort ne peut pas être appris"
 
@@ -15633,7 +15633,7 @@ msgstr "Ce sort ne peut pas être appris"
 msgid "That spell cannot be memorized"
 msgstr "Ce sort ne peut pas être mémorisé"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:5002 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:5015 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "That spell cannot be read from the scroll now"
 msgstr "Ce sort ne peut pas être lu sur le parchemin maintenant"
 
@@ -15649,11 +15649,11 @@ msgstr "Ce sort ne peut pas être écrit sur un parchemin"
 msgid "That spell is not on a scroll"
 msgstr "Ce sort n’est pas sur un parchemin"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:5050
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:5063
 msgid "That spell is read on one member"
 msgstr "Ce sort s’applique à un seul membre du groupe"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:5017
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:5030
 msgid "That spell is read on the party"
 msgstr "Ce sort s’applique au groupe."
 
@@ -15828,11 +15828,11 @@ msgstr "Pendant le repos, les lanceurs de sorts soignent les blessures et les af
 msgid "The chances are this race's, for a Dexterity of {dexterity}; Dexterity changes them."
 msgstr "Les chances sont celles de cette race, pour une Dextérité de {dexterity} ; la Dextérité les modifie."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2676
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2689
 msgid "The character cannot change to that class"
 msgstr "Le personnage ne peut pas adopter cette classe"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2587
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2600
 msgid "The character has no levels in a class it trained in"
 msgstr "Le personnage n’a aucun niveau dans l’une des classes où il s’est entraîné"
 
@@ -15880,7 +15880,7 @@ msgstr "La créature qui l’a touché ce tour-ci a le désavantage lorsqu’ell
 msgid "The days of the adventure do not age the character."
 msgstr "Les jours d’aventure ne vieillissent pas le personnage."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4315
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4328
 msgid "The dead cannot be healed"
 msgstr "Les morts ne peuvent pas être guéris"
 
@@ -16049,7 +16049,7 @@ msgstr "Les sorts supplémentaires de la lune ne vont qu'aux niveaux de sorts po
 msgid "The moon's extra spells may be of any spell level."
 msgstr "Les sorts supplémentaires de la lune peuvent être de n'importe quel niveau de sort."
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:54
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:49
 msgid "The most common folk of the Realms."
 msgstr "Le peuple le plus répandu des Royaumes."
 
@@ -16306,7 +16306,7 @@ msgstr "L’équipe se repose une journée."
 msgid "The team's ship: its systems as they are now and whole."
 msgstr "Vaisseau de l’équipe : état actuel et capacité maximale de chaque système."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:3988
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4001
 msgid "The temple cannot help with that"
 msgstr "Le temple ne peut rien faire dans ce cas"
 
@@ -16459,7 +16459,7 @@ msgstr "Ces choix entrent en conflit avec ce que le personnage a appris plus tar
 msgid "These files do not match the supported Pool of Radiance PC 1.3 checksums. You can continue, but some game features may not work."
 msgstr "Les sommes de contrôle de ces fichiers diffèrent de celles de la version PC 1.3 de Pool of Radiance prise en charge. Vous pouvez continuer, mais certaines fonctionnalités pourraient ne pas fonctionner."
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:80 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:74 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Thief"
 msgstr "Voleur"
 
@@ -16507,7 +16507,7 @@ msgstr "Cette armure impose un désavantage aux tests de Dextérité (Discrétio
 msgid "This character carries no items."
 msgstr "Ce personnage ne porte aucun objet."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2152
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2168
 msgid "This character is not ready to train"
 msgstr "Ce personnage n’est pas prêt à être formé"
 
@@ -16555,7 +16555,7 @@ msgstr "Ce pack diffère du catalogue."
 msgid "This part is not present in either pose. Choose another head or body to use it."
 msgstr "Cet élément n’apparaît dans aucune des deux poses. Choisissez une autre tête ou un autre corps pour l’utiliser."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:2134
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:2150
 msgid "This petition is unavailable"
 msgstr "Cette demande n’est pas disponible"
 
@@ -16930,7 +16930,7 @@ msgstr "Le niveau Soldat correspond à la difficulté du jeu d’origine. Les au
 msgid "Tropical Land"
 msgstr "Terre tropicale"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:134
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:128
 msgid "True Neutral"
 msgstr "Neutre strict"
 
@@ -17426,11 +17426,11 @@ msgstr "Château de Valjevo, étage supérieur de la tour"
 msgid "Value"
 msgstr "Valeur"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:138 src/OpenGold.Rules.Srd5/src/character_rules.cpp:353
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:132 src/OpenGold.Rules.Srd5/src/character_rules.cpp:353
 msgid "Values kindness and individual freedom."
 msgstr "Privilégie la bonté et la liberté individuelle."
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:140 src/OpenGold.Rules.Srd5/src/character_rules.cpp:357
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:134 src/OpenGold.Rules.Srd5/src/character_rules.cpp:357
 msgid "Values personal freedom and independence."
 msgstr "Privilégie la liberté personnelle et l’indépendance."
 
