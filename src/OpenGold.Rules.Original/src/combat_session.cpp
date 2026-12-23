@@ -4415,12 +4415,16 @@ void Session::cast_secret_spell(Fighter &caster, int number, int level,
         }
         break;
     case harm:
-        // Harm diseases its target and leaves it 1d4 Hit Points.
+        // Harm diseases its target and leaves it 1d4 Hit Points; Death
+        // Knights' only harms (magic.pas, SpellHarm).
         for (const auto id : targets)
         {
             auto &target = *find(id);
-            (void)add_with_message(target, {diseased, 0, level, false}, false, false, 8, level,
-                                   &known);
+            if (game_ != GoldBoxGame::death_knights_of_krynn)
+            {
+                (void)add_with_message(target, {diseased, 0, level, false}, false, false, 8, level,
+                                       &known);
+            }
             if (target.hit_points > 4 || (!kit() && game_ != GoldBoxGame::dark_queen_of_krynn))
             {
                 nonweapon_damage(target, target.hit_points - roll(4), 0, false, 8, level, number,
