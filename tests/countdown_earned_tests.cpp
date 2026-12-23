@@ -505,7 +505,9 @@ class EarnedPlayer
                                 continue;
                             }
                             if (snapshot.script_id == 82 && type != 32)
+                            {
                                 continue;
+                            }
                             if (snapshot.script_id == 81 && type != 37 && type != 13)
                             {
                                 continue;
@@ -1154,7 +1156,9 @@ class EarnedPlayer
         for (const auto &member : campaign_.party->state().roster)
         {
             if (!member.npc_source.empty())
+            {
                 continue;
+            }
             const auto record = og::buck_rogers_record_of(member.vitals.resources);
             check(record && !record->alternate_items.empty(),
                   "The ship holds each captured inventory");
@@ -2095,14 +2099,20 @@ class EarnedPlayer
                 for (const auto id : campaign_.party->state().slots)
                 {
                     if (!id)
+                    {
                         continue;
+                    }
                     const auto record = og::buck_rogers_record_of(campaign_.party->game_record(id));
                     if (record && record->creature.hit_points > 0 &&
                         record->creature.hit_points < record->creature.hit_point_maximum)
+                    {
                         injured = true;
+                    }
                 }
                 if (!injured || !campaign_.session.camp(opengold::RestKind::long_rest))
+                {
                     break;
+                }
                 play();
             }
         }
@@ -2633,7 +2643,9 @@ class EarnedPlayer
                     for (const auto &member : state.combatants)
                     {
                         if (member.side != opengold::rules::Side::party)
+                        {
                             continue;
+                        }
                         const auto prior = std::ranges::find(initial.combatants, member.id,
                                                              &opengold::rules::CombatantView::id);
                         const bool escort = member.name == "ZANE" || member.name == "LEANDER";
@@ -2754,7 +2766,9 @@ class EarnedPlayer
                     {
                         if (foe.side == actor->side || !foe.conscious ||
                             !foe.name.starts_with("RAM COMBAT BOT"))
+                        {
                             return false;
+                        }
                         const auto gear = og::buck_rogers_record_of(foe.persistent.resources);
                         return gear && (og::has_ground_effect(
                                             gear->effects, og::ground_effect::immune_to_rocket) ||
@@ -2772,7 +2786,9 @@ class EarnedPlayer
                         for (const auto &other : state.combatants)
                         {
                             if (!other.conscious || other.id == actor->id || other.fled)
+                            {
                                 continue;
+                            }
                             const int gap = distance(square, other.cell);
                             if (other.side == actor->side)
                             {
@@ -2793,7 +2809,9 @@ class EarnedPlayer
                             best = spread(candidate.destination);
                             order = candidate;
                             if (location == 98)
+                            {
                                 escape_blast = candidate;
+                            }
                         }
                     }
                 }
@@ -2802,7 +2820,9 @@ class EarnedPlayer
                     [](const auto &foe)
                     {
                         if (!foe.conscious || foe.side == opengold::rules::Side::party)
+                        {
                             return false;
+                        }
                         const auto gear = og::buck_rogers_record_of(foe.persistent.resources);
                         return gear &&
                                !og::has_ground_effect(gear->effects,
@@ -2820,7 +2840,9 @@ class EarnedPlayer
                     auto target = std::ranges::find(state.combatants, order.target,
                                                     &opengold::rules::CombatantView::id);
                     if (target == state.combatants.end())
+                    {
                         target = nearest;
+                    }
                     if (target != state.combatants.end())
                     {
                         const auto foe = og::buck_rogers_record_of(target->persistent.resources);
@@ -2957,14 +2979,18 @@ class EarnedPlayer
                     {
                         order = *aimed;
                         if (record->items[*armed].type == 35)
+                        {
                             stun_round = state.round;
+                        }
                     }
                     else if (!aimed && order.verb != "ready" && order.verb != "unready")
                     {
                         const auto quick =
                             std::ranges::find(offered, "quick", &opengold::rules::Command::verb);
                         if (quick != offered.end())
+                        {
                             order = *quick;
+                        }
                     }
                 }
                 if (pack_for_core && use_explosive && armed && record->items[*armed].type == weapon)
@@ -2972,7 +2998,9 @@ class EarnedPlayer
                     const auto done =
                         std::ranges::find(offered, "end", &opengold::rules::Command::verb);
                     if (done != offered.end())
+                    {
                         order = *done;
+                    }
                 }
                 if (want_chaff && armed && record->items[*armed].type == 37)
                 {
