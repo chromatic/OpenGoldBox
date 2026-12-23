@@ -562,8 +562,6 @@ std::vector<Command> Session::offered_commands() const
     {
         add(id, "adrenaline_rush", "Adrenaline Rush", id);
     }
-    // The Cleric's Channel Divinity: Divine Spark heals or harms another creature
-    // within 30 feet; Turn Undead needs an Undead enemy within 30 feet.
     // Revivify: an adjacent ally dead no more than a minute, while the purse
     // holds its offering.
     if (const auto &raise = *detail::find_spell("revivify");
@@ -642,6 +640,8 @@ std::vector<Command> Session::offered_commands() const
             }
         }
     }
+    // The Cleric's Channel Divinity: Divine Spark heals or harms another creature
+    // within 30 feet; Turn Undead needs an Undead enemy within 30 feet.
     if (a.channel_divinity[CharacterClass::cleric] > 0 && a.actions.available() && d.divine_spark)
     {
         bool undead = false;
@@ -892,8 +892,6 @@ std::vector<Command> Session::offered_commands() const
             add(id, "dragon_wings_points", "Dragon Wings (3 Sorcery Points)");
         }
     }
-    // Monk's Focus: Patient Defense and Step of the Wind, free or with a Focus
-    // Point, and Flurry of Blows for a Focus Point.
     // Heightened Focus: Step of the Wind with Focus may carry an ally beside
     // the Monk, Large or smaller, standing or not.
     const auto offer_carry = [&]
@@ -923,6 +921,8 @@ std::vector<Command> Session::offered_commands() const
         }
         offer_carry();
     }
+    // Monk's Focus: Patient Defense and Step of the Wind, free or with a Focus
+    // Point, and Flurry of Blows for a Focus Point.
     if (a.bonus && d.focus)
     {
         add(id, "patient_defense", "Patient Defense: Disengage");

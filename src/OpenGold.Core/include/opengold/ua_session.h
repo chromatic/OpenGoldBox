@@ -429,9 +429,9 @@ class UaSession final : public ExplorationSession
     void drop_member();
     void fix_party();
 
+    void take_npc_shares();
     // The treasure menu (ua_treasure.cpp; postcmbt.c, loot_menu): Take,
     // Detect and Exit while the treasure holds something.
-    void take_npc_shares();
     void offer_treasure();
     void treasure_menu();
     void take_treasure();

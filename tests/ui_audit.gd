@@ -130,9 +130,9 @@ func campaign(conditions := false) -> void:
                 [locale, passage.get_content_height(), passage.size.y])
         if proceed.disabled or not root.get_visible_rect().encloses(proceed.get_global_rect()):
             findings.append("The hobgoblin passage needs its response button at 200% in " + locale)
+    var fight_choices := ["FIGHT", "BASH", str(TranslationServer.translate("Fight")).to_upper(), str(TranslationServer.translate("Bash")).to_upper()]
     # The town's script runs on the clock, and a window kept in the background
     # draws frames far faster than a sixtieth, so the wait is timed.
-    var fight_choices := ["FIGHT", "BASH", str(TranslationServer.translate("Fight")).to_upper(), str(TranslationServer.translate("Bash")).to_upper()]
     var give_up := Time.get_ticks_msec() + 30000
     while Time.get_ticks_msec() < give_up:
         if in_combat(): break

@@ -1414,8 +1414,6 @@ void RolfTourView::inventory_selected(std::int64_t index)
     {
         return;
     }
-    // The Manual and some potions are used outside combat (MAGIC-3), and a
-    // scroll whose spell the member can read or copy now (MAGIC-6).
     give_up_warned_.reset();
     const auto &item = items[index];
     trade_warned_.reset();
@@ -1433,6 +1431,8 @@ void RolfTourView::inventory_selected(std::int64_t index)
         trade.set_disabled(!trade.get_popup()->get_item_count() ||
                            !campaign_->can_trade_item(m.id, item.id));
     }
+    // The Manual and some potions are used outside combat (MAGIC-3), and a
+    // scroll whose spell the member can read or copy now (MAGIC-6).
     // Where a Pools of Darkness or Pool of Radiance script bars magic, the
     // items menu offers no Use (viewchar.pas, UseItemMenu).
     required_node<Button>(*this, "InventoryPanel/%UseItem")

@@ -1058,8 +1058,6 @@ std::uint64_t carried(CampaignParty &party, MemberId id, const por::Equipment &i
     return party.member(id).character.inventory().items().back().id;
 }
 
-// A dual-class human brought to the next game keeps its earlier class's
-// levels and the level it changed class at, so the earlier class still counts.
 // The Class page's item kinds come from the game's own item data: its
 // definitions' names, or the game's word for a plain item of the type.
 void item_kinds_name_the_games_own_items()
@@ -1201,6 +1199,8 @@ void item_kinds_name_the_games_own_items()
     }
 }
 
+// A dual-class human brought to the next game keeps its earlier class's
+// levels and the level it changed class at, so the earlier class still counts.
 void a_dual_class_keeps_its_earlier_levels()
 {
     rules::CharacterSheet source;
@@ -2870,9 +2870,6 @@ void original_saved_characters_come_to_curse()
     }
 }
 
-// Curse's paladin is protected from evil and lays on hands once a day for 2
-// Hit Points a level; its ranger strikes giants harder (createPlayer,
-// PaladinHeal, AffectRangerVsGiant in its reconstruction).
 // Secret of the Silver Blades makes its characters with 200,000 experience
 // a single class, trained up at once, and reads THAC0, saving throws and
 // experience from its own longer tables (docs/CAMPAIGN-GUIDE.md).
@@ -3379,6 +3376,9 @@ void treasures_magic_users_choose_their_spells()
           "No other spell of levels 1 to 3: " + std::to_string(low_magic_user));
 }
 
+// Curse's paladin is protected from evil and lays on hands once a day for 2
+// Hit Points a level; its ranger strikes giants harder (createPlayer,
+// PaladinHeal, AffectRangerVsGiant in its reconstruction).
 void curse_paladins_and_rangers()
 {
     const auto module = original::rules_module();
@@ -3505,7 +3505,6 @@ void the_temple_heals_and_raises()
           "Stone to Flesh brings a statue back with 1 Hit Point");
 }
 
-// A character of a game's original rules, by its class and alignment.
 // A day's rest as the campaign gives it: the day's time passes, then the
 // rest's own benefits.
 void rest_a_day(const rules::RulesModule &module, rules::VitalState &state,
@@ -3515,6 +3514,7 @@ void rest_a_day(const rules::RulesModule &module, rules::VitalState &state,
     module.recover(state, sheet);
 }
 
+// A character of a game's original rules, by its class and alignment.
 rules::CharacterSheet original_character(GoldBoxGame game, std::string profession,
                                          std::string alignment, std::uint64_t seed)
 {
@@ -5330,11 +5330,6 @@ void the_kits_rot_takes_charisma_month_by_month()
           "A month on the road, the rot's last takes 2 Charisma and the member's life");
 }
 
-// Readying mid-fight (viewchar.pas, ToggleReadyItem; charhlp.pas,
-// RecalcStats): a party member puts its sword away and readies its bow,
-// which its hands did not leave room for, and shoots; the fight keeps it
-// through a save, and the inventory keeps what it readied. A monster readies
-// the shield it carries (combatai.pas, EquipWeaponAndArmor).
 void girdle_hit_points()
 {
     original::Content content;
@@ -5375,6 +5370,11 @@ void girdle_hit_points()
     verify({0, 0, 0, 0, 1}, 4, 2);
 }
 
+// Readying mid-fight (viewchar.pas, ToggleReadyItem; charhlp.pas,
+// RecalcStats): a party member puts its sword away and readies its bow,
+// which its hands did not leave room for, and shoots; the fight keeps it
+// through a save, and the inventory keeps what it readied. A monster readies
+// the shield it carries (combatai.pas, EquipWeaponAndArmor).
 void items_are_readied_mid_fight()
 {
     std::vector<por::ItemTemplate> types(256);
@@ -6601,11 +6601,6 @@ void scroll_identification_and_scribing()
     }
 }
 
-// Reading a scroll outside a fight (viewchar.pas, UseItem): a readied scroll
-// its reader can read gives its camp spells, cast at the sixth level; the
-// spell leaves the scroll, which goes with its last. Detect Magic, Friends
-// and Find Traps leave the campaign their effects, Spiritual Hammer its
-// hammer.
 void original_inventory_scrolls_use_each_games_table(
     const std::filesystem::path &fixture_folder = {},
     const std::filesystem::path &design_folder = {})
@@ -7306,6 +7301,11 @@ void original_linked_scrolls_spend_in_native_order()
     }
 }
 
+// Reading a scroll outside a fight (viewchar.pas, UseItem): a readied scroll
+// its reader can read gives its camp spells, cast at the sixth level; the
+// spell leaves the scroll, which goes with its last. Detect Magic, Friends
+// and Find Traps leave the campaign their effects, Spiritual Hammer its
+// hammer.
 void pool_scrolls_are_read_in_camp()
 {
     const auto types = scroll_types();

@@ -382,8 +382,6 @@ void tsunami_checks()
     check(logged(*c, "Druid loses Concentration."), "Off the field, the wave is spent");
 }
 
-// Reincarnate (LEVELS-5): a dead member returns whole in a body of a rolled
-// species, which the dice read beforehand name; Raise Dead's offering.
 // Improved Elemental Fury (15): Potent Spellcasting's Druid cantrips with a
 // range of 10 feet or more reach 300 feet farther.
 void potent_range_checks()
@@ -400,6 +398,8 @@ void potent_range_checks()
           "Poison Spray reaches 50 feet only with Improved Elemental Fury's range");
 }
 
+// Reincarnate (LEVELS-5): a dead member returns whole in a body of a rolled
+// species, which the dice read beforehand name; Raise Dead's offering.
 void reincarnate_checks()
 {
     CampaignParty party(module());

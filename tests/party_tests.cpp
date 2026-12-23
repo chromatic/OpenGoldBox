@@ -3478,9 +3478,6 @@ void original_loot()
           "Failed collection changes neither reward history nor inventory");
 }
 
-// The originals pay every fight's loot and experience however many fights a
-// campaign holds (Pools of Darkness postcbt.pas), and Pools of Darkness's
-// story route claims over 1,024 rewards.
 // After a won fight every NPC who is up takes its shares of the coins: its
 // record's weight, or one share where the record gives none, of shares that
 // count one for each other member, scaled by the leader's Charisma (the
@@ -3515,6 +3512,9 @@ void npcs_take_shares_by_the_leaders_charisma()
         "The game says what each NPC took, in its own coins");
 }
 
+// The originals pay every fight's loot and experience however many fights a
+// campaign holds (Pools of Darkness postcbt.pas), and Pools of Darkness's
+// story route claims over 1,024 rewards.
 void many_fights_claim_their_rewards()
 {
     CampaignParty party(module());

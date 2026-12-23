@@ -912,9 +912,6 @@ void curse_shops_scale_their_prices()
     std::cout << "Curse's shops scale their prices.\n";
 }
 
-// Curse's win (ECL6:67 0x93E7, PROGRAM 8) heals and raises every member
-// (eclvm.pas, EclProgram), so the party the win saves at once, which Load
-// game lists as "Winning party", is whole; and play goes on.
 // Curse's win (eclvm.pas, EclProgram 8) heals and raises every member and,
 // as the original does, opens the training hall for every class, a human's
 // change of class included, once the closing story is read; the game is won,
@@ -1087,11 +1084,6 @@ void shared_map_saves_reload(GoldBoxGame game)
     }
 }
 
-// Curse's step 2 (docs/CAMPAIGN-GUIDE.md): every square of the map the party stands on,
-// each of its events run to its end, answering the first choice; prints what
-// the scripts still need. Run with --curse-walk.
-// True when every event it reached ran: no script needs a command or form
-// the session lacks.
 // A square of a story's route: stood on, facing, its event played with these
 // answers (a choice whose label holds the answer, or input to type), in turn.
 using opengold::test::RouteBeat;
@@ -6398,7 +6390,6 @@ const std::vector<RouteBeat> &darkness_route()
             pace.repeat_until_bits = script_cell(0x24A, bit);
             route.push_back(pace);
         }
-        // The heart's walks: the clerics cure the badly hurt, no camp.
         // The last step from (x, y) plays with other dice, as a player
         // reloads where agents of Tanetal no play beats came on the party.
         const auto reload_at = [&route](unsigned x, unsigned y, unsigned times)
@@ -6410,6 +6401,7 @@ const std::vector<RouteBeat> &darkness_route()
                                            });
             beat->reloads = times;
         };
+        // The heart's walks: the clerics cure the badly hurt, no camp.
         const auto walk_heart =
             [&route](std::initializer_list<std::tuple<unsigned, unsigned, D>> steps)
         {
@@ -15574,12 +15566,12 @@ bool CensusWalk::run(GoldBoxGame game) const
                 }
                 else
                 {
-                    // Sleep is reserved for the temple's low-level living
-                    // spellcasters; aim away from allies and undead.
                     const bool clouded_fighter = native_font && spell == stinking_cloud &&
                                                  unit.side == opengold::rules::Side::party &&
                                                  !unit.name.starts_with("magic_user") &&
                                                  !unit.name.starts_with("cleric");
+                    // Sleep is reserved for the temple's low-level living
+                    // spellcasters; aim away from allies and undead.
                     worth += clouded_fighter                             ? -1
                              : unit.side == opengold::rules::Side::party ? -100
                              : spell == sleep ? (caster(unit) && unit.max_hit_points <= 24 ? 4 : 0)
@@ -16064,13 +16056,6 @@ bool CensusWalk::run(GoldBoxGame game) const
         }
         return std::nullopt;
     };
-    // One play of the pending fight with these dice; the party ends as it left it.
-    // A player's own choice for a member's turn, where it has one, as the
-    // cluebook fights the Pit of Moander: the Wand of Defoliation (its power,
-    // Blast) at the nearest enemy within its three squares, Hold Monster at
-    // the strongest enemy not yet helpless, Hold Person at the strongest
-    // person (not a shambling mound nor a bit of Moander, plants it does not
-    // hold); Quick for the rest.
     // A Curse player's choices against Tyranthraxus's guard, as the cluebook
     // bids (the final battle): fireballs into the margoyles and high priests
     // before they act, the burst where it takes the most and spares every
@@ -17560,6 +17545,12 @@ bool CensusWalk::run(GoldBoxGame game) const
         }
         return std::nullopt;
     };
+    // A player's own choice for a member's turn, where it has one, as the
+    // cluebook fights the Pit of Moander: the Wand of Defoliation (its power,
+    // Blast) at the nearest enemy within its three squares, Hold Monster at
+    // the strongest enemy not yet helpless, Hold Person at the strongest
+    // person (not a shambling mound nor a bit of Moander, plants it does not
+    // hold); Quick for the rest.
     const auto player_turn =
         [game, &keeps_preparation](
             const opengold::rules::CombatSession &session,
@@ -17985,12 +17976,6 @@ bool CensusWalk::run(GoldBoxGame game) const
     std::optional<unsigned> wanted_exit;
     // The beat being played flees what it meets (RouteBeat::fleeing).
     bool fleeing = false;
-    // Whether the command begins a spell a player would not cast at iron
-    // golems: fire (Fireball, Flame Strike, Meteor Swarm and the like) while
-    // one stands on the other side, for fire heals it (EffIronGolem); and,
-    // while only iron golems stand there, any spell against them, for none
-    // but lightning, which only slows them, touches them. Quick magic, whose
-    // computer picks the spell itself, is such a spell too there.
     // The member's Lightning Bolt where only iron golems stand on the other
     // side: begun, or aimed at a golem it has not slowed yet (else any).
     const auto lightning_at_golems =
@@ -18032,6 +18017,12 @@ bool CensusWalk::run(GoldBoxGame game) const
         }
         return std::nullopt;
     };
+    // Whether the command begins a spell a player would not cast at iron
+    // golems: fire (Fireball, Flame Strike, Meteor Swarm and the like) while
+    // one stands on the other side, for fire heals it (EffIronGolem); and,
+    // while only iron golems stand there, any spell against them, for none
+    // but lightning, which only slows them, touches them. Quick magic, whose
+    // computer picks the spell itself, is such a spell too there.
     const auto wasted_on_golems =
         [&](const opengold::rules::Snapshot &state, const opengold::rules::Command &command)
     {
@@ -18902,6 +18893,7 @@ bool CensusWalk::run(GoldBoxGame game) const
         }
         return fallback();
     };
+    // One play of the pending fight with these dice; the party ends as it left it.
     const auto fight_once = [&](std::uint64_t seed, unsigned chosen_tactic)
     {
         // Tactics 3 and 4 are tactic 2 with fighters hunting the enemy's
@@ -18999,9 +18991,6 @@ bool CensusWalk::run(GoldBoxGame game) const
                 }
             }
         }
-        // Each turn chosen as the game's combat view chooses it: the party all
-        // on Quick with Quick magic on (or, as a player may set it, only the
-        // magic-user's), everyone else at the default difficulty.
         std::vector<opengold::rules::EntityId> picked;
         std::set<opengold::rules::EntityId> spaced;
         std::set<opengold::rules::EntityId> silence_escaped;
@@ -19009,10 +18998,10 @@ bool CensusWalk::run(GoldBoxGame game) const
         std::set<opengold::rules::EntityId> interrupted;
         std::map<opengold::rules::EntityId, int> previous_hit_points;
         unsigned tracked_round = 0;
-        // Treasures' party on its way past a band it could not flee in the
-        // asking (the overland's) runs off the field with the first tactic.
         const bool font_retreat =
             native_font && fleeing && position.area_id == 62 && position.script_id == 64;
+        // Treasures' party on its way past a band it could not flee in the
+        // asking (the overland's) runs off the field with the first tactic.
         const bool running = (game == GoldBoxGame::treasures_of_the_savage_frontier &&
                               (fleeing || optional_treasure_patrol()) && tactic == 0) ||
                              font_retreat;
@@ -19440,6 +19429,9 @@ bool CensusWalk::run(GoldBoxGame game) const
                 }
                 std::cout << "\n";
             }
+            // Each turn chosen as the game's combat view chooses it: the party all
+            // on Quick with Quick magic on (or, as a player may set it, only the
+            // magic-user's), everyone else at the default difficulty.
             for (int command = 0; command < 3000 && combat.combat().snapshot().outcome ==
                                                         opengold::rules::Outcome::ongoing;
                  ++command)
@@ -19609,11 +19601,6 @@ bool CensusWalk::run(GoldBoxGame game) const
         }
         return result;
     };
-    // The pending fight. The route plays it with several dice from the party
-    // as it stood, as a player reloads a save, each with three tactics, and
-    // keeps the best play: a win,
-    // then the fewest dead, then the fewest Hit Points lost. The walk plays it
-    // once.
     // The beat being played lets the test win a fight its player loses
     // (RouteBeat::test_wins).
     bool test_winning = false;
@@ -19810,6 +19797,11 @@ bool CensusWalk::run(GoldBoxGame game) const
             }
         }
     };
+    // The pending fight. The route plays it with several dice from the party
+    // as it stood, as a player reloads a save, each with three tactics, and
+    // keeps the best play: a win,
+    // then the fewest dead, then the fewest Hit Points lost. The walk plays it
+    // once.
     const auto fight = [&]
     {
         ++fights_fought;
@@ -21107,8 +21099,6 @@ bool CensusWalk::run(GoldBoxGame game) const
                         }
                     }
                 }
-                // The planning aid takes on what it meets but declines a
-                // question (NO), so it fights its way on but stays put.
                 // Monsters that come on Secret's party in camp while a member
                 // is below half its Hit Points: the party flees them, as a
                 // player would, rather than fight on.
@@ -21141,6 +21131,8 @@ bool CensusWalk::run(GoldBoxGame game) const
                 {
                     pick = static_cast<std::size_t>(wait - s.choices.begin());
                 }
+                // The planning aid takes on what it meets but declines a
+                // question (NO), so it fights its way on but stays put.
                 else if ((planning || (passing && where != "camp")) && shown[s.dialogue] <= 2)
                 {
                     const auto no = std::ranges::find(s.choices, "NO");
@@ -21246,8 +21238,6 @@ bool CensusWalk::run(GoldBoxGame game) const
                     }
                     return false;
                 };
-                // "raise:dead" at a temple's services raises each dead member,
-                // whoever the fights have left dead, then goes on.
                 if (earned_dark_queen && !answers.empty() &&
                     (answers.front() == "raise:dead" || answers.front() == "restore:drained" ||
                      answers.front() == "cure:all") &&
@@ -21298,6 +21288,8 @@ bool CensusWalk::run(GoldBoxGame game) const
                         continue;
                     }
                 }
+                // "raise:dead" at a temple's services raises each dead member,
+                // whoever the fights have left dead, then goes on.
                 if (!answers.empty() && answers.front() == "raise:dead" &&
                     std::ranges::any_of(s.choices,
                                         [](const std::string &choice)
@@ -22014,8 +22006,6 @@ bool CensusWalk::run(GoldBoxGame game) const
     };
     if (route)
     {
-        // Days of rest in camp until every member is whole, as a player rests
-        // (or a script's PROGRAM 9 offers the camp).
         // A cleric of Secret's party who could raise the dead after a rest.
         const auto cleric_standing = [&]
         {
@@ -22405,6 +22395,8 @@ bool CensusWalk::run(GoldBoxGame game) const
             }
             return true;
         };
+        // Days of rest in camp until every member is whole, as a player rests
+        // (or a script's PROGRAM 9 offers the camp).
         // `a_night_first` rests a night even when the party is whole, so its
         // casters choose their spells anew (RouteBeat::rest_for_spells).
         const auto rest_until_healed = [&](bool a_night_first = false, bool through_period = false)
@@ -22467,14 +22459,14 @@ bool CensusWalk::run(GoldBoxGame game) const
                     }
                     return count;
                 };
-                // Secret's whole route too: the Dreadlord's guards may break
-                // the camp before the soul's chamber, and the party rests on
-                // until its haste and invisibility are memorized again.
                 // A Secret beat's ward is wanted even where the route keeps
                 // no preparation: a broken camp before a dragon's lair rests
                 // on until every member can be warded.
                 const bool secret_ward_wanted =
                     game == GoldBoxGame::secret_of_the_silver_blades && !ward_spell.empty();
+                // Secret's whole route too: the Dreadlord's guards may break
+                // the camp before the soul's chamber, and the party rests on
+                // until its haste and invisibility are memorized again.
                 const bool missing_plan =
                     (game == GoldBoxGame::pools_of_darkness || second_bond ||
                      game == GoldBoxGame::secret_of_the_silver_blades || earned_treasure ||
@@ -23037,9 +23029,6 @@ bool CensusWalk::run(GoldBoxGame game) const
                     finale && beats_resumed != 0 ? std::getenv("OPENGOLD_FINALE_SEED") : nullptr;
                 // Reconstruct the player's spell plan across skipped beats too,
                 // so a resumed route prepares the same spells as a whole run.
-                // Keep the finale's preparation through intervening camps.
-                // Healing after a guard fight must not silently replace the
-                // wards selected at the last safe inn with ordinary attacks.
                 if (earned_treasure && beat.map == 21 && beat.x == 14 && beat.y == 9)
                 {
                     // The cavern's fire wards are spent. At Salinia's inn,
@@ -23048,6 +23037,9 @@ bool CensusWalk::run(GoldBoxGame game) const
                     ward_spell.clear();
                     ward_targets.clear();
                 }
+                // Keep the finale's preparation through intervening camps.
+                // Healing after a guard fight must not silently replace the
+                // wards selected at the last safe inn with ordinary attacks.
                 keeps_preparation = keeps_preparation || beat.keep_preparation;
                 const auto &next_ward =
                     beat.ward_each_with.empty() ? beat.ward_memorized : beat.ward_each_with;
@@ -23101,11 +23093,11 @@ bool CensusWalk::run(GoldBoxGame game) const
                     reseeded.random_state = opengold::RandomState{beat_seed};
                     party->restore(std::move(reseeded));
                 }
-                // A camp before the beat fights as the beat does.
                 if (sewers)
                 {
                     items_to_take = beat.take_items;
                 }
+                // A camp before the beat fights as the beat does.
                 test_winning = beat.test_wins && !playing_stand_ins;
                 reloads_until_won = beat.reloads_until_won;
                 sparing_spells_for = beat.sparing_spells_for;
@@ -25163,6 +25155,11 @@ bool CensusWalk::run(GoldBoxGame game) const
                (!ends_on_the_win || end.dialogue.find("You have won.") != std::string::npos) &&
                game_won_shown && someone_standing;
     }
+    // Curse's step 2 (docs/CAMPAIGN-GUIDE.md): every square of the map the party stands on,
+    // each of its events run to its end, answering the first choice; prints what
+    // the scripts still need. Run with --curse-walk.
+    // True when every event it reached ran: no script needs a command or form
+    // the session lacks.
     // OPENGOLD_CURSE_MAP walks that map alone.
     const char *only = std::getenv("OPENGOLD_CURSE_MAP");
     play("opening");

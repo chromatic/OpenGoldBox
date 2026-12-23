@@ -1143,8 +1143,6 @@ struct SpellTargeting
     bool repeats{};
 };
 
-// An area spell being aimed (CLASS-5): `center` is the previewed point and
-// `cells` the squares the spell would affect there.
 // What the computer weighs in a spell it may cast or is aiming (#266).
 struct SpellFacts
 {
@@ -1157,6 +1155,8 @@ struct SpellFacts
     bool from_caster{};
 };
 
+// An area spell being aimed (CLASS-5): `center` is the previewed point and
+// `cells` the squares the spell would affect there.
 struct AreaTargeting
 {
     EntityId actor{};
@@ -1721,8 +1721,6 @@ class CheckRules
                                                              std::span<const std::string> gear,
                                                              Ability ability,
                                                              std::string_view skill) const = 0;
-    // Rolls that check outside combat, advancing the campaign service random
-    // state. The state's conditions, such as Poisoned, can hinder it.
     // The chance in percent that the member climbs a sheer wall without rope,
     // such as the Cadorna Textile House's dry well: a Rogue wearing no armor or
     // Light armor makes a Strength (Athletics) check against DC 15; anyone
@@ -1734,6 +1732,8 @@ class CheckRules
     [[nodiscard]] virtual unsigned check_chance(const CharacterSheet &, const VitalState &,
                                                 std::span<const std::string> gear, Ability ability,
                                                 std::string_view skill, int difficulty) const = 0;
+    // Rolls that check outside combat, advancing the campaign service random
+    // state. The state's conditions, such as Poisoned, can hinder it.
     [[nodiscard]] virtual AbilityCheckRoll
     roll_ability_check(const CharacterSheet &, const VitalState &,
                        std::span<const std::string> gear, Ability ability, std::string_view skill,
@@ -1783,14 +1783,15 @@ class AdvancementRules
     [[nodiscard]] virtual SpellChoiceOptions spell_choice_options(const CharacterSheet &,
                                                                   SpellChoiceContext) const = 0;
 
-    // No default for the completeness: an override cannot redefine one
-    // (Effective C++ Item 37), and every caller says which it means.
     // Check choices against current equipment before resting. Historical
     // replay only knows the character's own sheet and uses apply_spell_choices.
     virtual void validate_rest_preparations(const CharacterSheet &, const SpellChoices &,
                                             SpellChoiceContext) const
     {
     }
+
+    // No default for the completeness: an override cannot redefine one
+    // (Effective C++ Item 37), and every caller says which it means.
     virtual void apply_spell_choices(CharacterSheet &, const SpellChoices &, SpellChoiceContext,
                                      ChoiceCompleteness) const = 0;
 

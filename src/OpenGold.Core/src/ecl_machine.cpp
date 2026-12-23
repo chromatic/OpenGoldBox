@@ -694,13 +694,14 @@ void EclMachine::execute(const EclInstruction &i)
         return;
     }
     const auto &a = i.operands;
-    // These are explicit no-ops in PoR PC, unlike later games. Never call a DOS pointer.
-    // A host may still answer SPELL (Kovel Mansion's Knock, KOVEL-1).
+    // SPELL is an explicit no-op in PoR PC, unlike later games.
+    // A host may still answer it (Kovel Mansion's Knock, KOVEL-1).
     if (i.opcode == 59 && !host_opcodes_.contains(59))
     {
         pc_ = i.next;
         return;
     }
+    // Never call a DOS pointer.
     if (i.opcode == 45)
     {
         const auto address = encoded_address(a[0]);

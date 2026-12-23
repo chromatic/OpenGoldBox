@@ -1565,9 +1565,6 @@ class EarnedPlayer
         walk(66, 12, 13, {"2"}, {22});
         check(session.script_variable(opengold::por::EclAddress{0x4C11}) == 2,
               "The actual elevator reaches level two");
-        // The restricted passage first asks for the spies report, then
-        // accepts the crew's gear in its actual cachebox on the next step.
-        // The vault's own cachebox restores those same items afterward.
         const auto readied_weapon_of = [&](opengold::MemberId id)
         {
             const auto record =
@@ -1590,6 +1587,9 @@ class EarnedPlayer
                                       return weapon.second.has_value();
                                   }),
               "The crew has readied weapons to deposit");
+        // The restricted passage first asks for the spies report, then
+        // accepts the crew's gear in its actual cachebox on the next step.
+        // The vault's own cachebox restores those same items afterward.
         walk(66, 4, 2, {"YES", "0", "NO", "NO", "YES", "PASS", "USE", "PASSCARD", "GREEN"});
         check(answers_.empty() && session.script_variable(opengold::por::EclAddress{0x4C5F}) == 1,
               "The crew physically opens the vault and finds its real blue passcard");

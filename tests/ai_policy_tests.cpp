@@ -404,7 +404,6 @@ void free_move_checks()
           "A free move is taken toward the enemy");
 }
 
-// The features #269 taught the computer, one rule each.
 // Above Normal the walk goes for the weakest enemy it can strike this turn, not
 // a weak one across the field; with none in reach, for the nearest.
 void walk_checks()
@@ -437,6 +436,7 @@ void walk_checks()
           "With no enemy in reach it heads for the nearest");
 }
 
+// The features #269 taught the computer, one rule each.
 void light_and_nick_checks()
 {
     auto state = field({unit(1, Side::party, {1, 1}), unit(2, Side::opposition, {2, 1}),

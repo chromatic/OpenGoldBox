@@ -241,13 +241,13 @@ int doubled_distance(Cell a, Cell b)
     return 2 * std::max(dx, dy) + std::min(dx, dy);
 }
 
-// The spells built so far; the rest are not offered yet.
 bool underwater_spell(int number)
 {
     static constexpr std::array blocked{9, 47, 174, 315, 318, 324};
     return std::ranges::find(blocked, number) == blocked.end();
 }
 
+// The spells built so far; the rest are not offered yet.
 bool spell_built(int number)
 {
     static constexpr std::array built{
@@ -944,11 +944,6 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
     }
 }
 
-// What an attacker's and a defender's effects do to its attack roll
-// (fxengine.pas, AttackRoll): Bless +1, Curse -1, an invisible defender 4
-// harder, and a protected one 2 harder for an attacker of the alignment it is
-// protected from. The original lost that 2 to a roll made after it (an
-// obvious bug, fixed).
 namespace
 {
 bool animal_invisibility_penalty(const Fighter &attacker, const Fighter &defender, GoldBoxGame game)
@@ -967,6 +962,11 @@ bool animal_invisibility_penalty(const Fighter &attacker, const Fighter &defende
 }
 } // namespace
 
+// What an attacker's and a defender's effects do to its attack roll
+// (fxengine.pas, AttackRoll): Bless +1, Curse -1, an invisible defender 4
+// harder, and a protected one 2 harder for an attacker of the alignment it is
+// protected from. The original lost that 2 to a roll made after it (an
+// obvious bug, fixed).
 int attack_modifier(const Fighter &attacker, const Fighter &defender, GoldBoxGame game)
 {
     int modifier = (attacker.has(effect::bless) ? 1 : 0) - (attacker.has(effect::curse) ? 1 : 0);

@@ -410,10 +410,6 @@ std::vector<std::vector<std::uint8_t>> treasures_stores(std::span<const std::uin
     return stores.size() == store_count ? stores : std::vector<std::vector<std::uint8_t>>{};
 }
 
-// Treasures' overland (docs/PROJECT-REFERENCE.md, The overland): each map's
-// picture (OVER 51 to 57) in the colors of each record that only sets colors
-// (1 to 4), which the cell 42h picks, and the party's arrow on it (the
-// automap's symbols 16 to 19, north first).
 // Pools of Darkness's clerics in Manshoon's tower ask how many times the
 // party has entered Zhentil Keep (ECL1:49) and add 2 to the answer's place
 // (0 for "1") before comparing it with the count, so no true answer passes:
@@ -747,6 +743,10 @@ void mend_gateway_scripts(por::PhlanResources &town)
     add_purple_rocks_scrag_fight(town);
 }
 
+// Treasures' overland (docs/PROJECT-REFERENCE.md, The overland): each map's
+// picture (OVER 51 to 57) in the colors of each record that only sets colors
+// (1 to 4), which the cell 42h picks, and the party's arrow on it (the
+// automap's symbols 16 to 19, north first).
 void add_treasures_overland(const por::detail::AreaFiles &files, por::PhlanResources &root)
 {
     std::map<unsigned, VgaPicture> pictures;

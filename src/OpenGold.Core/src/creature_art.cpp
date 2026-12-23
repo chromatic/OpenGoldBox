@@ -12,6 +12,8 @@ namespace opengold::por
 {
 namespace
 {
+// The item key of the item a creature fights with: its original item, or a
+// plain item of the type the catalog added. Empty for none.
 std::string wielded_key(const Creature &creature, const MonsterItem *item)
 {
     if (!item || (item->source_index < 0 && item->source_type < 0))

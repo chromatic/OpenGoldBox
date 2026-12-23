@@ -1060,12 +1060,12 @@ class Session final : public CombatSession
     // "_2" level-two slot form and Command's option.
     void resolve_spell(const detail::SpellDef &spell, std::string_view verb, Actor &a,
                        EntityId target_id);
-    // Darts striking one creature together, as one hit (Magic Missile).
-    // `split`: other creatures take darts too, so the log names this one.
     // One spell attack roll and what follows it: a single-target attack
     // spell, or one beam of Eldritch Blast.
     void strike_with_spell(const detail::SpellDef &spell, std::string_view verb, Actor &a,
                            Actor &target, const Dice &rolled, unsigned steps, int dc);
+    // Darts striking one creature together, as one hit (Magic Missile).
+    // `split`: other creatures take darts too, so the log names this one.
     void missile_hits(Actor &a, Actor &target, const detail::SpellDef &spell, const Dice &rolled,
                       unsigned darts, bool split);
     // `targets` holds one creature, or for a split spell one per dart or ray.
@@ -1268,7 +1268,6 @@ class Session final : public CombatSession
     // right after it (LEVELS-1, LEVELS-4); its attack bonus is the caster's
     // spell attack bonus.
     Actor &summon(const Actor &caster, std::string definition, std::string name, Cell cell);
-    // The free squares nearest the caster, nearest first.
     // Where a creature of `size` could stand, nearest `from` first.
     [[nodiscard]] std::vector<Cell> free_squares_near(Cell from, Footprint size = {}) const;
     // Conjure Elemental: the spirit seizes a creature entering its space or

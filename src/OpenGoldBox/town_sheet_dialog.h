@@ -27,9 +27,6 @@ class TownSheetDialog : public godot::Window
     GDCLASS(TownSheetDialog, godot::Window)
   public:
     void _ready() override;
-    // The host's campaign, read at each use because loading a save replaces
-    // it; what follows a change of leader or portrait; and where a failed
-    // handler is shown. All three are required.
     enum class CrewAction
     {
         gear_available,
@@ -40,6 +37,9 @@ class TownSheetDialog : public godot::Window
     using CrewMenu = std::function<bool(opengold::MemberId, CrewAction)>;
     // A member's combat icon as the party shows it, or null where it has none.
     using CombatIcon = std::function<godot::Ref<godot::Texture2D>(opengold::MemberId)>;
+    // The host's campaign, read at each use because loading a save replaces
+    // it; what follows a change of leader or portrait; where a failed handler
+    // is shown; the crew's menu; and the combat icons. All are required.
     void connect_host(CampaignAccess campaign, std::function<void()> party_changed,
                       FailureReport report, CrewMenu crew_menu, CombatIcon combat_icon);
     // Whether a member may level up where the party is now, and how the host

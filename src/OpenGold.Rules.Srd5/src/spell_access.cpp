@@ -931,7 +931,7 @@ SpellAccess prepared_access(const PreparedCaster &caster, std::span<const Featur
 
 // Gaining a level whose cantrip count grows learns cantrips; a Long Rest
 // changes prepared spells. Creation is level one. Replacing a cantrip on
-// gaining a level waits for a second implemented cantrip on the class list.
+// gaining a level is offered apart (cantrip_swap_offer).
 // `level` is the caster's class level, `prepared` its own prepared spells;
 // `full` is all the character knows (MULTI-1).
 SpellChoiceOptions prepared_choice_options(const PreparedCaster &caster,

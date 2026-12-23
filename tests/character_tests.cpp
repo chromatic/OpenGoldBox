@@ -1197,9 +1197,6 @@ void art_tests()
 using rules::Ability;
 using rules::CreationField;
 
-// A character made through the ordinary creator, page by page, as the creation
-// screen makes one: the best roll goes to the class's spellcasting ability.
-// `learned` picks the background's Magic Initiate spells.
 // Takes `creator` through the pages before Spell Choices as a player does: a
 // Human with the best roll on `best`.
 void reach_spell_choices(CharacterCreator &creator, std::string_view klass, Ability best,
@@ -1246,6 +1243,9 @@ void reach_spell_choices(CharacterCreator &creator, std::string_view klass, Abil
     check(creator.step() == CreationStep::spell_choices, "Training advances to Spell Choices");
 }
 
+// A character made through the ordinary creator, page by page, as the creation
+// screen makes one: the best roll goes to the class's spellcasting ability.
+// `learned` picks the background's Magic Initiate spells.
 Character create_ordinarily(std::string_view klass, Ability best,
                             const std::vector<ChoiceToggle> &training,
                             const std::vector<std::string> &cantrips,

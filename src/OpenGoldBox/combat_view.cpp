@@ -335,8 +335,6 @@ Array CombatView::enemy_sprite_widths() const
     return widths;
 }
 
-// Which art each living creature is drawn with, by id: "melee" or "ranged" once
-// it attacked with a weapon set of its art, else "staged" (#274).
 namespace
 {
 std::string in_hand_key(std::string_view weapon, bool shield_off)
@@ -345,6 +343,10 @@ std::string in_hand_key(std::string_view weapon, bool shield_off)
 }
 } // namespace
 
+// Which art each living creature is drawn with, by id: its weapon in hand, with
+// " without shield" once its shield is off, where that weapon has art; "melee",
+// "melee_without_shield" or "ranged" once it attacked with a weapon set of its art;
+// else "staged" (#274).
 Dictionary CombatView::weapon_sets_shown() const
 {
     Dictionary sets;

@@ -6833,7 +6833,6 @@ void retained_ship_wall_refreshes_before_the_next_command(const std::filesystem:
     }
 }
 
-// Installed-source failure protocol only; never an earned campaign win.
 // Buck's rescue in the prison (ECL1:80 89A0h ADD NPC), as the DOS game adds
 // anyone to a team of fewer than eight, whatever its members are
 // (saveload.pas AddCreatureToParty; #898): with both NPC positions taken Buck
@@ -6905,6 +6904,7 @@ void bucks_rescue_joins_any_team_below_eight(const std::filesystem::path &folder
     }
 }
 
+// Installed-source failure protocol only; never an earned campaign win.
 void authored_solo_loss_preserves_the_rest_of_the_team(const std::filesystem::path &folder)
 {
     for (const bool solo : {true, false})

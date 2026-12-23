@@ -25,13 +25,13 @@ namespace opengold
 {
 using MemberId = rules::EntityId;
 
-// A place in the party's marching order: 0-5 hold PCs and 6-7 hold NPCs. A slot
-// is not a MemberId, because the member in a slot changes as the party changes
-// (Effective C++ Item 18).
 // Scripts scan party slots 0 to 8 (Skullcrusher's search, ECL4:2 0xAA95);
 // no member fills slot 8, so it always reads as empty.
 inline constexpr unsigned ecl_scanned_slots = 8;
 
+// A place, 0 to 7, in the party's marching order; a PC or an NPC may hold any
+// (free_position). A slot is not a MemberId, because the member in a slot
+// changes as the party changes (Effective C++ Item 18).
 struct PartySlot
 {
     unsigned index{};
@@ -120,8 +120,6 @@ struct SecretDoorRoll
     int die{}, needed{};
 };
 
-// Which way auto-equip (EQUIP-1) settles a choice between a shield and a
-// second hand on the weapon: each character's own setting, on its sheet.
 // A typical early monster's Armor Class, which auto-equip rates weapons
 // against (EQUIP-1) and a shop's hover tells the roll to hit.
 inline constexpr int rated_armor_class = 13;
@@ -147,6 +145,8 @@ enum class ItemAcquisition
     native_import // Keep the full inventory already present in an imported game.
 };
 
+// Which way auto-equip (EQUIP-1) settles a choice between a shield and a
+// second hand on the weapon: each character's own setting, on its sheet.
 enum class GearPreference : std::uint8_t
 {
     defense, // the higher Armor Class first, then the higher damage
@@ -332,18 +332,6 @@ class CampaignParty
     // when the leader is down. 0 when nobody can speak.
     [[nodiscard]] MemberId spokesman() const;
     MemberId add_pc(Character character, std::optional<rules::VitalState> saved = {});
-    // A member of another game's party brought into this one (Curse's Add
-    // Character from Pool of Radiance), as this party's rules take it in:
-    // its numbers, experience and items, and the platinum it starts with; its
-    // money stays behind. Throws when the rules take in no one. A game that
-    // renumbers the items it takes in (Treasures from Gateway) converts each
-    // one, nothing for an item it cannot use, and takes them unreadied
-    // unless told to keep them readied as they were (Pools of Darkness from
-    // Secret).
-    // `own_money`, when given, is the money the member keeps from its game in
-    // place of the platinum it would start with (Treasures' option: a
-    // Gateway character's own platinum, gems and jewelry; Pools of
-    // Darkness's own rule for a Secret character).
     using ItemConversion = std::function<std::optional<por::Equipment>(const por::Equipment &)>;
 
     struct BroughtMoney
@@ -366,6 +354,18 @@ class CampaignParty
         saved_party
     };
 
+    // A member of another game's party brought into this one (Curse's Add
+    // Character from Pool of Radiance), as this party's rules take it in:
+    // its numbers, experience and items, and the platinum it starts with; its
+    // money stays behind. Throws when the rules take in no one. A game that
+    // renumbers the items it takes in (Treasures from Gateway) converts each
+    // one, nothing for an item it cannot use, and takes them unreadied
+    // unless told to keep them readied as they were (Pools of Darkness from
+    // Secret).
+    // `own_money`, when given, is the money the member keeps from its game in
+    // place of the platinum it would start with (Treasures' option: a
+    // Gateway character's own platinum, gems and jewelry; Pools of
+    // Darkness's own rule for a Secret character).
     MemberId bring_across(const PartyMember &from, const ItemConversion &convert_item = {},
                           std::optional<BroughtMoney> own_money = std::nullopt,
                           ConvertedItems converted = ConvertedItems::unreadied,
@@ -467,7 +467,7 @@ class CampaignParty
                       TakenPlace taken_place = TakenPlace::refuse) const;
     [[nodiscard]] rules::EquipmentInfo equipment_info(MemberId id, std::uint64_t item) const;
     // The party's gold pays; the item goes to the member. The first asks
-    // the item's stored value, the second the shop's `price_gp`.
+    // the item's stored value, the second the shop's `price`.
     void purchase(MemberId id, const por::Equipment &item);
     // As above at `price` in shop currency, a shop's own price for the item (Secret's
     // price levels), the item keeping its value.
@@ -806,9 +806,9 @@ class CampaignParty
     [[nodiscard]] std::vector<rules::CampAction> camp_actions(MemberId id) const;
     // The spells the member has memorized and not cast, by id, a copy each.
     [[nodiscard]] std::vector<std::string> memorized_spells(MemberId id) const;
-    // Atomic: on failure nothing changes.
     [[nodiscard]] bool camp_action_needs_confirmation(MemberId target,
                                                       std::string_view action) const;
+    // Atomic: on failure nothing changes.
     void use_camp_action(MemberId user, MemberId target, std::string_view action,
                          bool confirmed = false);
     // The first active member who can cast Identify now, if any. Identify is
@@ -944,11 +944,11 @@ class CampaignParty
     // (rules::CursedItemRelief). The original rules' touches none when the
     // spell had a bestowed curse to lift.
     void relieve_of_cursed_items(PartyMember &member, bool curse_lifted) const;
+    void require_party_admission(const rules::CharacterSheet &candidate) const;
+    MemberId insert_pc(Character character, std::optional<rules::VitalState> saved);
     // Another game's member made again under this party's rules, with its
     // converted items: bring_across's and bring_npc_across's work. `npc_source`
     // empty takes it as a player character.
-    void require_party_admission(const rules::CharacterSheet &candidate) const;
-    MemberId insert_pc(Character character, std::optional<rules::VitalState> saved);
     MemberId take_in(const PartyMember &from, const ItemConversion &convert_item,
                      ConvertedItems converted, std::string npc_source, TransferRoster roster);
     // A member of the party in a fight's result, on its side or charmed onto

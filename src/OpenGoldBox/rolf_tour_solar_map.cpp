@@ -422,7 +422,6 @@ void RolfTourView::show_solar_map(const TourSnapshot &s, bool reading)
         rocket_shown_ = false;
         return;
     }
-    // Between bodies the script says nothing more.
     auto &dialogue = required_node<RichTextLabel>(*this, "%Dialogue");
     if (rocket_shown_)
     {
@@ -445,6 +444,7 @@ void RolfTourView::show_solar_map(const TourSnapshot &s, bool reading)
     }
     else if (s.dialogue.empty())
     {
+        // Between bodies the script says nothing more.
         dialogue.set_text(i18n::text(N_("En route.")));
     }
 }

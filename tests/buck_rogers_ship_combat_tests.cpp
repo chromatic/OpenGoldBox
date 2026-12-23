@@ -924,8 +924,6 @@ void the_dying_fall_into_a_coma()
     all_rolled(dice, "The dying");
 }
 
-// shipcbt.pas PlayerTurnBody: SENSORS at twice Sensor Operation; LOAD a
-// mount that is out of rounds.
 void scans_reveal_only_the_opposing_ship_and_replace_previous_readings()
 {
     for (const auto game : {countdown, GoldBoxGame::matrix_cubed})
@@ -989,6 +987,8 @@ void scans_reveal_only_the_opposing_ship_and_replace_previous_readings()
     }
 }
 
+// shipcbt.pas PlayerTurnBody: SENSORS at twice Sensor Operation; LOAD a
+// mount that is out of rounds.
 void sensors_and_loading()
 {
     auto operator_ = member("Wilma");

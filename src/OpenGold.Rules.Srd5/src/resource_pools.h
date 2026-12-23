@@ -172,10 +172,6 @@ inline constexpr std::array<int, 6> font_of_magic_level{0, 2, 3, 5, 7, 9};
 // Rage and Wild Shape, each regaining one use on a Short Rest.
 [[nodiscard]] ClassCounts channel_capacity(const Definition &d);
 
-// A Strength modifier of `giant` when that is better: a Potion of Giant
-// Strength's 21 (+5, MAGIC-3) or Gauntlets of Ogre Power's 19 (+4, MAGIC-4). A
-// Strength-based melee attack and its damage, Strength saves and Athletics
-// follow it.
 // Whether each class's count is between 0 and its capacity.
 [[nodiscard]] bool within(const ClassCounts &counts, const ClassCounts &capacity);
 
@@ -196,6 +192,10 @@ void write_pool(std::ostream &out, const ClassCounts &counts, const ClassCounts 
 
 void read_pool(std::istream &in, ClassCounts &counts, const ClassCounts &capacity);
 
+// A Strength modifier of `giant` when that is better: a Potion of Giant
+// Strength's 21 (+5, MAGIC-3) or Gauntlets of Ogre Power's 19 (+4, MAGIC-4). A
+// Strength-based melee attack and its damage, Strength saves and Athletics
+// follow it.
 [[nodiscard]] Definition strengthened(Definition d, int giant);
 
 // The damage left of `total` after a saving throw, a made one halving it. Evasion

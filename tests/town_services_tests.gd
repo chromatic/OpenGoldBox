@@ -34,7 +34,6 @@ var hp_pattern := RegEx.new()
 var gold_pattern := RegEx.new()
 var buyer_pattern := RegEx.new()
 # Purchases auto-equip put on (EQUIP-1, on by default): the shop says so.
-# What the purse cannot pay for is listed in yellow.
 var auto_equipped := 0
 # Sell and Drop (SELL-1) are checked once, in the first shop a rich party buys at.
 var sold_and_dropped := false
@@ -359,10 +358,6 @@ func check_shop_colors(stock: Array, gold: int) -> void:
 	if any_yellow != dialogue().contains("Yellow: the party cannot afford it."):
 		bug("the shop's news does not explain yellow", "'" + dialogue() + "'")
 
-# At the game's full size the party's cards stand two to a row, with room
-# for four rows (six characters and two NPCs) in the list, each drawing three
-# lines; their tooltip adds class, race, gender, weapon and armor. The check's
-# own smaller window keeps one card a row.
 # A member's portrait changes from its sheet at any time: another new one
 # while the Options screen's Portraits are New, else the original's head and
 # body. The party's card shows each change at once.
@@ -477,6 +472,10 @@ func wall_width() -> int:
 func portrait_name(texture: Texture2D) -> String:
 	return "" if texture == null else texture.resource_name
 
+# At the game's full size the party's cards stand two to a row, with room
+# for four rows (six characters and two NPCs) in the list, each drawing three
+# lines; their tooltip adds class, race, gender, weapon and armor. The check's
+# own smaller window keeps one card a row.
 func check_party_cards(where: String) -> void:
 	var window_size := root.size
 	root.size = Vector2i(1920, 1080)

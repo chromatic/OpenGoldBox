@@ -559,9 +559,6 @@ CharacterSheet worn_sheet(const CharacterSheet &sheet, std::span<const CarriedIt
 namespace
 {
 
-// A character's numbers with its readied items, as the original works them
-// out at the start of every fight and turn (charhlp.pas, RecalcStats), and
-// the innate effects each race gets at creation (chargen.pas).
 NativeProgression native_progression_of(const CharacterSheet &sheet)
 {
     const auto &n = original_numbers(sheet);
@@ -701,6 +698,9 @@ void mark_drained_levels(const CharacterSheet &sheet, Combatant &numbers)
 }
 } // namespace
 
+// A character's numbers with its readied items, as the original works them
+// out at the start of every fight and turn (charhlp.pas, RecalcStats), and
+// the innate effects each race gets at creation (chargen.pas).
 Combatant character_combatant(const CharacterSheet &sheet, std::span<const CarriedItem> carried,
                               CombatantBreakdown *breakdown)
 {
@@ -1831,10 +1831,6 @@ OriginalModule::hall_training_options(const CharacterSheet &sheet,
     return options;
 }
 
-// A spell scribed from a scroll into the book (camp.pas, CampScribeMenu):
-// "boon:scroll:" and the spell's id, of a class and level the character has
-// slots for. A spell already in the book stays, as a level the character
-// comes back to after a drain replays it.
 void OriginalModule::train_at_hall(CharacterSheet &sheet, std::string_view grant) const
 {
     constexpr std::string_view promotion = "boon:knight:";
@@ -1906,6 +1902,10 @@ void OriginalModule::train_at_hall(CharacterSheet &sheet, std::string_view grant
         sheet = std::move(next);
         return;
     }
+    // A spell scribed from a scroll into the book (camp.pas, CampScribeMenu):
+    // "boon:scroll:" and the spell's id, of a class and level the character has
+    // slots for. A spell already in the book stays, as a level the character
+    // comes back to after a drain replays it.
     constexpr std::string_view scribed = "boon:scroll:";
     const auto number =
         grant.starts_with(scribed) ? spell_number(grant.substr(scribed.size())) : std::nullopt;
@@ -3516,9 +3516,6 @@ void OriginalModule::pass_time(VitalState &state, const CharacterSheet &sheet, s
         });
 }
 
-// Under AD&D aging a character grows a year older for each year the clock
-// passes (the Aging setting, docs/CAMPAIGN-GUIDE.md); the original's clock
-// ages no one until its year count overflows (gametime.pas, ValidateClock).
 // Native green fire: one minute to its first flare, then ten minutes on
 // the road. The unused native strength retains subminute timer precision in
 // the existing profile codec (256 plus the remaining millisecond fraction).
@@ -3673,6 +3670,9 @@ std::optional<AdvancementChoice> OriginalModule::join_calendar(const CharacterSh
     return choice;
 }
 
+// Under AD&D aging a character grows a year older for each year the clock
+// passes (the Aging setting, docs/CAMPAIGN-GUIDE.md); the original's clock
+// ages no one until its year count overflows (gametime.pas, ValidateClock).
 // The Charisma the kit's rot took as the clock passed (pass_time) comes off
 // the sheet for good.
 std::vector<AdvancementChoice> OriginalModule::clock_changes(const CharacterSheet &sheet,

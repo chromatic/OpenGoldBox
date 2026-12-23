@@ -824,11 +824,6 @@ TrainingChoiceGroup expertise_options(const ExpertisePick &pick,
     return group;
 }
 
-// Eldritch Invocations a Warlock of the given level qualifies for (SRD 5.2.1
-// pp. 72-74), less those it holds from another entitlement. Agonizing Blast,
-// Eldritch Spear and Repelling Blast improve Eldritch Blast, the Warlock
-// cantrip they suit. Invocations that only cast removed spells and Pact of the
-// Chain are not offered.
 namespace
 {
 // The Warlock cantrips that deal damage, from the class list or Pact of the
@@ -871,6 +866,11 @@ std::string invocations_source(unsigned level)
     return "class:warlock:invocations:" + std::to_string(level);
 }
 
+// Eldritch Invocations a Warlock of the given level qualifies for (SRD 5.2.1
+// pp. 72-74), less those it holds from another entitlement. Agonizing Blast,
+// Eldritch Spear and Repelling Blast improve Eldritch Blast, the Warlock
+// cantrip they suit. Invocations that only cast removed spells and Pact of the
+// Chain are not offered.
 TrainingChoiceGroup invocation_options(unsigned level, std::span<const FeatureGrant> grants,
                                        std::string_view source)
 {
@@ -1282,9 +1282,6 @@ TrainingChoiceGroup primal_knowledge_options(std::span<const FeatureGrant> grant
 
 namespace
 {
-// Skilled grants three skill proficiencies chosen from the whole catalog. Skills the
-// character already holds are omitted, which is what makes an already-known pick
-// fail the membership check rather than silently add a second identical grant.
 // The level a feat level's Skilled was taken at, or 0 if none was.
 unsigned skilled_feat_level(std::span<const FeatureGrant> grants)
 {
@@ -1298,6 +1295,9 @@ unsigned skilled_feat_level(std::span<const FeatureGrant> grants)
 }
 } // namespace
 
+// Skilled grants three skill proficiencies chosen from the whole catalog. Skills the
+// character already holds are omitted, which is what makes an already-known pick
+// fail the membership check rather than silently add a second identical grant.
 TrainingChoiceGroup skilled_options(std::span<const FeatureGrant> grants, unsigned level)
 {
     TrainingChoiceGroup group{

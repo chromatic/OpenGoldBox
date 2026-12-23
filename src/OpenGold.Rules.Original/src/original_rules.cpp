@@ -426,7 +426,6 @@ constexpr int darkness_highest_level = 40;
 constexpr std::array<int, class_slot_count> curse_hit_dice_levels{10, 15, 10, 10, 11, 12, 11, 13};
 constexpr std::array<int, class_slot_count> curse_fixed_hit_points{2, 0, 3, 3, 2, 1, 2, 0};
 
-// Gateway to the Savage Frontier keeps Curse's tables, number for number.
 // Unlimited Adventures' experience for levels 2 to 11 (its chartab.c), by
 // class slot: Curse's numbers, carried on to level 11 for every class, and
 // past 11 a fixed amount a level up to 40 (docs/CAMPAIGN-GUIDE.md, Unlimited
@@ -466,6 +465,7 @@ constexpr int kit_highest_level = 40;
     return vga_engine(game) || game == GoldBoxGame::unlimited_adventures;
 }
 
+// Gateway to the Savage Frontier keeps Curse's tables, number for number.
 [[nodiscard]] constexpr bool curse_tables(GoldBoxGame game) noexcept
 {
     return game == GoldBoxGame::curse_of_the_azure_bonds ||
@@ -559,7 +559,7 @@ constexpr std::array<SlotRow, 14> darkness_magic_user_slots{{{5, 5, 5, 5, 5, 3, 
                                                              {7, 7, 7, 7, 6, 6, 6, 6, 6}}};
 
 using SkillRow = std::array<int, 8>;
-// A thief's chances by thief level 1 to 9.
+// A thief's chances by thief level.
 // To level 9 in Pool of Radiance, 12 in Curse and 18 in Secret (its
 // thiefBase), whose Read Languages at 11 and 12 are 5 below Curse's.
 constexpr std::array<SkillRow, 18> thief_base{{{30, 25, 20, 15, 10, 10, 85, 0},
@@ -612,15 +612,15 @@ constexpr std::array<std::array<int, 5>, 11> thief_dexterity_adjustments{{{-15, 
     return total;
 }
 
-// What the original's age categories do to an ability at this age. Each
-// category's changes add to those before it; the young adult's -1 Wisdom is
-// undone at maturity.
 [[nodiscard]] std::array<int, 4> age_thresholds(Race race, GoldBoxGame game)
 {
     return champions_race(race) ? champions_age_categories(race, game)
                                 : age_categories[index(race)];
 }
 
+// What the original's age categories do to an ability at this age. Each
+// category's changes add to those before it; the young adult's -1 Wisdom is
+// undone at maturity.
 [[nodiscard]] int original_age_change(Race race, Ability ability, int age, GoldBoxGame game)
 {
     const auto category = age_thresholds(race, game);

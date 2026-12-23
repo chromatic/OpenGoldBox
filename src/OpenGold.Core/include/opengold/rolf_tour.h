@@ -132,6 +132,9 @@ class RolfTourSession final : private TourHost
     // when the party cannot leave or has not been on that map, before
     // spending anything.
     void teleport(opengold::MemberId caster, const std::string &action, unsigned map);
+    void join_scrolls(MemberId reader, std::uint64_t item);
+    bool read_scroll_outside_combat(opengold::MemberId reader, std::uint64_t item,
+                                    opengold::MemberId patient, std::string_view action);
     // A spell cast outside combat while exploring, `action` its camp action,
     // on `patient`. Treasures' scripts may wait for one (the last spell's
     // cell, 4Bh, at FFh, as before Cortarra's twins): the spell's number is
@@ -139,9 +142,6 @@ class RolfTourSession final : private TourHost
     // the step and location entries after a cast (its NoncombatCastMenu).
     // Throws, casting nothing, while magic_barred().
     // Returns false when the spell was spent but its flame failed underwater.
-    void join_scrolls(MemberId reader, std::uint64_t item);
-    bool read_scroll_outside_combat(opengold::MemberId reader, std::uint64_t item,
-                                    opengold::MemberId patient, std::string_view action);
     bool cast_outside_combat(opengold::MemberId caster, opengold::MemberId patient,
                              const std::string &action);
     // While a Pools of Darkness or Pool of Radiance script bars magic
@@ -636,9 +636,9 @@ class RolfTourSession final : private TourHost
     // so that only the Ring of Tyr frees Vala; none to go on as written.
     [[nodiscard]] std::optional<std::uint32_t> vala_cage_detour(const EclRequest &request) const;
     void synchronize_clock() override;
+    void pass_time(std::chrono::milliseconds elapsed) override;
     // Moves the campaign clock on to a time a script instruction wrote into
     // the clock cells.
-    void pass_time(std::chrono::milliseconds elapsed) override;
     bool adopt_script_clock();
     [[nodiscard]] EclHostReply clock_reply() const override;
 

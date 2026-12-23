@@ -15,7 +15,6 @@ namespace opengold::srd5
 // (rules::VitalState::resources). Each names its record's layout, which the
 // save version covers (docs/CAMPAIGN-GUIDE.md): a new tag needs a new save version.
 [[nodiscard]] std::vector<std::string_view> saved_record_formats();
-// Pure SRD arithmetic, also used by the deterministic combat resolver.
 [[nodiscard]] std::string equipment_note(const rules::CharacterSheet &sheet, std::string_view item);
 // What one charged item's quantity counts ("charges", "missiles"); empty when the
 // quantity counts items (MAGIC-3).
@@ -63,6 +62,7 @@ struct ClassExample
 // Bodily Health, a healing or Giant Strength potion (MAGIC-3), or a Wand of
 // Secrets (SECRET-1).
 [[nodiscard]] bool usable_outside_combat(std::string_view item) noexcept;
+// Pure SRD arithmetic, also used by the deterministic combat resolver.
 [[nodiscard]] int ability_modifier(int score) noexcept;
 // What a character adds to its Initiative roll, from the profile its rules
 // give it (rules::RulesModule::character_profile): Dexterity's modifier, with

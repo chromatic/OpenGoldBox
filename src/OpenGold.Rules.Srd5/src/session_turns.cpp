@@ -1604,8 +1604,6 @@ void Session::end_turn()
                              e.kind == detail::EffectKind::overchannel ||
                              (e.kind == detail::EffectKind::resurged && !e.dc);
                   });
-    // Delayed Blast Fireball's bead grows by 1d6 as its caster's turn ends;
-    // Arcane Sword's sword may strike on the caster's later turns.
     // Tsunami sinks away as its caster's turn ends after its last move.
     if (std::any_of(zones_.begin(), zones_.end(),
                     [&](const auto &zone)
@@ -1617,6 +1615,8 @@ void Session::end_turn()
         log("The tsunami subsides.", {"The tsunami subsides.", {}});
         end_concentration(actors_[turn_]);
     }
+    // Delayed Blast Fireball's bead grows by 1d6 as its caster's turn ends;
+    // Arcane Sword's sword may strike on the caster's later turns.
     for (auto &zone : zones_)
     {
         if (zone.kind == ZoneKind::bead && zone.caster == actors_[turn_].source.id)

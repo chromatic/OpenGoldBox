@@ -87,8 +87,7 @@ std::vector<rules::FeatureGrant> class_level_grants(CharacterClass klass, unsign
     {
         if (klass == CharacterClass::fighter)
         {
-            // Entitlement already used by the existing Defense selection. Completing
-            // the level-one style selector is a separate class increment.
+            // The entitlement the Fighting Style choice (training.cpp) needs.
             result.push_back({"feature:fighting_style", "class:fighter", level, {}});
             result.push_back({"feature:second_wind", "class:fighter", level, {}});
         }

@@ -23,8 +23,8 @@ constexpr std::array<std::size_t, 4> instrument_sizes{12, 18, 8,
 constexpr std::uint8_t end_of_track = 0xFF;
 constexpr std::uint32_t whole_note_units = 0x6900;
 
-// The music's numbers are stored high byte first.
 using ua::detail::has_tag;
+// The music's numbers are stored high byte first.
 using ua::detail::read_big_u16;
 using ua::detail::read_big_u32;
 

@@ -41,12 +41,12 @@ var context := ""
 var hp_pattern := RegEx.new()
 var gold_pattern := RegEx.new()
 var endings := 0
+# The game's settings.cfg: the check's own when ctest names one, else the project's.
+var settings_path := OS.get_environment("OPENGOLD_SETTINGS_FILE") if OS.has_environment("OPENGOLD_SETTINGS_FILE") else ProjectSettings.globalize_path("res://settings.cfg")
 # The Options' Keep Quick (settings.cfg's [combat] keep_quick), switched after
 # each finished fight so the next one ends the other way; settings.cfg goes
 # back as it was at the end. A finished fight's party cards show QUICK only
 # when it is kept.
-# The game's settings.cfg: the check's own when ctest names one, else the project's.
-var settings_path := OS.get_environment("OPENGOLD_SETTINGS_FILE") if OS.has_environment("OPENGOLD_SETTINGS_FILE") else ProjectSettings.globalize_path("res://settings.cfg")
 var kept_settings = null
 var keep_quick := false
 var quick_ends := 0

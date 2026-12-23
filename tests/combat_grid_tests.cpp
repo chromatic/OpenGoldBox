@@ -256,9 +256,6 @@ void allied_transit()
     check(!grid.reachable(60).cost_to({3, 0}), "Allied occupancy cannot bypass a wall");
 }
 
-// A creature filling two squares one above the other (FOOT-1) moves both
-// together: every square must be open, the dearest square sets the cost, and
-// it stops only where both squares are free.
 // The original rules count half-moves: 2 a straight step and 3 a diagonal
 // one, times the ground's cost (docs/CAMPAIGN-GUIDE.md).
 void original_step_costs()
@@ -378,6 +375,9 @@ void impassable_ground()
     }
 }
 
+// A creature filling two squares one above the other (FOOT-1) moves both
+// together: every square must be open, the dearest square sets the cost, and
+// it stops only where both squares are free.
 void tall_footprint()
 {
     Battlefield board{5, 5, std::vector<Terrain>(25, Terrain::open)};

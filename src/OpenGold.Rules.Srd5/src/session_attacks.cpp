@@ -2374,8 +2374,7 @@ bool Session::attack_as(Actor &a, Loadout loadout, Actor &target, AttackRange ra
 
 void Session::strike_true(Actor &a, Actor &target, TrueStrikeDamage choice)
 {
-    // The attack uses the spellcasting modifier for its attack and damage
-    // rolls; `casting` is that modifier plus the +2 Proficiency Bonus.
+    // The attack uses the spellcasting modifier for its attack and damage rolls.
     Loadout striker{with_giant_strength(a, a.definition), a.selected_weapon, a.light_damage};
     auto &d = striker.definition;
     const int modifier = casting_modifier(d, "true_strike");

@@ -102,11 +102,6 @@ struct CombatDemoSetup
     CampaignEncounter encounter;
 };
 
-// The showcase party, or up to six pool characters of the given classes in their
-// starting kits, advanced to `level`, for play-testing. Play-testing can also
-// replace the kobolds with `enemies` (combat definitions such as "troll" and
-// "ogre") and give each member one of each `gear` item ("oil",
-// "alchemists_fire", "acid").
 // A play-test's choices: the body catalog to dress the party from, its classes
 // in their kits at one level, the enemies it faces and the gear it carries.
 // Named fields keep the lists of names (enemies, gear) from being swapped
@@ -121,6 +116,11 @@ struct CombatDemoOptions
     Difficulty difficulty{default_difficulty};
 };
 
+// The showcase party, or up to six pool characters of the given classes in their
+// starting kits, advanced to `level`, for play-testing. Play-testing can also
+// replace the kobolds with `enemies` (combat definitions such as "troll" and
+// "ogre") and give each member one of each `gear` item ("oil",
+// "alchemists_fire", "acid").
 [[nodiscard]] CombatDemoSetup make_combat_demo(std::unique_ptr<rules::RulesModule> rules,
                                                const rules::CharacterRules &characters,
                                                const std::filesystem::path &game_directory,

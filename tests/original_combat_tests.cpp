@@ -2885,9 +2885,6 @@ original::Combatant left_by_fight(const rules::CombatSession &session, std::stri
     return *numbers;
 }
 
-// A wight's touch drains a level, no save: the Hit Points of a level, and the
-// class whose level took the most experience, its THAC0 and saves following;
-// below level 2 the victim is dead forever (effhndlr.pas, EffDrainOne).
 void native_drains_keep_ordered_exact_receipts()
 {
     using original::ClassSlot;
@@ -2949,6 +2946,9 @@ void native_drains_keep_ordered_exact_receipts()
           "actual order");
 }
 
+// A wight's touch drains a level, no save: the Hit Points of a level, and the
+// class whose level took the most experience, its THAC0 and saves following;
+// below level 2 the victim is dead forever (effhndlr.pas, EffDrainOne).
 void a_wight_drains_levels()
 {
     const auto wight = monster({2, 1, 1, 0}, {0, 0, 0, 0}, {{85, 0, 0, false}});
@@ -10104,12 +10104,6 @@ void darkness_blades_and_the_bulette_strike()
           "A red dragon keeps its head, a spectre is proof against poison, a hill giant neither");
 }
 
-// Pools of Darkness's turning (cbtacts.pas, CombatTurnUndead; combat.pas,
-// CombatMenu; combatai.pas, TurnUndeadAi): a paladin turns from level 3; each
-// member tries as often as the fight's LOAD MONSTERs brought undead; the
-// highest undead in sight comes first and a failure goes on to the levels
-// below; one turned leaves the field at once; the area's penalty takes off
-// the turning column (rules::Encounter::turning_tries, turning_penalty).
 original::Combatant paladin(int level)
 {
     auto c = creature(30, level);
@@ -10168,6 +10162,12 @@ void dark_queen_stone_to_flesh_checks_the_targets_live_equipment()
     }
 }
 
+// Pools of Darkness's turning (cbtacts.pas, CombatTurnUndead; combat.pas,
+// CombatMenu; combatai.pas, TurnUndeadAi): a paladin turns from level 3; each
+// member tries as often as the fight's LOAD MONSTERs brought undead; the
+// highest undead in sight comes first and a failure goes on to the levels
+// below; one turned leaves the field at once; the area's penalty takes off
+// the turning column (rules::Encounter::turning_tries, turning_penalty).
 void later_games_turn_undead_their_own_way(GoldBoxGame game)
 {
     using original::ClassSlot;
@@ -12983,8 +12983,6 @@ void the_kits_mummy_rots()
     check(logged(*again.session, "{name} is diseased.") == 1, "It rots its victim once");
 }
 
-// The kit's monster types (+BFh): a ranger beside a ranger's foe adds its
-// level to the blow (105); a giant the kit does not call one takes it as it is.
 // The kit's items' effects while readied (docs/PROJECT-REFERENCE.md, Items' special
 // effects): a vorpal blade beheads with a blow of a natural 17 or more but a
 // creature proof against it (115); a giant-slaying sword strikes its quarry
@@ -13173,12 +13171,6 @@ void secret_boots_of_speed_guard_their_wearer()
           "Boots of speed turn the blows that needed an 11 or a 12");
 }
 
-// The kit's monsters where its effects differ from every game's
-// (docs/PROJECT-REFERENCE.md, Monsters' effects): the need of a +1 or +3 weapon, as
-// its +2 (103, 60); a ghoul's paralysing blow, never on an elf (224), and a
-// second blow's beside it (88); 2d6 of fire with a second blow (108); and
-// its terror, for those below 6 Hit Dice that fail a
-// save against spells (100).
 void dark_queen_elemental_and_weapon_defenses()
 {
     constexpr auto game = GoldBoxGame::dark_queen_of_krynn;
@@ -13809,6 +13801,12 @@ void dark_queen_underwater_context_changes_combat()
           "Native underwater Ice Storm inflicts one shared d10 across its three-square radius");
 }
 
+// The kit's monsters where its effects differ from every game's
+// (docs/PROJECT-REFERENCE.md, Monsters' effects): the need of a +1 or +3 weapon, as
+// its +2 (103, 60); a ghoul's paralysing blow, never on an elf (224), and a
+// second blow's beside it (88); 2d6 of fire with a second blow (108); and
+// its terror, for those below 6 Hit Dice that fail a
+// save against spells (100).
 void the_kits_monsters_differ_as_the_kit_has_them()
 {
     const auto hitter = [](std::optional<original::StrikingItem> striker, int level)
@@ -13949,6 +13947,8 @@ void ega_krynn_rangers_use_the_native_foe_flag()
     }
 }
 
+// The kit's monster types (+BFh): a ranger beside a ranger's foe adds its
+// level to the blow (105); a giant the kit does not call one takes it as it is.
 void the_kits_rangers_know_their_foes()
 {
     auto ranger = monster({2, 1, 1, 9}, {0, 0, 0, 0}, {{334, 0, 0, false}});

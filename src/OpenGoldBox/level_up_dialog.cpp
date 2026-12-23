@@ -586,9 +586,6 @@ void LevelUpDialog::refresh_advancement_skilled()
                              .bind(presentation::training_string(option.id)));
             presentation::attach_child(rows, std::move(owned));
         }
-        // Each template has to sit directly inside the i18n::format call: the
-        // catalog extractor matches on that call, so a literal behind a ternary
-        // is never collected and would ship untranslated.
         if (group->id != "feat:skilled")
         {
             box->set_text(i18n::text(option.label) +
@@ -598,6 +595,9 @@ void LevelUpDialog::refresh_advancement_skilled()
         }
         else
         {
+            // Each template has to sit directly inside the i18n::format call: the
+            // catalog extractor matches on that call, so a literal behind a ternary
+            // is never collected and would ship untranslated.
             box->set_text(option.id.starts_with("skill:")
                               ? i18n::format("Skill: {name}", {{"name", i18n::text(option.label)}})
                               : i18n::format("Tool: {name}", {{"name", i18n::text(option.label)}}));

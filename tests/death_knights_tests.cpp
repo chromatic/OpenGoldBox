@@ -1228,10 +1228,6 @@ void visit_gargaths_bank(opengold::por::RolfTourSession &bank)
     bank.advance(1);
 }
 
-// A Champions save's bank (its 4C33h, lots of 100 steel) comes with its
-// characters into Death Knights (bring_into_sequel), and the new game's vault
-// starts with that steel, as the original's LoadVault starts it when it loads
-// a Champions game.
 void krynn_scripts_count_undead_loads_before_multiplying_creatures()
 {
     using namespace opengold;
@@ -1589,6 +1585,10 @@ void krynn_wilderness_fights_use_their_own_builders()
     check(trees > 0, "The Champions field has two-square trees");
 }
 
+// A Champions save's bank (its 4C33h, lots of 100 steel) comes with its
+// characters into Death Knights (bring_into_sequel), and the new game's vault
+// starts with that steel, as the original's LoadVault starts it when it loads
+// a Champions game.
 void a_champions_bank_starts_the_vault()
 {
     using namespace opengold;

@@ -38,7 +38,8 @@ template <class Enum> struct Named
     std::string_view id, label, description;
 };
 
-// The six races the original's creation offers; it skips the half-orc.
+// The races the originals' creation offers: six in the Realms games, which
+// skip the half-orc, then the Krynn games' seven.
 constexpr std::array<Named<Race>, 13> races{{
     {Race::dwarf, "dwarf", "Dwarf",
      "Stout, hardy folk of the mountains and hills."},

@@ -491,8 +491,6 @@ std::filesystem::path build_test_design(const std::filesystem::path &kit,
                     0,         low(wrong), high(wrong), low(pass),   high(pass),
                     0,         0,          0,           0,           2},
                {{1, 3}});
-    // The kit's other doors, east from column 5: a wizard lock (row 5), a
-    // false door (7), a secret door (9) and a locked secret door (11).
     // Item 70 costs 2,000 platinum before the highest shop multiplier.
     town.event(24, {8, 0, 0, 0, 0, 10}, {{6, 3}}); // Standard-rate shop services.
     town.event(23, {8, 0, 0, 0, 0, 19, 0, 0, 0x80, 0, 1}, {{5, 3}});
@@ -500,6 +498,8 @@ std::filesystem::path build_test_design(const std::filesystem::path &kit,
     town.event(25, {9, 0, 0, 0, 7, 0}, {{7, 3}});  // Standalone, level seven and free: Repair.
     town.event(20, {9, 0, 0, 0, 5, 0}, {{2, 3}});  // Free cures through fifth level.
     town.event(21, {9, 0, 0, 0, 5, 10}, {{3, 3}}); // Standard price, fifth level.
+    // The kit's other doors, east from column 5: a wizard lock (row 5), a
+    // false door (7), a secret door (9) and a locked secret door (11).
     town.wall(5, 5, MapDirection::east, 0x43);
     town.wall(5, 7, MapDirection::east, 0xF3);
     town.wall(5, 9, MapDirection::east, 0x13);
@@ -552,8 +552,6 @@ std::filesystem::path build_test_design(const std::filesystem::path &kit,
     return folder;
 }
 
-// Each run builds its design in a folder of its own, as the session test and
-// the walk run at once.
 // Each check builds its own design, named for it, in the folder it runs in
 // (its build's), as the checks and the builds' suites run at once.
 std::filesystem::path temporary_design(std::string_view name)
@@ -568,7 +566,6 @@ std::optional<std::filesystem::path> kit_folder()
     return ua::is_kit_folder(folder) ? std::optional(folder) : std::nullopt;
 }
 
-// Six human fighters made under Unlimited Adventures' rules.
 // A party made under the kit's rules: human members of `classes`, named for
 // their class and place (FIGHTER 1).
 std::shared_ptr<opengold::CampaignParty>
@@ -1593,7 +1590,6 @@ void the_kits_doors_open_as_the_kit_opens_them(const std::filesystem::path &kit)
           "When the mage's two minutes per level expire, a new pile loses its marks");
 }
 
-// The town's services and tests, each played as the test design sets them.
 // Pixels of an image that are not see-through.
 std::size_t opaque(const opengold::Image &image)
 {
@@ -2426,6 +2422,7 @@ void drain_a_fighter_level(opengold::CampaignParty &party, opengold::MemberId id
     party.restore(std::move(state));
 }
 
+// The town's services and tests, each played as the test design sets them.
 void the_town_serves_the_party(const std::filesystem::path &kit)
 {
     const ua::DesignFiles files(kit,

@@ -1301,13 +1301,13 @@ VgaHost::FixOutcome VgaHost::fix_party(TourHost &tour, const Dice &dice)
         {
             continue;
         }
-        // The casting time: a quarter hour for each first-level slot, half an
-        // hour for each second-level druid slot, an hour, an hour and a
-        // quarter and an hour and a half for each fourth- to sixth-level one.
         light += slot_count(cleric[0]) + slot_count(numbers.druid_slots[1]);
         serious += slot_count(cleric[3]);
         critical += slot_count(cleric[4]);
         heals += slot_count(cleric[5]);
+        // The casting time: a quarter hour for each first-level slot, half an
+        // hour for each second-level druid slot, an hour, an hour and a
+        // quarter and an hour and a half for each fourth- to sixth-level one.
         longest =
             std::max(longest, slot_count(cleric[0]) * 15 + slot_count(numbers.druid_slots[1]) * 30 +
                                   slot_count(cleric[3]) * 60 + slot_count(cleric[4]) * 75 +

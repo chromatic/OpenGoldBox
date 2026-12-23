@@ -82,9 +82,6 @@ struct StrikingItem
     bool operator==(const StrikingItem &) const = default;
 };
 
-// An effect on a creature (fxengine.pas): its code, the minutes left (0 for
-// one that lasts), the strength its handler keeps data in, and whether its
-// handler runs as it is removed.
 // Curse's effects that Pool of Radiance has under no number are numbered
 // this much higher than Curse's own (canonical_effect).
 inline constexpr int curse_effect_offset = 200;
@@ -137,6 +134,9 @@ inline constexpr int friends_effect = 14;
 void restore_friends(const rules::CharacterSheet &caster, rules::VitalState &state, int bonus,
                      int minutes);
 
+// An effect on a creature (fxengine.pas): its code, the minutes left (0 for
+// one that lasts), the strength its handler keeps data in, and whether its
+// handler runs as it is removed.
 struct Effect
 {
     int code{};
@@ -365,7 +365,9 @@ inline constexpr int poison_proof = 256;
 inline constexpr int animal_invisibility_mask = 0x10000;
 // Late AD&D native type bit 40h for Hold Animal; immunity bit 08h for death magic.
 inline constexpr int hold_animal = 0x20000, immune_to_death_magic = 0x40000;
-inline constexpr int mind_spell_target = 0x2000; // Native immunity byte bit 2.
+// Native immunity bit 2, which creation gives every hero: a charm or hold
+// may take it, and the computer rates it so (cbaction.c, rank_target).
+inline constexpr int mind_spell_target = 0x2000;
 // Gateway to the Savage Frontier's ghoul and stone golem, by their records'
 // names, which its two options change (Content::ghouls_spare_elves and
 // Content::stone_golem_needs_plus_two): the ghoul's paralyzing hit is its
@@ -465,7 +467,8 @@ void recalculate_combat_strength(Combatant &numbers, GoldBoxGame game);
 // 73 and 28 in Pool of Radiance and Curse, 30 and 12 in Secret, Pools of
 // Darkness and Unlimited Adventures; Pools of Darkness's crossbows also
 // shoot its blessed bolts (type 74) as quarrels, and the kit's its quarrels
-// of slaying (4Ah), held in blessed_bolts.
+// of slaying (4Ah), held in blessed_bolts. Arrows and quarrels take their
+// places by their item type, not their type's slot.
 struct AmmunitionTypes
 {
     std::uint8_t arrows{}, quarrels{};
@@ -493,6 +496,10 @@ struct AmmunitionTypes
 // halfling, 5).
 [[nodiscard]] int fight_race_code(Race race, GoldBoxGame game);
 
+constexpr int pool_animation = 32;
+constexpr unsigned pool_animated_npc = 0xB2, pool_animated_member = 0xB3;
+void apply_pool_animation(Combatant &target, bool npc);
+void end_pool_animation(Combatant &target);
 // The conditions that outlast a fight and a day's rest until they are cured
 // or run out, by the fight's numbers: blindness (33), disease (34, 43, 44,
 // Pool of Radiance's rot, 50 and 57, and Unlimited Adventures', 50 and 772,
@@ -507,10 +514,6 @@ struct AmmunitionTypes
 // hands (340) and the week's cures of disease (341, its strength the cures
 // spent); the Strength a disease has wasted (601, OpenGoldBox's own, its
 // strength the points); and Spiritual Hammer (23), whose hammer goes with it.
-constexpr int pool_animation = 32;
-constexpr unsigned pool_animated_npc = 0xB2, pool_animated_member = 0xB3;
-void apply_pool_animation(Combatant &target, bool npc);
-void end_pool_animation(Combatant &target);
 [[nodiscard]] bool lasting_condition(const Effect &effect, GoldBoxGame game) noexcept;
 
 // Whether the game lets its Scroll of Protection from Dragon Breath be read

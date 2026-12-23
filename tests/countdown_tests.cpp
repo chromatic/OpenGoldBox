@@ -1512,8 +1512,6 @@ GroundFight ground_fight(std::vector<opengold::rules::Participant> participants,
     return fight;
 }
 
-// A script opens the real postcombat and shop menus. The last SHOP proves
-// that abandoning a pool resumes the waiting instruction only once.
 // Exercise the native player menus through their campaign entry points.
 struct BuckGearVisit
 {
@@ -1893,6 +1891,9 @@ void buck_personal_credits(GoldBoxGame game)
     check(visit.record(0).creature.credits == 0 && visit.record(1).creature.credits == 69,
           "Both sides of the transfer survive reload exactly once");
 }
+
+// A script opens the real postcombat and shop menus. The last SHOP proves
+// that abandoning a pool resumes the waiting instruction only once.
 void buck_booty_and_shop_transactions(GoldBoxGame game)
 {
     using namespace opengold::por;

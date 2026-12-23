@@ -1307,8 +1307,8 @@ bool CharacterCreationView::open_equipment_choice(MemberId member, std::uint64_t
     {
         return false;
     }
-    // Made the first time an item offers a choice of hands, then kept.
     auto &inventory = required_node<Window>(*this, "PartyPanel/InventoryModal");
+    // Made the first time an item offers a choice of hands, then kept.
     auto *dialog =
         Object::cast_to<EquipmentChoiceDialog>(inventory.get_node_or_null("EquipmentChoice"));
     if (!dialog)

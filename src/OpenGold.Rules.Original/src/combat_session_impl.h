@@ -75,10 +75,10 @@ constexpr std::string_view costless_death_knights_checkpoint_format = "OGORIGINA
 constexpr std::string_view costless_dark_queen_checkpoint_format = "OGORIGINALCOMBAT 29";
 // The rounds a fight lasts with no one attacking (has_round_limit).
 constexpr unsigned rounds_without_attacks = 15;
-// Champions' removed creatures wait for a gating power, never a timed arrival.
-// Reuse the existing off-field arrival state and its saved representation.
 constexpr std::string_view summoning_checkpoint_format = "OGORIGINALCOMBAT 37";
 constexpr std::string_view summoning_dark_queen_checkpoint_format = "OGORIGINALCOMBAT 38";
+// Champions' removed creatures wait for a gating power, never a timed arrival.
+// Reuse the existing off-field arrival state and its saved representation.
 constexpr int gated_reserve_round = std::numeric_limits<int>::max();
 
 enum class Condition : unsigned
@@ -382,10 +382,6 @@ template <class T> class [[nodiscard]] Restore
     T previous_;
 };
 
-// An item a creature carries, which it may ready or put away in a fight
-// (viewchar.pas, ToggleReadyItem): its record, readied or not, with what is
-// left of it, and its type; its inventory entry (0 for a monster's own) and
-// name; its count as the fight began (held_count); and whether it is spent.
 struct HeldScroll
 {
     CarriedItem carried;
@@ -395,6 +391,10 @@ struct HeldScroll
 // A bundle command uses its physical inventory row even as its child spell rows change.
 inline constexpr int bundle_ordinal = 256;
 
+// An item a creature carries, which it may ready or put away in a fight
+// (viewchar.pas, ToggleReadyItem): its record, readied or not, with what is
+// left of it, and its type; its inventory entry (0 for a monster's own) and
+// name; its count as the fight began (held_count); and whether it is spent.
 struct Held
 {
     CarriedItem carried;

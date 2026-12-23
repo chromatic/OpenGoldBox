@@ -410,6 +410,7 @@ void recalculate_champions_numbers(rules::CharacterSheet::Original &numbers,
     }
     numbers.magic_user_slots =
         champions_spell_slots(C::magic_user, level_in(levels, C::magic_user), wisdom, orders);
+    // Champions caps rangers at seven, before their first druid/mage slots.
     numbers.druid_slots = {};
     std::erase_if(numbers.known_spells,
                   [](int number)
@@ -417,7 +418,6 @@ void recalculate_champions_numbers(rules::CharacterSheet::Original &numbers,
                       const auto *s = spell(number);
                       return !s || s->caster_class != SpellClass::magic_user;
                   });
-    // Champions caps rangers at seven, before their first druid/mage slots.
     static constexpr std::array<std::array<int, 7>, 4> cleric_known{
         {{1, 3, 5, 6, 8}, {22, 23, 24, 25, 26, 27, 28}, {37, 39, 41, 42, 43}, {67, 70, 58, 69}}};
     for (std::size_t level = 0; level < cleric_known.size(); ++level)

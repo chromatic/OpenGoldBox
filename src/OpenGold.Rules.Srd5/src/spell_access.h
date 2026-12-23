@@ -30,16 +30,14 @@ std::vector<std::string> class_prepared_spells(std::span<const std::string> prep
                                                CharacterClass klass, CharacterClass starting);
 // The prepared spells' ids, without their marks, each once.
 std::vector<std::string> prepared_spell_ids(std::span<const std::string> prepared);
-// Existing advancement selections learn any newly selected book spell and
-// retain every earlier entry. Copying and preparation controls are separate.
 rules::SpellChoiceOptions spell_choice_options(const rules::CharacterSheet &,
                                                rules::SpellChoiceContext);
 void apply_spell_choices(rules::CharacterSheet &, const rules::SpellChoices &,
                          rules::SpellChoiceContext, rules::ChoiceCompleteness);
-// Spells a class feature or Magic Initiate keeps prepared at this level,
-// outside the prepared count.
 // The Circle Spells of a land a Druid of the level has (Circle of the Land).
 std::vector<std::string> circle_spells(unsigned level, std::string_view land);
+// Spells a class feature or Magic Initiate keeps prepared at this level,
+// outside the prepared count.
 std::vector<std::string> always_prepared_spells(CharacterClass klass, unsigned level,
                                                 std::span<const rules::FeatureGrant> grants);
 // Wizards prepare from a spellbook; Clerics and Paladins from their class list.

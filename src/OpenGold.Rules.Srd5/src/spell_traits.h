@@ -231,11 +231,11 @@ constexpr std::optional<unsigned> spell_level_of(EffectKind kind)
 [[nodiscard]] bool metamagic_applies(Metamagic option, const SpellDef &spell);
 // Command's option as players read it, such as "Approach".
 [[nodiscard]] std::string command_label(CommandOption option);
-// Spells whose creatures are chosen one click at a time (CLASS-2) when they may
-// affect more than one.
 // Magic Missile's darts and Scorching Ray's rays are each aimed at a creature,
 // several at one if the caster likes (SRD 5.2.1 pp. 146, 159).
 [[nodiscard]] bool splits_among_targets(const SpellDef &spell);
+// Spells whose creatures are chosen one click at a time (CLASS-2) when they may
+// affect more than one.
 [[nodiscard]] bool selects_creatures(const SpellDef &spell);
 // Contingency's spell (LEVELS-3): a spell of level 5 or lower cast with an
 // action that can take effect on its caster, without a choice of its own.

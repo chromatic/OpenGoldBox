@@ -40,11 +40,11 @@ inline constexpr const ExpertisePick *expertise_pick(std::string_view source)
 rules::TrainingChoiceGroup expertise_options(const ExpertisePick &pick,
                                              std::span<const rules::FeatureGrant> grants);
 rules::TrainingChoiceGroup primal_knowledge_options(std::span<const rules::FeatureGrant> grants);
-// Metamagic: two options at Sorcerer level 2, two more at 10, none of `held`.
 // The Eldritch Invocations a Warlock gains at a level (SRD 5.2.1 p. 71).
 unsigned new_invocations(unsigned level);
 // The source of the invocations gained at a level from 2 on.
 std::string invocations_source(unsigned level);
+// Metamagic: two options at Sorcerer level 2, two more at 10, none of `held`.
 rules::TrainingChoiceGroup metamagic_options(unsigned level = 2,
                                              std::span<const rules::FeatureGrant> held = {});
 // The Draconic Sorcerer's Elemental Affinity (level 6): its damage type.

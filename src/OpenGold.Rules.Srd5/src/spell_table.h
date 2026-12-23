@@ -51,8 +51,8 @@ enum class SpellPattern : unsigned
 };
 
 // Which creatures the spell may be offered against. These reproduce the
-// existing per-spell scopes exactly. Fire Bolt and Magic Missile are
-// enemy-only today although SRD 5.2.1 allows any creature; that discrepancy is
+// existing per-spell scopes exactly. Magic Missile is enemy-only
+// today although SRD 5.2.1 allows any creature; that discrepancy is
 // deliberately preserved here so the refactor is verifiable, and is recorded as
 // a separate rules finding.
 enum class SpellTarget : unsigned

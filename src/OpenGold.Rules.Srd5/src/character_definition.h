@@ -18,7 +18,6 @@ namespace opengold::srd5::detail
 {
 using rules::FeatureGrant;
 
-// `draconic`: a Draconic Sorcerer gains its level in Hit Points from level 3.
 // The Manual of Bodily Health (MAGIC-3): each one read adds this grant, from
 // this source, and 2 to Constitution and its maximum.
 inline constexpr std::string_view bodily_health = "boon:bodily_health";
@@ -42,12 +41,12 @@ inline constexpr std::string_view manual_source = "item:manual_of_bodily_health"
 character_definition(std::string_view bytes,
                      std::optional<std::span<const std::string>> equipment_override = std::nullopt);
 
-// A creature holding the weapons its art shows (#274): their dice, damage
-// types, enchantment and range in place of its stat block's, with the stat
-// block's own attack and damage bonuses. Reach stays 5 feet (MELEE-1).
 // A monster as the difficulty made it (DIFF-2).
 [[nodiscard]] Definition strengthened(Definition d, const rules::Participant &who);
 
+// A creature holding the weapons its art shows (#274): their dice, damage
+// types, enchantment and range in place of its stat block's, with the stat
+// block's own attack and damage bonuses. Reach stays 5 feet (MELEE-1).
 [[nodiscard]] Definition wielding(Definition d, std::string_view melee_key,
                                   std::string_view ranged_key);
 

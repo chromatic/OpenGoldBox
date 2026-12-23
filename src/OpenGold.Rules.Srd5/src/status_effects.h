@@ -582,7 +582,6 @@ struct SaveResult
                                       std::uint64_t &rng, bool *lucky_reroll = nullptr);
 [[nodiscard]] int d20(RollModifiers modifiers, std::uint64_t &rng, bool *lucky_reroll = nullptr);
 [[nodiscard]] std::array<Ability, 2> class_save_proficiencies(CharacterClass character_class);
-// Whether a character of the class and level adds its Proficiency Bonus to the save.
 // Whether a character with these class levels, starting in `starting_class`,
 // is proficient in the ability's saving throws.
 [[nodiscard]] bool save_proficient(CharacterClass starting_class, const ClassLevels &levels,
@@ -775,8 +774,6 @@ struct AttackConditions
 
 [[nodiscard]] RollModifiers attack_modifiers(const AttackConditions &conditions);
 
-// All subjects share one chronological event queue. Advancing 12 seconds once
-// must consume exactly the same rolls as advancing 1 second twelve times.
 // Intelligence, Wisdom or Charisma: the saves Gnomish Cunning favors.
 [[nodiscard]] constexpr bool mental(Ability ability)
 {
@@ -786,6 +783,8 @@ struct AttackConditions
 
 // A repeated save's modifiers for the subject, Gnomish Cunning included.
 [[nodiscard]] RollModifiers mental_save_modifiers(Ability ability, const EffectSubject &subject);
+// All subjects share one chronological event queue. Advancing 12 seconds once
+// must consume exactly the same rolls as advancing 1 second twelve times.
 void elapse_effects(std::span<EffectSubject> subjects, std::uint64_t milliseconds,
                     std::uint64_t &rng, const EffectObserver &observe = {});
 // The only effect-state tag written or read. It lives inside campaign saves and

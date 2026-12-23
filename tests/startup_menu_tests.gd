@@ -778,10 +778,6 @@ func check_vaults(gameplay: Control) -> void:
 		require(not gameplay.has_node("Choices/" + row),
 			"Options offers no choice for the vaults: " + row)
 
-# Unlimited Adventures from the menu: the kit's folder found, its design asked
-# (a folder that is not a design refused), no title, its default party offered, the
-# original rules only, then a fighter made under the kit's rules plays the
-# design's start: its welcome, the 3D view drawn, and a step.
 # The ship-combat and solar-map options and Original movement (docs/CAMPAIGN-GUIDE.md) show while a Buck Rogers
 # game is the game, each at its default, and each choice is saved under that
 # game's folder. The games' buttons wait until they play, so the check
@@ -924,6 +920,10 @@ func check_party_spell_limits(gameplay: Control) -> void:
 		require(float(config.get_value("party_spell_ai", limits[row][0], -1.0)) == limits[row][1],
 			row + " is back at its default")
 
+# Unlimited Adventures from the menu: the kit's folder found, its design asked
+# (a folder that is not a design refused), no title, its default party offered, the
+# original rules only, then a fighter made under the kit's rules plays the
+# design's start: its welcome, the 3D view drawn, and a step.
 func check_ua() -> void:
 	var kit := StartupView.game_folder("UA")
 	if kit.is_empty() or not FileAccess.file_exists(kit.path_join("CKIT.EXE")) \

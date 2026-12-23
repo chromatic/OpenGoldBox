@@ -522,8 +522,6 @@ std::optional<Inventory> lasting_inventory(const rules::RestRules &rules,
     return lost ? std::optional{std::move(inventory)} : std::nullopt;
 }
 
-// Remove Curse lets a member put down its cursed items, which are then lost:
-// the original's Remove Curse let a character drop a cursed object (MAGIC-1).
 // A dispelled item disappears immediately, including its equipped and source entries.
 void remove_ended_items(const rules::RestRules &rules, PartyMember &member)
 {
@@ -535,6 +533,8 @@ void remove_ended_items(const rules::RestRules &rules, PartyMember &member)
     }
 }
 
+// Remove Curse lets a member put down its cursed items, which are then lost:
+// the original's Remove Curse let a character drop a cursed object (MAGIC-1).
 void put_down_cursed_items(const rules::EquipmentRules &rules, PartyMember &member)
 {
     auto inventory = member.character.inventory();
@@ -553,9 +553,6 @@ void put_down_cursed_items(const rules::EquipmentRules &rules, PartyMember &memb
     member.character.replace_inventory(std::move(inventory));
 }
 
-// Takes a whole inventory entry from the member, taking it off first when it
-// is equipped, for the shop's Sell and for Drop (SELL-1). A cursed item, worn
-// or packed, stays.
 // The whole entry is gone, taken off first when equipped.
 void remove_item(PartyMember &member, std::uint64_t id)
 {
@@ -572,6 +569,9 @@ void remove_item(PartyMember &member, std::uint64_t id)
     member.character.replace_inventory(std::move(inventory));
 }
 
+// Takes a whole inventory entry from the member, taking it off first when it
+// is equipped, for the shop's Sell and for Drop (SELL-1). A cursed item, worn
+// or packed, stays.
 // The original rules let a cursed item go from the pack, as they do any item
 // that is not readied (viewchar.pas, CheckItemAvail).
 void give_up_item(const rules::EquipmentRules &rules, PartyMember &member, std::uint64_t id)

@@ -69,13 +69,13 @@ struct ScrollEntry
 [[nodiscard]] std::optional<ScrollEntry>
 readable_scroll(const Actor &a, const detail::SpellDef &spell, unsigned level = 0);
 
-// SRD 5.2.1's Spell Scroll: the save DC by the spell's level; its attack
-// bonus is the DC less 8.
 // Use Magic Device (MAGIC-6, SRD 5.2.1): a Thief who reads scrolls only
 // through it first makes an Intelligence (Arcana) check, DC 10 + the level,
 // for a spell above level 1. A failure loses the spell.
 [[nodiscard]] bool needs_arcana_check(const Definition &d, unsigned level);
 
+// SRD 5.2.1's Spell Scroll: the save DC by the spell's level; its attack
+// bonus is the DC less 8.
 [[nodiscard]] int scroll_dc(unsigned level);
 
 // Whether a verb uses a carried item, and the use is not the casting of a

@@ -186,9 +186,9 @@ func run_checks() -> void:
 	await point_at(Vector2(0, 21))
 	require(not solar().has("hover_name"), "Empty space names nothing")
 
-	# A step back onto Earth: its script's menu, then Exit to fly on.
 	var display := root.get_node("DisplayLayout")
 	require(display.set_text_size(150), "Set the enlarged solar map text")
+	# A step back onto Earth: its script's menu, then Exit to fly on.
 	await key(KEY_HOME)
 	var choices: ItemList = town().get_node("%Choices")
 	var offered := []

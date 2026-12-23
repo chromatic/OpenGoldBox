@@ -8,8 +8,6 @@
 
 namespace opengold
 {
-// A finished character owns its data. It does not borrow from the creator,
-// rules module, art archives or Godot, and can be copied into a roster later.
 struct SpellChoiceEdit
 {
     unsigned level{};
@@ -34,6 +32,8 @@ struct HallTraining
     bool operator==(const HallTraining &) const = default;
 };
 
+// A finished character owns its data. It does not borrow from the creator,
+// rules module, art archives or Godot, and can be copied into a roster later.
 class Character
 {
   public:

@@ -27,10 +27,6 @@ void RolfTourSession::decline_camp()
     }
 }
 
-// The original engine rests in five-minute steps. Each step counts toward the
-// area's check interval (0x6DD2); on reaching it, the count restarts and d100 at
-// or below the chance (0x6DD3) interrupts. The count carries over between rests.
-// Returns the minutes rested before an interruption, or nothing when none occurs.
 std::optional<RestResult> CampService::camp_rest(TownServiceHost &host)
 {
     auto &campaign = *host.campaign();
@@ -96,6 +92,10 @@ void RolfTourSession::interrupt_camp()
     }
 }
 
+// The original engine rests in five-minute steps. Each step counts toward the
+// area's check interval (0x6DD2); on reaching it, the count restarts and d100 at
+// or below the chance (0x6DD3) interrupts. The count carries over between rests.
+// Returns the minutes rested before an interruption, or nothing when none occurs.
 std::optional<unsigned> CampService::rest_interruption(unsigned interval, unsigned chance,
                                                        unsigned duration, const Dice &dice)
 {

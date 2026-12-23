@@ -231,8 +231,6 @@ void apply_shocking_grasp(EffectState &effects, EffectSource source, std::string
 
 int speed_penalty(const EffectState &effects) noexcept
 {
-    // Repeated instances of one source do not stack, but these distinct
-    // features each reduce Speed by 10 feet.
     if (restrained(effects) || paralyzed(effects) || has_effect(effects, EffectKind::lethargic) ||
         has_effect(effects, EffectKind::entranced) || has_effect(effects, EffectKind::petrified) ||
         has_effect(effects, EffectKind::jarred) || has_effect(effects, EffectKind::rooted) ||
@@ -243,6 +241,8 @@ int speed_penalty(const EffectState &effects) noexcept
     }
     // Freedom of Movement: magic (Ray of Frost) cannot lower its Speed.
     const bool free = has_effect(effects, EffectKind::free_moving);
+    // Repeated instances of one source do not stack, but these distinct
+    // features each reduce Speed by 10 feet.
     return (frosted(effects) && !free ? 10 : 0) + (slowed(effects) ? 10 : 0) +
            (has_effect(effects, EffectKind::frosts_chill) ? 10 : 0) +
            (has_effect(effects, EffectKind::hamstrung) ? 15 : 0) -

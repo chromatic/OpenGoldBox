@@ -448,8 +448,6 @@ namespace
 
 // The original's equipment slots (ItemTemplate::worn_location) and race codes.
 constexpr std::uint8_t weapon_slot = 0, shield_slot = 1, armor_slot = 2, first_ring_slot = 9;
-// Arrows and quarrels take their places by their item type, not their type's
-// slot (charhlp.pas, RecalcStats).
 constexpr std::uint8_t monster_race = 0, elf_race = 2, human_race = 7;
 
 std::uint8_t combat_race(const por::CharacterRecord &record)

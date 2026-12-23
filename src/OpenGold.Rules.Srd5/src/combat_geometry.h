@@ -172,14 +172,14 @@ struct SpellAttack
     std::string_view spell{}; // its attack bonus follows Magic Initiate's ability
 };
 
-// What attack() settled before apply_hit reports and applies it. Four ints and
-// three flags in a row were easy to pass out of order, so callers name each one.
 // " (2d6: 3 + 5, 1d8: 4, + 3 = 15)" for the dice behind a damage total: each run
 // of one die size, then what was added and the total; with no total, the dice
 // alone. Empty with no dice.
 [[nodiscard]] std::string dice_detail(const std::vector<RolledDie> &dice,
                                       std::optional<int> total = {});
 
+// What attack() settled before apply_hit reports and applies it. Four ints and
+// three flags in a row were easy to pass out of order, so callers name each one.
 struct ResolvedAttack
 {
     int natural{}; // the d20 as rolled

@@ -812,7 +812,6 @@ void script_door_table_checks(const std::filesystem::path &directory)
     }
 }
 
-// A party with no Rogue opens the door with Knock.
 // With Original shops on, New Phlan is as it was: no Rogue's Shop behind the
 // inn, which keeps its event on (4,13), and its shops sell only the original's
 // items, at their records' values.
@@ -875,6 +874,7 @@ void original_shop_checks(const std::filesystem::path &directory)
           "With Original shops off, the Rogue's Shop is back");
 }
 
+// A party with no Rogue opens the door with Knock.
 void knock_checks(const std::filesystem::path &directory)
 {
     auto party = std::make_shared<CampaignParty>(module());

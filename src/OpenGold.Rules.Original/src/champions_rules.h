@@ -19,10 +19,10 @@ inline constexpr int champions_reptile_trait = 0x800;
 // A Krynn race's row in the Krynn games' tables; throws for any other race.
 [[nodiscard]] std::size_t krynn_race_index(Race race);
 
-// The three Krynn games share a cleric's deity: its gifts and the way it
-// favors the cleric in a fight.
 // A spell the character knows from now on, added once; 0 is no spell.
 void learn_known_spell(rules::CharacterSheet::Original &numbers, int number);
+// The three Krynn games share a cleric's deity: its gifts and the way it
+// favors the cleric in a fight.
 // A cleric's gifts from its deity (its spells 501 to 507) and the slot that
 // holds them: three for the fourth deity, none for the sixth, one otherwise.
 void learn_deity_gifts(rules::CharacterSheet::Original &numbers);

@@ -14,9 +14,6 @@
 
 namespace opengold::por
 {
-// Art references and palette choices belong to presentation, independently of
-// the selected rules edition. Head IDs 0..255 address original archives;
-// additional heads have stable IDs above that range.
 // A combat icon's size: the original game's short and tall art, and a large
 // figure, drawn from the tall art, for Goliaths. The player sees Short,
 // Regular and Large.
@@ -33,6 +30,9 @@ enum class IconSize : std::uint8_t
     return size != IconSize::small;
 }
 
+// Art references and palette choices belong to presentation, independently of
+// the selected rules edition. Head IDs 0..255 address original archives;
+// additional heads have stable IDs above that range.
 struct CharacterAppearance
 {
     unsigned portrait_head{1}, portrait_body{1};

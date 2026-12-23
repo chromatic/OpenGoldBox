@@ -1613,8 +1613,6 @@ void fight(por::RolfTourSession &town, const std::shared_ptr<CampaignParty> &par
                           decode_ai_encounter(encode_ai_encounter(*town.pending_encounter())),
                           default_difficulty, default_difficulty, 42 + fight_seed_offset());
     }
-    // A fight lost is played again from the moment before it, as a player
-    // reloads. The route tells nothing of how often it is won.
     std::set<rules::EntityId> enemy_casters;
     if (earned_campaign)
     {
@@ -1786,6 +1784,8 @@ void fight(por::RolfTourSession &town, const std::shared_ptr<CampaignParty> &par
         }
         return choose_quick_command(session, true, Searching::party);
     };
+    // A fight lost is played again from the moment before it, as a player
+    // reloads. The route tells nothing of how often it is won.
     const unsigned tries = earned_campaign ? 1U : 100U;
     // So is a win that killed someone, while another looks likely: a test that
     // kept it would walk on to the dragon with the dead, as no route raises them.
@@ -2669,9 +2669,6 @@ void defeat_four_orcs(Expedition &trip)
           "Back in town: its map, wall art, script, bank and map memory as they were");
 }
 
-// Under the original rules, six human fighters armed with long swords walk into
-// the Slums and beat the four orcs there with the original's own records,
-// earning the original's experience for them.
 // Six created fighters under the original rules, each with a long sword
 // equipped and the new-character purse.
 std::shared_ptr<CampaignParty> original_fighters(const std::filesystem::path &directory)
@@ -2712,6 +2709,9 @@ std::shared_ptr<CampaignParty> original_fighters(const std::filesystem::path &di
     return party;
 }
 
+// Under the original rules, six human fighters armed with long swords walk into
+// the Slums and beat the four orcs there with the original's own records,
+// earning the original's experience for them.
 void original_rules_orcs(const std::filesystem::path &directory)
 {
     auto party = original_fighters(directory);
@@ -3021,8 +3021,6 @@ void original_hall_sting_tests()
           "The SRD rules' halls have no STING training");
 }
 
-// A script's TREASURE is followed by COMBAT even with no monsters. The
-// original still awards its treasure experience there (EclCombat/PostCombat).
 // Valjevo Castle's trap door (ECL5:7): the member who looks down turns to
 // stone on a failed petrification save, the d20 below it (DEVIATIONS.md). The
 // original stones on a d20 at or above the save; the loaded script reads its
@@ -3044,6 +3042,8 @@ void trap_door_glance_stones_on_a_failed_save(const std::filesystem::path &direc
           "A save at or above the roll leads to the stoning");
 }
 
+// A script's TREASURE is followed by COMBAT even with no monsters. The
+// original still awards its treasure experience there (EclCombat/PostCombat).
 void original_script_treasure_experience()
 {
     auto party =
@@ -7427,8 +7427,6 @@ void slums_set_encounters(const std::filesystem::path &save, const std::filesyst
           "The trolls and ogres and their treasure reach combat");
 }
 
-// Saves for tests/playtest_slums.gd: the party in the Slums beside the
-// arguing hobgoblins, beside the monster leaders and south of the trolls' room.
 // The same save with every member advanced to level four, as the campaign
 // simulator's arena does, so a play-test can win the fight and see what
 // follows: monsters breaking, victory, treasure. Written beside it as
@@ -7454,6 +7452,8 @@ void write_strong_fixture(const std::filesystem::path &save, const std::filesyst
                         encode_campaign(party, &trip.town, campaign_asset_identity(directory)));
 }
 
+// Saves for tests/playtest_slums.gd: the party in the Slums beside the
+// arguing hobgoblins, beside the monster leaders and south of the trolls' room.
 void write_slums_fixtures(const std::filesystem::path &save, const std::filesystem::path &folder,
                           const std::filesystem::path &directory)
 {
@@ -10095,11 +10095,11 @@ void write_town_service_fixtures(const std::filesystem::path &directory,
         {"wounded", {{1, false, {}}, {1, false, {}}, {1, false, {}}, {1, false, {}}}},
     };
     std::filesystem::create_directories(folder);
-    // `who` names the file's party, `patients` its members' conditions.
     const auto gold = [](std::uint32_t pieces)
     {
         return Purse{0, 0, 0, pieces, 0, 0, 0};
     };
+    // `who` names the file's party, `patients` its members' conditions.
     const auto write = [&](unsigned x, unsigned y, const std::string &kind, const std::string &who,
                            Purse wealth, const std::string &patients_of)
     {

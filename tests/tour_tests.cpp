@@ -382,9 +382,9 @@ void shopping_tests()
           "Shop results synchronize script purse and mode");
     check(town.explore(ExplorationCommand::look), "Can revisit shop");
     step_to_prompt(town);
+    // This fixture intentionally omits CLEAR MONSTERS: TREASURE accumulates lists.
     check(!town.buy(ticket, 0) && town.shop_stock().size() == 4,
           "Old shop ticket stays invalid on revisit");
-    // This fixture intentionally omits CLEAR MONSTERS: TREASURE accumulates lists.
     town.restart();
     town.advance(0);
     check(town.party().wealth[3] == 9999 && town.party().inventory.empty(),

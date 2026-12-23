@@ -214,9 +214,6 @@ std::vector<Equipment> added_gear(const ExportedMonster *exported, const PhlanRe
     }
     return gear;
 }
-
-// The item key of the item a creature fights with: its original item, or a
-// plain item of the type the catalog added. Empty for none.
 } // namespace
 
 bool RolfTourSession::take_treasure(std::uint64_t ticket, std::size_t item)

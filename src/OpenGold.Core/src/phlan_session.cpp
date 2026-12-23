@@ -304,9 +304,6 @@ std::vector<std::pair<std::uint16_t, std::uint16_t>> gateway_record_cells(const 
     return cells;
 }
 
-// The letters of a line of rune glyphs ending at a zero byte. Elvish runes
-// take two glyph tiles a letter, A at tile 0x40 and S on from 0x67; dwarvish
-// runes one tile a letter, A at 0x79 (the Pyramid's NOKNOK, Valjevo's RHODIA).
 // What the camp says when its rest is over: under rules that rest any
 // length, how long the party rested.
 std::string rest_complete_line(const RestResult &rested, bool any_length)
@@ -324,6 +321,9 @@ std::string rest_complete_line(const RestResult &rested, bool any_length)
                  "supported resources.";
 }
 
+// The letters of a line of rune glyphs ending at a zero byte. Elvish runes
+// take two glyph tiles a letter, A at tile 0x40 and S on from 0x67; dwarvish
+// runes one tile a letter, A at 0x79 (the Pyramid's NOKNOK, Valjevo's RHODIA).
 std::string rune_text(const EclMachine &machine, EclAddress address)
 {
     constexpr std::uint16_t dwarvish_a = 0x79;
@@ -375,8 +375,8 @@ void RolfTourSession::configure_town()
     // The Cadorna Textile House's well searches 0x4900-0x497F for a falling
     // charm on the climber (ECL4:2 0xACF5); no script writes there, so it
     // finds none.
-    // Each cell where the campaign's game keeps it (game_address): Pools of
-    // The 256-color engine keeps its named cells apart, not in runs.
+    // Each cell where the campaign's game keeps it (game_address): the
+    // 256-color engine keeps its named cells apart, not in runs.
     const auto bind_range = [this](std::uint16_t first, std::uint16_t last)
     {
         for (auto a = first; a <= last; ++a)
@@ -535,9 +535,6 @@ void RolfTourSession::synchronize_clock()
     }
 }
 
-// A script may set the clock: the nomads' feast lasts until hour 18 (ECL7:17
-// 0xA980). Time moves on to the next such hour and minute, as in the original,
-// whose clock those cells are.
 // Time can change a member by itself: a Mummy's curse takes its hit points as a
 // day ends. The record a script reads must follow, or reading it back would look
 // like the script healing that member past the lowered maximum.
@@ -550,6 +547,9 @@ void RolfTourSession::pass_time(std::chrono::milliseconds elapsed)
     }
 }
 
+// A script may set the clock: the nomads' feast lasts until hour 18 (ECL7:17
+// 0xA980). Time moves on to the next such hour and minute, as in the original,
+// whose clock those cells are.
 // True when the clock moved, so the caller must refresh the record a script reads.
 bool RolfTourSession::adopt_script_clock()
 {
@@ -3002,9 +3002,9 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         return std::array{static_cast<std::uint8_t>(arg(3)), static_cast<std::uint8_t>(arg(2)),
                           static_cast<std::uint8_t>(arg(1))};
     };
+    const bool clock_moved = adopt_script_clock();
     // The party's own requests need a campaign party: a session copied without
     // one (detached_copy) refuses them rather than reading none.
-    const bool clock_moved = adopt_script_clock();
     static constexpr std::array party_requests{11, 29, 30, 34, 35, 41, 46, 52, 54, 59, 62};
     if (!campaign_ &&
         std::find(party_requests.begin(), party_requests.end(), op) != party_requests.end())
@@ -4178,13 +4178,13 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         const bool random_member = (arg(0) & (death_knights ? 0xC0 : 0xD0)) == 0x80 &&
                                    !(arg(4) & 0x80) &&
                                    (arg(4) & 7) < original_save_abilities.size();
-        // Every member, each saving unless arg(0) has 0x20 (Kovel Mansion's gas).
-        // In Curse and Secret 0x10 hurts a member who saves as much as one
-        // who fails (CMD_Damage / EclDamage); the save cannot avoid damage.
+        // In Curse, Secret and Champions 0x10 hurts a member who saves as much
+        // as one who fails (CMD_Damage / EclDamage); the save cannot avoid damage.
         const bool hurt_anyway = (game() == GoldBoxGame::curse_of_the_azure_bonds ||
                                   game() == GoldBoxGame::secret_of_the_silver_blades ||
                                   game() == GoldBoxGame::champions_of_krynn) &&
                                  (arg(0) & 0x10) != 0;
+        // Every member, each saving unless arg(0) has 0x20 (Kovel Mansion's gas).
         const bool whole_party = (arg(0) & 0xC0) == 0xC0 &&
                                  (death_knights || !(arg(0) & 0x10) || hurt_anyway) &&
                                  (arg(4) & 7) < original_save_abilities.size();

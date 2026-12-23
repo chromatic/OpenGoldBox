@@ -206,8 +206,6 @@ struct CharacterSheet
     std::vector<std::string> level_classes;
 };
 
-// Creation is a separate optional capability: campaign and Godot code do not
-// embed edition-specific tables, rolling policies, or HP arithmetic.
 // Whether a draft must already be named: a finished character must be, a draft
 // still being created need not be. Named rather than a bool so a call site says
 // which (Effective C++ Item 18).
@@ -259,6 +257,8 @@ struct InPlacePages
     int specializations{}, chosen_specializations{};
 };
 
+// Creation is a separate optional capability: campaign and Godot code do not
+// embed edition-specific tables, rolling policies, or HP arithmetic.
 // Every operation is pure, so a module that omits one fails to compile
 // instead of failing in play (Effective C++ Item 34).
 class CharacterRules

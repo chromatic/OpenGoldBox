@@ -159,8 +159,6 @@ std::optional<std::vector<GroundEffect>> decode_ground_effects(std::span<const s
 
 namespace
 {
-// Version 2 keeps the second item list (TCharacter alternateItems), which
-// version 1 did not; version 1 reads with none.
 constexpr std::string_view ground_record_prefix = "OGBUCKROGERS ";
 
 void put_hex(std::string &text, std::span<const std::uint8_t> bytes)
@@ -306,6 +304,8 @@ std::optional<GroundRecord> decode_ground_record(std::string_view text)
         return std::nullopt;
     }
     const auto words = words_of(text.substr(ground_record_prefix.size() + 1));
+    // Version 2 keeps the second item list (TCharacter alternateItems), which
+    // version 1 did not; version 1 reads with none.
     const std::size_t lists = version >= '2' ? 2 : 1;
     if (words.size() < 2 + lists)
     {
