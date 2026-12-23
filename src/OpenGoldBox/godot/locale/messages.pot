@@ -1121,7 +1121,7 @@ msgstr ""
 msgid "Add from Gateway"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/party_panel.tscn:194
+#: src/OpenGoldBox/godot/scenes/party_panel.tscn:196
 msgid "Add from Pool of Radiance"
 msgstr ""
 
@@ -3191,7 +3191,7 @@ msgstr ""
 msgid "Character"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/party_panel.tscn:183
+#: src/OpenGoldBox/godot/scenes/party_panel.tscn:184
 msgid "Character Pool"
 msgstr ""
 
@@ -8787,7 +8787,7 @@ msgstr ""
 msgid "Level cap reached"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/character_creation.tscn:1558 src/OpenGoldBox/godot/scenes/level_up_dialog.tscn:8 src/OpenGoldBox/godot/scenes/party_panel.tscn:235 src/OpenGoldBox/level_up_dialog.cpp:76 src/OpenGoldBox/level_up_view.cpp:100 src/OpenGoldBox/rolf_tour_view.cpp:546
+#: src/OpenGoldBox/godot/scenes/character_creation.tscn:1558 src/OpenGoldBox/godot/scenes/level_up_dialog.tscn:8 src/OpenGoldBox/godot/scenes/party_panel.tscn:239 src/OpenGoldBox/level_up_dialog.cpp:76 src/OpenGoldBox/level_up_view.cpp:100 src/OpenGoldBox/rolf_tour_view.cpp:546
 msgid "Level up"
 msgstr ""
 
@@ -9080,7 +9080,7 @@ msgstr ""
 msgid "Load combat"
 msgstr ""
 
-#: src/OpenGoldBox/campaign_save_view.cpp:161 src/OpenGoldBox/godot/scenes/game_menu.tscn:77 src/OpenGoldBox/godot/scenes/party_panel.tscn:214 src/OpenGoldBox/godot/scenes/startup.tscn:266 src/OpenGoldBox/save_slots.cpp:195
+#: src/OpenGoldBox/campaign_save_view.cpp:161 src/OpenGoldBox/godot/scenes/game_menu.tscn:77 src/OpenGoldBox/godot/scenes/party_panel.tscn:218 src/OpenGoldBox/godot/scenes/startup.tscn:266 src/OpenGoldBox/save_slots.cpp:195
 msgid "Load game"
 msgstr ""
 
@@ -9428,7 +9428,7 @@ msgstr ""
 msgid "Majere"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/character_creation.tscn:1533 src/OpenGoldBox/godot/scenes/party_panel.tscn:224 src/OpenGoldBox/godot/scenes/rolf_tour.tscn:219
+#: src/OpenGoldBox/godot/scenes/character_creation.tscn:1533 src/OpenGoldBox/godot/scenes/party_panel.tscn:228 src/OpenGoldBox/godot/scenes/rolf_tour.tscn:219
 msgid "Make leader"
 msgstr ""
 
@@ -13463,7 +13463,7 @@ msgstr ""
 msgid "Save combat"
 msgstr ""
 
-#: src/OpenGoldBox/campaign_save_view.cpp:161 src/OpenGoldBox/godot/scenes/game_menu.tscn:66 src/OpenGoldBox/godot/scenes/party_panel.tscn:204 src/OpenGoldBox/rolf_tour_rest.cpp:132 src/OpenGoldBox/rolf_tour_rest.cpp:87 src/OpenGoldBox/save_slots.cpp:195
+#: src/OpenGoldBox/campaign_save_view.cpp:161 src/OpenGoldBox/godot/scenes/game_menu.tscn:66 src/OpenGoldBox/godot/scenes/party_panel.tscn:207 src/OpenGoldBox/rolf_tour_rest.cpp:132 src/OpenGoldBox/rolf_tour_rest.cpp:87 src/OpenGoldBox/save_slots.cpp:195
 msgid "Save game"
 msgstr ""
 

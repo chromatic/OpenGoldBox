@@ -34,6 +34,28 @@ func check_layout(creation: Control, size: Vector2i) -> void:
     require(not rect(creation, "InventoryAction").intersects(rect(creation, "ActionRow1")),
         "The inventory button clears the party controls at %s" % size)
 
+func check_file_actions(creation: Control) -> void:
+    var display := root.get_node("DisplayLayout")
+    for size in [Vector2i(1120, 800), Vector2i(1600, 1000), Vector2i(1920, 1080)]:
+        root.size = size
+        for scale in [100, 200]:
+            display.set_text_size(scale)
+            await settle()
+            var preceding := Rect2()
+            for path in ["Save", "Load", "Pool"]:
+                var button := creation.get_node("PartyPanel/" + path) as Button
+                var style := button.get_theme_stylebox("normal")
+                var font := button.get_theme_font("font")
+                var line := font.get_height(button.get_theme_font_size("font_size"))
+                var bounds := button.get_global_rect()
+                require(bounds.size.y >= maxf(44.0, line + style.get_minimum_size().y),
+                    "%s leaves room for the full label at %s and %d%%" % [path, size, scale])
+                require(root.get_visible_rect().encloses(bounds) and not preceding.intersects(bounds),
+                    "%s stays inside the header at %s and %d%%" % [path, size, scale])
+                preceding = bounds
+    display.set_text_size(100)
+    await settle()
+
 func run_checks() -> void:
     TranslationServer.set_locale("en")
     change_scene_to_file("res://scenes/character_creation.tscn")
@@ -58,5 +80,6 @@ func run_checks() -> void:
         "The creation wizard retains its combat preview captions")
     for size in [Vector2i(1120, 800), Vector2i(1920, 1080)]:
         await check_layout(creation, size)
+    await check_file_actions(creation)
     print("Roster layout checks passed")
     quit()
