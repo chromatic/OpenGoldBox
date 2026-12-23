@@ -1386,6 +1386,21 @@ if(OPENGOLD_BUILD_TESTS)
         add_test(NAME ${efficacy_test} COMMAND ${efficacy_test})
         set_tests_properties(${efficacy_test} PROPERTIES SKIP_REGULAR_EXPRESSION "Skipped: ")
     endforeach()
+    # Catalog tests: each goes through a whole catalog (the spells, the items, the
+    # scripts, the classes' levels) and fails when an entry has no case of its own.
+    foreach(catalog IN ITEMS srd_spell srd_item original_spell original_item script
+            srd_level_up original_level_up)
+        set(catalog_test opengold_${catalog}_catalog_tests)
+        add_executable(${catalog_test} tests/${catalog}_catalog_tests.cpp)
+        target_include_directories(${catalog_test} PRIVATE src/OpenGold.Core/src
+            src/OpenGold.Rules.Srd5/src src/OpenGold.Rules.Original/src)
+        target_link_libraries(${catalog_test} PRIVATE opengold_core opengold_rules_srd5
+            opengold_rules_original)
+        target_compile_definitions(${catalog_test} PRIVATE
+            OPENGOLD_SOURCE_DIR="${PROJECT_SOURCE_DIR}" OPENGOLD_BINARY_DIR="${PROJECT_BINARY_DIR}")
+        add_test(NAME ${catalog_test} COMMAND ${catalog_test})
+        set_tests_properties(${catalog_test} PROPERTIES SKIP_REGULAR_EXPRESSION "Skipped: ")
+    endforeach()
     add_executable(opengold_sound_player_tests tests/sound_player_tests.cpp)
     target_link_libraries(opengold_sound_player_tests PRIVATE opengold_core)
     add_test(NAME opengold_sound_player_tests COMMAND opengold_sound_player_tests)
