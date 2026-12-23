@@ -110,11 +110,37 @@ func play_on() -> void:
 			go_on.pressed.emit()
 		await settle(4)
 
+# The wounded fighter's last two items, a lucky paper and a map, are read from
+# the inventory (viewchar.pas, ReadLuckyPaper and ShowItemMap).
+func read_items() -> void:
+	await press("CampaignTown/%PartyList/Rows/Member0")
+	await press("CampaignTown/%Inventory")
+	var items: ItemList = town().get_node("InventoryPanel/%Items")
+	var page: AcceptDialog = town().get_node("%ItemPage")
+	var map: TextureRect = town().get_node("%ItemPageMap")
+	var text: Label = town().get_node("%ItemPageText")
+	for shows_map in [false, true]:
+		var row := items.item_count - (1 if shows_map else 2)
+		items.select(row)
+		items.item_selected.emit(row)
+		await settle()
+		await press("CampaignTown/InventoryPanel/%UseItem")
+		require(page.visible and map.visible == shows_map and text.visible != shows_map,
+			"Use shows " + ("the map" if shows_map else "the lucky paper"))
+		if shows_map:
+			require(map.texture != null and map.texture.get_size() == Vector2(128, 128), "The map is drawn whole")
+		else:
+			require(text.text.contains("@"), "The green crystal's letters are hidden: " + text.text)
+		page.hide()
+		await settle()
+	await press("CampaignTown/InventoryPanel/%Close")
+
 func run_checks() -> void:
 	place_save()
 	change_scene_to_file("res://scenes/startup.tscn")
 	await settle()
 	await continue_treasures()
+	await read_items()
 
 	await press("CampaignTown/%Camp")
 	var dialog: Window = town().get_node("RestDialog")
@@ -150,5 +176,5 @@ func run_checks() -> void:
 	await play_on()
 	require(exploring(), "The party explores after the Fix: " + dialogue())
 	require(party_hp() > hurt, "The Fix heals the wounded member: " + str(hurt) + " -> " + str(party_hp()) + "; " + dialogue())
-	print("Treasures camp passed: the romance's scene as the camp opens, the crystals named, Crown tells the luck, Fix heals the party.")
+	print("Treasures camp passed: the lucky paper and the map are read, the romance's scene as the camp opens, the crystals named, Crown tells the luck, Fix heals the party.")
 	quit(0)

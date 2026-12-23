@@ -925,6 +925,44 @@ void a_gateway_character_comes_across()
           "With the option on it keeps its own platinum, gems and jewelry");
 }
 
+// Two of its item definitions.
+constexpr unsigned firedock_map = 172, paper_of_leilon = 189;
+
+// Treasures' lucky papers and maps (viewchar.pas, ReadLuckyPaper and
+// ShowItemMap), with the red and the blue crystal held: every letter of the
+// green one is hidden, and a map is drawn whole.
+void items_show_their_pages(opengold::por::RolfTourSession &session, opengold::CampaignParty &party,
+                            opengold::MemberId holder)
+{
+    const auto &definitions = opengold::test::TourAccess::resources(session).item_definitions;
+    const auto page_of = [&](unsigned definition)
+    {
+        party.take_item(holder, definitions.at(definition));
+        const auto item = party.member(holder).character.inventory().items().back().id;
+        const auto page = session.item_page(holder, item);
+        check(page.has_value(), "Item " + std::to_string(definition) + " has a page");
+        party.drop(holder, item);
+        return *page;
+    };
+    const auto map = page_of(firedock_map);
+    check(map.map && map.map->width == 128 && map.map->height == 128 && map.text.empty(),
+          "A map shows its 16 squares by 16");
+    const auto paper = page_of(paper_of_leilon);
+    check(!paper.map && !paper.text.empty(), "A lucky paper is read");
+    std::size_t letters = 0;
+    for (const char letter : paper.text)
+    {
+        if (letter == ' ' || letter == '\n')
+        {
+            continue;
+        }
+        const bool green = letters++ % 3 == 1;
+        check(!green || letter == '@', "The green crystal's letters stay hidden");
+        check(green || letter != '@', "The red and the blue crystals' letters show");
+    }
+    check(letters > 10, "The paper has words");
+}
+
 // The camp's Fix (camp.pas, CampFixMenu): the party rests while its cleric's
 // spell slots heal the wounded, a quarter hour for each first-level slot, and
 // spends no memorized spell. The camp's Crown tells the luck once the party
@@ -992,6 +1030,7 @@ void the_camp_fixes_the_party()
     check(session.camp_crystals() == 0, "No crystal yet");
     TourAccess::set_variable(session, opengold::por::EclAddress{0x3C}, 5);
     check(session.camp_crystals() == 5, "The red and blue crystals held");
+    items_show_their_pages(session, *party, fighter);
 
     // OPENGOLD_TREASURE_CAMP_FIXTURE saves the camp, the fighter wounded
     // again, the crown and the red and blue crystals held, and the fighter
@@ -999,6 +1038,10 @@ void the_camp_fixes_the_party()
     // dialog's check (treasure_camp.cmake).
     if (const char *fixture = std::getenv("OPENGOLD_TREASURE_CAMP_FIXTURE"))
     {
+        // Its last items a lucky paper and a map, which its inventory reads.
+        const auto &definitions = TourAccess::resources(session).item_definitions;
+        party->take_item(fighter, definitions.at(paper_of_leilon));
+        party->take_item(fighter, definitions.at(firedock_map));
         TourAccess::set_variable(session, opengold::por::EclAddress{0x105}, 21);
         TourAccess::set_string(session, opengold::por::EclAddress{0xE5}, "FIGHTER");
         TourAccess::set_string(session, opengold::por::EclAddress{0xF5}, "PALADIN");

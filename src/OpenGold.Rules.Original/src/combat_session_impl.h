@@ -1334,6 +1334,9 @@ class Session final : public rules::CombatSession
     void begin_cast(Fighter &caster, int spell_number);
     void start_aiming(Fighter &caster, int spell_number);
     void miscast(Fighter &caster);
+    void leave_holds(Fighter &held);
+    void jump(Fighter &jumper, Cell to);
+    void empower(Fighter &drinker);
     void resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell aim,
                        Flames flames = Flames::random);
     void lose_spell(Fighter &caster);

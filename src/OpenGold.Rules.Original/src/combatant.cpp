@@ -973,6 +973,27 @@ bool casts_when_used(const por::ItemRecord &item, GoldBoxGame game) noexcept
     return effect > 0 && special < 0x80 && !treasures_own;
 }
 
+std::optional<int> used_item_power(const por::ItemRecord &item, GoldBoxGame game) noexcept
+{
+    constexpr int jumps = 0x0F, lays_effect = 0x11, empowerment = 159;
+    const int effect = item.effect_codes[1], special = item.effect_codes[2];
+    if (casts_when_used(item, game))
+    {
+        return canonical_item_power(effect, game);
+    }
+    if (game != GoldBoxGame::treasures_of_the_savage_frontier || effect == 0)
+    {
+        return std::nullopt;
+    }
+    if (special == jumps)
+    {
+        return treasures_jump;
+    }
+    // The one effect its data's items of this kind lay.
+    return special == lays_effect && effect == empowerment ? std::optional{treasures_empowerment}
+                                                           : std::nullopt;
+}
+
 // The items a creature can use: a scroll (an item whose type sits in slots
 // 11 to 13) with a spell, or another item with a spell or power. In Pool of
 // Radiance numbers above 56 are item powers 23 down (viewchar.pas, UseItem;
@@ -1006,9 +1027,9 @@ std::vector<UsableItem> usable_items(std::span<const CarriedItem> carried, GoldB
                 continue;
             }
         }
-        else if (casts_when_used(c.item, game))
+        else if (const auto power = used_item_power(c.item, game))
         {
-            usable.spells[0] = canonical_item_power(bytes[1], game);
+            usable.spells[0] = *power;
             usable.charges = bytes[0];
         }
         else
@@ -2349,7 +2370,8 @@ bool lasting_condition(const Effect &effect, GoldBoxGame game) noexcept
     // The charged items' own effects, which no game's clean-up after a fight
     // takes away (gdconsts.pas, its lists of effects).
     constexpr int dust = 71, resist_paralysis = 109, breath_protection = 273;
-    const bool item_power = code == dust || code == resist_paralysis || code == breath_protection;
+    const bool item_power =
+        code == dust || code == resist_paralysis || code == breath_protection || code == empowered;
     const bool manual = game == GoldBoxGame::pool_of_radiance &&
                         (code == studying_manual || code == training_with_manual ||
                          code == constitution_heals || code == manual_finished);

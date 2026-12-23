@@ -282,6 +282,8 @@ class RolfTourSession final : private TourHost
     [[nodiscard]] bool camp_offers_crown() const;
     bool camp_crown();
     [[nodiscard]] unsigned camp_crystals() const;
+    // What the member's item shows when read (VgaHost::item_page).
+    [[nodiscard]] std::optional<ItemPage> item_page(MemberId member, std::uint64_t item) const;
     [[nodiscard]] GatewayCampQuest gateway_camp_quest() const;
     // The party leaves a camp a script offered without resting. In Curse's
     // wilderness its menu returns, as the original runs the script again.

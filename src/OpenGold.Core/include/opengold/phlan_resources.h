@@ -77,6 +77,9 @@ struct PhlanResources
     // Treasures' LUCK texts by record: the luck readings (0 to 14), the lucky
     // papers' words and the romances' scenes.
     std::map<unsigned, std::string> luck_texts;
+    // The maps Treasures' map items show, by GEO record (viewchar.pas,
+    // ShowItemMap).
+    std::map<unsigned, Image> item_maps;
     // Treasures' PIC records as they decode, and the color runs of its PIC
     // records that only set colors (PIC1 38, PIC1A 78 and the like), by record:
     // the picture cell 4Eh names is shown in the colors of the record cell

@@ -2244,6 +2244,16 @@ bool has_own_routine(const por::ItemRecord &item, GoldBoxGame game)
     return game == treasures && special >= 0x0E && special <= 0x11;
 }
 
+bool logged_nothing_cast(const rules::CombatSession &session)
+{
+    const auto state = session.snapshot();
+    return std::ranges::none_of(state.log_entries,
+                                [](const rules::LogEntry &entry)
+                                {
+                                    return entry.message.source == "{name} casts {spell}.";
+                                });
+}
+
 void every_used_power(const Catalog &catalog)
 {
     std::set<std::pair<int, int>> powers;
@@ -2255,12 +2265,19 @@ void every_used_power(const Catalog &catalog)
         }
         if (has_own_routine(item, catalog.game))
         {
-            // KNOWN GAP, as the rules stand today: none of the four routines
-            // is written, so these items offer nothing to use. They must not
-            // cast the spell their effect byte happens to number.
-            expect(!use_in_fight(catalog, item, {}, 1, victim()).offered &&
-                       !catalog.rules->usable_outside_combat(por::original_item_key(item)),
-                   describe(catalog.game, item) + " casts a spell");
+            // Papers and maps are only read, on the town screen (treasure_tests);
+            // the boots jump in a fight, and the potion empowers anywhere.
+            // None casts the spell its effect byte happens to number.
+            constexpr int jumps = 0x0F, lays_effect = 0x11;
+            const int special = item.effect_codes[2];
+            const auto used = use_in_fight(catalog, item, {}, 1, victim());
+            const auto name = describe(catalog.game, item);
+            expect(used.offered == (special == jumps || special == lays_effect) &&
+                       logged_nothing_cast(*used.session),
+                   name + " is misused in a fight");
+            expect(catalog.rules->usable_outside_combat(por::original_item_key(item)) ==
+                       (special == lays_effect),
+                   name + " is misused in camp");
             continue;
         }
         const int number = power_number(item, catalog.game);

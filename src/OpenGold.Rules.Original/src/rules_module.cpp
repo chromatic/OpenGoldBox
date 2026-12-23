@@ -4704,12 +4704,17 @@ void apply_fire_shield(const CharacterSheet &user, VitalState &user_state, const
                       });
 }
 
+// The levels Treasures' potion of spell enhancing adds to the caster's.
+int levels_empowered(const CharacterSheet &caster, const VitalState &state)
+{
+    const bool aided = game_of(caster.identity) == GoldBoxGame::treasures_of_the_savage_frontier &&
+                       condition(conditions_of(caster, state), empowered);
+    return aided ? empowered_levels : 0;
+}
+
 int camp_scroll_level(const CharacterSheet &reader, const VitalState &state)
 {
-    const auto game = game_of(reader.identity);
-    const bool empowered = game == GoldBoxGame::treasures_of_the_savage_frontier &&
-                           condition(conditions_of(reader, state), canonical_effect(159, game));
-    return scroll_caster_level + (empowered ? 3 : 0);
+    return scroll_caster_level + levels_empowered(reader, state);
 }
 
 // The level an item casts at: its own powers at 12, another spell as a
@@ -4857,7 +4862,7 @@ void OriginalModule::use_camp_action(const CharacterSheet &user, VitalState &use
             throw std::runtime_error("That spell cannot be cast now");
         }
         const auto &known = *spell(185, game);
-        const int level = camp_caster_level(user, known);
+        const int level = camp_caster_level(user, known) + levels_empowered(user, user_state);
         spend_spell(user, user_state, 185);
         apply_fire_shield(user, user_state, known, level, action == cold_fire_shield);
         return;
@@ -4912,7 +4917,8 @@ void OriginalModule::use_camp_action(const CharacterSheet &user, VitalState &use
     check_camp_target(target, target_state, *number, game);
     spend_spell(user, user_state, *number);
     cast_on_one(user, user_state, target, target_state, *number,
-                camp_caster_level(user, *spell(*number, game)), random_state);
+                camp_caster_level(user, *spell(*number, game)) + levels_empowered(user, user_state),
+                random_state);
 }
 
 namespace
@@ -4949,11 +4955,7 @@ void make_younger(const CharacterSheet &sheet, VitalState &state, RandomState &r
 std::optional<int> item_power(std::string_view key, GoldBoxGame game)
 {
     const auto record = por::item_of_original_key(key);
-    if (!record || !casts_when_used(*record, game))
-    {
-        return std::nullopt;
-    }
-    return canonical_item_power(record->effect_codes[1], game);
+    return record ? used_item_power(*record, game) : std::nullopt;
 }
 } // namespace
 
@@ -4996,6 +4998,7 @@ bool power_works_in_camp(int number)
     case potion_of_extra_healing:
     case native_elixir_youth:
     case youth:
+    case treasures_empowerment:
         return true;
     default:
         return false;
@@ -5173,6 +5176,20 @@ void OriginalModule::drink_potion(const CharacterSheet &sheet, VitalState &state
                           });
         return;
     }
+    if (power == treasures_empowerment)
+    {
+        if (levels_empowered(sheet, state) != 0)
+        {
+            throw std::runtime_error("The member is already affected");
+        }
+        const int minutes = roll_die(random_state, 4) * 10 + 40;
+        change_conditions(sheet, state,
+                          [minutes](std::vector<Effect> &effects)
+                          {
+                              effects.push_back({empowered, minutes, 255, true});
+                          });
+        return;
+    }
     if (power == dragon_breath_protection || power == resist_paralysis)
     {
         lay_camp_effect(sheet, camp_item_level(sheet, state, known), sheet, state, *power,
@@ -5210,7 +5227,9 @@ void OriginalModule::use_party_camp_action(const CharacterSheet &user, VitalStat
         throw std::runtime_error("That spell cannot be cast now");
     }
     spend_spell(user, user_state, *number);
-    cast_on_party(user, party, *number, camp_caster_level(user, *spell(*number, game)),
+    cast_on_party(user, party, *number,
+                  camp_caster_level(user, *spell(*number, game)) +
+                      levels_empowered(user, user_state),
                   random_state);
 }
 
@@ -5424,8 +5443,9 @@ CampSpellOutcome OriginalModule::camp_spell_outcome(const CharacterSheet &caster
         return {};
     }
     const auto &known = *spell(*number, game);
-    const int level =
-        from_scroll ? camp_scroll_level(caster, state) : camp_caster_level(caster, known);
+    const int level = from_scroll
+                          ? camp_scroll_level(caster, state)
+                          : camp_caster_level(caster, known) + levels_empowered(caster, state);
     const std::chrono::minutes lasting{known.minutes_fixed + known.minutes_per_level * level};
     CampSpellOutcome outcome;
     if (detects)

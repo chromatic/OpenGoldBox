@@ -429,6 +429,7 @@ class RolfTourView : public godot::Control
     void cast_action_selected(std::int64_t index);
     void cast_use();
     [[nodiscard]] godot::String charged_item_name() const;
+    void show_item_page(const opengold::por::ItemPage &page, const godot::String &item);
     void read_or_copy_scroll(const std::string &id, opengold::MemberId patient,
                              const godot::String &label);
     bool refresh_rest_use(const std::vector<opengold::MemberRestInfo> &infos, bool spending);

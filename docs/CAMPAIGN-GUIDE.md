@@ -3244,9 +3244,16 @@ gear.
      Bodily Health takes a day's study and 30 days' training, on the road or
      in a fight, and then adds a point of Constitution with its share of Hit
      Points, or from 20 on heals a Hit Point an hour (`EffTrainManual`). *Treasures*'
-     lucky papers, jumping boots, maps and one more item (special bytes 0Eh
-     to 11h) cast no spell when used (`UseItem`); what they do instead is not
-     played yet. *Death
+     special bytes 0Eh to 11h run routines of their own instead of casting
+     (`UseItem`). Outside fights the inventory's Use reads a lucky paper
+     (`ReadLuckyPaper`: its letters take the red, the green and the blue
+     crystal in turn, and one whose crystal the party lacks shows as @) and
+     shows a map whole (`ShowItemMap`). In a fight the jumping boots carry
+     their wearer to a free square within 4, out of any hold
+     (`UseJumpItem`). The potion of spell enhancing makes its drinker cast 3
+     levels higher for 1d4 x 10 + 40 minutes, in a fight or a camp
+     (`UseEffectItem`, `EffEmpowered`). The boots and the potion take no
+     action. *Death
      Knights*' charged items have the same powers (57, 59, 61, 62, 64, 65, 95,
      97 and 99), and its 96 makes its user 1d4 + 1 years younger
      (`SpellYouth`).
@@ -3791,6 +3798,8 @@ scales Hit Points takes only the table's to-hit and Armor Class.
 | *Treasures:* Lightning Bolt keeps the distance its legs walked before it turns at a wall and takes it, in a byte that wraps, from its first leg after, so a turned bolt most often ends at the first creature it meets (`magic.pas`, LightningPath; *Pools of Darkness*' the same) | Each walk counts its own legs: the turned bolt runs on for what is left |
 | *Curse*, *Secret*, *Gateway*, *Champions:* Lightning Bolt keeps the distance its legs walked before it turns at a wall and takes it, in a byte that wraps, from its first leg after, so a turned bolt most often ends there (`magic.pas`, LightningPath) | Each walk counts its own legs, as *Treasures*' does |
 | *Treasures:* Lightning Bolt at the field's edge strikes the square before the edge again, so the creature it has just struck there is struck twice (`magic.pas`, LightningPath) | The edge ends the bolt; no one is struck again |
+| *Treasures:* the potion of spell enhancing writes its 1d4 x 10 + 40 minutes through an empty pointer, so its effect never ends (`viewchar.pas`, UseEffectItem; `effhndlr.pas`, EffGrantItemEffect and EffEmpowered) | It lasts those minutes |
+| *Treasures:* the jumping boots take their wearer off the field when aimed at a square nothing can stand on (`viewchar.pas`, UseJumpItem; `cbtmap.pas`, IsValidCreatureLoc) | It cannot go there, and stays |
 | *Treasures:* the camp tells the romance's lovers at bands 4 and 3 with the scene of 3 and 3 (LUCK 112, a kiss), where every other pair of bands is told alike either way round and 3 and 4 is 113 (`romance.pas`, UpdateRelationship) | 4 and 3 is told as 3 and 4 (113) |
 | *Gateway:* a giant squid's constricting hold (effect 156) has its squeeze, two blows of 1d2, but the fight never calls it, so the squid only holds (`effhndlr.pas`, condition 14; `cbtacts.pas`, `AttackConstrict`) | It squeezes with them, as the owlbear's hug does |
 | Modify lowers a score below its class's minimum to its race's minimum, which may be lower still: a fighter's Strength of 9 lowered becomes 3 (`chargen.pas`, `ModifyCharacterMenu`) | It stops at the higher of the two, as from *Curse* on |

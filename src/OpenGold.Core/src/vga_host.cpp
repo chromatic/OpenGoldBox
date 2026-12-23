@@ -1063,6 +1063,50 @@ unsigned VgaHost::camp_crystals(const TourHost &tour) const
                : 0;
 }
 
+// viewchar.pas, ReadLuckyPaper and ShowItemMap: the paper's letters take the
+// red, the green and the blue crystal in turn, and one whose crystal the party
+// lacks is hidden.
+std::optional<ItemPage> VgaHost::item_page(const TourHost &tour, const ItemRecord &item) const
+{
+    constexpr unsigned first_paper = 50, last_crystal = 4;
+    constexpr int lucky_paper = 0x0E, shows_map = 0x10;
+    const auto &resources = tour.town_resources();
+    const unsigned effect = item.effect_codes[1];
+    if (tour.game() != GoldBoxGame::treasures_of_the_savage_frontier || effect == 0)
+    {
+        return std::nullopt;
+    }
+    if (item.effect_codes[2] == shows_map)
+    {
+        const auto map = resources.item_maps.find(effect);
+        return map == resources.item_maps.end() ? std::nullopt
+                                                : std::optional(ItemPage{{}, map->second});
+    }
+    const auto text = resources.luck_texts.find(first_paper + effect);
+    if (item.effect_codes[2] != lucky_paper || text == resources.luck_texts.end())
+    {
+        return std::nullopt;
+    }
+    const unsigned held = camp_crystals(tour);
+    unsigned crystal = 1;
+    ItemPage page;
+    for (const char letter : text->second)
+    {
+        if (letter == ' ' || letter == '\n')
+        {
+            page.text += letter;
+        }
+        else if (letter != '\r')
+        {
+            page.text += (held & crystal) != 0
+                             ? static_cast<char>(std::toupper(static_cast<unsigned char>(letter)))
+                             : '@';
+            crystal = crystal == last_crystal ? 1 : crystal * 2;
+        }
+    }
+    return page;
+}
+
 GatewayCampQuest VgaHost::gateway_camp_quest(const TourHost &tour) const
 {
     if (tour.game() != GoldBoxGame::gateway_to_the_savage_frontier)

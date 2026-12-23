@@ -1441,6 +1441,7 @@ void RolfTourView::inventory_selected(std::int64_t index)
     required_node<Button>(*this, "InventoryPanel/%UseItem")
         .set_visible(!(dax() && dax()->magic_barred()) &&
                      (campaign_->rule_module().usable_outside_combat(item.definition_id) ||
+                      (dax() && dax()->item_page(m.id, item.id)) ||
                       !campaign_->copyable_spells(campaign_->selected(), item.id).empty() ||
                       !campaign_->scroll_actions(campaign_->selected(), item.id).empty()));
     try
@@ -1571,7 +1572,7 @@ void RolfTourView::equip_item(bool equip)
         if (burn)
         {
             required_node<Label>(*this, "InventoryPanel/%Status")
-                .set_text(burn_notice(*campaign_, id, burn->damage));
+                .set_text(presentation::burn_notice(*campaign_, id, burn->damage));
             return;
         }
         if (equip && campaign_->rule_module().stones_wielder(picked.item.definition_id))
@@ -1710,6 +1711,22 @@ String wand_of_secrets_notice(const String &name, const std::optional<WandSign> 
 }
 } // namespace
 
+// One of Treasures' maps, or what a lucky paper says by the crystals held.
+void RolfTourView::show_item_page(const opengold::por::ItemPage &page, const String &item)
+{
+    auto &map = required_node<TextureRect>(*this, "%ItemPageMap");
+    map.set_visible(page.map.has_value());
+    map.set_texture(page.map ? Ref<Texture2D>(presentation::image_texture(*page.map))
+                             : Ref<Texture2D>());
+    auto &text = required_node<Label>(*this, "%ItemPageText");
+    text.set_visible(!page.map);
+    text.set_text(String::utf8(page.text.c_str()));
+    auto &dialog = required_node<AcceptDialog>(*this, "%ItemPage");
+    dialog.set_title(page.map ? item : i18n::format(N_("The {item} reads:"), {{"item", item}}));
+    dialog.reset_size();
+    dialog.popup_centered();
+}
+
 void RolfTourView::use_inventory_item()
 {
     try
@@ -1719,6 +1736,11 @@ void RolfTourView::use_inventory_item()
         const auto id = campaign_->selected();
         const auto &item = picked.item;
         const auto name = member_name(id);
+        if (const auto page = dax() ? dax()->item_page(id, item.id) : std::nullopt)
+        {
+            show_item_page(*page, i18n::text(item.name));
+            return;
+        }
         // A scroll's spells are read, or copied, from the Cast menu (MAGIC-6);
         // an original scroll's are scribed.
         if (opengold::rules::parse_scroll_key(item.definition_id) ||

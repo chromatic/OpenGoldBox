@@ -2635,6 +2635,100 @@ void a_stoning_item_petrifies_its_bearer()
     check(logged(*session, "{name} is stoned.") == 1, "And its bearer is stoned there");
 }
 
+// Treasures' jumping boots (viewchar.pas, UseJumpItem) carry their wearer to a
+// free square within 4, out of whatever holds it, and cost no action.
+void jumping_boots_leap_out_of_a_hold()
+{
+    constexpr std::uint8_t boots_effect = 160, jumps = 0x0F;
+    constexpr int cannot_move = 336;
+    const auto boots = item_key({.type = ring_type, .effect_codes = {0, boots_effect, jumps}});
+    auto user = member("User", {3, 3}, {{boots}}, fighter_sheet(treasures));
+    user.numbers.effects.push_back({cannot_move, 0, 0, false});
+    auto fight = arrange({user, foe("Foe", {4, 3}, creature(500))}, 31, treasures);
+    auto &session = *fight.session;
+    until_turn_of(session, "User");
+    check(!offered(session, "move"), "Held, it cannot walk");
+    check(session.submit(order(session, "use")), "The boots are used");
+    check(!offered(session, "aim", {}, rules::Cell{3, 8}), "Four squares are as far as it leaps");
+    const auto onto_foe = offered(session, "aim", {}, rules::Cell{4, 3});
+    check(onto_foe && session.submit(*onto_foe), "A taken square may be aimed at");
+    check(logged(session, "{name} cannot go there.") == 1 &&
+              view_of(session.snapshot(), "User").cell == rules::Cell{3, 3},
+          "But not jumped to");
+    check(session.submit(order(session, "use")), "The boots never run out");
+    const auto away = offered(session, "aim", {}, rules::Cell{1, 1});
+    check(away && session.submit(*away), "A free square is aimed at");
+    check(view_of(session.snapshot(), "User").cell == rules::Cell{1, 1} &&
+              logged(session, "{name} is free to move.") == 1 &&
+              logged(session, "{name} jumps.") == 1 && actor_name(session) == "User",
+          "It jumps there, free, its turn its own still");
+}
+
+// Treasures' potion of spell enhancing (UseEffectItem, EffEmpowered) lasts 1d4 x
+// 10 + 40 minutes, in camp as in a fight, and does nothing more to one empowered.
+void spell_enhancing_empowers_its_drinker()
+{
+    constexpr std::uint8_t empowerment = 159, lays_effect = 0x11;
+    const auto potion =
+        item_key({.type = potion_type, .effect_codes = {2, empowerment, lays_effect}});
+    auto fight = arrange({member("User", {3, 3}, {{potion}}, fighter_sheet(treasures)),
+                          foe("Foe", {6, 6}, creature(500))},
+                         31, treasures);
+    auto &session = *fight.session;
+    until_turn_of(session, "User");
+    check(session.submit(order(session, "use")) && session.submit(order(session, "use")),
+          "The potion is drunk twice");
+    check(logged(session, "{name} is empowered.") == 1 &&
+              logged(session, "{name} is already affected.") == 1 && actor_name(session) == "User",
+          "The second draught does nothing, and neither takes the turn");
+
+    const auto module = module_for(treasures);
+    const auto sheet = fighter_sheet(treasures);
+    RandomState random{31};
+    rules::VitalState state{10, false, {}, {}};
+    check(module->usable_outside_combat(potion), "It may be drunk in camp");
+    module->drink_potion(sheet, state, potion, random);
+    check(carries(sheet, state, original::empowered), "It empowers there too");
+    bool refused = false;
+    try
+    {
+        module->drink_potion(sheet, state, potion, random);
+    }
+    catch (const std::runtime_error &)
+    {
+        refused = true;
+    }
+    check(refused, "Not twice over");
+    module->pass_time(state, sheet, 0, 49);
+    check(carries(sheet, state, original::empowered), "For 50 minutes at least");
+    module->pass_time(state, sheet, 49, 80);
+    check(!carries(sheet, state, original::empowered), "And 80 at most");
+}
+
+// An empowered cleric casts 3 levels higher (charhlp.pas, GetCasterLevel):
+// its Prayer lasts as many minutes longer.
+void empowerment_raises_the_caster_level()
+{
+    static constexpr int prayer = 42, prayer_effect = 49;
+    const auto minutes = [](std::vector<original::Effect> effects)
+    {
+        auto caster = member("Caster", {3, 3}, {}, fighter_sheet(treasures));
+        caster.numbers.class_levels[static_cast<std::size_t>(original::ClassSlot::cleric)] = 6;
+        caster.numbers.spells = {prayer};
+        caster.numbers.effects = std::move(effects);
+        auto fight = arrange({caster, foe("Foe", {6, 6}, creature(500))}, 31, treasures);
+        cast_at(*fight.session, "Caster", "Caster");
+        const auto left = original::Combatant::decode(
+            view_of(fight.session->snapshot(), "Caster").persistent.resources);
+        check(left.has_value(), "The caster's numbers are kept");
+        const auto cast = std::ranges::find(left->effects, prayer_effect, &original::Effect::code);
+        check(cast != left->effects.end(), "The Prayer lies on its caster");
+        return cast->minutes;
+    };
+    check(minutes({{original::empowered, 60, 255, true}}) == minutes({}) + 3,
+          "Empowered, it casts 3 levels higher");
+}
+
 } // namespace
 
 int main()
@@ -2700,6 +2794,9 @@ int main()
         an_aligned_weapon_burns_another_alignment();
         a_boulder_needs_giant_strength();
         a_stoning_item_petrifies_its_bearer();
+        jumping_boots_leap_out_of_a_hold();
+        spell_enhancing_empowers_its_drinker();
+        empowerment_raises_the_caster_level();
     }
     catch (const std::exception &error)
     {

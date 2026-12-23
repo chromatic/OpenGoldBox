@@ -696,6 +696,13 @@ struct CarriedState
 // (viewchar.pas, UseItem, ReadLuckyPaper, UseJumpItem, ShowItemMap and
 // UseEffectItem).
 [[nodiscard]] bool casts_when_used(const por::ItemRecord &item, GoldBoxGame game) noexcept;
+// The power, by the spell table's numbers, of an item that is no scroll: the
+// spell it casts, or Treasures' jump or empowerment; nothing for none.
+[[nodiscard]] std::optional<int> used_item_power(const por::ItemRecord &item,
+                                                 GoldBoxGame game) noexcept;
+// Treasures' potion of spell enhancing: its bearer casts 3 levels higher
+// (its effect 159; charhlp.pas, GetCasterLevel).
+inline constexpr int empowered = vga_effect_offset + 159, empowered_levels = 3;
 
 // The items a creature can use in a fight among those it carries
 // (UsableItem), each by its place among them.

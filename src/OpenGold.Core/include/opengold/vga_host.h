@@ -39,6 +39,13 @@ struct GatewayCampQuest
     unsigned statuettes{};
 };
 
+// What an item shows the one who reads it: a text, or a map's picture.
+struct ItemPage
+{
+    std::string text;
+    std::optional<Image> map;
+};
+
 class VgaHost
 {
   public:
@@ -77,6 +84,10 @@ class VgaHost
     // The crystals the party holds, which Treasures' camp shows (cell 3Ch:
     // bit 0 red, 1 green, 2 blue); 0 in the other games.
     [[nodiscard]] unsigned camp_crystals(const TourHost &tour) const;
+    // What reading the item shows, one of Treasures' lucky papers or maps;
+    // nothing for any other.
+    [[nodiscard]] std::optional<ItemPage> item_page(const TourHost &tour,
+                                                    const ItemRecord &item) const;
     // What Gateway's camp names; nothing in the other games.
     [[nodiscard]] GatewayCampQuest gateway_camp_quest(const TourHost &tour) const;
 
