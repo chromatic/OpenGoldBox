@@ -1832,10 +1832,11 @@ bool Session::refuses_effect(const Fighter &target, int code, int element, int c
     immune = immune || (target.has(effect::spell_proof) && spell_effect && known->level < 8);
     constexpr int diseased = 34;
     immune = immune || (target.has(effect::disease_proof) && code == diseased);
-    // A readied Periapt of Health keeps disease off its wearer, though the
-    // original's handler for its effect (76) is empty (the user, 2026-12-01;
-    // docs/PROJECT-REFERENCE.md).
-    immune = immune || (secret() && target.has(effect::disease_immunity) && code == diseased);
+    // A readied Periapt of Health keeps disease off its wearer in Pools of
+    // Darkness and Treasures (effhndlr.pas, EffImmuneDisease), and in Secret,
+    // though the handler for its effect (76) is empty there (the user,
+    // 2026-12-01; docs/PROJECT-REFERENCE.md).
+    immune = immune || (target.has(effect::disease_immunity) && code == diseased);
     // A Treasures stone guardian takes no effect at all (its 142, NullifyAttack),
     // and a stone golem none from a spell but Stone to Flesh (EffSlowAura).
     immune = immune || target.has(effect::effects_proof);
