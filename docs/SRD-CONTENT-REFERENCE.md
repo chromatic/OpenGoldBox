@@ -4984,3 +4984,23 @@ spells are recorded with its name ("fireball@sorcerer"), and a rest prepares
 each class's spells in its own section.
 
 [Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/SRD-DECISIONS.md).
+
+<a id="docs-srd-decisions-script-1-2026-12-23-scripts-damage-types"></a>
+### SCRIPT-1 (2026-12-23): the damage types of scripts' harm
+
+Claude chose these while fixing scripted damage that stopped every game after
+Pool of Radiance with "Unable to continue" under the SRD rules. The original's
+`DAMAGE` names no damage type, and Pool of Radiance's calls alone had one.
+
+- **Each call's type follows its story text**
+  (`src/OpenGold.Core/src/script_damage.cpp`, by game, script and address).
+  Where the text leaves room: a Blade Barrier and unnamed magical energy are
+  Force; a gas, tainted air or poisoned food is Poison; an explosion is Fire
+  unless its text says energy; evil energy, Bane's crystal and a ghost's deadly
+  wail are Necrotic; an illusion's harm and the gelt's gaze are Psychic.
+- **A call the list does not know** (another release's scripts may hold it at
+  another address) deals Bludgeoning damage, a volley Piercing: the story goes
+  on.
+- **Saving throws** in the 256-color games follow
+  [MENDOR-1](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-mendor-1-2026-10-24-mendors-library)
+  as the others' do, and their volleys strike at the hidden archers' +4.

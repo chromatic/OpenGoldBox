@@ -2,6 +2,7 @@
 #include "area_loading.h"
 #include "dark_queen_campaign.h"
 #include "host_services.h"
+#include "script_damage.h"
 #include "opengold/original_spells.h"
 #include "opengold/krynn_calendar.h"
 #include "opengold/original_game.h"
@@ -25,9 +26,6 @@ namespace opengold::por
 {
 using namespace host_services;
 
-// Arrow volleys come from Norris the Gray's hidden kobold archers: each arrow is
-// an attack roll with the SRD 5.2.1 Kobold Warrior's +4 ranged bonus.
-constexpr int hidden_archer_attack_bonus = 4;
 // The 256-color engine's PLAY SOUND, a host command only there
 // (docs/PROJECT-REFERENCE.md, Scripts).
 constexpr std::uint8_t vga_play_sound_command = 0x2C;
@@ -213,91 +211,6 @@ Edge edge_ahead(const GeoMap &map, PartyPose pose)
 // The Pyramid's poisoned rivers open once its sorcerer is beaten.
 constexpr EclAddress pyramid_valley_healed{0x4AA2};
 
-// The areas next to the loaded ones that the game cannot enter yet.
-// The original's saving throws (paralysis, poison or death; petrification or
-// polymorph; rod, staff or wand; breath weapon; spell) as SRD abilities, and
-// the DC of one with no bonus (MENDOR-1).
-constexpr std::array original_save_abilities{
-    rules::Ability::constitution, rules::Ability::constitution, rules::Ability::dexterity,
-    rules::Ability::dexterity, rules::Ability::wisdom};
-constexpr int original_save_dc = 13;
-
-// The damage of a DAMAGE call that hurts members directly, by its script and
-// address: the original names no damage type, nor what a volley throws.
-struct ScriptDamage
-{
-    unsigned script;
-    std::uint16_t address;
-    std::string_view type;
-    std::string_view missile = "arrow";
-};
-
-std::optional<ScriptDamage> listed_damage(unsigned script, std::uint16_t address)
-{
-    static constexpr std::array types{
-        ScriptDamage{2, 0xADB1, "bludgeoning"}, // the Cadorna well's fall
-        ScriptDamage{15, 0x9D31, "acid"},       // Mendor's green slime
-        // Stojanow Gate (GATE-1).
-        ScriptDamage{9, 0xA155, "bludgeoning", "rock"}, // from the gate
-        ScriptDamage{9, 0xA94E, "bludgeoning"},         // a bugbear's punch
-        // The western wilderness's sites (SITES-1).
-        ScriptDamage{19, 0xA0DF, "fire"}, // Diogenes's fireball
-        ScriptDamage{28, 0xA4B1, "slashing", "sword stroke"},
-        // Valjevo Castle (CASTLE-1).
-        ScriptDamage{3, 0xA597, "bludgeoning", "bucket of sand"},
-        ScriptDamage{3, 0xA9C0, "bludgeoning", "boulder"},
-        ScriptDamage{3, 0xAB76, "bludgeoning", "falling stone"},
-        ScriptDamage{3, 0xAF93, "bludgeoning"}, // drowning
-        ScriptDamage{4, 0xAAD4, "fire", "scalding pot"},
-        ScriptDamage{5, 0x9BC3, "poison"}, // a poisonous thorn
-        ScriptDamage{5, 0xA190, "bludgeoning", "boulder"},
-        ScriptDamage{7, 0x9D4F, "bludgeoning"}, // the trap door's fall
-        // Valjevo's Temple of Bane (TOWN-1).
-        ScriptDamage{6, 0xA579, "necrotic"}, // Bane's blessing
-        ScriptDamage{6, 0xA62F, "fire"},     // the priest's fireball
-        ScriptDamage{6, 0xA63A, "fire"}, ScriptDamage{6, 0xA809, "necrotic"}, // the evil gaze
-        // Valhingen Graveyard's towers (GRAVE-1).
-        ScriptDamage{10, 0xA53E, "poison"},    // noxious fumes
-        ScriptDamage{10, 0xAA5F, "lightning"}, // a sharp crack
-        // The kobold caves' traps and rocks (KOBOLD-1).
-        ScriptDamage{13, 0x9CF3, "bludgeoning"}, // the roof
-        ScriptDamage{13, 0x9E73, "piercing"},    // spikes
-        ScriptDamage{13, 0xA1A4, "piercing", "ballista bolt"},
-        ScriptDamage{13, 0xB48A, "bludgeoning", "rock"},
-        // Kovel Mansion's traps and thieves (KOVEL-1).
-        ScriptDamage{14, 0x9A98, "slashing"}, // a scything blade
-        ScriptDamage{14, 0x9ADD, "poison"},   // poison gas
-        ScriptDamage{14, 0x9B2A, "slashing"}, // a net of blades
-        ScriptDamage{14, 0x9C64, "piercing"}, // a backstab
-        ScriptDamage{14, 0xA239, "piercing"}, // a needle
-        ScriptDamage{14, 0xA450, "poison"},   // yellow gas
-        ScriptDamage{14, 0xA5F7, "poison"},   // a poisoned needle
-        ScriptDamage{14, 0xA708, "piercing"}, // a dart
-        ScriptDamage{14, 0xA7EA, "poison"},   // noxious powder
-        ScriptDamage{14, 0xA8D4, "piercing"}, // a shower of darts
-        ScriptDamage{14, 0xB566, "bludgeoning", "sling bullet"},
-        // The lizard men's javelins (LIZARD-1).
-        ScriptDamage{16, 0xA837, "piercing", "javelin"},
-        ScriptDamage{16, 0xAAB8, "piercing", "javelin"},
-        ScriptDamage{16, 0xAD0C, "piercing", "javelin"},
-        ScriptDamage{16, 0xAD17, "piercing", "javelin"},
-        // The Pyramid's pumping equipment blowing up, the
-        // password door's clawed monster, and the
-        // enraged slaves' barrels of the black contaminant.
-        ScriptDamage{23, 0xA8E0, "bludgeoning"}, ScriptDamage{23, 0xA559, "slashing"},
-        ScriptDamage{23, 0xAB0A, "poison"}, ScriptDamage{23, 0xAB15, "poison"},
-        // Curse's margoyles pelting the party from Myth Drannor's roofs.
-        ScriptDamage{66, 0x915A, "bludgeoning", "rock"}};
-    for (const auto &known : types)
-    {
-        if (known.script == script && known.address == address)
-        {
-            return known;
-        }
-    }
-    return std::nullopt;
-}
-
 // " (2d6: 3 + 4, + 1 = 8)": the dice behind a hazard's damage, before resistance.
 std::string damage_dice_shown(const rules::HazardAttackResult &result, unsigned sides)
 {
@@ -318,15 +231,6 @@ std::string damage_dice_shown(const rules::HazardAttackResult &result, unsigned 
         text += std::string(added > 0 ? ", + " : ", - ") + std::to_string(std::abs(added));
     }
     return text + " = " + std::to_string(result.damage_rolled) + ")";
-}
-
-std::string script_damage_type(unsigned script, std::uint16_t address)
-{
-    if (const auto damage = listed_damage(script, address))
-    {
-        return std::string(damage->type);
-    }
-    throw EclError("No damage type for DAMAGE at " + std::to_string(address));
 }
 
 // The cells of a Curse member's record that its scripts read beyond Pool of
@@ -4236,9 +4140,9 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         // to the member the script chose, with no saving throw (the Cadorna
         // well's fall), or to a random member who fails a saving throw with
         // the bonus in arg(0)'s low bits, of the type arg(4) names (Mendor's
-        // green slime). The original names no damage type; script_damage_type
-        // gives each call's.
-        const auto address = request.instruction->address;
+        // green slime). The original names no damage type; listed_damage gives
+        // each call's.
+        const auto listed = listed_damage(game(), current_script_, request.instruction->address);
         const bool death_knights = game() == GoldBoxGame::death_knights_of_krynn;
         const bool volley = !(arg(0) & 0x80) && (death_knights || !(arg(4) & 0x80));
         const auto save_modifier = static_cast<int>(arg(0) & (death_knights ? 0x0F : 0x1F));
@@ -4289,8 +4193,7 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         {
             // Arrows unless the call names another missile (Kovel Mansion's
             // sling bullets, the lizard men's javelins).
-            const auto damage =
-                listed_damage(current_script_, address).value_or(ScriptDamage{0, 0, "piercing"});
+            const auto damage = listed.value_or(unlisted_volley);
             rules::HazardAttack volley_attack{hidden_archer_attack_bonus, dice, arg(2),
                                               static_cast<int>(arg(3)), std::string(damage.type)};
             volley_attack.original_attack = static_cast<int>(arg(4));
@@ -4315,9 +4218,10 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         else
         {
             // Only the SRD's resistances need a damage type.
-            rules::HazardAttack harm{
-                0, dice, arg(2), static_cast<int>(arg(3)),
-                original_records ? std::string() : script_damage_type(current_script_, address)};
+            rules::HazardAttack harm{0, dice, arg(2), static_cast<int>(arg(3)),
+                                     original_records
+                                         ? std::string()
+                                         : std::string(listed.value_or(unlisted_blow).type)};
             harm.automatic = true;
             harm.original_picks_anyone = original_records;
             harm.original_harms_fallen = original_records;

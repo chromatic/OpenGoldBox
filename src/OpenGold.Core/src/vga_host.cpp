@@ -5,6 +5,7 @@
 #include "opengold/original_combat.h"
 #include "area_loading.h"
 #include "dark_queen_campaign.h"
+#include "script_damage.h"
 #include "opengold/original_game.h"
 #include "opengold/original_spells.h"
 #include "opengold/original_rules.h"
@@ -308,8 +309,6 @@ void VgaHost::vga_damage(TourHost &tour, const EclRequest &request)
     // each to hit with value.
     constexpr unsigned special = 0x80, whole_party = 0x40, no_save = 0x20, halves = 0x10,
                        chosen = 0x80;
-    // The difficulty a save is shown against, as the other games' scripts.
-    constexpr int shown_save_dc = 13;
     const auto number = [&request](std::size_t n)
     {
         return request.arguments.at(n).number();
@@ -319,19 +318,36 @@ void VgaHost::vga_damage(TourHost &tour, const EclRequest &request)
     harm.automatic = true;
     const bool native = tour.game() == GoldBoxGame::dark_queen_of_krynn;
     harm.original_roll_damage_first = true;
-    harm.original_picks_anyone = tour.plays_original_records();
-    if (!(attack & special))
+    const bool original_records = tour.plays_original_records();
+    harm.original_picks_anyone = original_records;
+    const auto listed =
+        listed_damage(tour.game(), tour.current_script(), request.instruction->address);
+    const bool volley = !(attack & special);
+    if (!original_records)
+    {
+        harm.damage_type = listed.value_or(volley ? unlisted_volley : unlisted_blow).type;
+    }
+    if (volley)
     {
         harm.automatic = false;
         harm.original_attack = static_cast<int>(value);
-        tour.screen().dialogue += tour.shoot_arrows(attack, "blow", harm);
+        if (!original_records)
+        {
+            harm.attack_bonus = hidden_archer_attack_bonus;
+        }
+        tour.screen().dialogue +=
+            tour.shoot_arrows(attack, listed ? listed->missile : "blow", harm);
         return;
     }
     const auto save_against = [&](int save)
     {
         harm.original_save = save;
         harm.original_save_modifier = static_cast<int>(attack & 0x0F);
-        harm.save_dc = shown_save_dc - harm.original_save_modifier;
+        if (!original_records)
+        {
+            harm.save_ability = original_save_abilities.at(static_cast<std::size_t>(save));
+        }
+        harm.save_dc = original_save_dc - harm.original_save_modifier;
         harm.half_on_save = (attack & halves) != 0;
         harm.original_half_on_failure = native && ((attack & whole_party) || !(value & chosen));
     };
