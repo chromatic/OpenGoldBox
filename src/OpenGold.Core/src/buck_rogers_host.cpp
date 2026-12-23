@@ -1318,10 +1318,9 @@ void EncounterHost::stage_buck_rogers_creatures(TourHost &tour, const EclRequest
     auto art = icons == tour.town_resources().buck_rogers_icons.end()
                    ? std::nullopt
                    : creature_art(icons->second, icon, nullptr, false, tour.game());
-    if (!art)
-    {
-        throw EclError("Invalid Buck Rogers combat icon " + std::to_string(icon));
-    }
+    // An icon the disk lacks draws nothing and the creature fights all the same
+    // (maptiles.pas LoadIconAnim, blit.pas LoadPic): ECL3:96's plaza troops
+    // ask for 45, which disk 3 has not (9873h).
     const auto &creature = found->second.creature;
     // C_Side.TEAM: a creature that fights beside the team.
     const bool ally = creature.side == 0;
@@ -1349,17 +1348,19 @@ void EncounterHost::stage_buck_rogers_creatures(TourHost &tour, const EclRequest
         fighter.intelligence =
             creature.abilities[static_cast<std::size_t>(original::BuckRogersAbility::intelligence)];
         fighter.morale = creature.npc & 0x7F;
-        auto drawn = *art;
-        drawn.entity = id;
+        if (art)
+        {
+            auto drawn = *art;
+            drawn.entity = id;
+            (ally ? staged_ally_art_ : staged_art_).push_back(std::move(drawn));
+        }
         if (ally)
         {
             staged_allies_.push_back(std::move(fighter));
-            staged_ally_art_.push_back(std::move(drawn));
         }
         else
         {
             staged_enemies_.push_back(std::move(fighter));
-            staged_art_.push_back(std::move(drawn));
             staged_records_.push_back(number);
         }
     }

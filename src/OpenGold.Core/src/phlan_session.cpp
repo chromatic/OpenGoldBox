@@ -3216,10 +3216,9 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
             {
                 picture_ = animation->second.front().image;
             }
-            else
-            {
-                throw EclError("Unsupported town picture " + std::to_string(arg(0)));
-            }
+            // A picture the disk lacks shows none and the script goes on
+            // (portrait.pas LoadAnimation): Matrix Cubed's second attack on the
+            // ship asks for 64 (ECL1:21 8B51h).
         }
         else
         {
