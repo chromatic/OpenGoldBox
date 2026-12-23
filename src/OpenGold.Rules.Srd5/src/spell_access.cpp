@@ -540,6 +540,19 @@ std::string_view class_source(CharacterClass klass)
     return caster ? caster->source : source;
 }
 
+// The id, before the class's own, of a learning group for the cantrips owed to
+// a class other than the one a level is taken in.
+constexpr std::string_view other_class_cantrips = "owed_cantrips:";
+
+// The source of the class spells a learning group teaches: `own`, unless the
+// group names another class.
+std::string_view learning_source(std::string_view group_id, std::string_view own)
+{
+    return group_id.starts_with(other_class_cantrips)
+               ? class_source(class_from_id(group_id.substr(other_class_cantrips.size())))
+               : own;
+}
+
 // Whether the grants hold the choice, gained at whatever character level its
 // class came (MULTI-1).
 bool holds(std::span<const FeatureGrant> grants, std::string_view id, std::string_view source_id)
@@ -899,12 +912,7 @@ SpellAccess prepared_access(const PreparedCaster &caster, std::span<const Featur
         if (class_spell_grant(g) && g.source_id == caster.source)
         {
             const auto &spell = find(std::string_view(g.id).substr(6));
-            // Cantrips are learned at level one or at a level whose count grows.
-            const bool learning_level =
-                g.level == 1 ||
-                (g.level >= 2 && g.level <= level &&
-                 cantrips_at(caster, grants, g.level) > cantrips_at(caster, grants, g.level - 1));
-            require((spell.lists & caster.cantrip_list) && spell.level == 0 && learning_level &&
+            require((spell.lists & caster.cantrip_list) && spell.level == 0 && g.level >= 1 &&
                     g.level <= level && known.insert(g.id).second &&
                     g == grant(spell.id, g.level, caster.source));
             result.cantrips.push_back(
@@ -912,10 +920,13 @@ SpellAccess prepared_access(const PreparedCaster &caster, std::span<const Featur
             ++learned[g.level];
         }
     }
-    require(learned[1] <= cantrips_at(caster, grants, 1));
-    for (unsigned n = 2; n <= level; ++n)
+    // A cantrip a level left unlearned may be learned at a later one, so only
+    // the total by each level is bounded.
+    unsigned total = 0;
+    for (unsigned n = 1; n <= level; ++n)
     {
-        require(learned[n] <= cantrips_at(caster, grants, n) - cantrips_at(caster, grants, n - 1));
+        total += learned[n];
+        require(total <= cantrips_at(caster, grants, n));
     }
     std::set<std::string> selected;
     for (const auto &id : prepared)
@@ -929,7 +940,51 @@ SpellAccess prepared_access(const PreparedCaster &caster, std::span<const Featur
     return result;
 }
 
-// Gaining a level whose cantrip count grows learns cantrips; a Long Rest
+// Whether the character knows the cantrip, from any class or feat.
+bool knows_cantrip(const SpellAccess &full, std::string_view id)
+{
+    const auto named = [&](const auto &s)
+    {
+        return s.id == id;
+    };
+    return std::ranges::any_of(full.cantrips, named) || std::ranges::any_of(full.initiate, named);
+}
+
+// The cantrips a class of the character has yet to learn by its class `level`:
+// the level's own, and any an earlier level left, as in saves from before a
+// later class was offered its first ones. None when it lacks nothing.
+std::optional<TrainingChoiceGroup> owed_cantrips(const PreparedCaster &caster,
+                                                 const CharacterSheet &sheet, unsigned level,
+                                                 const SpellAccess &full, std::string group_id)
+{
+    const auto learned = static_cast<unsigned>(
+        std::ranges::count_if(sheet.grants,
+                              [&](const auto &g)
+                              {
+                                  return class_spell_grant(g) && g.source_id == caster.source;
+                              }));
+    const unsigned due = cantrips_at(caster, sheet.grants, level);
+    if (learned >= due)
+    {
+        return std::nullopt;
+    }
+    TrainingChoiceGroup group{
+        std::move(group_id), std::string(caster.cantrip_label), due - learned, {}};
+    group.acquired_level = level;
+    for (const auto &spell : spells)
+    {
+        if ((spell.lists & caster.cantrip_list) && spell.level == 0 &&
+            !knows_cantrip(full, spell.id))
+        {
+            group.options.push_back({std::string(spell.id), std::string(spell.label), {}});
+        }
+    }
+    // A list with fewer left than are owed gives what it has.
+    group.count = std::min(group.count, static_cast<unsigned>(group.options.size()));
+    return group.count ? std::optional(std::move(group)) : std::nullopt;
+}
+
+// Gaining a level learns the cantrips the class owes; a Long Rest
 // changes prepared spells. Creation is level one. Replacing a cantrip on
 // gaining a level is offered apart (cantrip_swap_offer).
 // `level` is the caster's class level, `prepared` its own prepared spells;
@@ -942,43 +997,12 @@ SpellChoiceOptions prepared_choice_options(const PreparedCaster &caster,
     SpellChoiceOptions result;
     const auto &access = full;
     const auto own = class_spell_access(sheet.grants, caster.klass, level, prepared);
-    const auto known = [&](std::string_view id)
+    if (context == SpellChoiceContext::advancement)
     {
-        const auto named = [&](const auto &s)
+        if (auto group =
+                owed_cantrips(caster, sheet, level, full, "cantrips:" + std::to_string(level)))
         {
-            return s.id == id;
-        };
-        return std::any_of(access.cantrips.begin(), access.cantrips.end(), named) ||
-               std::any_of(access.initiate.begin(), access.initiate.end(), named);
-    };
-    // A class taken as a later one learns its first cantrips at its level one.
-    const unsigned capacity = cantrips_at(caster, sheet.grants, level) -
-                              (level > 1 ? cantrips_at(caster, sheet.grants, level - 1) : 0);
-    if (context == SpellChoiceContext::advancement && capacity)
-    {
-        const auto used =
-            static_cast<unsigned>(std::count_if(sheet.grants.begin(), sheet.grants.end(),
-                                                [&](const auto &g)
-                                                {
-                                                    return class_spell_grant(g) &&
-                                                           g.source_id == caster.source &&
-                                                           g.level == level;
-                                                }));
-        if (used < capacity)
-        {
-            TrainingChoiceGroup group{"cantrips:" + std::to_string(level),
-                                      std::string(caster.cantrip_label),
-                                      capacity - used,
-                                      {}};
-            group.acquired_level = level;
-            for (const auto &spell : spells)
-            {
-                if ((spell.lists & caster.cantrip_list) && spell.level == 0 && !known(spell.id))
-                {
-                    group.options.push_back({std::string(spell.id), std::string(spell.label), {}});
-                }
-            }
-            result.learning.push_back(std::move(group));
+            result.learning.push_back(std::move(*group));
         }
     }
     result.prepared_count = own.prepared_choices;
@@ -1534,6 +1558,22 @@ SpellChoiceOptions spell_choice_options(const CharacterSheet &sheet, SpellChoice
             sheet, klass, static_cast<unsigned>(history.levels()[klass]),
             class_prepared_spells(sheet.prepared_spells, klass, starting), full, always, context);
         leave_out_others_prepared(result.preparation, sheet.prepared_spells, klass, starting);
+        // Its other classes' cantrips, when a save from before a later class
+        // was offered its first ones lacks them.
+        for (const auto other : casting_classes(history))
+        {
+            const auto *caster = prepared_caster(other);
+            if (other == klass || !caster)
+            {
+                continue;
+            }
+            if (auto group = owed_cantrips(
+                    *caster, sheet, static_cast<unsigned>(history.levels()[other]), full,
+                    std::string(other_class_cantrips) + std::string(class_id(other))))
+            {
+                result.learning.push_back(std::move(*group));
+            }
+        }
     }
     else
     {
@@ -1721,7 +1761,8 @@ void add_learned_spells(CharacterSheet &candidate, const SpellChoiceOptions &opt
             }
             else
             {
-                candidate.grants.push_back(grant(value, group->acquired_level, source_of()));
+                candidate.grants.push_back(
+                    grant(value, group->acquired_level, learning_source(id, source_of())));
             }
         }
     }

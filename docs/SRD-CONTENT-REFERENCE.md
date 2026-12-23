@@ -3690,6 +3690,10 @@ the game: Thunderwave, Repelling Blast, Gust of Wind, the Open Hand's push,
 the Push mastery (when the creature is pushed as far as it can go) and, when
 built, Telekinesis. The battlefield's edge is open ground, not a wall.
 
+A push follows the line from its source's center through the creature's, by the
+square nearest that line at each 5 feet. Until 2026-12-23 it took one of eight
+directions, so a creature slightly off a row went diagonally.
+
 <a id="docs-srd-decisions-magic-1-2026-10-17-the-originals-enchanted-weapons-and-armor"></a>
 ### MAGIC-1 (2026-10-17): the original's enchanted weapons and armor
 
@@ -4992,6 +4996,10 @@ Each class keeps its own resource counts (Lay On Hands and Sorcery Points, Rage
 and Wild Shape, Action Surge and Focus and the like). A later class's prepared
 spells are recorded with its name ("fireball@sorcerer"), and a rest prepares
 each class's spells in its own section.
+
+A later class learns its level-one cantrips when it is taken. A save from before
+that was offered (2026-12-23) keeps the character without them; its next level,
+in any class, asks for every cantrip its classes still owe.
 
 [Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/SRD-DECISIONS.md).
 

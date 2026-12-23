@@ -1580,15 +1580,17 @@ class Module final : public RulesModule, public RestResourceRules
         {
             choice.spells = {"magic_missile"};
         }
-        if (detail::prepares_spells(klass))
+        auto next = sheet;
+        next.level = options.level;
+        next.level_classes = detail::level_class_ids(sheet);
+        next.level_classes.emplace_back(detail::class_id(klass));
+        // A class without spells can still learn cantrips another class lacks.
+        const auto learning =
+            detail::spell_choice_options(next, SpellChoiceContext::advancement).learning;
+        if (detail::prepares_spells(klass) || !learning.empty())
         {
-            auto next = sheet;
-            next.level = options.level;
-            next.level_classes = detail::level_class_ids(sheet);
-            next.level_classes.emplace_back(detail::class_id(klass));
             choice.spell_learning.emplace();
-            for (const auto &group :
-                 detail::spell_choice_options(next, SpellChoiceContext::advancement).learning)
+            for (const auto &group : learning)
             {
                 auto &values = (*choice.spell_learning)[group.id];
                 for (const auto &option : group.options)
@@ -1600,6 +1602,9 @@ class Module final : public RulesModule, public RestResourceRules
                     values.push_back(option.id);
                 }
             }
+        }
+        if (detail::prepares_spells(klass))
+        {
             detail::apply_spell_choices(next, SpellChoices{*choice.spell_learning, {}, {}, {}},
                                         SpellChoiceContext::advancement,
                                         ChoiceCompleteness::partial);

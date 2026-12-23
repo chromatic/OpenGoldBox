@@ -686,6 +686,55 @@ void saved_without_cantrips()
                   std::vector<std::string>{"wizard", "cleric"} &&
               restored.member(old_id).character.advancements() == history,
           "A save whose Cleric level lacks its cantrips loads as it was");
+
+    // The next level offers what the Cleric lacks, whichever class takes it.
+    restored.award_experience(2700, "cantrip-xp");
+    const auto cleric_cantrips = [&](const Character &character)
+    {
+        const auto known = party.rule_module().spell_access(character.sheet()).cantrips;
+        return std::ranges::count_if(known,
+                                     [](const auto &cantrip)
+                                     {
+                                         return cantrip.source_id.starts_with("class:cleric");
+                                     });
+    };
+    const auto &lacking = restored.member(old_id).character;
+    check(cleric_cantrips(lacking) == 0, "The restored Cleric knows no cantrip");
+    const auto owed = cleric_cantrips(party.member(id).character);
+    for (const std::string klass : {"cleric", "wizard"})
+    {
+        const auto choice = take_level(restored, old_id, klass);
+        auto caught_up = lacking;
+        VitalState state = restored.member(old_id).vitals;
+        check(caught_up.advance(restored.rule_module(), state, choice) &&
+                  cleric_cantrips(caught_up) == owed,
+              "A level as a " + klass + " learns the Cleric cantrips the save lacks");
+        auto partial = choice;
+        std::erase_if(*partial.spell_learning,
+                      [](const auto &group)
+                      {
+                          return group.first.find("cantrip") != std::string::npos;
+                      });
+        auto refused_level = lacking;
+        bool incomplete = false;
+        try
+        {
+            (void)refused_level.advance(restored.rule_module(), state, partial);
+        }
+        catch (const std::exception &)
+        {
+            incomplete = true;
+        }
+        check(incomplete, "A level as a " + klass + " asks for the owed cantrips");
+    }
+    restored.advance(old_id, restored.default_advancement(old_id));
+    check(cleric_cantrips(restored.member(old_id).character) == owed,
+          "The ready-made level learns them too");
+    CampaignParty again(module());
+    again.restore(decode_campaign(encode_campaign(restored, nullptr, "cantrips"),
+                                  *srd5::character_rules(), *rules, "cantrips", nullptr)
+                      .party);
+    check(cleric_cantrips(again.member(old_id).character) == owed, "And a save keeps them");
 }
 
 // A save keeps the class of each level.
