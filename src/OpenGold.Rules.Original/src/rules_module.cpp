@@ -2679,14 +2679,14 @@ std::vector<AdvancementChoice> fought_level_changes(const CharacterSheet &sheet,
         any_given_back = any_given_back || given_back[at] > 0;
     }
     const bool any_drained = drain.levels != ClassLevels{};
-    auto restoration = restoration_of(sheet);
+    auto restored_level = restoration_of(sheet);
 
     // A level given back and drained again at once leaves the class levels as
     // they were, or lower: only the Hit Points tell, for the two need not take
     // the same. The fight's last drain names the class.
     const auto last_drained = std::ranges::find(last_fight.effects, drained_level, &Effect::code);
     const bool given_back_and_drained =
-        restoration && !any_given_back && last_drained != last_fight.effects.end() &&
+        restored_level && !any_given_back && last_drained != last_fight.effects.end() &&
         (hit_points_lost < 0 || (!any_drained && hit_points_lost > 0));
     if (given_back_and_drained)
     {
@@ -2698,19 +2698,19 @@ std::vector<AdvancementChoice> fought_level_changes(const CharacterSheet &sheet,
     std::vector<AdvancementChoice> changes;
     drain.hit_points = std::max(0, hit_points_lost);
     int gained = std::max(0, -hit_points_lost);
-    if (restoration)
+    if (restored_level)
     {
-        const int rolled_less = restoration->hit_points - restoration->rolled_hit_points;
+        const int rolled_less = restored_level->hit_points - restored_level->rolled_hit_points;
         for (std::size_t at = 0; at < class_slot_count; ++at)
         {
             for (int level = 0; level < given_back[at]; ++level)
             {
-                restoration->slot = static_cast<ClassSlot>(at);
-                restoration->hit_points = gained;
-                restoration->rolled_hit_points = std::max(0, gained - rolled_less);
+                restored_level->slot = static_cast<ClassSlot>(at);
+                restored_level->hit_points = gained;
+                restored_level->rolled_hit_points = std::max(0, gained - rolled_less);
                 gained = 0;
                 AdvancementChoice change;
-                change.rules_data = encode_restoration(*restoration);
+                change.rules_data = encode_restoration(*restored_level);
                 changes.push_back(std::move(change));
             }
         }
