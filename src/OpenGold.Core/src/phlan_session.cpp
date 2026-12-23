@@ -2433,13 +2433,14 @@ void RolfTourSession::finish_event()
     }
 }
 
-// After a script's entry, the original travels the wilderness map when the
+// After a script's entry, Pool of Radiance travels the wilderness map when the
 // script is a wilderness's (25 west, 26 central, 27 east) and left its 3D-area
-// cell clear; otherwise it is in a 3D area.
+// cell clear; otherwise it is in a 3D area. The later games number other areas
+// 25 to 27, and an area map of theirs is vga_area_map's.
 void RolfTourSession::update_travel_mode()
 {
-    const bool wilderness = game() != GoldBoxGame::dark_queen_of_krynn && current_script_ >= 25 &&
-                            current_script_ <= 27;
+    const bool wilderness =
+        game() == GoldBoxGame::pool_of_radiance && current_script_ >= 25 && current_script_ <= 27;
     if (wilderness && machine_.variable(game_cell(ecl_in_3d_area)) == 0)
     {
         if (!town_->overland)
