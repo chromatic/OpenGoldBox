@@ -3342,12 +3342,16 @@ void RolfTourView::refresh()
                                          return names[a].naturalnocasecmp_to(names[b]) < 0;
                                      });
             shop_rows_ = down_the_columns(shop_rows_, shop_column_count);
+            // The original rules' labels stay as they were, by Pool's numbers.
+            const auto numbers = campaign_->rule_module().plays_original_records()
+                                     ? opengold::GoldBoxGame::pool_of_radiance
+                                     : campaign_->game();
             for (const auto n : shop_rows_)
             {
                 const auto &item = stock[n];
                 // Stock without an equipment conversion stays for sale, disclosed.
                 const bool usable =
-                    !opengold::equipment_conversion(item).starts_with("por:unsupported:");
+                    !opengold::equipment_conversion(item, numbers).starts_with("por:unsupported:");
                 choices->add_item(i18n::format(
                     usable ? N_("{item} / {price}") : N_("{item} / {price} / cannot be equipped"),
                     {{"item", names[n]},

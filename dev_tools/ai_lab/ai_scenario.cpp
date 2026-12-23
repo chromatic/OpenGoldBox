@@ -382,7 +382,7 @@ AiFightResult play_ai_fight(const RulesModuleFactory &make_module, const PartySt
                             const CampaignEncounter &encounter, Difficulty party_level,
                             Difficulty monster_level, std::uint64_t seed)
 {
-    auto fighters = std::make_shared<CampaignParty>(make_module());
+    auto fighters = std::make_shared<CampaignParty>(make_module(), GoldBoxGame::pool_of_radiance);
     fighters->restore(party);
     std::vector<unsigned> member_levels;
     for (const auto id : fighters->state().slots)

@@ -435,8 +435,9 @@ for particular coins make change; see [coin payments](CAMPAIGN-GUIDE.md#phlan-co
 <a id="phlan-equipment-conversion-in-the-game"></a>
 #### Equipment conversion in the game
 
-In the game, a bought item converts to SRD equipment by its original type
-(`equipment_conversion`, `campaign_party.cpp`). Since [#18](https://github.com/stdarg/OpenGoldBox/issues/18)
+In the game, a bought item converts to SRD equipment by its original type, by
+the numbers of the game it is sold in (`equipment_conversion`,
+`item_conversion.cpp`). Since [#18](https://github.com/stdarg/OpenGoldBox/issues/18)
 ([SHOP-1](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-shop-1-2026-10-02-shop-armor-and-unusable-stock))
 every armor the arms shop sells converts by name: Padded, Studded Leather, Ring
 Mail, Scale Mail, Splint Mail and Plate Mail (Silver Plate Mail too). SRD 5.2.1
@@ -457,7 +458,20 @@ before anything is spent. It keeps its original record, as treasure does.
 `opengold_expedition_tests` checks the conversions, a Cleric buying and wearing
 Scale Mail, and, with original files, that the whole arms shop converts.
 `opengold_godot_shop_disclosure` opens the jeweler in the game in English and
-Spanish and reads the marked list.
+Spanish and reads the marked list. `opengold_srd_item_catalog_tests` checks
+every item of every installed game the SRD rules play.
+
+<a id="phlan-equipment-conversion-older-saves"></a>
+**Older saves.** Until 2026-12-23 every game's items converted by Pool of
+Radiance's numbers, so a save of Secret of the Silver Blades kept its Long Sword
+as a halberd. When a save under the SRD rules loads, an item whose definition is
+what that reading gave its record (`earlier_conversion`) becomes what its own
+game makes of it. It keeps what is left of its charges, gains the charges the
+old reading did not count, and stays identified or not. A readied item goes to
+the pack when it now belongs in another place, such as a Shield that was held as
+a sword, or can no longer be held beside the rest. An item with any other
+definition than its record's is refused, as before. The save's layout and
+version did not change.
 
 HEAD3/BODY3 records provide 88 x 40 heads and 88 x 48 bodies, combined according
 to the script's portrait selection. PIC3 and SPRIT3 supply supported pictures
@@ -3922,6 +3936,10 @@ item type numbers match Pool of Radiance's (chain mail 55, shield 59, leather
 - 61-85: a magic-user scroll and 86-92 a cleric scroll of d3 spells, each from a
   d5 spell level table. 93-98: d15 1-9 a potion (d8 picks one of two preset
   potions), 10 item type 84, 11-15 a wand. 99-100: a shield.
+
+Under the SRD rules Pool of Radiance rolls its own table, from its own program
+([Random treasure](FEATS-GUIDE.md#docs-magic_items-random-treasure)); under its
+original rules it still rolls the one above.
 
 Secret of the Silver Blades rolls its own tables and builds its items by its
 own type numbers and words (its `eclvm.pas` EclTreasure and `money.pas`

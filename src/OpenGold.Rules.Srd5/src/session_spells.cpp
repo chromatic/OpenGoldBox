@@ -4081,6 +4081,20 @@ void Session::cast_selected(Actor &a, const PendingSelection &selection)
         a.nick_origin = 0;
         (void)a.actions.spend(true);
     }
+    const bool from_scroll = detail::scroll_verb(selection.verb);
+    if (from_scroll)
+    {
+        log_scroll_use(a, spell);
+        if (scroll_check_fails(a, spell, selection.verb))
+        {
+            pay_for_spell(a, selection.verb, spell);
+            return;
+        }
+    }
+    // A scroll's spell has the scroll's save DC (MAGIC-6).
+    item_caster_ = from_scroll ? a.source.id : 0;
+    item_dc_ = from_scroll ? scroll_dc(slot_level_of(selection.verb, spell)) : 15;
+    const detail::ResetAtExit<EntityId> item_caster_reset{item_caster_, 0};
     pay_for_spell(a, selection.verb, spell);
     log(a.source.name + " casts " + std::string(spell.label) + ".",
         {"{name} casts {spell}.",

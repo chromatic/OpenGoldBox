@@ -170,7 +170,7 @@ void fog_saves(const std::filesystem::path &directory)
     district->script = 20; // the Slums script loads it
     district->bank = 2;
     resources->districts[20] = district;
-    auto party = std::make_shared<CampaignParty>(module());
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     party->add_pc(character("fighter"));
     por::RolfTourSession town({}, resources->programs.at(0), {}, 0x9914, {}, resources);
     town.campaign_party(party);
@@ -200,7 +200,7 @@ void fog_saves(const std::filesystem::path &directory)
     auto rules = module();
     auto loaded = decode_campaign(read_campaign_file(path), *srd5::character_rules(), *rules,
                                   "fog-fixture", &base);
-    auto replacement = std::make_shared<CampaignParty>(module());
+    auto replacement = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     replacement->restore(std::move(loaded.party));
     auto &restored = *loaded.town;
     restored.attach_restored_party(replacement);
@@ -348,7 +348,7 @@ void check_save_version(const std::string &saved, const rules::RulesModule &rule
     const auto old_world = with_save_version(saved, 59);
     auto migrated =
         decode_campaign(old_world, *srd5::character_rules(), rules, "fixture-v1", &town_template);
-    auto party = std::make_shared<CampaignParty>(module());
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     party->restore(std::move(migrated.party));
     migrated.town->attach_restored_party(party);
     check(encode_campaign(*party, &*migrated.town, "fixture-v1") == saved,
@@ -446,7 +446,7 @@ void migrate_frozen_buck_save_and_vault()
 // are listed by the tags that name their layouts.
 void schema_matches_its_version()
 {
-    auto party = std::make_shared<CampaignParty>(module());
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     party->add_pc(character("fighter"));
     auto town = prototype();
     town.campaign_party(party);
@@ -491,7 +491,7 @@ void roundtrip(const std::filesystem::path &directory)
                 por::validate_character_appearance(a);
             });
     }
-    auto party = std::make_shared<CampaignParty>(module());
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     auto fighter = party->add_pc(character("fighter"));
     auto wizard = character("wizard");
     auto large = wizard.appearance();
@@ -536,7 +536,7 @@ void roundtrip(const std::filesystem::path &directory)
     auto rules = module();
     auto loaded = decode_campaign(read_campaign_file(path), *srd5::character_rules(), *rules,
                                   "fixture-v1", &base);
-    auto replacement = std::make_shared<CampaignParty>(module());
+    auto replacement = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     replacement->restore(std::move(loaded.party));
     loaded.town->attach_restored_party(replacement);
     check(encode_campaign(*replacement, &*loaded.town, "fixture-v1") == saved,
@@ -674,7 +674,7 @@ void roundtrip(const std::filesystem::path &directory)
 void level_four_roundtrip(const std::filesystem::path &directory)
 {
     const auto rules = module();
-    auto party = std::make_shared<CampaignParty>(module());
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     rules::CharacterDraft d;
     d.race = "human";
     d.gender = "female";
@@ -736,7 +736,7 @@ void level_four_roundtrip(const std::filesystem::path &directory)
     write_campaign_file(path, saved);
     auto loaded = decode_campaign(read_campaign_file(path), *srd5::character_rules(), *rules,
                                   "fixture-v1", nullptr);
-    auto replacement = std::make_shared<CampaignParty>(module());
+    auto replacement = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     replacement->restore(std::move(loaded.party));
     check(encode_campaign(*replacement, nullptr, "fixture-v1") == saved,
           "Level-four parties round trip through a save file");

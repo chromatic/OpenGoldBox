@@ -4944,7 +4944,7 @@ StagedCreature stage_area_creature(const PhlanResources &area, unsigned record, 
         definition = "slums-orc-leader-archer";
     }
     auto fighter = staged_fighter(id, std::move(definition), std::move(name), side,
-                                  creature->second, exported, difficulty);
+                                  creature->second, exported, difficulty, game);
     if (area.dark_queen)
     {
         if (!native_palette)

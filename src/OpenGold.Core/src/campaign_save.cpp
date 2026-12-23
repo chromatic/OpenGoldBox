@@ -1712,12 +1712,80 @@ void migrate_party(unsigned version, GoldBoxGame game, const rules::Identity &id
     party.friends_until = 0;
 }
 
-void validate_saved_member(PartyMember &member, const rules::RulesModule &module)
+// Whether the member can wear and hold its readied gear.
+bool can_hold_gear(const PartyMember &member, const rules::RulesModule &module)
+{
+    std::vector<std::string> gear;
+    for (const auto id : member.equipped)
+    {
+        const auto item = member.character.inventory().find(id);
+        require(item.has_value(), "Invalid equipped item");
+        gear.push_back(item->get().definition_id);
+    }
+    try
+    {
+        (void)module.character_profile(member.character.sheet(), gear);
+        return true;
+    }
+    catch (const std::exception &)
+    {
+        return false;
+    }
+}
+
+// Saves made before 2026-12-23 hold every game's items as Pool of Radiance's
+// numbers name them: a later game's Long Sword as a halberd. Each becomes what
+// its own game's numbers make it, with what is left of its charges, and goes to
+// the pack where it can no longer be readied as it was.
+void reread_items(PartyMember &member, const rules::RulesModule &module, GoldBoxGame game)
+{
+    auto inventory = member.character.inventory();
+    std::vector<std::uint64_t> changed;
+    for (const auto &[id, source] : member.item_sources)
+    {
+        const auto item = inventory.find(id);
+        const auto definition = equipment_conversion(source, game);
+        if (!item || item->get().definition_id == definition)
+        {
+            continue;
+        }
+        const auto earlier = earlier_conversion(source);
+        if (item->get().definition_id != earlier.definition)
+        {
+            continue; // validate_saved_member refuses it.
+        }
+        const auto left = item->get().quantity;
+        if (const auto whole = carried_quantity(source, game); whole != earlier.quantity)
+        {
+            inventory.set_quantity(id, left == earlier.quantity ? whole : std::min(left, whole));
+        }
+        inventory.redefine(id, definition);
+        const bool readied = std::ranges::find(member.equipped, id) != member.equipped.end();
+        if (readied && module.equipment_info(definition).slot ==
+                           module.equipment_info(earlier.definition).slot)
+        {
+            changed.push_back(id);
+        }
+        else
+        {
+            std::erase(member.equipped, id);
+        }
+    }
+    member.character.replace_inventory(std::move(inventory));
+    while (!changed.empty() && !can_hold_gear(member, module))
+    {
+        std::erase(member.equipped, changed.back());
+        changed.pop_back();
+    }
+}
+
+void validate_saved_member(PartyMember &member, const rules::RulesModule &module, GoldBoxGame game)
 {
     for (const auto &[id, source] : member.item_sources)
     {
         const auto item = member.character.inventory().find(id);
-        require(item.has_value() && item->get().definition_id == item_definition(module, source) &&
+        require(item.has_value() &&
+                    item->get().definition_id == item_definition(module, source, game) &&
                     item->get().original_type == source.stored.type,
                 "Saved item provenance mismatch");
     }
@@ -1819,7 +1887,11 @@ SavedCampaign decode_campaign(std::string_view bytes, const rules::CharacterRule
     }
     for (auto &m : result.party.roster)
     {
-        validate_saved_member(m, module);
+        if (!module.plays_original_records())
+        {
+            reread_items(m, module, result.game);
+        }
+        validate_saved_member(m, module, result.game);
     }
     bool has_town{};
     in.field(has_town);

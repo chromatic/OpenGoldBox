@@ -194,7 +194,8 @@ struct CreatureData::Loaded
         CampaignEncounter encounter;
         encounter.enemies.push_back(
             por::staged_fighter(1000, definition, name(script, record), rules::Side::opposition,
-                                original(script, record), exported(bank, record), difficulty));
+                                original(script, record), exported(bank, record), difficulty,
+                                GoldBoxGame::pool_of_radiance));
         apply_difficulty(encounter, difficulty, full_strength_party_level);
         return rules->creature_stats(encounter.enemies.front());
     }
@@ -294,7 +295,7 @@ std::string CreatureData::creature(unsigned script, unsigned record) const
     // weapons it holds; on Hard and above a monster uses its potions, wands and
     // scrolls; everything else is loot.
     std::set<int> fighting_places;
-    for (const auto &item : por::fighting_gear(original, exported))
+    for (const auto &item : por::fighting_gear(original, exported, GoldBoxGame::pool_of_radiance))
     {
         fighting_places.insert(item.equipment_index);
     }

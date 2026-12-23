@@ -695,7 +695,7 @@ std::shared_ptr<CampaignParty> level_four_party(const ToolContext &context, cons
                                                 const std::vector<Character> &members,
                                                 const Loadout &loadout)
 {
-    auto party = std::make_shared<CampaignParty>(context.module());
+    auto party = std::make_shared<CampaignParty>(context.module(), GoldBoxGame::pool_of_radiance);
     for (const auto &member : members)
     {
         outfit(*party, party->add_pc(member), plan, loadout.oil, loadout.fire);
@@ -726,7 +726,7 @@ rules::Participant game_fighter(const ToolContext &context, rules::EntityId id,
     auto name = definition + " " + std::to_string(id);
     return por::staged_fighter(id, std::move(definition), std::move(name), rules::Side::opposition,
                                original->get(), context.monsters.creature(bank, record),
-                               default_difficulty);
+                               default_difficulty, GoldBoxGame::pool_of_radiance);
 }
 
 // Adds the fight's creatures, numbered from 1000 in group order, and its morale.
@@ -910,7 +910,7 @@ RunResult play(const ToolContext &context, const PartyPlan &plan,
                const std::vector<Character> &members, const ArcMaps &maps, std::uint64_t seed,
                Usage &usage)
 {
-    auto party = std::make_shared<CampaignParty>(context.module());
+    auto party = std::make_shared<CampaignParty>(context.module(), GoldBoxGame::pool_of_radiance);
     // The flasks as if bought at New Phlan's general store before setting out.
     for (const auto &member : members)
     {

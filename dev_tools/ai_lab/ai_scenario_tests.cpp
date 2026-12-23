@@ -167,7 +167,7 @@ void level_sets_the_fight()
 
 void replay_is_repeatable(const std::filesystem::path &pack)
 {
-    auto party = std::make_shared<CampaignParty>(module());
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     party->add_pc(fighter());
     write_ai_scenario(pack, "0001", *party, open_field_fight());
     const auto scenarios = load_ai_scenarios(pack);

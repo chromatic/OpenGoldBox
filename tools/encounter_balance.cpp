@@ -140,7 +140,7 @@ Character create(const Member &member, std::uint64_t seed)
 // Six created characters with their gear equipped, at level 1 or 2.
 std::shared_ptr<CampaignParty> party_of(const ToolContext &context, bool mixed, unsigned level)
 {
-    auto party = std::make_shared<CampaignParty>(context.module());
+    auto party = std::make_shared<CampaignParty>(context.module(), GoldBoxGame::pool_of_radiance);
     std::uint64_t seed = 1;
     for (const auto &member : composition(mixed))
     {
@@ -182,7 +182,7 @@ rules::Participant game_fighter(const ToolContext &context, rules::EntityId id,
     auto name = definition + " " + std::to_string(id);
     return por::staged_fighter(id, std::move(definition), std::move(name), rules::Side::opposition,
                                original->get(), context.monsters.creature(2, record),
-                               default_difficulty);
+                               default_difficulty, GoldBoxGame::pool_of_radiance);
 }
 
 struct Group
@@ -269,7 +269,8 @@ Tally play(const ToolContext &context, const PartyState &start, const std::vecto
     Tally tally;
     for (unsigned seed = 1; seed <= seeds; ++seed)
     {
-        auto party = std::make_shared<CampaignParty>(context.module());
+        auto party =
+            std::make_shared<CampaignParty>(context.module(), GoldBoxGame::pool_of_radiance);
         party->restore(start);
         CampaignEncounter fight;
         fight.field = por::dungeon_battlefield(map, cell.x, cell.y);

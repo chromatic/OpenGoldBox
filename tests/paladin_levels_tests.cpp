@@ -208,7 +208,7 @@ std::unique_ptr<CombatSession> alone_with(const RulesModule &rules, const Charac
 void progression_checks()
 {
     const auto rules = module();
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(Character(*srd5::character_rules(), draft(), {}));
     party.award_experience(64000, "levels-xp");
     while (party.can_advance(id))
@@ -300,7 +300,7 @@ void progression_checks()
                       }),
           "Radiant Strikes at level 11");
     const auto bytes = encode_campaign(party, nullptr, "paladin-levels");
-    CampaignParty next(module());
+    CampaignParty next(module(), GoldBoxGame::pool_of_radiance);
     next.restore(decode_campaign(bytes, *srd5::character_rules(), party.rule_module(),
                                  "paladin-levels", nullptr)
                      .party);
@@ -936,7 +936,7 @@ std::uint64_t equip_cursed_sword(CampaignParty &party, MemberId wielder, std::st
 void cursed_weapon_campaign_checks()
 {
     const auto rules = module();
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto wielder_id = party.add_pc(paladin(5));
     const auto sword = equip_cursed_sword(party, wielder_id, "test:cursed");
     const auto hero = paladin(9);
@@ -1006,7 +1006,7 @@ VitalState two_failures()
 void revivify_checks()
 {
     const auto rules = module();
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto hero = paladin(9);
     const auto paladin_id = party.add_pc(hero);
     const auto prepared = rules->character_profile(preparing(hero, {"revivify"}), {}).data;

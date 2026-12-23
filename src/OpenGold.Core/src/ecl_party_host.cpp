@@ -135,7 +135,18 @@ struct AdndCombatValues
     int thac0{20}, armor_class{10};
 };
 
-AdndCombatValues adnd_combat_values(const PartyMember &m)
+// Whether a readied item is a weapon: under the original rules by Pool of
+// Radiance's types, whatever the game; under the SRD's as its definition says.
+bool is_weapon(const rules::RulesModule &module, const InventoryItem &item)
+{
+    if (!module.plays_original_records())
+    {
+        return module.equipment_info(item.definition_id).slot == rules::EquipmentSlot::weapon;
+    }
+    return item.original_type <= 47 || item.original_type == 73;
+}
+
+AdndCombatValues adnd_combat_values(const PartyMember &m, const rules::RulesModule &module)
 {
     AdndCombatValues values;
     // The best THAC0 of the member's classes, each at its own levels.
@@ -168,10 +179,9 @@ AdndCombatValues adnd_combat_values(const PartyMember &m)
         {
             values.armor_class -= 10 - *suit + magic;
         }
-        else if (const auto type = source == m.item_sources.end() ? 0 : source->second.stored.type;
-                 type <= 47 || type == 73)
+        else if (is_weapon(module, item->get()))
         {
-            // Weapon types: a ring's or bracers' bonus is not a weapon's (MAGIC-4).
+            // A ring's or bracers' bonus is not a weapon's (MAGIC-4).
             weapon_bonus = std::max(weapon_bonus, magic);
         }
     }
@@ -265,7 +275,7 @@ unsigned party_strength(const CampaignParty &party)
             // The original per-member term (coab CMD_PartyStrength): Cleric level x 4,
             // magic-user level x 8, current HP, 5 per point of AC below 0 and
             // 5 per point of THAC0 below 21.
-            const auto adnd = adnd_combat_values(m);
+            const auto adnd = adnd_combat_values(m, party.rule_module());
             const auto &sheet = m.character.sheet();
             const auto &taken = sheet.level_classes;
             const int cleric_levels =

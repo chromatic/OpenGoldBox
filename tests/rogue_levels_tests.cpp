@@ -364,7 +364,8 @@ void poison_checks()
 {
     por::Equipment kit;
     kit.stored.type = authored_item::poisoners_kit;
-    check(equipment_conversion(kit) == "poisoners_kit" && kit.label() == "Poisoner's Kit",
+    check(equipment_conversion(kit, GoldBoxGame::pool_of_radiance) == "poisoners_kit" &&
+              kit.label() == "Poisoner's Kit",
           "The original-format kit converts to the SRD Poisoner's Kit");
     const auto rules = dummy_rules();
     check(rules->equipment_info("poisoners_kit").slot == EquipmentSlot::carried,
@@ -403,7 +404,8 @@ void basic_poison_checks()
 {
     por::Equipment vial;
     vial.stored.type = authored_item::basic_poison;
-    check(equipment_conversion(vial) == "basic_poison" && vial.label() == "Basic Poison",
+    check(equipment_conversion(vial, GoldBoxGame::pool_of_radiance) == "basic_poison" &&
+              vial.label() == "Basic Poison",
           "The original-format vial converts to SRD Basic Poison");
     const auto rules = dummy_rules();
     check(rules->equipment_info("basic_poison").slot == EquipmentSlot::carried,

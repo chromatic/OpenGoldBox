@@ -71,7 +71,8 @@ void conversion()
 {
     const auto converts = [](const por::Equipment &item, std::string_view key, unsigned quantity)
     {
-        return equipment_conversion(item) == key && carried_quantity(item) == quantity;
+        return equipment_conversion(item, GoldBoxGame::pool_of_radiance) == key &&
+               carried_quantity(item, GoldBoxGame::pool_of_radiance) == quantity;
     };
     check(converts(original(79, 23, 88), "wand:magic_missiles", 23) &&
               converts(original(78, 3, 51), "wand:lightning_bolts", 3) &&
@@ -89,11 +90,12 @@ void conversion()
               converts(original(21, 1, 83), "javelin:lightning", 1) &&
               converts(original(70, 1, 90), "manual_of_bodily_health", 1),
           "The other charged items convert");
-    check(equipment_conversion(original(62, 3, 3)) == "scroll:divine:cure_wounds,cure_wounds",
+    check(equipment_conversion(original(62, 3, 3), GoldBoxGame::pool_of_radiance) ==
+              "scroll:divine:cure_wounds,cure_wounds",
           "A scroll of Cure Light Wounds is a scroll, not a potion");
     auto worn = original(36, 0, 82);
     worn.stored.effect_codes = {0, 82, 0x84};
-    check(equipment_conversion(worn) != "potion_of_giant_strength",
+    check(equipment_conversion(worn, GoldBoxGame::pool_of_radiance) != "potion_of_giant_strength",
           "An effect applied when readied is not a use");
 
     check(srd5::charge_noun("wand:magic_missiles") == "charges" &&
@@ -106,7 +108,7 @@ void conversion()
 // a charged item stays apart.
 void joining()
 {
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(fighter());
     constexpr std::uint8_t arrows = 73;
     check(party.award_loot({},
@@ -137,7 +139,7 @@ void joining()
 // Loot keeps its charges in the party and in a save.
 void campaign()
 {
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(fighter());
     check(party.award_loot({}, {original(79, 23, 88), original(70, 3, 3)}, "test:charged"),
           "Collect a wand and Potion Extra Healing");
@@ -147,7 +149,7 @@ void campaign()
               items.back().definition_id == "potion_of_greater_healing" &&
               items.back().quantity == 3,
           "The wand has 23 charges and there are three potions");
-    CampaignParty restored(module());
+    CampaignParty restored(module(), GoldBoxGame::pool_of_radiance);
     const auto rules = module();
     restored.restore(decode_campaign(encode_campaign(party, nullptr, "charged"),
                                      *srd5::character_rules(), *rules, "charged", nullptr)
@@ -586,7 +588,7 @@ void areas()
 // though the new modifier had counted from level 1.
 void manual()
 {
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(fighter());
     party.award_experience(900, "test:xp");
     for (unsigned n = 1; n < 3; ++n)
@@ -608,7 +610,7 @@ void manual()
           "A level-3 character gains 3 Hit Points, current and maximum");
     check(!party.member(id).character.inventory().find(book), "The Manual's magic is spent");
 
-    CampaignParty restored(module());
+    CampaignParty restored(module(), GoldBoxGame::pool_of_radiance);
     const auto rules = module();
     restored.restore(decode_campaign(encode_campaign(party, nullptr, "manual"),
                                      *srd5::character_rules(), *rules, "manual", nullptr)
@@ -625,7 +627,7 @@ void manual()
 // Potion of Speed waits for a fight.
 void drinking_outside_combat()
 {
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(fighter());
     check(party.award_loot({}, {original(70, 3, 3), original(71, 1, 80)}, "test:drinks"),
           "Collect potions");
@@ -660,7 +662,7 @@ void drinking_outside_combat()
 void after_combat()
 {
     const auto rules = module();
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(fighter());
     check(party.award_loot({}, {original(71, 1, 85)}, "test:potion"), "Collect a potion");
     const auto potion = party.member(id).character.inventory().items().back().id;

@@ -215,7 +215,7 @@ CampaignParty reloaded(const CampaignParty &party, std::string_view label)
 {
     const auto bytes = encode_campaign(party, nullptr, "attained");
     const auto rules = module();
-    CampaignParty copy(module());
+    CampaignParty copy(module(), GoldBoxGame::pool_of_radiance);
     copy.restore(
         decode_campaign(bytes, *srd5::character_rules(), *rules, "attained", nullptr).party);
     check(encode_campaign(copy, nullptr, "attained") == bytes,
@@ -232,7 +232,7 @@ struct LevelPlan
 void attained_levels(const std::string &klass, const std::vector<LevelPlan> &plan,
                      bool pool = false)
 {
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(pool ? ready_made(klass) : created(klass));
     if (pool)
     {

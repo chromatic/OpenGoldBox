@@ -10,6 +10,7 @@
 #include <stdexcept>
 #include <string_view>
 #include <system_error>
+#include <utility>
 
 namespace opengold::por
 {
@@ -212,6 +213,65 @@ bool CombatBodyCatalog::names_option(const std::string &combination) const
                        });
 }
 
+namespace
+{
+// The looks are known by Pool of Radiance's item types (combat-body-options).
+constexpr int shield_type = 59;
+
+// What an SRD item is, without its enchantment or power: "javelin" for a
+// Javelin of Lightning.
+std::string item_kind(std::string_view definition)
+{
+    const auto base = rules::base_item_key(definition);
+    return std::string(base.substr(0, base.find(':')));
+}
+
+std::string pool_kind(int type)
+{
+    Equipment plain;
+    plain.stored.type = static_cast<std::uint8_t>(type);
+    return item_kind(equipment_conversion(plain, GoldBoxGame::pool_of_radiance));
+}
+
+// The type an item looks like. An SRD item goes by what it is: its record's type
+// is a number of its own game, where 36 may be plate armor and not a long sword.
+int look_type(const CombatEquipment &item)
+{
+    if (item.definition_id.empty() || item_of_original_key(item.definition_id))
+    {
+        return item.original_type;
+    }
+    const auto kind = item_kind(item.definition_id);
+    if (item.original_type >= 0 && pool_kind(item.original_type) == kind)
+    {
+        return item.original_type;
+    }
+    // The first choice of those that several types are.
+    static constexpr std::array<std::pair<std::string_view, int>, 7> chosen{
+        {{"dagger", 8},
+         {"mace", 23},
+         {"quarterstaff", 33},
+         {"longsword", 36},
+         {"longbow", 43},
+         {"shortbow", 44},
+         {"shield", shield_type}}};
+    if (const auto found =
+            std::ranges::find(chosen, kind, &std::pair<std::string_view, int>::first);
+        found != chosen.end())
+    {
+        return found->second;
+    }
+    for (int type = 1; item.original_type >= 0 && type < shield_type; ++type)
+    {
+        if (pool_kind(type) == kind)
+        {
+            return type;
+        }
+    }
+    return -1;
+}
+} // namespace
+
 ResolvedCombatAppearance resolve_combat_appearance(const PartyMember &member,
                                                    const CombatBodyCatalog &catalog)
 {
@@ -253,11 +313,11 @@ ResolvedCombatAppearance resolve_wielded_appearance(const PartyMember &member,
         {
             throw std::runtime_error("Equipped item is missing");
         }
-        if (shield_on && (item->get().original_type == 59 ||
-                          rules::base_item_key(item->get().definition_id) == "shield"))
+        CombatEquipment worn{item->get().original_type, item->get().name,
+                             item->get().definition_id};
+        if (shield_on && look_type(worn) == shield_type)
         {
-            held.push_back(
-                {item->get().original_type, item->get().name, item->get().definition_id});
+            held.push_back(std::move(worn));
         }
     }
     auto appearance = member.character.appearance();
@@ -306,42 +366,13 @@ CombatBodySelection CombatBodyCatalog::choose(std::span<const CombatEquipment> e
     int weapon_type = -1;
     for (const auto &item : equipped)
     {
-        // The base key: an enchanted item looks like its plain one.
-        const auto definition = rules::base_item_key(item.definition_id);
-        if (item.original_type == 59 || definition == "shield")
+        const int type = look_type(item);
+        if (type == shield_type)
         {
             shield = true;
         }
         else
         {
-            int type = item.original_type;
-            if (type < 0)
-            {
-                if (definition == "dagger")
-                {
-                    type = 8;
-                }
-                else if (definition == "mace")
-                {
-                    type = 23;
-                }
-                else if (definition == "quarterstaff")
-                {
-                    type = 33;
-                }
-                else if (definition == "longsword")
-                {
-                    type = 36;
-                }
-                else if (definition == "longbow")
-                {
-                    type = 43;
-                }
-                else if (definition == "shortbow")
-                {
-                    type = 44;
-                }
-            }
             if (!weapon && std::any_of(options_.begin(), options_.end(),
                                        [&](const auto &option)
                                        {

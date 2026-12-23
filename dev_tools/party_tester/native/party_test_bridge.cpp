@@ -137,8 +137,9 @@ void PartyTestBridge::load_game_data()
     const auto creation = srd5::character_rules();
     pool_ = character_pool(*creation, por::CharacterArt::load(dir));
     const auto &encounters = game_encounters();
-    town_ =
-        por::RolfTourSession::load(dir, encounters, game_wall_art(), game_monsters()).resources();
+    town_ = por::RolfTourSession::load(
+                dir, encounters, game_wall_art(GoldBoxGame::pool_of_radiance), game_monsters())
+                .resources();
     // Valjevo Castle's maps have scripts of their own under one name, so maps
     // are counted by the name they are listed under.
     std::map<std::string, unsigned> maps_per_name;
@@ -276,7 +277,7 @@ String PartyTestBridge::build_party(const Array &pool_indices)
         {
             throw std::runtime_error("Choose one to eight pool characters");
         }
-        auto next = std::make_shared<CampaignParty>(game_rules());
+        auto next = std::make_shared<CampaignParty>(game_rules(), GoldBoxGame::pool_of_radiance);
         next->open_npc_positions_to_player_characters();
         for (const Variant &value : pool_indices)
         {
@@ -528,7 +529,7 @@ String PartyTestBridge::start_fight(const Dictionary &configuration)
                     home, choice.record, choice.icon, exported, id,
                     ally ? name : name + " " + std::to_string(encounter.enemies.size() + 1),
                     ally ? rules::Side::party : rules::Side::opposition, *difficulty,
-                    party().rule_module().plays_original_records());
+                    party().rule_module().plays_original_records(), GoldBoxGame::pool_of_radiance);
                 if (!ally)
                 {
                     footprints.push_back(staged.fighter.footprint);
@@ -541,7 +542,8 @@ String PartyTestBridge::start_fight(const Dictionary &configuration)
         {
             throw std::runtime_error("Add a monster or NPC that fights the party");
         }
-        auto fighters = std::make_shared<CampaignParty>(game_rules());
+        auto fighters =
+            std::make_shared<CampaignParty>(game_rules(), GoldBoxGame::pool_of_radiance);
         fighters->open_npc_positions_to_player_characters();
         fighters->restore(party().checkpoint());
         const auto battlefield = seeded_battlefield(

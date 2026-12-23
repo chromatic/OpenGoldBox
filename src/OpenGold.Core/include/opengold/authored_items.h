@@ -12,6 +12,9 @@ inline constexpr std::uint8_t quarrels = 28, arrows = 73, flask_of_oil = 86;
 // The same in the games that renumber their item types (renumbers_item_types),
 // whose 28 is a sling.
 inline constexpr std::uint8_t renumbered_quarrels = 12, renumbered_arrows = 30;
+// Treasures' firepot and flask of oil share a type; its name's last word tells
+// the flask (its nameParts, gdconsts.pas).
+inline constexpr std::uint8_t treasures_fire_flask = 87, treasures_oil_word = 169;
 
 // Arrows and quarrels, plain, silver or magic, by the game's own item types.
 // OpenGoldBox has no ammunition (AMMO-UNLIMITED): bows and crossbows shoot

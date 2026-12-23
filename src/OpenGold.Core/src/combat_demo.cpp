@@ -750,7 +750,7 @@ CombatDemoSetup make_combat_demo(std::unique_ptr<RulesModule> rules,
                                   : std::optional<CombatBodyCatalog>{CombatBodyCatalog::load(
                                         body_catalog_file, body_catalog_file.parent_path() /
                                                                "combat-weapon-options.tsv")};
-    auto party = std::make_shared<CampaignParty>(std::move(rules));
+    auto party = std::make_shared<CampaignParty>(std::move(rules), GoldBoxGame::pool_of_radiance);
     CombatDemoSetup result{party, {}};
     result.encounter.field.geometry = {12, 12, std::vector<Terrain>(144)};
     result.encounter.field.tiles = std::vector<std::uint8_t>(144, 0);
@@ -863,7 +863,7 @@ CombatDemoSetup make_combat_demo(std::unique_ptr<RulesModule> rules,
             result.encounter.enemies.push_back(por::staged_fighter(
                 id, definition, definition + " " + std::to_string(n + 1), Side::opposition,
                 creature->get(), options.monsters ? options.monsters->creature(2, icon) : nullptr,
-                options.difficulty));
+                options.difficulty, GoldBoxGame::pool_of_radiance));
             result.encounter.enemies.back().cell = cell;
             row += result.encounter.enemies.back().footprint.height;
             result.encounter.positions.push_back(cell);
@@ -908,7 +908,7 @@ CombatDemoSetup make_combat_demo(std::unique_ptr<RulesModule> rules,
                 is_leader ? "Kobold Leader" : "Kobold " + std::to_string(++number),
                 Side::opposition, creature->get(),
                 options.monsters ? options.monsters->creature(2, record) : nullptr,
-                options.difficulty));
+                options.difficulty, GoldBoxGame::pool_of_radiance));
             result.encounter.enemies.back().cell = cell;
             result.encounter.positions.push_back({x, y});
             result.encounter.art.push_back(is_leader ? *leader : *kobold);
@@ -1087,7 +1087,7 @@ void CombatDemo::pump()
                         creature.stored.name + " " + std::to_string(impl_->enemies_.size() + 1),
                         Side::opposition, creature,
                         impl_->monsters_ ? impl_->monsters_->creature(2, record) : nullptr,
-                        impl_->difficulty_));
+                        impl_->difficulty_, GoldBoxGame::pool_of_radiance));
                     impl_->enemies_.back().cell = {9, 2 + static_cast<int>(impl_->enemies_.size()) -
                                                           1};
                     if (art)

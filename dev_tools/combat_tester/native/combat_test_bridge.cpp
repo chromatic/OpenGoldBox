@@ -643,11 +643,11 @@ String CombatTestBridge::start(const Dictionary &config)
                 throw std::runtime_error("Monster record missing from game files");
             }
             const auto id = EntityId(1000 + n);
-            auto who = staged_fighter(id, leader ? choice.leader : choice.definition,
-                                      std::string(leader ? "Leader " : "") + choice.label + " " +
-                                          std::to_string(n + 1),
-                                      opengold::rules::Side::opposition, source->get(),
-                                      monsters->creature(2, record), opengold::default_difficulty);
+            auto who = staged_fighter(
+                id, leader ? choice.leader : choice.definition,
+                std::string(leader ? "Leader " : "") + choice.label + " " + std::to_string(n + 1),
+                opengold::rules::Side::opposition, source->get(), monsters->creature(2, record),
+                opengold::default_difficulty, opengold::GoldBoxGame::pool_of_radiance);
             footprints.push_back(who.footprint);
             encounter.enemies.push_back(std::move(who));
             auto art = creature_art(cpic, record, monsters->creature(2, record), false);

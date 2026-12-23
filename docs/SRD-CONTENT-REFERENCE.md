@@ -3855,6 +3855,16 @@ The user chose how the original's scrolls
   Prayer is Bless, Invisibility 10' Radius is Invisibility from a 3rd-level
   slot (two creatures), the 10' Radius protections are Magic Circle, and
   Strength is Enhance Ability for Strength. The others keep their names.
+- **The later games' spells** (2026-12-23) follow the same way, chosen in the
+  code and not yet by the user. Cure and Cause Serious and Critical Wounds are
+  Cure and Inflict Wounds at level 3 and 5; Neutralize Poison is Lesser
+  Restoration and Stone to Flesh Greater Restoration, as at a temple (TEMPLE-1);
+  Feeblemind is Befuddlement, Death Spell Circle of Death, the Minor Globe the
+  Globe of Invulnerability, Charm Person or Mammal is Charm Person, Protection
+  from Fire is Protection from Energy, Mass Invisibility is Invisibility at
+  level 7, and Mass Charm and Power Word Blind are Charm Monster and Blindness
+  at level 8. The rest keep their names, or have no SRD counterpart
+  ([the list](FEATS-GUIDE.md#docs-magic_items-in-opengoldbox)).
 - **Stand-ins** for the five spells SRD 5.2.1 lacks, working as the original's:
   - **Friends**: cast in camp, 2d4 more Charisma for the caster, to at most
     25, for six minutes; the spokesman's Charisma sets the reaction to a parley.
@@ -3882,7 +3892,7 @@ The user chose how the original's scrolls
   on a scroll of its kind, whatever the spell's level, with no check, as in
   the original.
 - **The SRD's scroll DC**: 13 for spells of level 1 or 2, 15 for 3 or 4, 17 for
-  5 or 6; a spell attack adds the DC less 8.
+  5 or 6, 18 for 7 or 8; a spell attack adds the DC less 8.
 - **Scrolls must be identified** (the shop's ID, Identify or Read Magic) before
   their spells can be read or copied.
 - **Multi-spell scrolls stay one item**, as in the original; reading a spell

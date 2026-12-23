@@ -1117,7 +1117,7 @@ void EncounterHost::fit_staged_encounter(TourHost &tour)
         const auto *exported = exported_creature(tour, tour.area_resources(), record);
         auto member = staged_enemies_[n];
         member.name = exported ? exported->name : creature.stored.name;
-        member.inventory = fighting_gear(creature, exported);
+        member.inventory = fighting_gear(creature, exported, tour.game());
         staged_band_.push_back(
             {std::move(member), record, tour.area_resources().conversions.at(record).fit_xp});
     }

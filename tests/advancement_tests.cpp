@@ -126,7 +126,7 @@ void dwarf_class_sources()
                 break;
             }
         }
-        CampaignParty party(module());
+        CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
         auto id = party.add_pc(Character(*srd5::character_rules(), draft, {}));
         party.award_experience(2700, "dwarf-source");
         const unsigned maximum =
@@ -160,7 +160,7 @@ void dwarf_class_sources()
                       "A level-up's Hit Point line tells the player the new maximum and the gain");
             }
             auto bytes = saved(party);
-            CampaignParty restored(module());
+            CampaignParty restored(module(), GoldBoxGame::pool_of_radiance);
             restored.restore(decode_campaign(bytes, *srd5::character_rules(), *module(),
                                              "advancement-fixture", nullptr)
                                  .party);
@@ -196,7 +196,7 @@ void progression()
 {
     for (const char *klass : {"fighter", "cleric", "wizard"})
     {
-        CampaignParty party(module());
+        CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
         const auto id = party.add_pc(character(klass));
         const auto level1 = saved(party);
         rejects(
@@ -278,7 +278,7 @@ void progression()
             const auto bytes = saved(party);
             auto loaded = decode_campaign(bytes, *srd5::character_rules(), *module(),
                                           "advancement-fixture", nullptr);
-            CampaignParty restored(module());
+            CampaignParty restored(module(), GoldBoxGame::pool_of_radiance);
             restored.restore(std::move(loaded.party));
             check(saved(restored) == bytes,
                   "Level and choice history survive full save reconstruction");
@@ -293,7 +293,7 @@ void progression()
                        : "SRD13 0 3 3 0 0 0 0 0 0 0 0 0 0 4 0 0 0 \"\" 0 0 0 0 0 2 0 FX9 1 0 0"),
               "Only new resource capacity is added across three advancements");
     }
-    CampaignParty capped(module());
+    CampaignParty capped(module(), GoldBoxGame::pool_of_radiance);
     auto high = character("fighter").creation_data();
     for (auto &roll : high.rolls)
     {
@@ -308,14 +308,17 @@ void progression()
     // loads as it was saved.
     auto older = high;
     older.rules_data = "attributes-v1 6 0 0 0 0 0";
-    CampaignParty boosted(module());
+    CampaignParty boosted(module(), GoldBoxGame::pool_of_radiance);
     const auto strong = boosted.add_pc(Character(*creation, older, {}));
     boosted.award_experience(2700, "starting-points");
     for (unsigned level = 2; level <= 4; ++level)
+    {
         boosted.advance(strong, boosted.default_advancement(strong));
+    }
+
     const auto bytes = saved(boosted);
     auto loaded = decode_campaign(bytes, *creation, *module(), "advancement-fixture", nullptr);
-    CampaignParty restored(module());
+    CampaignParty restored(module(), GoldBoxGame::pool_of_radiance);
     restored.restore(std::move(loaded.party));
     check(restored.member(strong).character.sheet().scores[Ability::strength] == 24 &&
               saved(restored) == bytes,
@@ -373,7 +376,7 @@ void hp_history()
                         break;
                     }
                 }
-                CampaignParty party(module());
+                CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
                 const auto id = party.add_pc(Character(*srd5::character_rules(), draft, {}));
                 party.award_experience(2700, "hp-history");
                 for (unsigned level = 1; level <= 4; ++level)
@@ -423,7 +426,7 @@ void hp_history()
                     const auto bytes = saved(party);
                     auto loaded = decode_campaign(bytes, *srd5::character_rules(), *module(),
                                                   "advancement-fixture", nullptr);
-                    CampaignParty restored(module());
+                    CampaignParty restored(module(), GoldBoxGame::pool_of_radiance);
                     restored.restore(std::move(loaded.party));
                     check(saved(restored) == bytes,
                           "Each level reconstructs exactly from saved advancement choices");
@@ -494,7 +497,7 @@ void ability_sources()
     {
         auto draft = character("fighter").creation_data();
         draft.background = "soldier";
-        CampaignParty party(module());
+        CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
         const auto id = party.add_pc(Character(*srd5::character_rules(), draft, {}));
         const auto verify = [&](const CharacterSheet &sheet, unsigned count)
         {
@@ -558,7 +561,7 @@ void ability_sources()
         const auto bytes = saved(party);
         auto loaded = decode_campaign(bytes, *srd5::character_rules(), *module(),
                                       "advancement-fixture", nullptr);
-        CampaignParty restored(module());
+        CampaignParty restored(module(), GoldBoxGame::pool_of_radiance);
         restored.restore(std::move(loaded.party));
         verify(restored.member(id).character.sheet(), 2);
         check(saved(restored) == bytes,
@@ -576,7 +579,7 @@ void asi_conformance()
     for (const char *klass : {"barbarian", "bard", "cleric", "druid", "fighter", "monk", "paladin",
                               "ranger", "rogue", "sorcerer", "warlock", "wizard"})
     {
-        CampaignParty early(module());
+        CampaignParty early(module(), GoldBoxGame::pool_of_radiance);
         const auto id = early.add_pc(character(klass));
         early.award_experience(2700, "asi-prerequisite");
         auto choice = early.default_advancement(id);
@@ -614,7 +617,7 @@ void asi_conformance()
                 }
             }
             check(found, "Independent cap fixture has requested background allocation");
-            CampaignParty capped(module());
+            CampaignParty capped(module(), GoldBoxGame::pool_of_radiance);
             const auto id = capped.add_pc(Character(*srd5::character_rules(), d, {}));
             capped.award_experience(2700, "asi-cap");
             for (unsigned level = 2; level <= 3; ++level)
@@ -649,7 +652,7 @@ void asi_conformance()
     {
         for (bool npc : {false, true})
         {
-            CampaignParty baseline(module());
+            CampaignParty baseline(module(), GoldBoxGame::pool_of_radiance);
             auto h = character(klass);
             h.add_item({.definition_id = "quarterstaff", .name = "Quarterstaff"});
             const auto id = npc ? baseline.recruit("asi:recruited", std::move(h))
@@ -683,7 +686,7 @@ void asi_conformance()
                 {
                     const auto first = all_abilities[first_index];
                     const auto second = all_abilities[second_index];
-                    CampaignParty p(module());
+                    CampaignParty p(module(), GoldBoxGame::pool_of_radiance);
                     p.restore(baseline.checkpoint());
                     auto choice = p.default_advancement(id);
                     choice.feat = "ability_score_improvement";
@@ -794,7 +797,7 @@ void asi_conformance()
                     check(rules->restore(c->save())->save() == c->save(),
                           "Advanced combat checkpoint preserves exact state");
                     const auto bytes = saved(p);
-                    CampaignParty restored(module());
+                    CampaignParty restored(module(), GoldBoxGame::pool_of_radiance);
                     restored.restore(decode_campaign(bytes, *srd5::character_rules(), *rules,
                                                      "advancement-fixture", nullptr)
                                          .party);
@@ -827,7 +830,7 @@ void verify_asi_ui(const char *klass, const char *file)
     check(!dir.empty(), "ASI UI comparison needs game assets");
     const auto rules = module();
     const auto assets = campaign_asset_identity(dir);
-    CampaignParty expected(module());
+    CampaignParty expected(module(), GoldBoxGame::pool_of_radiance);
     expected.restore(decode_campaign(read_campaign_file(std::filesystem::path(OPENGOLD_BINARY_DIR) /
                                                         ("asi-" + std::string(klass) + "-ui.ogs")),
                                      *srd5::character_rules(), *rules, assets, nullptr)
@@ -835,7 +838,7 @@ void verify_asi_ui(const char *klass, const char *file)
     auto choice = expected.default_advancement(1);
     choice.abilities = {0, 0, 1, 1, 0, 0};
     expected.advance(1, choice);
-    CampaignParty actual(module());
+    CampaignParty actual(module(), GoldBoxGame::pool_of_radiance);
     actual.restore(
         decode_campaign(read_campaign_file(file), *srd5::character_rules(), *rules, assets, nullptr)
             .party);
@@ -852,7 +855,7 @@ void feats()
 {
     for (const char *feat : {"defense", "savage_attacker"})
     {
-        CampaignParty party(module());
+        CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
         const auto id = party.add_pc(character("fighter"));
         party.award_experience(2700, "xp");
         for (unsigned level = 2; level <= 3; ++level)
@@ -919,7 +922,7 @@ void spells()
 {
     for (const char *klass : {"wizard", "cleric"})
     {
-        CampaignParty party(module());
+        CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
         const auto id = party.add_pc(character(klass));
         party.award_experience(2700, "xp");
         for (unsigned level = 2; level <= 4; ++level)
@@ -978,7 +981,7 @@ void spells()
         const auto bytes = saved(party);
         auto loaded = decode_campaign(bytes, *srd5::character_rules(), *rules,
                                       "advancement-fixture", nullptr);
-        CampaignParty restored(module());
+        CampaignParty restored(module(), GoldBoxGame::pool_of_radiance);
         restored.restore(std::move(loaded.party));
         check(saved(restored) == bytes, "Spent second-level slots survive campaign reload");
     }
@@ -1004,7 +1007,7 @@ void improvements_to_fifteen()
                                                    {"warlock", 3},
                                                    {"wizard", 3}})
     {
-        CampaignParty party(module());
+        CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
         const auto id = party.add_pc(character(klass));
         party.award_experience(165000, "improvements-xp");
         while (party.can_advance(id))
@@ -1029,7 +1032,7 @@ void improvements_to_fifteen()
                                 }) == improvements &&
                   at(4) && at(8) && at(12),
               "A " + klass + " reaches 15 with its feats or improvements at 4, 8 and 12");
-        CampaignParty copy(module());
+        CampaignParty copy(module(), GoldBoxGame::pool_of_radiance);
         copy.restore(decode_campaign(saved(party), *srd5::character_rules(), party.rule_module(),
                                      "advancement-fixture", nullptr)
                          .party);
@@ -1060,7 +1063,7 @@ void sheet_details_named()
     for (const auto *klass : {"barbarian", "bard", "cleric", "druid", "fighter", "monk", "paladin",
                               "ranger", "rogue", "sorcerer", "warlock", "wizard"})
     {
-        CampaignParty party(module());
+        CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
         const auto id = party.add_pc(character(klass));
         party.award_experience(1000000, "sheet-details");
         while (party.can_advance(id))

@@ -35,9 +35,12 @@ creature_art(const std::vector<std::uint8_t> &archive, unsigned icon,
 // the gear its export gives it. A human-shaped creature fights with the weapons
 // it holds (#274), shoots only with a ranged weapon it carries and holds its
 // readied shield. On Hard and above it brings its potions, wands and scrolls.
-[[nodiscard]] rules::Participant
-staged_fighter(rules::EntityId id, std::string definition, std::string name, rules::Side side,
-               const Creature &creature, const ExportedMonster *exported, Difficulty difficulty);
+// `game` is the creature's, by whose numbers its items are read.
+[[nodiscard]] rules::Participant staged_fighter(rules::EntityId id, std::string definition,
+                                                std::string name, rules::Side side,
+                                                const Creature &creature,
+                                                const ExportedMonster *exported,
+                                                Difficulty difficulty, GoldBoxGame game);
 
 // The original gear an export kept, by its place in the creature's gear; a place
 // the export left out is empty.
@@ -47,7 +50,7 @@ staged_fighter(rules::EntityId id, std::string definition, std::string name, rul
 // The potions, wands and scrolls a monster can bring into a fight, each known by
 // its place in the creature's gear, plus one.
 [[nodiscard]] std::vector<rules::CarriedEquipment>
-fighting_gear(const Creature &creature, const ExportedMonster *exported);
+fighting_gear(const Creature &creature, const ExportedMonster *exported, GoldBoxGame game);
 } // namespace opengold::por
 
 #endif

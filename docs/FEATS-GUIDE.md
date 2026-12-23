@@ -2521,13 +2521,21 @@ Three lists hold magic but were not reached from any script:
 - The Wand of Magic Missiles, the Gauntlets of Ogre Power and the Javelin of
   Lightning (presets).
 
-Its tables follow coab's reconstruction of Curse of the Azure Bonds. Two
-details disagree with Pool of Radiance's own records:
+These tables follow coab's reconstruction of Curse of the Azure Bonds, and
+Pool of Radiance under its original rules rolls them too. They disagree with
+Pool's own program: the presets' effect bytes are Curse's numbers (the Potion
+of Extra Healing is `(3, 0x63, 0)` where Pool's is `(3, 3, 0)`), and type 67 is
+treated like gauntlets, where Pool's is a cloak.
 
-- The presets' effect bytes differ. For example, the PoR Potion Extra Healing
-  has `(3, 3, 0)` and the preset has `(3, 0x63, 0)`.
-- In PoR, type 67 is the Cloak of Displacement, while the generator treats 67
-  like gauntlets.
+**Pool of Radiance under the SRD rules rolls Pool's own table** (since
+2026-12-23, `PoolTreasure::own`; `eclvm.pas`, EclTreasure, and `money.pas`,
+GenerateRandomItem), whose wands and potions work by Pool's numbers. Its
+enchantments reach +3 and its bracers AC 2, and it adds the Potion of Speed,
+Keoghtum's Ointment, the Necklace of Missiles, the Bag of Holding, the Wands of
+Paralyzation and Fireballs, the Cloaks of Displacement and Elvenkind, and the
+Rings of Feather Falling, Fire Resistance and Invisibility. A roll for which
+the original makes a nameless item gives none. One javelin in five is a Javelin
+of Lightning, as in Curse: Pool's own index misses the template it means.
 
 Any random item can come from Ohlo's reward (one item), the Slums treasure
 (three), the Sorcerer's Island pyramid (three), the Kobold Caves (two) and the
@@ -2536,8 +2544,8 @@ wilderness lairs.
 <a id="docs-magic_items-in-opengoldbox"></a>
 ### In OpenGoldBox under the SRD rules
 
-This is the SRD module's conversion of the items
-(`src/OpenGold.Rules.Srd5/src/character_definition.cpp`). Under the original
+This is the conversion of the original records to the SRD module's items
+(`equipment_conversion`, `src/OpenGold.Core/src/item_conversion.cpp`). Under the original
 rules the items are not converted: each keeps its `ITEMS` record and does what
 its game's rules make it do, so Gauntlets of Ogre Power give Strength 18/00,
 not 19, in the games whose rules apply their power
@@ -2547,6 +2555,18 @@ powers).
 Issue [#234](https://github.com/stdarg/OpenGoldBox/issues/234) tracks the work;
 [MAGIC-1](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-magic-1-2026-10-17-the-originals-enchanted-weapons-and-armor)
 records the decisions.
+
+**Each item converts by its own game's numbers.** Pool of Radiance, Curse and
+Gateway share one numbering of item types; Champions, Secret, Death Knights,
+Pools of Darkness and Treasures share another, in which 18 is a Long Sword and
+36 Plate Mail, not a halberd and a Long Sword. Item powers and spells have the
+rules' common numbers (`original::canonical_item_power`,
+`original::canonical_spell`), read by each game's own. A party's items have the
+numbers of the game it plays (`CampaignParty::game`): the SRD rules take in no
+character from another game. The type numbers below are Pool's. Until 2026-12-23
+every game's items were read by Pool's numbers; a save from before then loads
+with each item as its own game has it
+([Save compatibility](CAMPAIGN-GUIDE.md#phlan-equipment-conversion-older-saves)).
 
 - **Enchanted weapons, armor and shields** (#261) convert to an item key that
   carries the enchantment: `longsword+2`, `chain_mail+1`, `shortbow+1`.
@@ -2570,8 +2590,9 @@ records the decisions.
   once in camp, or when the fight ends. In that fight the wielder may already
   draw another weapon. Worn or packed, it can be neither sold nor dropped
   ([SELL-1](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-sell-1-2026-11-05-selling-and-dropping-items)).
-- The special weapons are known by their name words: 241 Flame Tongue, 253 "+3
-  vs Undead" and 255 Cursed (byte 54).
+- The special weapons are known by their name words in Pool, Curse and Gateway:
+  241 Flame Tongue and 253 "+3 vs Undead". Byte 54 marks a cursed item in every
+  game.
 - **Alignment-bound swords** (#267,
   [MAGIC-7](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-magic-7-2026-10-22-alignment-bound-swords)): byte
   62 = 0x84 binds the sword to the good or evil half of byte 61's alignment
@@ -2613,8 +2634,8 @@ records the decisions.
   throw change to its saving throws. Each converts by its item type, or by the
   effect byte 62 applies when it is readied: `ring_of_protection+2`,
   `ring_of_fire_resistance`, `ring_of_feather_falling`, `bracers+4` (the
-  original's Bracers AC 6), `cloak_of_displacement`,
-  `gauntlets_of_ogre_power` and `necklace-5:cursed`.
+  original's Bracers AC 6), `cloak_of_displacement`, `cloak_of_elvenkind`,
+  `gauntlets_of_ogre_power` and `necklace-5:cursed`. A plain ring does nothing.
   - A Ring of Protection adds its bonus to Armor Class and saving throws; only
     the better of two counts.
   - Bracers make Armor Class 10 + their improvement + Dexterity unless the
@@ -2644,8 +2665,11 @@ records the decisions.
   `scroll:arcane:fireball,ray_of_enfeeblement,stinking_cloud`,
   `scroll:divine:greater_restoration,greater_restoration`,
   `scroll:arcane:invisibility@3` (Invisibility, 10' Radius). The format is in
-  `src/OpenGold.Rules/include/opengold/scroll_key.h`. A spell number above 56,
-  which random treasure can roll, holds nothing.
+  `src/OpenGold.Rules/include/opengold/scroll_key.h`. The later games' spells,
+  above Pool's 56 or numbered anew, convert too. A spell the SRD has nothing
+  like holds nothing: Poison, Sticks to Snakes, Slay Living, Invisibility to
+  Animals, Fumble, Energy Drain, Destruction, Hold Animal, Fire Touch, Iron
+  Skin, Meteor Swarm, Power Word Kill and Monster Summoning.
   - An arcane scroll is read by a Bard, Sorcerer, Warlock or Wizard, a divine
     one by a Cleric, Druid, Paladin or Ranger, and any by a level-13 Thief
     (Use Magic Device, with an Arcana check above level 1), once it is

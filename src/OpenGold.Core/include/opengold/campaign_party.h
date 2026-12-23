@@ -281,11 +281,20 @@ enum class ShopCurrency
 class CampaignParty
 {
   public:
+    // A party of characters alone, unless its rules are one original game's: it
+    // holds no items, whose numbers only a game gives a meaning (game()).
     explicit CampaignParty(std::unique_ptr<rules::RulesModule> rules);
+    CampaignParty(std::unique_ptr<rules::RulesModule> rules, GoldBoxGame game);
     // A game's party: its rules module and the character rules it makes and
     // keeps its characters by, both under the rules the game chose.
     CampaignParty(std::unique_ptr<rules::RulesModule> rules,
                   std::shared_ptr<const rules::CharacterRules> creation);
+    CampaignParty(std::unique_ptr<rules::RulesModule> rules,
+                  std::shared_ptr<const rules::CharacterRules> creation, GoldBoxGame game);
+
+    // The game the party plays, by whose numbers its items' records are read
+    // (item_conversion.h). Throws for a party made without one.
+    [[nodiscard]] GoldBoxGame game() const;
 
     [[nodiscard]] const PartyState &state() const noexcept
     {
@@ -1007,6 +1016,7 @@ class CampaignParty
     std::optional<rules::HazardAttackResult> refuse_bound_weapon(MemberId id, std::uint64_t item);
     std::unique_ptr<rules::RulesModule> rules_;
     std::shared_ptr<const rules::CharacterRules> creation_;
+    std::optional<GoldBoxGame> game_;
     PartyState state_;
     // The last rest's length with its memorizing (last_rest_minutes), kept
     // only while its camp ends: not part of the party's state.

@@ -66,14 +66,14 @@ struct Price
     unsigned quantity{1};
 };
 
-Price price_of(const por::Equipment &item)
+Price price_of(const por::Equipment &item, GoldBoxGame game)
 {
-    return {.gold = item.stored.value, .quantity = std::max(carried_quantity(item), 1u)};
+    return {.gold = item.stored.value, .quantity = std::max(carried_quantity(item, game), 1u)};
 }
 
 // The price a shop in town asks for the item `key` names, the party's shop
 // first; the shops ask the same for the same item.
-std::optional<Price> town_price(const PriceKey &key, const SaleMarket &market)
+std::optional<Price> town_price(const PriceKey &key, const SaleMarket &market, GoldBoxGame game)
 {
     const auto in_stock = [&](std::span<const por::Equipment> stock) -> std::optional<Price>
     {
@@ -87,7 +87,7 @@ std::optional<Price> town_price(const PriceKey &key, const SaleMarket &market)
             return std::nullopt;
         }
 
-        return price_of(*found);
+        return price_of(*found, game);
     };
     if (const auto here = in_stock(market.shop))
     {
@@ -116,15 +116,15 @@ bool sells_base_type(const por::Equipment &item, const SaleMarket &market)
 } // namespace
 
 unsigned shop_offer(const por::Equipment &item, unsigned quantity_left, int charisma_modifier,
-                    const SaleMarket &market)
+                    const SaleMarket &market, GoldBoxGame game)
 {
     // An item not yet identified could be cursed: the shop pays half what it
     // would for the unenchanted version, and nothing when it sells none. A
     // known item no shop sells is priced by its own stored value.
     const bool identified = item.identified();
     const std::optional<Price> price =
-        identified ? town_price(price_key(item.stored), market).value_or(price_of(item))
-                   : town_price(unenchanted_key(item.stored), market);
+        identified ? town_price(price_key(item.stored), market, game).value_or(price_of(item, game))
+                   : town_price(unenchanted_key(item.stored), market, game);
     if (!price)
     {
         return 0;

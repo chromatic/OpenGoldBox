@@ -163,7 +163,7 @@ std::shared_ptr<opengold::CampaignParty> new_campaign_party(const GameRules &rul
                                                             const RulesFiles &files)
 {
     return std::make_shared<opengold::CampaignParty>(make_rules_module(rules, files),
-                                                     character_rules(rules, files));
+                                                     character_rules(rules, files), files.game);
 }
 
 GameRules game_rules_of(const opengold::CampaignRules &saved)
@@ -196,7 +196,8 @@ load_campaign_under_its_rules(std::string_view bytes, const RulesFiles &files,
     auto module = make_rules_module(rules, files);
     auto creation = character_rules(rules, files);
     auto saved = opengold::decode_campaign(bytes, *creation, *module, assets, make_town);
-    return {std::make_shared<opengold::CampaignParty>(std::move(module), std::move(creation)),
+    return {std::make_shared<opengold::CampaignParty>(std::move(module), std::move(creation),
+                                                      files.game),
             std::move(saved)};
 }
 

@@ -394,7 +394,7 @@ void campaign()
         const auto item = c.add_item({.definition_id = e.key, .name = e.key, .quantity = 1});
         const auto shield =
             c.add_item({.definition_id = "shield", .name = "Shield", .quantity = 1});
-        CampaignParty party(module());
+        CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
         const auto id = party.add_pc(std::move(c));
         auto state = party.checkpoint();
         state.roster[0].vitals = {
@@ -412,7 +412,7 @@ void campaign()
             check(encode_campaign(party, nullptr, "catalog") == before,
                   "Rejected shield changes no equipment, HP or resources");
         }
-        CampaignParty restored(module());
+        CampaignParty restored(module(), GoldBoxGame::pool_of_radiance);
         restored.restore(
             decode_campaign(before, *srd5::character_rules(), *rules, "catalog", nullptr).party);
         check(encode_campaign(restored, nullptr, "catalog") == before,
@@ -425,11 +425,11 @@ void campaign()
     por::Equipment original;
     original.stored.type = 45;
     check(
-        equipment_conversion(original) == "longbow",
+        equipment_conversion(original, GoldBoxGame::pool_of_radiance) == "longbow",
         "Original type 45 remains Fine Composite Long Bow; it must not become the new SRD Heavy Crossbow");
     original.stored.value = 50;
     original.stored.stack_size = 1;
-    CampaignParty bought(module());
+    CampaignParty bought(module(), GoldBoxGame::pool_of_radiance);
     const auto buyer = bought.add_pc(hero());
     bought.set_wealth({0, 0, 0, 100, 0, 0, 0});
     bought.purchase(buyer, original);
@@ -442,7 +442,7 @@ void campaign()
     check(bought.profile(buyer).weapon_hands == 2,
           "Purchased Fine Composite Long Bow equips through normal campaign inventory");
     original.stored.magic_bonus = 1;
-    check(equipment_conversion(original) == "longbow+1",
+    check(equipment_conversion(original, GoldBoxGame::pool_of_radiance) == "longbow+1",
           "An enchanted bow converts with its bonus");
 }
 } // namespace

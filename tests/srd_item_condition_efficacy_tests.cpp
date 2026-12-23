@@ -590,7 +590,7 @@ void finish(CampaignParty &party, const CombatSession &c)
 // The bolt stays spent into the next fight, and a Long Rest gives it back.
 void javelin_returns_with_a_long_rest()
 {
-    CampaignParty party(rules());
+    CampaignParty party(rules(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(fighter());
     (void)awarded(party, id, original_item(21, {1, 83, 0}));
     const auto bolt_offered = [&](bool throw_it)
@@ -688,7 +688,7 @@ void speed_ends_without_lethargy()
 // for the fighter's 3) for an hour, into the next fight.
 void potion_of_giant_strength()
 {
-    CampaignParty party(rules());
+    CampaignParty party(rules(), GoldBoxGame::pool_of_radiance);
     auto armed = fighter();
     const auto sword = armed.add_item({.definition_id = "longsword", .name = "Longsword"});
     const auto id = party.add_pc(std::move(armed));
@@ -965,7 +965,7 @@ void dust_lasts_minutes()
     unsigned shortest = 99, longest = 0;
     for (std::uint64_t seed = 1; seed <= 40; ++seed)
     {
-        CampaignParty party(rules());
+        CampaignParty party(rules(), GoldBoxGame::pool_of_radiance);
         const auto id = party.add_pc(fighter()), friend_id = party.add_pc(fighter());
         (void)awarded(party, id, original_item(84, {1, 86, 0}, 1));
         auto c = campaign_fight(party, "dummy", seed);
@@ -1087,7 +1087,7 @@ void cursed_necklace_is_removed()
 {
     for (const bool temple : {false, true})
     {
-        CampaignParty party(rules());
+        CampaignParty party(rules(), GoldBoxGame::pool_of_radiance);
         const auto id = party.add_pc(fighter());
         const auto priest = party.add_pc(made("cleric", 5));
         const auto necklace = awarded(party, id, original_item(76, {}, -5, true));
@@ -1277,7 +1277,7 @@ void stunned_and_petrified()
 // after it.
 void petrified_outlasts_the_fight()
 {
-    CampaignParty party(rules());
+    CampaignParty party(rules(), GoldBoxGame::pool_of_radiance);
     const auto statue = party.add_pc(fighter());
     const auto companion = party.add_pc(fighter());
     party.turn_to_stone(statue);
@@ -1343,7 +1343,7 @@ void rotting_curse_blocks_healing()
 // gives back; at 0 the victim is dust, beyond Raise Dead.
 void rotting_curse_turns_to_dust()
 {
-    CampaignParty party(rules());
+    CampaignParty party(rules(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(made("fighter", 5));
     auto state = party.checkpoint();
     test::set_condition(party.rule_module(), state.roster.front(), 10, false,
@@ -1400,7 +1400,7 @@ void greater_restoration()
 // A Wight's Life Drain lowers the Hit Point maximum until a Long Rest.
 void life_drain_lasts_until_a_long_rest()
 {
-    CampaignParty party(rules());
+    CampaignParty party(rules(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(made("fighter", 5));
     const int whole = party.hit_point_maximum(id);
     for (std::uint64_t seed = 1; party.hit_point_maximum(id) == whole; ++seed)

@@ -27,8 +27,8 @@ using opengold::test::check;
 // Original item types (the original's item list).
 constexpr std::uint8_t dagger = 8, long_sword = 36, short_sword = 37, two_handed_sword = 38,
                        long_bow = 43, leather = 50, ring_mail = 53, scale_mail = 54,
-                       chain_mail = 55, shield = 59, gauntlets = 63, fire_resistance = 69,
-                       necklace = 76, bracers = 77, feather_falling = 90, protection = 93;
+                       chain_mail = 55, shield = 59, gauntlets = 63, ring = 69, necklace = 76,
+                       bracers = 77, feather_falling = 90, protection = 93;
 
 std::unique_ptr<RulesModule> module()
 {
@@ -160,7 +160,7 @@ bool changed(const std::optional<GearChange> &change, std::vector<std::string> e
 // Short Sword then stays in the pack.
 void better_weapon()
 {
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(fighter());
     wield(party, id, item(short_sword));
     check(changed(take(party, id, item(long_sword)), {"Long sword"}, {"Short sword"}) &&
@@ -177,7 +177,7 @@ void better_weapon()
 // defense, a shield goes on with the Long Sword from the pack.
 void shield_or_both_hands()
 {
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(fighter());
     wield(party, id, item(long_sword));
     wield(party, id, item(shield));
@@ -199,7 +199,7 @@ void shield_or_both_hands()
 // Fighter lacks the Strength for, stay in the pack.
 void armor()
 {
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(fighter());
     check(changed(take(party, id, item(leather)), {"Leather armor"}, {}),
           "Armor goes on when none is worn");
@@ -251,7 +251,7 @@ Character pool_character(std::string_view name)
 // anything that is not armor, are not grayed.
 void armor_that_adds_nothing()
 {
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto barbarian = party.add_pc(pool_character("Arlen Ashfall"));
     check(!party.adds_no_armor_class(barbarian, item(shield)), "A Shield raises a Barbarian's AC");
     wield(party, barbarian, item(shield));
@@ -286,7 +286,7 @@ int modifier(int score)
 // the member's, and the item's weight.
 void shop_previews()
 {
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(fighter());
     const auto &scores = party.member(id).character.sheet().scores;
     const int strength = modifier(scores[Ability::strength]);
@@ -352,13 +352,17 @@ std::vector<std::string> worn_keys(const CampaignParty &party, MemberId id)
 void worn_items()
 {
     using keys = std::vector<std::string>;
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(fighter());
     wield(party, id, item(chain_mail));
     check(take(party, id, item(protection, 1)) &&
               worn_keys(party, id) == keys{"chain_mail", "ring_of_protection+1"},
           "A Ring of Protection goes on");
-    check(take(party, id, item(fire_resistance)) &&
+    // Pool's own record: item power 61, worn (gdconsts.pas, randomItemTemplates).
+    // The type alone, 69, is any ring.
+    auto fireproof = item(ring);
+    fireproof.stored.effect_codes = {0, 61, 0x81};
+    check(take(party, id, fireproof) &&
               worn_keys(party, id) ==
                   keys{"chain_mail", "ring_of_fire_resistance", "ring_of_protection+1"},
           "A Ring of Fire Resistance goes on the other hand");
@@ -373,7 +377,10 @@ void worn_items()
     auto cursed = item(necklace, -2);
     cursed.stored.cursed_raw = 1;
     check(!take(party, id, cursed), "A known cursed necklace stays packed");
-    check(take(party, id, item(gauntlets)) &&
+    // Worn effect 0x83: the type, 63, is also Gauntlets of Dexterity's.
+    auto strong = item(gauntlets);
+    strong.stored.effect_codes = {0, 38, 0x83};
+    check(take(party, id, strong) &&
               worn_keys(party, id) == keys{"chain_mail", "gauntlets_of_ogre_power",
                                            "ring_of_fire_resistance", "ring_of_protection+2"},
           "Gauntlets of Ogre Power raise the Fighter's damage");
@@ -388,7 +395,7 @@ void worn_items()
 // replaces goes to the pack and the other stays for the off-hand attack.
 void two_weapons()
 {
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(fighter());
     wield(party, id, item(dagger));
     wield(party, id, item(dagger), EquipmentOperation::equip_other);
@@ -404,7 +411,7 @@ void magic()
 {
     check(unidentified_sword().label() == "Long sword (unidentified magic)",
           "An unidentified magic item is named as one");
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(fighter());
     wield(party, id, item(short_sword));
     check(!take(party, id, unidentified_sword(), UnidentifiedMagic::skip),
@@ -425,11 +432,11 @@ void magic()
 // Each member's preference is saved.
 void saved_preference()
 {
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(fighter());
     party.set_gear_preference(id, GearPreference::damage);
     const auto rules = module();
-    CampaignParty restored(module());
+    CampaignParty restored(module(), GoldBoxGame::pool_of_radiance);
     restored.restore(decode_campaign(encode_campaign(party, nullptr, "gear"),
                                      *srd5::character_rules(), *rules, "gear", nullptr)
                          .party);

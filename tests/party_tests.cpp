@@ -322,7 +322,7 @@ void two_weapon_equipment()
 {
     for (bool recruited : {false, true})
     {
-        CampaignParty party(module());
+        CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
         auto c = character("fighter", "Hands");
         const auto sword = c.add_item({.definition_id = "longsword", .name = "Longsword"}),
                    daggers = c.add_item({.definition_id = "dagger",
@@ -368,7 +368,7 @@ void two_weapon_equipment()
         check(party.member(id).equipped == held && party.member(id).vitals == vitals,
               "Illegal shield preserves loadout and resources");
         const auto saved = encode_campaign(party, nullptr, "hands");
-        CampaignParty loaded(module());
+        CampaignParty loaded(module(), GoldBoxGame::pool_of_radiance);
         loaded.restore(
             decode_campaign(saved, *srd5::character_rules(), *module(), "hands", nullptr).party);
         check(encode_campaign(loaded, nullptr, "hands") == saved,
@@ -412,7 +412,7 @@ void party_combat_appearance()
     catalog.assign_body(34, {"type_8_shield"});
     catalog.assign_body(24, {"type_36_shield"});
     catalog.assign_body(32, {"type_0_shield"});
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     auto pc = character(), npc = character("fighter", "Guard");
     auto appearance = pc.appearance();
     appearance.combat_body = 24;
@@ -488,7 +488,7 @@ void party_combat_appearance()
     const auto saved = encode_campaign(party, nullptr, "equipment-art-fixture");
     const auto decoded = decode_campaign(saved, *srd5::character_rules(), *module(),
                                          "equipment-art-fixture", nullptr);
-    CampaignParty restored(module());
+    CampaignParty restored(module(), GoldBoxGame::pool_of_radiance);
     restored.restore(decoded.party);
     for (const auto id : {pc_id, npc_id})
     {
@@ -519,7 +519,8 @@ void all_weapon_equipment()
     {
         if (option.original_type)
         {
-            hero.add_item({.definition_id = equipment_conversion(item(option.original_type)),
+            hero.add_item({.definition_id = equipment_conversion(item(option.original_type),
+                                                                 GoldBoxGame::pool_of_radiance),
                            .name = option.label,
                            .quantity = 1,
                            .original_type = option.original_type});
@@ -527,7 +528,7 @@ void all_weapon_equipment()
     }
     const auto shield = hero.add_item(
         {.definition_id = "shield", .name = "Shield", .quantity = 1, .original_type = 59});
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(std::move(hero));
     // A copy: equipping may replace the inventory the items live in.
     const auto items = party.member(id).character.inventory().items();
@@ -650,7 +651,7 @@ void goliath_occupancy()
                   {
                       return entry.first.starts_with("species:");
                   });
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(Character(*srd5::character_rules(), draft, human.appearance()));
     auto participants = party.participants();
     participants[0].cell = {2, 2};
@@ -700,7 +701,7 @@ void goliath_occupancy()
 // only when a tool opens them, and the game's own check refuses that party.
 void eight_player_characters()
 {
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     party.open_npc_positions_to_player_characters();
     for (unsigned i = 0; i < 8; ++i)
     {
@@ -719,7 +720,7 @@ void eight_player_characters()
         {
             CampaignParty::validate(party.checkpoint());
         });
-    CampaignParty game(module());
+    CampaignParty game(module(), GoldBoxGame::pool_of_radiance);
     rejects(
         [&]
         {
@@ -729,7 +730,7 @@ void eight_player_characters()
 
 void roster_and_equipment()
 {
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     auto original = character();
     const auto pc = party.add_pc(original);
     original.add_item({.definition_id = "other", .name = "External item"});
@@ -804,7 +805,7 @@ void roster_and_equipment()
             party.purchase(pc, item(8));
         });
     party.end_combat();
-    CampaignParty wizard(module());
+    CampaignParty wizard(module(), GoldBoxGame::pool_of_radiance);
     auto mage = wizard.add_pc(character("wizard"));
     wizard.set_wealth({0, 0, 0, 50, 0, 0, 0});
     wizard.purchase(mage, item(59));
@@ -821,7 +822,7 @@ void roster_and_equipment()
 // leader, the next conscious member while the leader is down, and saved.
 void party_leader()
 {
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto first = party.add_pc(character("fighter", "Ada"));
     const auto second = party.add_pc(character("fighter", "Bea"));
     check(party.leader() == first && party.spokesman() == first, "The first member leads at first");
@@ -840,7 +841,7 @@ void party_leader()
     check(party.leader() == second && party.spokesman() == first,
           "The next conscious member speaks while the leader is down");
     const auto saved = encode_campaign(party, nullptr, "leader");
-    CampaignParty loaded(module());
+    CampaignParty loaded(module(), GoldBoxGame::pool_of_radiance);
     loaded.restore(
         decode_campaign(saved, *srd5::character_rules(), *module(), "leader", nullptr).party);
     check(loaded.leader() == second, "The leader is saved");
@@ -867,7 +868,7 @@ void party_leader()
 // stands in: the first half in the front rank.
 void party_order()
 {
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     std::vector<MemberId> ids;
     for (const auto *name : {"Ada", "Bea", "Cy", "Dot"})
     {
@@ -884,7 +885,7 @@ void party_order()
     check(slots[0] == ids[0] && slots[2] == ids[2] && slots[3] == ids[3],
           "A character can move to the end");
     const auto saved = encode_campaign(party, nullptr, "order");
-    CampaignParty loaded(module());
+    CampaignParty loaded(module(), GoldBoxGame::pool_of_radiance);
     loaded.restore(
         decode_campaign(saved, *srd5::character_rules(), *module(), "order", nullptr).party);
     check(loaded.state().slots == slots, "The order is saved");
@@ -972,7 +973,7 @@ void class_weapon_proficiency()
         {
             auto pc = make_character(klass);
             const auto item_id = pc.add_item({.definition_id = weapon, .name = weapon});
-            CampaignParty party(module());
+            CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
             const auto id = party.add_pc(std::move(pc));
             party.equip(id, item_id);
             auto wounded = party.checkpoint();
@@ -981,7 +982,7 @@ void class_weapon_proficiency()
             const auto saved = encode_campaign(party, nullptr, "weapon-proficiency");
             auto decoded = decode_campaign(saved, *srd5::character_rules(), *rules,
                                            "weapon-proficiency", nullptr);
-            CampaignParty loaded(module());
+            CampaignParty loaded(module(), GoldBoxGame::pool_of_radiance);
             loaded.restore(std::move(decoded.party));
             check(loaded.profile(id).melee_attack_bonus == 5,
                   "Campaign reload recomputes the correct Rogue/Monk attack bonus");
@@ -1035,7 +1036,7 @@ void class_weapon_proficiency()
 
 void stabilization_handoff()
 {
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto hero = party.add_pc(character());
     party.add_pc(character("fighter", "Conscious ally"));
     auto state = party.checkpoint();
@@ -1088,7 +1089,7 @@ void stabilization_handoff()
     const auto saved = encode_campaign(party, nullptr, "stabilization");
     auto loaded =
         decode_campaign(saved, *srd5::character_rules(), *rules, "stabilization", nullptr);
-    CampaignParty restored(module());
+    CampaignParty restored(module(), GoldBoxGame::pool_of_radiance);
     restored.restore(std::move(loaded.party));
     check(restored.member(hero).vitals == party.member(hero).vitals,
           "Stable state and cleared counters survive campaign save/reload");
@@ -1096,7 +1097,7 @@ void stabilization_handoff()
 
 void remaining_turn_handoff()
 {
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto hero = party.add_pc(character());
     auto state = party.checkpoint();
     state.roster[0].vitals = {
@@ -1155,7 +1156,7 @@ void remaining_turn_handoff()
     const auto saved = encode_campaign(party, nullptr, "remaining-turn");
     auto loaded =
         decode_campaign(saved, *srd5::character_rules(), *rules, "remaining-turn", nullptr);
-    CampaignParty restored(module());
+    CampaignParty restored(module(), GoldBoxGame::pool_of_radiance);
     restored.restore(std::move(loaded.party));
     check(encode_campaign(restored, nullptr, "remaining-turn") == saved,
           "Campaign reload preserves post-combat HP, spent recovery and exact clock");
@@ -1257,7 +1258,7 @@ void finish(CombatDemo &fight)
 
 void combat_handoff()
 {
-    auto party = std::make_shared<CampaignParty>(module());
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     auto pc = party->add_pc(character("wizard", "Mage"));
     const auto guard = party->recruit("guard", character());
     party->set_wealth({0, 0, 0, 50, 0, 0, 0});
@@ -1375,7 +1376,7 @@ CampaignEncounter encounter_fixture()
 
 void campaign_encounters()
 {
-    auto party = std::make_shared<CampaignParty>(module());
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     const auto pc = party->add_pc(character("wizard", "Wounded mage"));
     party->add_pc(character("fighter", "Companion"));
     auto checkpoint = party->checkpoint();
@@ -1498,7 +1499,7 @@ void campaign_encounters()
 // member wakes up Prone, and no enemy is affected.
 void camp_ambush_encounter()
 {
-    auto party = std::make_shared<CampaignParty>(module());
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     party->add_pc(character("wizard", "Sleeping mage"));
     party->add_pc(character("fighter", "Sleeping guard"));
     auto observed = std::make_shared<EncounterObservation>();
@@ -1555,7 +1556,7 @@ std::vector<EntityId> placed_monsters(const Encounter &encounter)
 // fight (PLACE-1), but a fight never starts without any monster.
 void crowded_band_leaves_monsters_out()
 {
-    auto party = std::make_shared<CampaignParty>(module());
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     party->add_pc(character("fighter"));
     auto observed = std::make_shared<EncounterObservation>();
     {
@@ -1589,7 +1590,7 @@ void crowded_band_leaves_monsters_out()
 // (PlaceAllCreatures), so the fight still begins with every fighter.
 void enclosed_square_does_not_stop_a_fight()
 {
-    auto party = std::make_shared<CampaignParty>(module());
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     party->add_pc(character("fighter"));
     party->add_pc(character("cleric", "Second"));
     CampaignEncounter encounter;
@@ -1621,7 +1622,7 @@ void enclosed_square_does_not_stop_a_fight()
 // for any free space stays out of the fight, which goes on without it.
 void ally_without_room_is_left_out()
 {
-    auto party = std::make_shared<CampaignParty>(module());
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     party->add_pc(character("fighter"));
     CampaignEncounter encounter;
     // One open row: no two-by-two space anywhere.
@@ -1651,7 +1652,7 @@ void ally_without_room_is_left_out()
 
 void allied_campaign_movement()
 {
-    auto party = std::make_shared<CampaignParty>(module());
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     const auto mover = party->add_pc(character());
     party->add_pc(character("cleric", "Ally"));
     party->add_pc(character("wizard", "Second ally"));
@@ -1694,7 +1695,7 @@ void allied_campaign_movement()
     auto rules = module();
     auto loaded =
         decode_campaign(saved, *srd5::character_rules(), *rules, "allied-transit", nullptr);
-    CampaignParty restored(module());
+    CampaignParty restored(module(), GoldBoxGame::pool_of_radiance);
     restored.restore(std::move(loaded.party));
     check(encode_campaign(restored, nullptr, "allied-transit") == saved,
           "Campaign handoff and reload retain exact post-transit vitals, resources and time");
@@ -1780,7 +1781,7 @@ class InvalidInitialModule final : public test::ForwardingModule
 
 void combat_ownership()
 {
-    auto party = std::make_shared<CampaignParty>(module());
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party->add_pc(character());
     const auto before = party->member(id).vitals;
     CombatDemo invalid(std::make_unique<InvalidInitialModule>());
@@ -1824,7 +1825,7 @@ void combat_ownership()
 
 void progression_and_services()
 {
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto pc = party.add_pc(character("fighter", "Progress"));
     auto damaged = party.checkpoint();
     damaged.roster[0].vitals.hit_points -= 2;
@@ -1882,7 +1883,7 @@ void progression_and_services()
                   "SRD13 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 \"\" 0 0 0 0 0 0 0 FX9 1 0 0",
           "Healing charges once, clears death saves and preserves spent resources");
     const auto checkpoint = party.checkpoint();
-    CampaignParty restored(module());
+    CampaignParty restored(module(), GoldBoxGame::pool_of_radiance);
     restored.restore(checkpoint);
     check(restored.member(pc).vitals == party.member(pc).vitals && restored.time_hours() == 32 &&
               restored.state().wealth[3] == 0,
@@ -1925,7 +1926,7 @@ void caster_advancement()
 {
     for (const auto *klass : {"wizard", "cleric"})
     {
-        CampaignParty party(module());
+        CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
         auto c = character(klass);
         auto draft = c.creation_data();
         draft.race = "dwarf";
@@ -1972,7 +1973,7 @@ void caster_advancement()
 
 void temple_party_purse()
 {
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto other = party.add_pc(character()), target = party.add_pc(character("wizard"));
     party.set_wealth({0, 0, 0, 90, 0, 0, 0});
     auto state = party.checkpoint();
@@ -2020,7 +2021,7 @@ void dynamic_checkpoint()
         check(p.armor_class == std::max(expected, 10 + pc.sheet().modifiers[Ability::dexterity]) &&
                   p.hit_points == pc.sheet().hit_points,
               "All twelve classes have correct unarmored AC and HP profiles");
-        CampaignParty party(module());
+        CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
         const auto id = party.add_pc(pc);
         auto participants = party.participants();
         participants[0].cell = {0, 0};
@@ -2075,7 +2076,7 @@ void unloadable_combat_looks()
         return;
     }
     const auto art = por::CharacterArt::load(directory);
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(character());
     const auto &member = party.member(id);
     const auto original = por::party_combat_icons(member, art, nullptr);
@@ -2126,7 +2127,7 @@ void combat_demo_fixture()
         const auto pool = character_pool(*characters, por::CharacterArt::load(directory));
         for (const auto &member : pool)
         {
-            auto party = std::make_shared<CampaignParty>(module());
+            auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
             const auto id = party->add_pc(member);
             party->award_experience(party->rule_module().experience_for_level(5), "test");
             while (party->can_advance(id))
@@ -2166,7 +2167,7 @@ void combat_demo_fixture()
                                      return candidate.creation_data().character_class == "fighter";
                                  });
         check(fighter != pool.end(), "The pool has a Fighter");
-        auto party = std::make_shared<CampaignParty>(module());
+        auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
         const auto id = party->add_pc(*fighter);
         outfit_pool_member(*party, id);
         const auto &member = party->member(id);
@@ -2391,7 +2392,7 @@ void scripted_picture_animates()
         district->script = 20;
         district->bank = 2;
         resources->districts[20] = district;
-        auto party = std::make_shared<CampaignParty>(module());
+        auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
         (void)party->add_pc(character("fighter"));
         por::RolfTourSession town({}, gate, {}, 0x9914, {}, resources);
         town.campaign_party(party);
@@ -2442,7 +2443,7 @@ void monster_picture_before_combat()
     district->script = 20; // the Slums script loads it
     district->bank = 2;
     resources->districts[20] = district;
-    auto party = std::make_shared<CampaignParty>(module());
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     (void)party->add_pc(character("fighter"));
     por::RolfTourSession town({}, gate, {}, 0x9914, {}, resources);
     town.campaign_party(party);
@@ -2478,7 +2479,7 @@ void encounter_with_nobody()
     district->script = 20;
     district->bank = 2;
     resources->districts[20] = district;
-    auto party = std::make_shared<CampaignParty>(module());
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     (void)party->add_pc(character("fighter"));
     por::RolfTourSession town({}, gate, {}, 0x9914, {}, resources);
     town.campaign_party(party);
@@ -2515,7 +2516,7 @@ void each_fight_rolls_its_own_dice()
     district->script = 20;
     district->bank = 2;
     resources->districts[20] = district;
-    auto party = std::make_shared<CampaignParty>(module());
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     (void)party->add_pc(character("fighter"));
     por::RolfTourSession town({}, gate, {}, 0x9914, {}, resources);
     town.campaign_party(party);
@@ -2583,7 +2584,7 @@ void rejected_combat_handoff()
     resources->districts[20] = district;
     for (const auto *klass : {"rogue", "fighter"})
     {
-        auto party = std::make_shared<CampaignParty>(module());
+        auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
         const auto id = party->add_pc(character(klass));
         const auto before = party->checkpoint();
         por::RolfTourSession town({}, gate, {}, 0x9914, {}, resources);
@@ -2678,7 +2679,7 @@ Snapshot start_orc_encounter(por::RolfTourSession &town,
 void victory_beside_dead_member()
 {
     const auto resources = orc_encounter_resources();
-    auto party = std::make_shared<CampaignParty>(module());
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     (void)party->add_pc(character("fighter"));
     const auto fallen = party->add_pc(character("fighter", "Bo"));
     auto state = party->checkpoint();
@@ -2711,7 +2712,7 @@ void victory_beside_dead_member()
 void attack_ally_turns_companions()
 {
     const auto resources = orc_encounter_resources();
-    auto party = std::make_shared<CampaignParty>(module());
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     const auto leader = party->add_pc(character("fighter"));
     const auto companion = party->recruit("por:MON3CHA:99", character("fighter", "Gil"));
     por::RolfTourSession town({}, resources->programs.at(0), {}, 0x9914, {}, resources);
@@ -2753,7 +2754,7 @@ void attack_ally_turns_companions()
 void victory_when_every_monster_fled()
 {
     const auto resources = orc_encounter_resources();
-    auto party = std::make_shared<CampaignParty>(module());
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     (void)party->add_pc(character("fighter"));
     por::RolfTourSession town({}, resources->programs.at(0), {}, 0x9914, {}, resources);
     auto result = start_orc_encounter(town, party);
@@ -2785,7 +2786,7 @@ void victory_with_a_monster_left_out()
     resources->districts[20] = district;
     const auto experience_won = [&](bool leave_one_out)
     {
-        auto party = std::make_shared<CampaignParty>(module());
+        auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
         (void)party->add_pc(character("fighter"));
         (void)party->add_pc(character("fighter", "Bo"));
         por::RolfTourSession town({}, resources->programs.at(0), {}, 0x9914, {}, resources);
@@ -2844,13 +2845,13 @@ void monsters_bring_their_gear()
         return town.pending_encounter().value().enemies.front().inventory;
     };
     {
-        auto party = std::make_shared<CampaignParty>(module());
+        auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
         (void)party->add_pc(character("fighter"));
         por::RolfTourSession town({}, resources->programs.at(0), {}, 0x9914, {}, resources);
         check(encounter(Difficulty::normal, town, party).empty(),
               "On Normal a monster brings no gear into the fight");
     }
-    auto party = std::make_shared<CampaignParty>(module());
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party->add_pc(character("fighter"));
     por::RolfTourSession town({}, resources->programs.at(0), {}, 0x9914, {}, resources);
     const auto gear = encounter(Difficulty::hard, town, party);
@@ -2890,7 +2891,7 @@ void monsters_bring_their_gear()
 void a_charmed_member_keeps_its_gear()
 {
     const auto resources = orc_encounter_resources();
-    auto party = std::make_shared<CampaignParty>(module());
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     const auto fighter = party->add_pc(character("fighter"));
     const auto charmed = party->add_pc(character("fighter"));
     por::RolfTourSession town({}, resources->programs.at(0), {}, 0x9914, {}, resources);
@@ -2941,7 +2942,7 @@ void failed_combat_result_rolls_back()
     for (long failing = 0;; ++failing)
     {
         check(failing < 100000, "Resolving the fight eventually completes");
-        auto party = std::make_shared<CampaignParty>(module());
+        auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
         const auto fighter = party->add_pc(character("fighter"));
         const auto before_event = encode_campaign(*party, nullptr, "rollback");
         por::RolfTourSession town({}, resources->programs.at(0), {}, 0x9914, {}, resources);
@@ -3021,7 +3022,7 @@ Bytes packed_text(std::string_view text)
 // the hall's services until the party leaves (docs/RECOVERY-GUIDE.md).
 void training_hall_service()
 {
-    auto party = std::make_shared<CampaignParty>(module());
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     const auto ada = party->add_pc(character("fighter", "Ada"));
     const auto bea = party->add_pc(character("wizard", "Bea"));
     party->set_wealth({0, 0, 0, 1300, 0, 0, 0});
@@ -3092,7 +3093,7 @@ void training_hall_service()
 
 void recovery_hosts()
 {
-    auto party = std::make_shared<CampaignParty>(module());
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     const auto pc = party->add_pc(character());
     auto state = party->checkpoint();
     state.roster[0].vitals = {
@@ -3229,7 +3230,7 @@ void recovery_hosts()
 
 void reward_reentry()
 {
-    auto party = std::make_shared<CampaignParty>(module());
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     const auto pc = party->add_pc(character("wizard"));
     party->recruit("guard", character());
     for (unsigned payment = 0; payment < 2; ++payment)
@@ -3258,7 +3259,7 @@ std::shared_ptr<const por::EclProgram> shop_program()
 
 void shop_buyer_switch()
 {
-    auto party = std::make_shared<CampaignParty>(module());
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     auto first = party->add_pc(character("fighter", "First"));
     (void)party->add_pc(character("cleric", "Second"));
     party->set_wealth({0, 0, 0, 300, 0, 0, 0});
@@ -3292,7 +3293,7 @@ void shop_buyer_switch()
 // A slot scan can leave the script on the empty slot a companion then takes.
 void companion_joins_scanned_slot()
 {
-    auto party = std::make_shared<CampaignParty>(module());
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     (void)party->add_pc(character("fighter", "First"));
     party->set_wealth({0, 0, 0, 300, 0, 0, 0});
     // LOAD CHARACTER of the empty slot 6; ADD NPC 7 with morale 70; exit.
@@ -3314,7 +3315,7 @@ void companion_joins_scanned_slot()
 // runs, the script's record must follow, not read back as a heal past the maximum.
 void curse_lowers_hit_points_during_a_script()
 {
-    auto party = std::make_shared<CampaignParty>(module());
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     const auto first = party->add_pc(character("fighter", "First"));
     const auto profile = party->profile(first);
     std::optional<rules::VitalState> cursed;
@@ -3380,7 +3381,7 @@ void curse_lowers_hit_points_during_a_script()
 
 void script_handoff()
 {
-    auto party = std::make_shared<CampaignParty>(module());
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     auto first = party->add_pc(character("fighter", "First")),
          second = party->add_pc(character("cleric", "Second"));
     party->set_wealth({0, 0, 0, 300, 0, 0, 0});
@@ -3450,7 +3451,7 @@ void script_handoff()
 
 void original_loot()
 {
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto first = party.add_pc(character());
     (void)party.add_pc(character("cleric", "Bo"));
     party.set_wealth({0, 65530, 0, 0, 0, 0, 0});
@@ -3484,7 +3485,7 @@ void original_loot()
 // owner, 2026-12-20).
 void npcs_take_shares_by_the_leaders_charisma()
 {
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto leader = party.add_pc(character());
     party.add_pc(character("fighter", "Bo"));
     const auto hireling = party.recruit("test:hireling", character("fighter", "Hireling"));
@@ -3517,7 +3518,7 @@ void npcs_take_shares_by_the_leaders_charisma()
 // story route claims over 1,024 rewards.
 void many_fights_claim_their_rewards()
 {
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto first = party.add_pc(character());
     constexpr unsigned fights = 1500;
     for (unsigned fight = 0; fight < fights; ++fight)
@@ -3531,7 +3532,7 @@ void many_fights_claim_their_rewards()
               party.member(first).experience == fights,
           "Every fight pays its loot and experience");
     const auto saved = encode_campaign(party, nullptr, "many-fights");
-    CampaignParty loaded(module());
+    CampaignParty loaded(module(), GoldBoxGame::pool_of_radiance);
     loaded.restore(
         decode_campaign(saved, *srd5::character_rules(), *module(), "many-fights", nullptr).party);
     check(loaded.state().claimed_rewards == party.state().claimed_rewards,
@@ -3542,7 +3543,7 @@ void many_fights_claim_their_rewards()
 // class group and level, AC of worn armor, current HP and spellcaster levels.
 void party_strength()
 {
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     auto armored = character("fighter", "Armored");
     const auto mail = armored.add_item({.definition_id = "chain_mail", .name = "Chain mail"});
     const auto shield = armored.add_item({.definition_id = "shield", .name = "Shield"});
@@ -3597,7 +3598,7 @@ void party_strength()
 // Restoration.
 void srd_trap_door_save()
 {
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto id = party.add_pc(character());
     const auto bonus = party.saving_throw_bonus(id, rules::Ability::constitution);
     check(bonus.has_value(), "An SRD member has a Constitution save bonus");
@@ -3619,7 +3620,7 @@ void script_race_codes()
 {
     const auto race_code = [](const Character &c)
     {
-        CampaignParty party(module());
+        CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
         party.add_pc(Character(c));
         const auto reply = por::party_character_reply(party, PartySlot{0});
         const auto race =
@@ -3650,7 +3651,7 @@ void script_race_codes()
 // member can take or buy; coins weigh nothing.
 void carrying_capacity()
 {
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto human = character();
     auto draft = human.creation_data();
     draft.race = "goliath";
@@ -3721,7 +3722,7 @@ void carrying_capacity()
 // read, and an item with no SRD conversion.
 void usable_items()
 {
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto fighter = party.add_pc(character("fighter", "Ada"));
     const auto wizard = party.add_pc(character("wizard", "Bo"));
     auto scroll = item(61);
@@ -3765,7 +3766,7 @@ void forwarding_defaults()
 // its record (eclvm.pas, EclAddNpc). A player character is not marked.
 void npcs_fight_marked_as_npcs()
 {
-    CampaignParty party(module());
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
     const auto pc = party.add_pc(character());
     const auto guard = party.recruit("test:guard", character("fighter", "Guard"));
     const auto scout = party.recruit("test:scout", character("fighter", "Scout"), 61);

@@ -199,7 +199,8 @@ void print_equipment(const opengold::por::CreatureCatalog &catalog)
             plain.stored.magic_bonus = 0;
             plain.stored.cursed_raw = 0;
             plain.stored.effect_codes = {};
-            const auto key = opengold::equipment_conversion(plain);
+            const auto key =
+                opengold::equipment_conversion(plain, opengold::GoldBoxGame::pool_of_radiance);
             const auto *worn = opengold::srd5::detail::armor(key);
             if (!item.stored.readied() || !worn ||
                 worn->category == opengold::srd5::detail::ArmorCategory::shield)

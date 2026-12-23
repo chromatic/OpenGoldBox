@@ -5468,7 +5468,8 @@ void contingency()
 struct Camp
 {
     CampaignParty party{srd5::load(std::filesystem::path(OPENGOLD_SOURCE_DIR) /
-                                   "data/rules/srd-5.2.1/combat.rules")};
+                                   "data/rules/srd-5.2.1/combat.rules"),
+                        GoldBoxGame::pool_of_radiance};
     MemberId id{};
 
     explicit Camp(const Character &member) : id(party.add_pc(member))
@@ -5689,8 +5690,10 @@ constexpr unsigned temple_map = 20, far_map = 29;
 
 struct Journey
 {
-    std::shared_ptr<CampaignParty> party{std::make_shared<CampaignParty>(srd5::load(
-        std::filesystem::path(OPENGOLD_SOURCE_DIR) / "data/rules/srd-5.2.1/combat.rules"))};
+    std::shared_ptr<CampaignParty> party{
+        std::make_shared<CampaignParty>(srd5::load(std::filesystem::path(OPENGOLD_SOURCE_DIR) /
+                                                   "data/rules/srd-5.2.1/combat.rules"),
+                                        GoldBoxGame::pool_of_radiance)};
     std::unique_ptr<por::RolfTourSession> town;
 };
 

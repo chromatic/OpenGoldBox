@@ -235,7 +235,8 @@ void LevelUpLabView::create_character()
     }
     fill_choices(*rules, draft);
     auto next = std::make_unique<opengold::CampaignParty>(
-        opengold::srd5::load(presentation::path_from_godot(game_rules_file())), rules);
+        opengold::srd5::load(presentation::path_from_godot(game_rules_file())), rules,
+        opengold::GoldBoxGame::pool_of_radiance);
     const auto id = next->add_pc(opengold::Character(*rules, std::move(draft), {}));
     next->award_experience(2700, "level-up-lab");
     const int target = required_node<OptionButton>(*this, "%CurrentLevel").get_selected() + 1;
@@ -295,7 +296,8 @@ void LevelUpLabView::load_character(const std::filesystem::path &path)
     {
         throw std::runtime_error(N_("This is not a single-character level-up demo save"));
     }
-    auto next = std::make_unique<opengold::CampaignParty>(std::move(module), std::move(rules));
+    auto next = std::make_unique<opengold::CampaignParty>(std::move(module), std::move(rules),
+                                                          opengold::GoldBoxGame::pool_of_radiance);
     next->restore(std::move(saved.party));
     const auto id = next->state().roster.front().id;
     (void)next->profile(id);
