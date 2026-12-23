@@ -808,7 +808,7 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
         return;
     case detail::Rider::enlarge_reduce:
     {
-        const bool enlarge = verb == "enlarge";
+        const bool enlarge = detail::without_cast_suffix(verb) == "enlarge";
         detail::apply_spell_benefit(
             target.effects, effect_source(a), a.source.name,
             enlarge ? detail::EffectKind::enlarged : detail::EffectKind::reduced, 0);
@@ -1740,7 +1740,7 @@ void Session::cast_resolved_spell(const detail::SpellDef &spell, std::string_vie
         against_poisoned_ = spell.rider == detail::Rider::contagion ||
                             detail::without_cast_suffix(verb) == "eyebite_sickened";
         const detail::ResetAtExit<bool> against_poisoned_reset{against_poisoned_, false};
-        if (verb == "enlarge" || spell.rider == detail::Rider::maze ||
+        if (detail::without_cast_suffix(verb) == "enlarge" || spell.rider == detail::Rider::maze ||
             spell.rider == detail::Rider::power_word_stun ||
             (!construct &&
              !(charm_or_fear
