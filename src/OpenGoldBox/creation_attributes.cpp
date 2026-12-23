@@ -356,7 +356,7 @@ void CharacterCreationView::show_attributes(const CharacterSheet *sheet)
     data["original"] = original;
     data["title"] = steps_title();
     data["rules"] = steps_rules();
-    data["steps"] = required_node<Label>(*this, "Steps").get_text();
+    data["steps"] = required_node<Label>(*this, "PlainSteps/Steps").get_text();
     data["name"] = presentation::gs(creator.draft().name);
     data["identity"] = String();
     data["deduct"] = creator.point_budget() < 0;

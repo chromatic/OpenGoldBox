@@ -245,7 +245,7 @@ func selected_text(path: String) -> String:
 func page_snapshot(with_scores := true) -> Array:
 	var title := page()
 	var lines := [title, "Next " + ("off" if node("Next").disabled else "on"),
-		"Instructions: " + node("Instructions").text, "Steps: " + node("Steps").text.replace("\n", " "),
+		"Instructions: " + node("Instructions").text, "Steps: " + node("PlainSteps/Steps").text.replace("\n", " "),
 		"Status: " + status_text()]
 	if title == RACE_PAGE:
 		lines.append_array(["Name: " + node("Name").text, "Race: " + selected_text("Choices"), "Gender: " + selected_text("Gender")])
@@ -405,35 +405,6 @@ func readable(control: Control) -> bool:
 	if control is Label or control is Button: return control.text.strip_edges() != ""
 	return true
 
-# Where a control's text is drawn: a label's box is often wider and taller
-# than its words.
-func text_rect(control: Control) -> Rect2:
-	var rect := control.get_global_rect()
-	if control is RichTextLabel:
-		return Rect2(rect.position, Vector2(rect.size.x, minf(rect.size.y, control.get_content_height())))
-	if not control is Label:
-		return rect
-	var label: Label = control
-	var font: Font = label.get_theme_font("font")
-	var font_size := label.get_theme_font_size("font_size")
-	var wraps := label.autowrap_mode != TextServer.AUTOWRAP_OFF
-	var lines := label.get_visible_line_count() if wraps else label.text.count("\n") + 1
-	var height := lines * font.get_height(font_size) + maxi(lines - 1, 0) * label.get_theme_constant("line_spacing")
-	var width := rect.size.x
-	if not wraps:
-		width = 0.0
-		for line in label.text.split("\n"):
-			width = maxf(width, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
-		width = minf(width, rect.size.x)
-	var x := rect.position.x
-	if label.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER: x += (rect.size.x - width) / 2
-	elif label.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT: x += rect.size.x - width
-	height = minf(height, rect.size.y)
-	var y := rect.position.y
-	if label.vertical_alignment == VERTICAL_ALIGNMENT_CENTER: y += (rect.size.y - height) / 2
-	elif label.vertical_alignment == VERTICAL_ALIGNMENT_BOTTOM: y += rect.size.y - height
-	return Rect2(x, y, width, height)
-
 # Nothing the player reads or clicks is off the window, cut off, or drawn
 # over something else.
 func check_layout() -> void:
@@ -461,12 +432,12 @@ func check_layout() -> void:
 			bug("text cut off", title + " " + control.name + " '" + control.get_parsed_text().substr(0, 60) + "'")
 	for i in range(shown.size()):
 		var a: Control = shown[i]
-		var ra := text_rect(a)
+		var ra := preload("ui_audit_checks.gd").shown_rect(a)
 		for j in range(i + 1, shown.size()):
 			var b: Control = shown[j]
 			if a.is_ancestor_of(b) or b.is_ancestor_of(a): continue
 			if inside_scroll(a) != inside_scroll(b): continue
-			var overlap := ra.intersection(text_rect(b))
+			var overlap := ra.intersection(preload("ui_audit_checks.gd").shown_rect(b))
 			if overlap.size.x > 2 and overlap.size.y > 2:
 				bug("controls drawn over each other", title + " " + a.name + " and " + b.name)
 
@@ -728,7 +699,7 @@ func check_sheet(klass: String) -> void:
 	internal.compile("\\b[a-z_]+:[a-z_]+")
 	for found in internal.search_all(sheet):
 		bug("sheet shows an internal name", found.get_string())
-	var steps: String = node("Steps").text
+	var steps: String = node("PlainSteps/Steps").text
 	var seen := {}
 	for title in chosen:
 		if not steps.contains(title): continue

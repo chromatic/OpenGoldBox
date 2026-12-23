@@ -236,6 +236,6 @@ func run_checks() -> void:
 	await settle()
 	await settle()
 	if not require(current_scene != null and current_scene.name == "CharacterCreation", "Create new party opens character creation"): return
-	if not require(current_scene.get_node("Steps").text.contains("2. Class"), "Begin without changing rules opens Original creation"): return
+	if not require(current_scene.get_node("PlainSteps/Steps").text.contains("2. Class"), "Begin without changing rules opens Original creation"): return
 	print("Startup check passed: OpenGoldBox's title, the main menu, the games, Pool of Radiance's title and menu, keys, clicks and Escape")
 	quit(0)

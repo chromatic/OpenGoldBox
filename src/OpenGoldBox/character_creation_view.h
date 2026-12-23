@@ -186,6 +186,7 @@ class CharacterCreationView : public godot::Control
     void show_saving_throws();
     void close_saving_throws();
     void update_saving_throws(const godot::String &value);
+    void update_name_feedback();
     void name_changed(godot::String value);
     void portrait_part(int direction);
     void portrait_selected(std::int64_t index);

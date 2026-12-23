@@ -92,7 +92,7 @@ func run_checks() -> void:
 		"Train opens the specialization page in the town's place: " + str(offered()))
 	require((node("PageTitle") as Label).text.contains("Runner") and (node("Next") as Button).disabled,
 		"The page names the trainee and waits for the specialization")
-	require(not (node("Skills") as Control).visible and not (node("Steps") as Control).visible,
+	require(not (node("Skills") as Control).visible and not (node("PlainSteps") as Control).visible,
 		"Only the training's page shows")
 
 	var raise := first_raise("Specializations/Scroll/Rows")

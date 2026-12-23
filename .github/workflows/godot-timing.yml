@@ -22,21 +22,30 @@ permissions:
 
 jobs:
   demo-timing:
-    runs-on: macos-15
+    # GitHub often has no free arm64 macOS runner and drops the job unrun.
+    runs-on: macos-15-intel
     timeout-minutes: 20
     defaults:
       run:
         shell: bash
     env:
       GODOT_VERSION: 4.7.2
+      CCACHE_VERSION: 4.14.4
+      CCACHE_SHA256: de1429cbcd37d761c5b01153aa99f6f7df7b9a6796d0bd6661bea72782954c72
       BUILD_DIR: build/godot-timing
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Install build tools and Godot
+      - name: Install ccache and Godot
         run: |
-          brew install ccache ninja
+          # Homebrew compiles ccache and its dependencies from source on Intel.
+          ccache="ccache-${CCACHE_VERSION}-darwin"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/$ccache.tar.gz" \
+            "https://github.com/ccache/ccache/releases/download/v${CCACHE_VERSION}/$ccache.tar.gz"
+          echo "$CCACHE_SHA256  $RUNNER_TEMP/$ccache.tar.gz" | shasum -a 256 -c -
+          tar -xzf "$RUNNER_TEMP/$ccache.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/$ccache" >> "$GITHUB_PATH"
           archive="Godot_v${GODOT_VERSION}-stable_macos.universal"
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/$archive.zip" \
             "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/$archive.zip"
