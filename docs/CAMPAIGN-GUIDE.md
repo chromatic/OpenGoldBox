@@ -2870,7 +2870,9 @@ gear.
      the undead (type 4) 2 better and harder (`EffUndeadSlayer`).
      *Curse*'s ring of spell failure (74) spoils half its bearer's spells in
      a fight: a memorized one is kept, an item's charge is spent and the
-     caster's actions end (`magic.pas`, `CastSpell`). *Champions*' mace of
+     caster's actions end (`magic.pas`, `CastSpell`). Its bearer, and that of
+     *Curse*'s dragon slayer (75), strikes no enemy leaving its side, there
+     and in *Gateway* (`cbtacts.pas`, `AttacksOfOpportunity`). *Champions*' mace of
      disruption (117) destroys the undead its records flag and strikes the
      others they flag twice as hard; *Death Knights*' strikes twice as hard
      at all it flags and destroys every other undead (`EffDisruption`).
@@ -3117,7 +3119,10 @@ gear.
      as the original's is, before Haste and Slow. The fight's end clears it,
      as before. Boots of speed double a creature's movement in *Secret*,
      *Pools of Darkness*, *Treasures* and *Death Knights* (`RecalcMovement`),
-     *Dark Queen* and *Unlimited Adventures* (`hero.c`, `recalc_stats`).
+     *Dark Queen* and *Unlimited Adventures* (`hero.c`, `calc_move`). These
+     games count whole squares, Haste's double, then Slow's half, then the
+     boots' double (a slowed 9 is 4, and 8 in the boots), and add the
+     script's modifier last, where a sum below 1 is 1.
    - Out of doors a fireball catches only those within 2 squares of its aim
      (`SpellFireball`).
 8. Spells in combat. In parts:
@@ -3518,7 +3523,9 @@ item none of the buyer's classes may use is shown in red.
   a neighbor too, for 1d6+2, the Strength bonus and its plus beside its
   target and 1d4+1 and its plus from afar (`HasThrowableWeapon`,
   `HasReadiedHoopak`, `EffSetAttackDamage`; `fxcombat.c`,
-  `fx_fixed_dice_attack`). A robe
+  `fx_fixed_dice_attack`). A magic one's attack roll starts from its bearer's
+  own THAC0: Strength's bonus counts beside the target and Dexterity's from
+  afar, but not its plus nor the 2 a kender has with a plain one. A robe
   of the other magical order is refused ("Wrong Magical Order"); from *Death
   Knights* on a thief of level 10 or more wears any, and one of a lower
   level is told "Thief Level Too Low".

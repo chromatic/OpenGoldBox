@@ -529,6 +529,31 @@ void end_pool_animation(Combatant &target);
            game == GoldBoxGame::unlimited_adventures;
 }
 
+// The games whose own boots of speed double a movement: Secret, Death Knights,
+// the 256-color games and Unlimited Adventures. There a movement takes whole
+// squares at each step, Haste's double, Slow's half and then the boots' double
+// (charhlp.pas, RecalcMovement; hero.c, calc_move), so that a slowed 9 squares
+// in the boots are 8.
+[[nodiscard]] constexpr bool boots_double_movement(GoldBoxGame game) noexcept
+{
+    return game == GoldBoxGame::secret_of_the_silver_blades ||
+           game == GoldBoxGame::death_knights_of_krynn || vga_engine(game) ||
+           game == GoldBoxGame::unlimited_adventures;
+}
+
+// A creature's squares a round in those games, before its script's modifier.
+struct MovementEffects
+{
+    bool hasted{}, slowed{}, boots{};
+};
+
+[[nodiscard]] constexpr int whole_squares(int movement, MovementEffects effects) noexcept
+{
+    const int hasted = effects.hasted ? movement * 2 : movement;
+    const int slowed = effects.slowed ? hasted / 2 : hasted;
+    return effects.boots ? slowed * 2 : slowed;
+}
+
 // Spiritual Hammer's hammer as each game makes it (effhndlr.pas,
 // EffSpiritualHammer): a hammer +1 named "Spiritual Hammer", whose effect
 // byte is the spell's effect (23); Pool of Radiance's special byte names the

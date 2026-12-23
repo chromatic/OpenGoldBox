@@ -153,6 +153,35 @@ bool slays_dragon(const Fighter &attacker, const Fighter &defender)
     return champions_dragon || curse_dragon;
 }
 
+// Whether its blows are a hoopak's effect's: Champions' and Death Knights'
+// (EffSetAttackDamage) or Dark Queen's (fx_fixed_dice_attack).
+bool strikes_with_hoopak(const Fighter &attacker)
+{
+    return attacker.has(effect::hoopak_attack) || attacker.has(dkk_effect::fixed_attack);
+}
+
+// What the hoopak's effect does to its bearer's attack roll: it starts from
+// the bearer's own THAC0 again, taking neither the weapon's plus nor the 2 a
+// kender has with it, and adds Strength's bonus beside the target or
+// Dexterity's from afar, of which the weapon itself gives neither
+// (effhndlr.pas, EffSetAttackDamage; fxcombat.c, fx_fixed_dice_attack).
+int hoopak_modifier(const Fighter &attacker, const Fighter &defender)
+{
+    if (!strikes_with_hoopak(attacker))
+    {
+        return 0;
+    }
+    constexpr int hoopak_type = 67, kender_race = 5, kender_skill = 2;
+    const auto &numbers = attacker.numbers;
+    const int plus = numbers.striker ? numbers.striker->plus : 0;
+    const bool skilled = numbers.weapon_type == hoopak_type && numbers.race == kender_race;
+    const int own_bonus =
+        distance(attacker, defender) < 2
+            ? strength_to_hit_bonus(numbers.strength, numbers.exceptional_strength)
+            : numbers.initiative_bonus;
+    return own_bonus - plus - (skilled ? kender_skill : 0);
+}
+
 // Haste doubles a creature's rates of movement and attacks and Slow halves
 // them; together they cancel (effhndlr.pas, EffHasted, EffSlowed).
 int paced(const Fighter &f, int rate)
@@ -286,21 +315,12 @@ void Session::log(Message message)
     log_.push_back({english(message), std::move(message)});
 }
 
-// A creature's own movement, doubled by boots of speed: Secret's, Pools of
-// Darkness's, Treasures' and Death Knights' (charhlp.pas, RecalcMovement) and
-// the kit's and Dark Queen's (hero.c, recalc_stats).
-static int shod_movement(const Fighter &f)
-{
-    const bool shod = f.has(effect::boots_of_speed) || f.has(effect::speed_boots);
-    return shod ? 2 * f.numbers.movement : f.numbers.movement;
-}
-
 // A creature's movement in squares before Haste and Slow (cbtacts.pas,
 // CalcCreatureMovement): the party's side moves by the script's modifier
 // too, a byte that wraps, and a movement outside 1 to 96 is 1.
 int Session::squares_of_movement(const Fighter &f) const
 {
-    int squares = shod_movement(f);
+    int squares = f.numbers.movement;
     if (f.side == Side::party)
     {
         squares = (squares + party_move_modifier_) % 256;
@@ -309,17 +329,27 @@ int Session::squares_of_movement(const Fighter &f) const
 }
 
 // The half-moves it has this round: twice its movement, doubled by Haste and
-// halved by Slow. Pools of Darkness adds its script's modifier (cell 1Ch, a
-// signed byte) to a party member's movement after Haste and Slow, and a sum
-// below 1 is 1 (charhlp.pas, RecalcMovement).
+// halved by Slow. The games with boots of speed double the squares left after
+// those, and add their script's modifier (a signed byte) to a party member's
+// last, where a sum below 1 is 1 (charhlp.pas, RecalcMovement; hero.c,
+// calc_move).
 int Session::half_moves_of(const Fighter &f) const
 {
-    if (darkness() && f.side == Side::party && party_move_modifier_ != 0)
+    int moves = 0;
+    if (boots_double_movement(game_))
     {
-        const int modifier = static_cast<std::int8_t>(party_move_modifier_ & 0xFF);
-        return 2 * std::max(paced(f, shod_movement(f)) + modifier, 1);
+        const int modifier =
+            f.side == Side::party ? static_cast<std::int8_t>(party_move_modifier_ & 0xFF) : 0;
+        const bool slowed = f.has(effect::slowed) && !f.has(dq_effect::free_action);
+        const bool boots = f.has(effect::boots_of_speed) || f.has(effect::speed_boots);
+        const int squares =
+            whole_squares(f.numbers.movement, {f.has(effect::hasted), slowed, boots});
+        moves = 2 * (modifier != 0 ? std::max(squares + modifier, 1) : squares);
     }
-    const int moves = paced(f, 2 * squares_of_movement(f));
+    else
+    {
+        moves = paced(f, 2 * squares_of_movement(f));
+    }
     return underwater_ && !f.has(2150) ? moves / 3 : moves;
 }
 
@@ -837,10 +867,10 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
             {
                 attacker.remove(effect::invisible);
             }
-            const int modifier = attack_modifier(attacker, defender, game_) +
-                                 prayer_bonus(attacker) + love_modifier(attacker, defender) +
-                                 undead_bane_bonus(attacker, defender) -
-                                 (aura_protects(attacker, defender) ? 2 : 0);
+            const int modifier =
+                attack_modifier(attacker, defender, game_) + prayer_bonus(attacker) +
+                love_modifier(attacker, defender) + undead_bane_bonus(attacker, defender) +
+                hoopak_modifier(attacker, defender) - (aura_protects(attacker, defender) ? 2 : 0);
             // One made helpless partway through is hit by the rest (cbtacts.pas, RollAttacks).
             const bool aside = natural > 1 && turned_aside(defender);
             if ((aside || !attack_hits(natural, attacker.numbers.thac0, armor_class, modifier)) &&
@@ -1241,7 +1271,8 @@ bool Session::sweep(Fighter &attacker, Fighter &defender)
 // Each enemy next to the mover now but not after its step strikes once, as
 // from behind, while the mover stays up: unless it no longer acts this round,
 // has already been attacked and has the mover out of the five directions in
-// front of it (cbtacts.pas, AttacksOfOpportunity).
+// front of it (cbtacts.pas, AttacksOfOpportunity). In Curse and Gateway the
+// bearer of its ring of spell failure or dragon slayer (74 and 75) makes none.
 void Session::free_attacks(Fighter &mover, Cell next)
 {
     auto stepped = mover;
@@ -1250,6 +1281,7 @@ void Session::free_attacks(Fighter &mover, Cell next)
     {
         if (!mover.able() || enemy.side == mover.side || !enemy.able() || enemy.helpless() ||
             enemy.has(effect::bite_hold) || enemy.has(effect::blood_drain) || entangled(enemy) ||
+            enemy.has(effect::spell_failure) || enemy.has(effect::curse_dragon_slayer) ||
             !can_target(enemy, mover) || !adjacent(enemy, mover) || adjacent(enemy, stepped))
         {
             continue;
@@ -7366,7 +7398,7 @@ int Session::weapon_damage_defenses(Fighter &attacker, Fighter &defender, int da
     // A hoopak's effect sets its blow: 1d6+2 and the Strength bonus beside its
     // target, 1d4+1 from afar, and its plus (Krynn's effhndlr.pas,
     // EffSetAttackDamage; Dark Queen's fxcombat.c, fx_fixed_dice_attack).
-    if (attacker.has(effect::hoopak_attack) || attacker.has(dkk_effect::fixed_attack))
+    if (strikes_with_hoopak(attacker))
     {
         damage = plus + (distance(attacker, defender) < 2
                              ? roll(6) + 2 +

@@ -134,29 +134,20 @@ template <typename Kept> Combatant with_effects(Combatant saver, Kept kept)
 } // namespace
 
 // A fight's squares a round before its script's modifier, which belongs to
-// the place and not to the character: boots of speed double the movement
-// (Session::squares_of_movement), then Haste doubles it and Slow halves it,
-// the two cancelling (paced). Of the two only Haste outlasts a fight
-// (lasting_condition).
+// the place and not to the character: Haste doubles the movement, Slow halves
+// it and boots of speed double what is left (Session::half_moves_of). Of the
+// two spells only Haste outlasts a fight (lasting_condition).
 int sheet_movement(const CharacterSheet &sheet, std::span<const CarriedItem> carried,
                    const VitalState &state)
 {
     namespace effect = detail::effect;
     const auto mover = conditioned_combatant(sheet, carried, state);
-    // The games whose own boots of speed the first of the two effects is.
-    const auto game = game_of(sheet.identity);
-    const bool own_boots = game == GoldBoxGame::secret_of_the_silver_blades || vga_engine(game) ||
-                           game == GoldBoxGame::death_knights_of_krynn;
-    int squares = mover.movement;
-    if ((own_boots && has_effect(mover, effect::boots_of_speed)) ||
-        has_effect(mover, effect::speed_boots))
-    {
-        squares *= 2;
-    }
-    const bool hasted = has_effect(mover, effect::hasted);
+    const bool boots =
+        boots_double_movement(game_of(sheet.identity)) &&
+        (has_effect(mover, effect::boots_of_speed) || has_effect(mover, effect::speed_boots));
     const bool slowed =
         has_effect(mover, effect::slowed) && !has_effect(mover, dark_queen_effect::free_action);
-    return hasted && !slowed ? squares * 2 : slowed && !hasted ? squares / 2 : squares;
+    return whole_squares(mover.movement, {has_effect(mover, effect::hasted), slowed, boots});
 }
 
 // What a saving throw counts whatever the harm (RollSavingThrow): the save

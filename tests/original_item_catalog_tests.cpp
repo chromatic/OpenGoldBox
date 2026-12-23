@@ -2274,12 +2274,13 @@ Blow strike(const Catalog &catalog, const Fighter &attacker, const Fighter &defe
     blow.session = fight(catalog, {attacker, defender, bystander}, seed);
     auto &session = *blow.session;
     check(turn_of(session, attacker.name), "The attacker gets a turn");
-    const auto melee = offered(session, "melee", defender.name);
-    if (!melee)
+    auto attack = offered(session, "melee", defender.name);
+    attack = attack ? attack : offered(session, "ranged", defender.name);
+    if (!attack)
     {
         return blow;
     }
-    check(session.submit(*melee), "The attacker strikes");
+    check(session.submit(*attack), "The attacker strikes");
     blow.hit = logged(session, "{attacker} hits {name} for {damage}.") > 0;
     blow.harm = lost_hit_points(session, defender.name);
     return blow;
@@ -2435,6 +2436,32 @@ void undead_slayer(const Catalog &catalog, const por::ItemRecord &item)
     check_bane(catalog, item, {of_type(4), 2, blow}, "type 4");
 }
 
+// How often the bearer strikes, in 20 fights, at an enemy that steps away from
+// beside it (cbtacts.pas, AttacksOfOpportunity).
+int free_attacks_of(const Catalog &catalog, const por::ItemRecord &item)
+{
+    const std::array items{&item};
+    int struck = 0;
+    for (std::uint64_t seed = 1; seed <= 20; ++seed)
+    {
+        const auto session =
+            fight(catalog, {wearer(catalog, items), foe(beside_cell, victim())}, seed);
+        check(turn_of(*session, mark), "The enemy gets a turn");
+        constexpr rules::Cell away{beside_cell.x + 1, beside_cell.y};
+        obey(*session, offered(*session, "move", {}, away), "a step away");
+        struck += logged(*session, "{attacker} strikes {name} leaving.");
+    }
+    return struck;
+}
+
+// The bearers of Curse's effects 74 and 75 strike no one leaving them.
+void check_no_free_attacks(const Catalog &catalog, const por::ItemRecord &item)
+{
+    expect(free_attacks_of(catalog, without_effect(item)) >= 10 &&
+               free_attacks_of(catalog, item) == 0,
+           describe(catalog.game, item) + " keeps its bearer from free attacks");
+}
+
 // Curse's EffDragonSlayer: three times a d12, and 4, at creature type 3.
 void curse_dragon_slayer(const Catalog &catalog, const por::ItemRecord &item)
 {
@@ -2455,6 +2482,7 @@ void curse_dragon_slayer(const Catalog &catalog, const por::ItemRecord &item)
     }
     expect(dice.are({1, 12, 0}),
            describe(catalog.game, item) + " slays dragons for " + dice.text());
+    check_no_free_attacks(catalog, item);
 }
 
 // Curse's EffBaneWeapon: 3 better and harder at creature type 8.
@@ -2811,6 +2839,16 @@ void boots_of_speed(const Catalog &catalog, const por::ItemRecord &item)
     const int better = hit_better_through(catalog, item, victim());
     expect(better == (catalog.game == secret ? -2 : 0),
            describe(catalog.game, item) + " is hit " + std::to_string(better) + " better");
+    // A slowed 9 squares are 4, which the boots double.
+    constexpr int slowed = 42, feet_a_square = 5;
+    const std::array items{&item};
+    auto mover = wearer(catalog, items);
+    mover.numbers.movement = 9;
+    mover.numbers.effects.push_back({slowed, 0, 255, false});
+    const auto session = fight(catalog, {mover, foe({7, 7}, victim())}, 5);
+    check(turn_of(*session, user), "The wearer gets a turn");
+    expect(view_of(session->snapshot(), user).movement_feet == 8 * feet_a_square,
+           describe(catalog.game, item) + " doubles the whole squares Slow leaves");
 }
 
 // EffDisplaced: the first attack at its wearer each fight goes astray.
@@ -2992,6 +3030,7 @@ void spell_failure(const Catalog &catalog, const por::ItemRecord &item)
     }
     expect(std::abs(failed - 50) <= 20,
            name + " spoils " + std::to_string(failed) + " spells of 100");
+    check_no_free_attacks(catalog, item);
 }
 
 // EffSetAttackDamage and fx_fixed_dice_attack: a hoopak's own dice, whatever
@@ -3021,6 +3060,32 @@ void hoopak(const Catalog &catalog, const por::ItemRecord &item)
     const auto beside = harm_of("melee", beside_cell), afar = harm_of("ranged", mark_cell);
     expect(beside.are({1, 6, 2 + item.magic_bonus}), name + " strikes for " + beside.text());
     expect(afar.are({1, 4, 1 + item.magic_bonus}), name + " shoots for " + afar.text());
+
+    // It hits by its bearer's own THAC0 and Strength's bonus beside the target
+    // or Dexterity's from afar: neither its plus nor a kender's 2 counts, of
+    // which the bearer's numbers here have the plus alone.
+    constexpr int kender = 5, strength_bonus = 1, dexterity_bonus = 3;
+    auto bearer = striker_with(catalog, item, false);
+    bearer.numbers.strength = 18;
+    bearer.numbers.exceptional_strength = 0;
+    bearer.numbers.initiative_bonus = dexterity_bonus;
+    for (const auto &[cell, bonus] :
+         {std::pair{beside_cell, strength_bonus}, std::pair{mark_cell, dexterity_bonus}})
+    {
+        bearer.numbers.race = kender;
+        auto plain = bearer;
+        std::erase_if(plain.numbers.effects,
+                      [own = original::canonical_effect(item.effect_codes[1], catalog.game)](
+                          const original::Effect &effect)
+                      {
+                          return effect.code == own;
+                      });
+        check(plain.numbers.effects != bearer.numbers.effects, "The hoopak lays its effect");
+        const auto target = foe(cell, victim());
+        const int better = hits_better(catalog, {bearer, target}, {plain, target});
+        expect(better == bonus - item.magic_bonus - 2,
+               name + " hits " + std::to_string(better) + " better by its effect");
+    }
 }
 
 // Dark Queen's effect 150 (fx_slowed; hero.c, calc_move; spellcst.c, the hold
