@@ -7391,15 +7391,21 @@ int Session::weapon_damage_defenses(Fighter &attacker, Fighter &defender, int da
         {
             damage += 3;
         }
-        if (attacker.has(effect::mace_disruption) && (defender.numbers.traits & trait::unliving))
+        // Champions' mace disrupts the undead its flag names and strikes others
+        // it names twice as hard; Death Knights' strikes all it names so, and
+        // disrupts every other undead (effhndlr.pas, EffDisruption).
+        if (attacker.has(effect::mace_disruption))
         {
-            if (defender.numbers.undead_level > 0)
+            const bool named = (defender.numbers.traits & trait::unliving) != 0;
+            const bool undead = defender.numbers.undead_level > 0;
+            const bool champions_mace = game_ == GoldBoxGame::champions_of_krynn;
+            if (undead && named == champions_mace)
             {
                 log({"{name} is disrupted.", {{"name", defender.name}}});
                 put_out_of_play(defender, Condition::gone);
                 return 0;
             }
-            damage *= 2;
+            damage *= named ? 2 : 1;
         }
     }
     // Pools of Darkness's dragon fear takes 2 from a blow (EffDragonFeared).
