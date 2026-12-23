@@ -329,12 +329,16 @@ std::string rune_text(const EclMachine &machine, EclAddress address)
             ++n;
             continue;
         }
-        if (glyph < 0x40 || (glyph > 0x63 && glyph < 0x67) || glyph > 0x76)
+        // Two glyphs a letter: A to Q from 40h, and R to Z from 65h. R's place
+        // is that of the giants' password in ECL5:4, which the script's own
+        // comparison spells out; no scroll uses the three glyphs between.
+        constexpr std::uint16_t rune_a = 0x40, after_q = 0x62, rune_r = 0x65, last_rune = 0x76;
+        if (glyph < rune_a || (glyph >= after_q && glyph < rune_r) || glyph > last_rune)
         {
             throw EclError("Unknown rune glyph " + std::to_string(glyph));
         }
-        text += glyph >= 0x67 ? static_cast<char>('S' + (glyph - 0x67) / 2)
-                              : static_cast<char>('A' + (glyph - 0x40) / 2);
+        text += glyph >= rune_r ? static_cast<char>('R' + (glyph - rune_r) / 2)
+                                : static_cast<char>('A' + (glyph - rune_a) / 2);
         n += 2;
     }
     throw EclError("Unterminated rune text");
