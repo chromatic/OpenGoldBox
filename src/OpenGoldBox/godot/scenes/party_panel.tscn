@@ -104,24 +104,28 @@ offset_bottom = -89.0
 theme_type_variation = &"PartyActionRow"
 
 [node name="Create" type="Button" parent="ActionRow1"]
+theme_type_variation = &"ButtonText14"
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_stretch_ratio = 373.2
 text = "Create character"
 
 [node name="Remove" type="Button" parent="ActionRow1"]
+theme_type_variation = &"ButtonText14"
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_stretch_ratio = 376.2
 text = "Remove member"
 
 [node name="Rejoin" type="Button" parent="ActionRow1"]
+theme_type_variation = &"ButtonText14"
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_stretch_ratio = 337.2
 text = "Rejoin party"
 
 [node name="Modify" type="Button" parent="ActionRow1"]
+theme_type_variation = &"ButtonText14"
 visible = false
 layout_mode = 2
 size_flags_horizontal = 3
@@ -139,12 +143,14 @@ offset_bottom = -45.0
 theme_type_variation = &"PartyActionRow"
 
 [node name="Explore" type="Button" parent="ActionRow2"]
+theme_type_variation = &"ButtonText14"
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_stretch_ratio = 343.833333
 text = "Begin Adventuring"
 
 [node name="Close" type="Button" parent="ActionRow2"]
+theme_type_variation = &"ButtonText14"
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_stretch_ratio = 315.833333
@@ -165,6 +171,7 @@ theme_type_variation = &"ButtonText14"
 text = "Saving Throws"
 
 [node name="InventoryAction" type="Button" parent="."]
+theme_type_variation = &"ButtonText14"
 offset_left = 440.0
 offset_top = 24.0
 offset_right = 578.0
@@ -173,6 +180,7 @@ disabled = true
 text = "Inventory"
 
 [node name="Pool" type="Button" parent="."]
+theme_type_variation = &"ButtonText14"
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -296
@@ -184,6 +192,7 @@ metadata/layout_reference = Rect2(1624, 20, 272, 44)
 text = "Character Pool"
 
 [node name="FromPool" type="Button" parent="."]
+theme_type_variation = &"ButtonText14"
 visible = false
 anchor_left = 1.0
 anchor_right = 1.0
@@ -196,6 +205,7 @@ metadata/layout_reference = Rect2(770, 20, 368, 44)
 text = "Add from Pool of Radiance"
 
 [node name="Save" type="Button" parent="."]
+theme_type_variation = &"ButtonText14"
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -772
@@ -207,6 +217,7 @@ metadata/layout_reference = Rect2(1148, 20, 240, 44)
 text = "Save game"
 
 [node name="Load" type="Button" parent="."]
+theme_type_variation = &"ButtonText14"
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -522
@@ -218,6 +229,7 @@ metadata/layout_reference = Rect2(1398, 20, 216, 44)
 text = "Load game"
 
 [node name="MakeLeader" type="Button" parent="."]
+theme_type_variation = &"ButtonText14"
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 24
@@ -228,6 +240,7 @@ metadata/layout_reference = Rect2(24, 828, 300, 36)
 text = "Make leader"
 
 [node name="LevelUp" type="Button" parent="."]
+theme_type_variation = &"ButtonText14"
 visible = false
 anchor_top = 1.0
 anchor_bottom = 1.0

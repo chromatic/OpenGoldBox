@@ -1121,7 +1121,7 @@ msgstr "Añadir desde Death Knights"
 msgid "Add from Gateway"
 msgstr "Añadir de Gateway"
 
-#: src/OpenGoldBox/godot/scenes/party_panel.tscn:196
+#: src/OpenGoldBox/godot/scenes/party_panel.tscn:205
 msgid "Add from Pool of Radiance"
 msgstr "Añadir de Pool of Radiance"
 
@@ -2109,7 +2109,7 @@ msgstr "Embotamiento mental"
 msgid "Begin"
 msgstr "Empezar"
 
-#: src/OpenGoldBox/godot/scenes/party_panel.tscn:145
+#: src/OpenGoldBox/godot/scenes/party_panel.tscn:150
 msgid "Begin Adventuring"
 msgstr "Comenzar la aventura"
 
@@ -3191,7 +3191,7 @@ msgstr "Caótico neutral"
 msgid "Character"
 msgstr "Personaje"
 
-#: src/OpenGoldBox/godot/scenes/party_panel.tscn:184
+#: src/OpenGoldBox/godot/scenes/party_panel.tscn:192
 msgid "Character Pool"
 msgstr "Reserva de personajes"
 
@@ -3207,7 +3207,7 @@ msgstr "Hoja de personaje"
 msgid "Character art could not be loaded. Restart with --reset-game-path to choose your Pool of Radiance folder."
 msgstr "No se pudieron cargar los gráficos del personaje. Reinicia con --reset-game-path para elegir la carpeta de Pool of Radiance."
 
-#: src/OpenGoldBox/godot/scenes/party_panel.tscn:151
+#: src/OpenGoldBox/godot/scenes/party_panel.tscn:157
 msgid "Character creation"
 msgstr "Creación de personajes"
 
@@ -4326,7 +4326,7 @@ msgstr "Crea un personaje antes de guardarlo"
 msgid "Create a character, finish its sheet, then Add to party.\n\nA party holds six characters, and up to two others may join it on the way. Removed members remain in the roster."
 msgstr "Crea un personaje, termina su hoja y pulsa Añadir al grupo.\n\nUn grupo admite seis personajes, y hasta otros dos pueden unirse por el camino. Los miembros retirados permanecen en la lista."
 
-#: src/OpenGoldBox/godot/scenes/party_panel.tscn:110
+#: src/OpenGoldBox/godot/scenes/party_panel.tscn:111
 msgid "Create character"
 msgstr "Crear personaje"
 
@@ -8173,7 +8173,7 @@ msgstr "El terreno de invocación de la partida de combate no es válido"
 msgid "Invalid wrapped summoning checkpoint"
 msgstr "Los datos de combate de la partida de invocación no son válidos"
 
-#: src/OpenGoldBox/character_sheet_data.cpp:241 src/OpenGoldBox/character_sheet_text.cpp:297 src/OpenGoldBox/character_sheet_text.cpp:531 src/OpenGoldBox/creation_sheet.cpp:161 src/OpenGoldBox/godot/scenes/party_inventory.tscn:6 src/OpenGoldBox/godot/scenes/party_panel.tscn:173 src/OpenGoldBox/godot/scenes/rolf_tour.tscn:476
+#: src/OpenGoldBox/character_sheet_data.cpp:241 src/OpenGoldBox/character_sheet_text.cpp:297 src/OpenGoldBox/character_sheet_text.cpp:531 src/OpenGoldBox/creation_sheet.cpp:161 src/OpenGoldBox/godot/scenes/party_inventory.tscn:6 src/OpenGoldBox/godot/scenes/party_panel.tscn:180 src/OpenGoldBox/godot/scenes/rolf_tour.tscn:476
 msgid "Inventory"
 msgstr "Inventario"
 
@@ -8787,7 +8787,7 @@ msgstr "Nivel a nivel"
 msgid "Level cap reached"
 msgstr "Nivel máximo del juego alcanzado"
 
-#: src/OpenGoldBox/godot/scenes/character_creation.tscn:1558 src/OpenGoldBox/godot/scenes/level_up_dialog.tscn:8 src/OpenGoldBox/godot/scenes/party_panel.tscn:239 src/OpenGoldBox/level_up_dialog.cpp:76 src/OpenGoldBox/level_up_view.cpp:100 src/OpenGoldBox/rolf_tour_view.cpp:546
+#: src/OpenGoldBox/godot/scenes/character_creation.tscn:1558 src/OpenGoldBox/godot/scenes/level_up_dialog.tscn:8 src/OpenGoldBox/godot/scenes/party_panel.tscn:252 src/OpenGoldBox/level_up_dialog.cpp:76 src/OpenGoldBox/level_up_view.cpp:100 src/OpenGoldBox/rolf_tour_view.cpp:546
 msgid "Level up"
 msgstr "Subir de nivel"
 
@@ -9080,7 +9080,7 @@ msgstr "Cargar personaje"
 msgid "Load combat"
 msgstr "Cargar combate"
 
-#: src/OpenGoldBox/campaign_save_view.cpp:161 src/OpenGoldBox/godot/scenes/game_menu.tscn:77 src/OpenGoldBox/godot/scenes/party_panel.tscn:218 src/OpenGoldBox/godot/scenes/startup.tscn:266 src/OpenGoldBox/save_slots.cpp:195
+#: src/OpenGoldBox/campaign_save_view.cpp:161 src/OpenGoldBox/godot/scenes/game_menu.tscn:77 src/OpenGoldBox/godot/scenes/party_panel.tscn:229 src/OpenGoldBox/godot/scenes/startup.tscn:266 src/OpenGoldBox/save_slots.cpp:195
 msgid "Load game"
 msgstr "Cargar partida"
 
@@ -9428,7 +9428,7 @@ msgstr "Menú principal"
 msgid "Majere"
 msgstr "Majere"
 
-#: src/OpenGoldBox/godot/scenes/character_creation.tscn:1533 src/OpenGoldBox/godot/scenes/party_panel.tscn:228 src/OpenGoldBox/godot/scenes/rolf_tour.tscn:219
+#: src/OpenGoldBox/godot/scenes/character_creation.tscn:1533 src/OpenGoldBox/godot/scenes/party_panel.tscn:240 src/OpenGoldBox/godot/scenes/rolf_tour.tscn:219
 msgid "Make leader"
 msgstr "Nombrar líder"
 
@@ -9936,7 +9936,7 @@ msgstr "Paso brumoso"
 msgid "Modifier"
 msgstr "Modificador"
 
-#: src/OpenGoldBox/godot/scenes/character_creation.tscn:1280 src/OpenGoldBox/godot/scenes/party_panel.tscn:158
+#: src/OpenGoldBox/godot/scenes/character_creation.tscn:1280 src/OpenGoldBox/godot/scenes/party_panel.tscn:164
 msgid "Modifiers"
 msgstr "Modificadores"
 
@@ -9961,7 +9961,7 @@ msgstr "Los modificadores incluyen {amount} por la luna de la túnica"
 msgid "Modify"
 msgstr "Modificar"
 
-#: src/OpenGoldBox/godot/scenes/character_creation.tscn:1790 src/OpenGoldBox/godot/scenes/party_panel.tscn:129
+#: src/OpenGoldBox/godot/scenes/character_creation.tscn:1790 src/OpenGoldBox/godot/scenes/party_panel.tscn:133
 msgid "Modify character"
 msgstr "Modificar personaje"
 
@@ -12583,7 +12583,7 @@ msgstr "Reencarnación"
 msgid "Reincarnate needs a Humanoid dead up to ten days"
 msgstr "Reencarnación necesita un humanoide muerto hace diez días como mucho"
 
-#: src/OpenGoldBox/godot/scenes/party_panel.tscn:122
+#: src/OpenGoldBox/godot/scenes/party_panel.tscn:125
 msgid "Rejoin party"
 msgstr "Volver al grupo"
 
@@ -12640,7 +12640,7 @@ msgstr "Quitar"
 msgid "Remove Curse"
 msgstr "Quitar maldición"
 
-#: src/OpenGoldBox/godot/scenes/party_panel.tscn:116
+#: src/OpenGoldBox/godot/scenes/party_panel.tscn:118
 msgid "Remove member"
 msgstr "Retirar miembro"
 
@@ -13463,7 +13463,7 @@ msgstr "Guardar personaje"
 msgid "Save combat"
 msgstr "Guardar combate"
 
-#: src/OpenGoldBox/campaign_save_view.cpp:161 src/OpenGoldBox/godot/scenes/game_menu.tscn:66 src/OpenGoldBox/godot/scenes/party_panel.tscn:207 src/OpenGoldBox/rolf_tour_rest.cpp:132 src/OpenGoldBox/rolf_tour_rest.cpp:87 src/OpenGoldBox/save_slots.cpp:195
+#: src/OpenGoldBox/campaign_save_view.cpp:161 src/OpenGoldBox/godot/scenes/game_menu.tscn:66 src/OpenGoldBox/godot/scenes/party_panel.tscn:217 src/OpenGoldBox/rolf_tour_rest.cpp:132 src/OpenGoldBox/rolf_tour_rest.cpp:87 src/OpenGoldBox/save_slots.cpp:195
 msgid "Save game"
 msgstr "Guardar partida"
 
@@ -13491,7 +13491,7 @@ msgstr "Guardados en el Curse of the Azure Bonds original"
 msgid "Saved in the original Pool of Radiance"
 msgstr "Guardados en el Pool of Radiance original"
 
-#: src/OpenGoldBox/godot/scenes/character_creation.tscn:1347 src/OpenGoldBox/godot/scenes/character_creation.tscn:1350 src/OpenGoldBox/godot/scenes/party_panel.tscn:165
+#: src/OpenGoldBox/godot/scenes/character_creation.tscn:1347 src/OpenGoldBox/godot/scenes/character_creation.tscn:1350 src/OpenGoldBox/godot/scenes/party_panel.tscn:171
 msgid "Saving Throws"
 msgstr "Salvaciones"
 

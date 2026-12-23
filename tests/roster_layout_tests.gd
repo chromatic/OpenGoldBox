@@ -41,6 +41,10 @@ func check_file_actions(creation: Control) -> void:
         for scale in [100, 200]:
             display.set_text_size(scale)
             await settle()
+            var expected := creation.get_node("PartyPanel/Save").get_theme_font_size("font_size") as int
+            for child: Button in creation.get_node("PartyPanel").find_children("*", "Button"):
+                require(child.get_theme_font_size("font_size") == expected,
+                    "%s uses the roster action font at %s and %d%%" % [child.name, size, scale])
             var preceding := Rect2()
             for path in ["Save", "Load", "Pool"]:
                 var button := creation.get_node("PartyPanel/" + path) as Button
