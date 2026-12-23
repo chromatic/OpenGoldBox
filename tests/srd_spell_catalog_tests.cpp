@@ -5556,14 +5556,14 @@ void detect_magic()
 void friends()
 {
     Camp camp(hero_character('W', 3, {"human", {}, "friends"}));
-    const int charisma = camp.party.reaction_charisma(camp.id);
+    const int usual = camp.party.reaction_charisma(camp.id);
     camp.party.use_camp_action(camp.id, camp.id, "friends");
-    const int raised = camp.party.reaction_charisma(camp.id) - charisma;
+    const int raised = camp.party.reaction_charisma(camp.id) - usual;
     check(raised >= 2 && raised <= 8, "Charisma rises by 2d4");
     check_lasts(camp.party, std::chrono::minutes{6},
                 [&]
                 {
-                    return camp.party.reaction_charisma(camp.id) == charisma + raised;
+                    return camp.party.reaction_charisma(camp.id) == usual + raised;
                 });
 }
 

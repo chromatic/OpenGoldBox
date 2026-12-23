@@ -1793,7 +1793,7 @@ std::vector<RouteBeat> secret_earned_opening()
     return beats;
 }
 
-const std::vector<RouteBeat> &secret_route();
+const std::vector<RouteBeat> &secret_story();
 
 std::vector<RouteBeat> secret_earned_route(SecretProgress progress)
 {
@@ -2043,7 +2043,7 @@ std::vector<RouteBeat> secret_earned_route(SecretProgress progress)
         beats.back().arrive_only = true;
         // Reuse the existing contiguous passage/digging plan after Derf,
         // but walk every square rather than placing the party on it.
-        const auto &story = secret_route();
+        const auto &story = secret_story();
         const auto ring =
             std::ranges::find_if(story,
                                  [](const RouteBeat &beat)
@@ -2570,7 +2570,7 @@ std::vector<RouteBeat> secret_earned_route(SecretProgress progress)
 
 // Secret's story, beat by beat, as its cluebook tells it (plan phase 4, step
 // 4): from New Verdigris on.
-const std::vector<RouteBeat> &secret_route()
+const std::vector<RouteBeat> &secret_story()
 {
     using D = opengold::por::MapDirection;
     static const std::vector<RouteBeat> beats = []
@@ -3663,6 +3663,91 @@ const std::vector<RouteBeat> &secret_route()
         {
             first_on(96)->ready_types.emplace_back(mirror_type, member);
         }
+        return route;
+    }();
+    return beats;
+}
+
+// The story as its route plays it. The Dreadlord, his giants and his priests kill
+// members or leave them near death, and the castle's guards break every camp. So
+// the party carries its dead back to the gateway of the Sanctum, has them raised
+// in the town's temple, rests at the Well and comes back prepared for the iron
+// golems and medusae about the gem, as the earned route's party does.
+const std::vector<RouteBeat> &secret_route()
+{
+    using D = opengold::por::MapDirection;
+    static const std::vector<RouteBeat> beats = []
+    {
+        std::vector<RouteBeat> route = secret_story();
+        const auto rested = std::find_if(route.rbegin(), route.rend(),
+                                         [](const RouteBeat &beat)
+                                         {
+                                             return beat.map == 33 && beat.x == 12 && beat.y == 3;
+                                         });
+        const auto fell =
+            std::ranges::find_if(route,
+                                 [](const RouteBeat &beat)
+                                 {
+                                     return beat.map == 98 && beat.x == 3 && beat.y == 4;
+                                 });
+        check(rested != route.rend() && fell != route.end() && std::next(fell) != route.end(),
+              "The route rests at the Well before the Dreadlord");
+        const RouteBeat rest_at_well = *rested;
+        const std::vector<RouteBeat> approach(rested.base(), std::next(fell));
+        // Back the way the party came, each step from the square the approach
+        // stepped onto; the first of them last, west into the gateway.
+        std::vector<RouteBeat> recovery;
+        std::pair stands{std::next(fell)->x, std::next(fell)->y};
+        for (auto step = approach.rbegin(); step != approach.rend(); ++step)
+        {
+            const auto back = static_cast<D>((static_cast<unsigned>(step->facing) + 2) % 4);
+            // An ornate door stands on its square and a wrong key calls guards:
+            // each square is entered with the answers that entered it before.
+            const auto entered = std::next(step);
+            const auto &answers =
+                entered == approach.rend() ? rest_at_well.answers : entered->answers;
+            auto retreat = step_beat(98, stands.first, stands.second, back, answers);
+            retreat.answers.emplace_back("magic_user 6");
+            retreat.cure_first = true;
+            retreat.cure_to_full = true;
+            retreat.reloads_until_won = step->reloads_until_won;
+            recovery.push_back(std::move(retreat));
+            stands = {step->x, step->y};
+        }
+        recovery.push_back({33, 1, 1, D::north, {"YES"}});
+        recovery.push_back({16, 10, 9, D::north, {"YES", "raise:dead", "stone:flesh", "Leave"}});
+        recovery.push_back({16, 3, 0, D::north, {"YES"}});
+        recovery.push_back(rest_at_well);
+        for (auto step : approach)
+        {
+            // The spells wait for the chamber's door.
+            step.cast_after.clear();
+            step.ward_each_with.clear();
+            step.reload_event = false;
+            recovery.push_back(std::move(step));
+        }
+        // No camp where the Dreadlord fell: the party has rested at the Well.
+        std::next(fell)->rest_first = false;
+        std::next(fell)->rest_for_spells = false;
+        std::next(fell)->cast_after.clear();
+        route.insert(std::next(fell), recovery.begin(), recovery.end());
+
+        std::vector<RouteBeat> preparation;
+        for (const char *spell : {"bless", "prayer", "mass_invisibility", "mirror_image", "haste"})
+        {
+            RouteBeat buff{98, 1, 3, D::north, {}};
+            buff.waiting = true;
+            buff.cast_after = {spell};
+            preparation.push_back(std::move(buff));
+        }
+        const auto gem =
+            std::ranges::find_if(route,
+                                 [](const RouteBeat &beat)
+                                 {
+                                     return beat.expect_cell && beat.expect_cell->first == 0x4CD9;
+                                 });
+        check(gem != route.end(), "The route reaches the soul gem");
+        route.insert(gem, preparation.begin(), preparation.end());
         return route;
     }();
     return beats;
@@ -12574,19 +12659,29 @@ void walk_earned_campaign(opengold::por::RolfTourSession &session, unsigned tx, 
         if (session.game() == opengold::GoldBoxGame::champions_of_krynn &&
             after_step.phase != opengold::por::TourPhase::defeated &&
             after_step.script_id == script && after_step.pose == stood &&
-            (session.map().at(stood.x, stood.y).doors[facing] == wizard_locked_door ||
-             session.map().at(next % columns, next / columns).doors[(facing + 2) % 4] ==
-                 wizard_locked_door))
+            session.map().at(stood.x, stood.y).doors[facing] == wizard_locked_door)
         {
             // A member too weak to force a wizard lock takes Bash away until
             // the party steps again (explore.pas, BashDoor and
-            // MovePartyForward3D). Step back so the next approach may Bash.
-            for (unsigned turns = 0; turns < 2; ++turns)
+            // MovePartyForward3D). Step out by an open side, which need not be
+            // the one behind it, so the next approach may Bash.
+            const auto may_leave_by = [&](unsigned side)
             {
-                check(session.explore(C::turn_right), "The earned party can turn back");
+                const auto &cell = session.map().at(stood.x, stood.y);
+                const int x = stood.x + dx[side], y = stood.y + dy[side];
+                return x >= 0 && x < columns && y >= 0 && y < rows &&
+                       (cell.doors[side] == 1 || (!cell.walls[side] && !cell.doors[side]));
+            };
+            for (unsigned turns = 0; turns < 4; ++turns)
+            {
+                check(session.explore(C::turn_right), "The earned party can turn away");
                 settle();
+                if (may_leave_by(unsigned(session.snapshot().pose.facing)))
+                {
+                    break;
+                }
             }
-            check(session.explore(C::forward), "The earned party can step back");
+            check(session.explore(C::forward), "The earned party can step away");
             settle();
         }
         if ((session.game() == opengold::GoldBoxGame::dark_queen_of_krynn ||

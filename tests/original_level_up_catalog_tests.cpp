@@ -1684,7 +1684,8 @@ void class_powers(GoldBoxGame game)
 void every_level_from_the_first(GoldBoxGame game, std::span<const ClassSlot> held)
 {
     // A god, robe and order of each row of the Krynn games' tables.
-    constexpr std::array orders{KrynnOrders{1, 1, 1}, KrynnOrders{5, 2, 2}, KrynnOrders{5, 2, 3}};
+    static constexpr std::array orders{KrynnOrders{1, 1, 1}, KrynnOrders{5, 2, 2},
+                                       KrynnOrders{5, 2, 3}};
     const std::size_t kinds = krynn_game(game) ? orders.size() : 1;
     for (const auto slot : held)
     {
