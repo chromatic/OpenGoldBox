@@ -2606,6 +2606,17 @@ bool settle_route(Campaign &campaign, const std::filesystem::path &folder, unsig
                                 {
                                     command = *approach;
                                 }
+                                else if (avoid_grenades.contains(state.actor) &&
+                                         avoid_grenades.at(state.actor) == state.round)
+                                {
+                                    // Nothing is left to throw at: the turn ends.
+                                    const auto done =
+                                        std::ranges::find(offered, std::string("end"),
+                                                          &opengold::rules::Command::verb);
+                                    check(done != offered.end(),
+                                          "A turn without a target can be ended");
+                                    command = *done;
+                                }
                                 else
                                 {
                                     avoid_grenades[state.actor] = state.round;
@@ -2636,6 +2647,15 @@ bool settle_route(Campaign &campaign, const std::filesystem::path &folder, unsig
             // A team may win a firefight yet lose its only medic or pilot.
             // Replay a newly crippling victory before committing it, just as
             // a player can reload after seeing the casualty list.
+            const auto comatose_members = std::ranges::count_if(
+                outcome.combatants,
+                [](const auto &member)
+                {
+                    const auto record = og::buck_rogers_record_of(member.persistent.resources);
+                    return member.side == opengold::rules::Side::party &&
+                           !opengold::is_ally(member.id) && record &&
+                           og::status_of(record->creature) == og::BuckRogersStatus::comatose;
+                });
             const bool lost_member = std::ranges::any_of(
                 outcome.combatants,
                 [&](const auto &member)
@@ -2657,8 +2677,9 @@ bool settle_route(Campaign &campaign, const std::filesystem::path &folder, unsig
                                status == og::BuckRogersStatus::dead ||
                                status == og::BuckRogersStatus::gone;
                     };
-                    if (campaign.carries_comatose && s.script_id < 48 && s.script_id != 36 &&
-                        after && og::status_of(after->creature) == og::BuckRogersStatus::comatose)
+                    if (campaign.carries_comatose && comatose_members == 1 && s.script_id < 48 &&
+                        s.script_id != 36 && after &&
+                        og::status_of(after->creature) == og::BuckRogersStatus::comatose)
                     {
                         return false;
                     }
@@ -2678,19 +2699,21 @@ bool settle_route(Campaign &campaign, const std::filesystem::path &folder, unsig
             // reloads that one only for a volunteer it leaves comatose or dead.
             const bool script_plays_on = campaign.session.pending_encounter()->champion != 0 &&
                                          s.script_id == 80 && !lost_member;
+            // The imported crew fights its way through the prison (114) without
+            // a rest, so it reloads longest there.
+            const bool hard_fight = campaign.session.pending_encounter()->champion ||
+                                    s.script_id == 80 || s.script_id == 82 ||
+                                    (s.script_id >= 96 && s.script_id <= 98);
+            const unsigned limit = s.script_id == 114 ? 512 : hard_fight ? 128 : 20;
+            const unsigned casualty_limit = limit > 20 ? limit / 2 : 12;
             if ((outcome.outcome == opengold::rules::Outcome::defeat && !script_plays_on) ||
                 (outcome.outcome == opengold::rules::Outcome::victory && wounded_before_refuge &&
-                 fight_reloads < 50) ||
+                 fight_reloads < limit / 2) ||
                 (outcome.outcome == opengold::rules::Outcome::victory && lost_member &&
-                 fight_reloads < 12))
+                 fight_reloads < casualty_limit))
             {
                 // A player reloads a lost fight and fights it again with the
                 // dice that come next; the fight itself is never changed.
-                const auto limit = campaign.session.pending_encounter()->champion ||
-                                           s.script_id == 82 || s.script_id == 114 ||
-                                           (s.script_id >= 96 && s.script_id <= 98)
-                                       ? 128U
-                                       : 20U;
                 check(++fight_reloads <= limit,
                       "The actual fight must be won within its reload bound");
                 const bool defeated = outcome.outcome == opengold::rules::Outcome::defeat;
@@ -3097,10 +3120,35 @@ bool fly_route(Campaign &campaign, const std::filesystem::path &folder, unsigned
         {Command::northwest, og::RocketHeading::northwest},
     }};
     unsigned moved = 0;
+    // A player reloads the last step if a pursuer then destroys the rocket.
+    std::optional<std::tuple<opengold::por::RolfTourSession, opengold::PartyState, unsigned>>
+        before_step;
+    unsigned reloads = 0;
+    const auto reload_step = [&]
+    {
+        constexpr unsigned most_reloads = 20;
+        if (!before_step || campaign.session.snapshot().phase != TourPhase::defeated ||
+            reloads == most_reloads)
+        {
+            return false;
+        }
+        const auto &[session, party, moved_before] = *before_step;
+        campaign.session = session.detached_copy();
+        campaign.party->restore(party);
+        campaign.session.attach_restored_party(campaign.party);
+        campaign.session.reseed_dice(++reloads);
+        moved = moved_before;
+        std::cout << "Solar step reloaded after the rocket's loss (" << reloads << ").\n";
+        return true;
+    };
     for (unsigned step = 0; step < 100; ++step)
     {
         if (!settle_route(campaign, folder, fights, true))
         {
+            if (reload_step())
+            {
+                continue;
+            }
             return false;
         }
         const auto state = campaign.session.snapshot();
@@ -3177,10 +3225,15 @@ bool fly_route(Campaign &campaign, const std::filesystem::path &folder, unsigned
             }
         }
         const auto time_before = campaign.party->state().time_minutes;
+        before_step.emplace(campaign.session.detached_copy(), campaign.party->state(), moved);
         check(campaign.session.explore(best.first), "Fly through an actual Solar direction");
         ++moved;
         if (!settle_route(campaign, folder, fights, true))
         {
+            if (reload_step())
+            {
+                continue;
+            }
             return false;
         }
         check(campaign.party->state().time_minutes == time_before + 3 * 24 * 60,

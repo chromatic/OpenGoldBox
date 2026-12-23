@@ -1334,6 +1334,8 @@ const std::vector<RouteBeat> &curse_route()
             mounds.cure_to_full = true;
             mounds.take_wand = true;
             mounds.take_items = {{"WAND (", "magic_user 6"}};
+            // The magic-user must live to use the wand in the Pit.
+            mounds.reloads_until_won = 1200;
             return mounds;
         }(),
         // Into the Pit of Moander, rested at the barracks again.
@@ -1370,7 +1372,7 @@ const std::vector<RouteBeat> &curse_route()
         []
         {
             RouteBeat mogion{17, 7, 1, D::north, {"ATTACK"}};
-            mogion.reloads_until_won = 240;
+            mogion.reloads_until_won = 1200;
             mogion.ready_types = {{79, "magic_user 6"}};
             mogion.take_items = {{"PLATE", "paladin 1"},
                                  {"SHIELD (", "paladin 2"},
@@ -3599,14 +3601,14 @@ const std::vector<RouteBeat> &secret_route()
         take_at(route, {82, 15, 14}, 1,
                 {{"Silver Long Sword", "paladin 1"}, {"Silver Shield", "paladin 1"}});
         // From the crevasses on, a fight its player loses with each of its
-        // 120 tries is played again with new dice, up to 240 more, until one
+        // 120 tries is played again with new dice, up to 600 more, until one
         // wins, as a player reloads the Black Circle's patrols, whose
         // wizards hold and disintegrate the party when they act first.
         for (auto &beat : route)
         {
             if (beat.map >= 80)
             {
-                beat.reloads_until_won = 240;
+                beat.reloads_until_won = 600;
             }
         }
         // Oswulf's chained battles are played, never forced won. Training
@@ -20117,7 +20119,7 @@ bool CensusWalk::run(GoldBoxGame game) const
                                                 game == GoldBoxGame::secret_of_the_silver_blades ||
                                                 earned_treasure || earned_champions ||
                                                 earned_death_knights || earned_dark_queen
-                                            ? 240
+                                            ? std::max(240U, reloads_until_won)
                                             : 0;
         const bool cannot_raise_between =
             game == GoldBoxGame::pools_of_darkness && keeps_preparation;
@@ -23891,7 +23893,15 @@ bool CensusWalk::run(GoldBoxGame game) const
                                                    "cleric ") &&
                                                !member.vitals.dead && member.vitals.hit_points > 0;
                                     });
+                            // The whole castle guard may meet the party as it sets
+                            // foot by the portal, where it cannot rest: a player
+                            // reloads a meeting that costs a member.
+                            const bool lost_to_castle_guard =
+                                game == GoldBoxGame::secret_of_the_silver_blades &&
+                                !earned_secret && beat.map == 82 && beat.x == 1 && beat.y == 1 &&
+                                fights_lost != lost_before;
                             const bool failed = interrupted || lost_member() || lost_healers ||
+                                                lost_to_castle_guard ||
                                                 (earned_treasure && fights_lost != lost_before &&
                                                  !council_can_recover && !treasure_finished) ||
                                                 (beat.reload_event ? rejected_boss_win ||

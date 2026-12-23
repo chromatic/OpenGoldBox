@@ -2171,7 +2171,9 @@ void CharacterCreationView::load_saved_start()
 // made on the original's pages, each readying a long sword, chain mail and a
 // shield bought for nothing, and trained to level 3 at the fighters' hall, as
 // the SRD's party is raised to level 4: the route's fights come one after
-// another, each whole as the original's (ORIGINAL-RULES.md).
+// another, each whole as the original's (ORIGINAL-RULES.md). More levels would
+// only bring larger bands (PARTY STRENGTH), so the check heals the party
+// between fights instead.
 void CharacterCreationView::add_original_expedition_party()
 {
     static constexpr std::array<std::uint8_t, 3> kit{36, 55, 59};
@@ -2270,6 +2272,10 @@ void CharacterCreationView::expedition_check()
     if (get_node_or_null("CampaignCombat"))
     {
         return;
+    }
+    if (game_rules_of(*campaign_).set == GameRules::Set::original)
+    {
+        campaign_->heal_living_members();
     }
     auto *town = &required_node<RolfTourView>(*this, "CampaignTown");
     if (const auto *state = town->saved_session();

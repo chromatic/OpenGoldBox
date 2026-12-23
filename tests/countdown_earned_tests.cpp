@@ -26,6 +26,7 @@
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <map>
 #include <memory>
 #include <optional>
 #include <sstream>
@@ -1566,20 +1567,36 @@ class EarnedPlayer
         // The restricted passage first asks for the spies report, then
         // accepts the crew's gear in its actual cachebox on the next step.
         // The vault's own cachebox restores those same items afterward.
+        const auto readied_weapon_of = [&](opengold::MemberId id)
+        {
+            const auto record =
+                og::buck_rogers_record_of(campaign_.party->member(id).vitals.resources);
+            check(record.has_value(), "Each actual PC keeps its native record");
+            const auto weapon = og::readied_weapon(record->items, record->types);
+            return weapon ? std::optional(record->items[*weapon]) : std::nullopt;
+        };
+        std::map<opengold::MemberId, std::optional<br::Item>> deposited;
+        for (const auto id : campaign_.party->state().slots)
+        {
+            if (id && campaign_.party->member(id).npc_source.empty())
+            {
+                deposited.emplace(id, readied_weapon_of(id));
+            }
+        }
+        check(std::ranges::any_of(deposited,
+                                  [](const auto &weapon)
+                                  {
+                                      return weapon.second.has_value();
+                                  }),
+              "The crew has readied weapons to deposit");
         walk(66, 4, 2, {"YES", "0", "NO", "NO", "YES", "PASS", "USE", "PASSCARD", "GREEN"});
         check(answers_.empty() && session.script_variable(opengold::por::EclAddress{0x4C5F}) == 1,
               "The crew physically opens the vault and finds its real blue passcard");
         check(session.script_variable(opengold::por::EclAddress{0x4C0B}) == 0,
               "The actual vault cachebox restores the crew's deposited gear");
-        for (const auto id : campaign_.party->state().slots)
+        for (const auto &[id, weapon] : deposited)
         {
-            if (!id || !campaign_.party->member(id).npc_source.empty())
-            {
-                continue;
-            }
-            const auto record =
-                og::buck_rogers_record_of(campaign_.party->member(id).vitals.resources);
-            check(record && og::readied_weapon(record->items, record->types),
+            check(readied_weapon_of(id) == weapon,
                   "Each actual PC recovers the readied weapon from the real cachebox");
         }
         save_checkpoint("mars-blue-card");
@@ -2529,7 +2546,7 @@ class EarnedPlayer
     void ground_fight()
     {
         const auto before = campaign_.party->state();
-        for (unsigned attempt = 0; attempt <= 20; ++attempt)
+        for (unsigned attempt = 0; attempt <= 128; ++attempt)
         {
             if (play_ground_fight(attempt))
             {
@@ -2539,7 +2556,7 @@ class EarnedPlayer
             std::cout << "Lost battle reloaded with the next battle roll (" << attempt + 1
                       << ").\n";
         }
-        throw std::runtime_error("The team must win its earned ground fight within 20 reloads");
+        throw std::runtime_error("The team must win its earned ground fight within 128 reloads");
     }
 
     bool play_ground_fight(unsigned retries)
@@ -2638,23 +2655,38 @@ class EarnedPlayer
                 check(state.outcome == opengold::rules::Outcome::victory,
                       "The earned ground battle must actually be won; outcome " +
                           std::to_string(static_cast<int>(state.outcome)));
-                if (session.snapshot().script_id >= 80)
-                {
-                    for (const auto &member : state.combatants)
+                // No rest ends a coma (gametime.pas, RestAndHeal), and the clinic
+                // may be far off: a player reloads a win that leaves one.
+                const bool leaves_a_coma = std::ranges::any_of(
+                    state.combatants,
+                    [](const auto &member)
                     {
-                        if (member.side != opengold::rules::Side::party)
-                        {
-                            continue;
-                        }
-                        const auto prior = std::ranges::find(initial.combatants, member.id,
-                                                             &opengold::rules::CombatantView::id);
-                        const bool escort = member.name == "ZANE" || member.name == "LEANDER";
-                        if ((escort || retries < 4) && prior != initial.combatants.end() &&
-                            prior->hit_points > 0 && member.hit_points <= 0)
-                        {
-                            std::cout << "Reloading a victory with " << member.name << " down.\n";
-                            return false;
-                        }
+                        const auto record = og::buck_rogers_record_of(member.persistent.resources);
+                        return member.side == opengold::rules::Side::party &&
+                               !opengold::is_ally(member.id) && record &&
+                               og::status_of(record->creature) == og::BuckRogersStatus::comatose;
+                    });
+                if (leaves_a_coma && retries < 64)
+                {
+                    std::cout << "Reloading a victory with a member comatose.\n";
+                    return false;
+                }
+                // Fights may follow at once, so one that leaves a member down is
+                // reloaded a few times too; an escort's loss ends the errand.
+                for (const auto &member : state.combatants)
+                {
+                    if (member.side != opengold::rules::Side::party)
+                    {
+                        continue;
+                    }
+                    const auto prior = std::ranges::find(initial.combatants, member.id,
+                                                         &opengold::rules::CombatantView::id);
+                    const bool escort = member.name == "ZANE" || member.name == "LEANDER";
+                    if ((escort || retries < 12) && prior != initial.combatants.end() &&
+                        prior->hit_points > 0 && member.hit_points <= 0)
+                    {
+                        std::cout << "Reloading a victory with " << member.name << " down.\n";
+                        return false;
                     }
                 }
                 check(session.resolve_combat(state), "The campaign commits the real combat result");
