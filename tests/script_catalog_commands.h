@@ -829,7 +829,8 @@ inline void tells_of_a_ranger(Bench &bench)
 }
 
 // SURPRISE a, b, c, d: a d6 to d + 2 - a surprises the party (1), another to
-// b + 2 - c the monsters (2). When both do, 2 is written over 3 (EclSurprise).
+// b + 2 - c the monsters (2), and both together 3. The original writes 2 over
+// that 3 (EclSurprise), a bug mended here.
 inline void surprises(Bench &bench)
 {
     constexpr unsigned never = 9, always = 9;
@@ -841,7 +842,7 @@ inline void surprises(Bench &bench)
 
     static constexpr std::array cases{
         Chances{never, 0, never, 0, 0}, Chances{0, 0, never, always, 1},
-        Chances{never, always, 0, 0, 2}, Chances{0, always, 0, always, 2}};
+        Chances{never, always, 0, 0, 2}, Chances{0, always, 0, always, 3}};
     for (const auto &chances : cases)
     {
         const auto a = at(bench.cell(0)), b = at(bench.cell(1));

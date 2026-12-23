@@ -3275,9 +3275,9 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
             static_cast<int>(machine_.host_random(request.id, 6)) + 1 <= party_threshold;
         const bool monsters =
             static_cast<int>(machine_.host_random(request.id, 6)) + 1 <= monster_threshold;
-        // When both rolls surprise, the monsters are the ones caught: the
-        // original sets 3 and then writes 2 over it (eclvm.pas, EclSurprise).
-        const std::uint16_t surprised = monsters ? 2 : party ? 1 : 0;
+        // Both sides may be surprised at once (3). The original writes 2 over
+        // that 3, a bug mended here (eclvm.pas, EclSurprise).
+        const auto surprised = static_cast<std::uint16_t>((party ? 1 : 0) | (monsters ? 2 : 0));
         reply.writes.push_back({game_cell(ecl_encounter_surprise), surprised});
         break;
     }
