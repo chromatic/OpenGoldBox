@@ -262,7 +262,7 @@ bool spell_built(int number)
         236, 256, 263, 290, 296, 298, 310, 311, 312, 313, 314, 315, 316, 317,
         // Pools of Darkness's that are cast in fights (spells.cpp, darkness_spells).
         301, 303, 304, 308, 309, 318, 319, 320, 321, 322, 323, 324, 325, 326, 501, 502, 503, 504,
-        505, 506, 507};
+        505, 506, 507, native_power_strike, native_stone_gaze};
     return std::find(built.begin(), built.end(), number) != built.end();
 }
 
@@ -2866,8 +2866,10 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
         break;
     case 60:
         // A Javelin of Lightning: 1d6+20 at its mark, then a bolt of 3 squares
-        // of 20 beyond it (magic.pas, SpellJavelinOfLightning).
-        lightning_at(aim, roll(6) + 20, level);
+        // of 20 beyond it (magic.pas, SpellJavelinOfLightning). From Pools of
+        // Darkness on, its mark takes the bolt's 20 too (spellfx.c,
+        // javelin_lightning).
+        lightning_at(aim, later_spell_clouds() ? 20 : roll(6) + 20, level);
         lightning_path(caster.cell, aim, 3, 20, level, false);
         break;
     case 61:
@@ -3063,7 +3065,8 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
                 log({"{name} smashes them flat.", {{"name", f.name}}});
                 continue;
             }
-            (void)add_with_message(f, {203, 0, level, false}, false, false, 0, level, &known);
+            const int minutes = known.minutes_fixed + known.minutes_per_level * level;
+            (void)add_with_message(f, {203, minutes, level, false}, false, false, 0, level, &known);
         }
         break;
     case 173:
@@ -3155,8 +3158,17 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
         break;
     }
     case 166:
-        cast_generic(caster, number, level, targets, roll_dice(2, 8) + 1, 8);
+    {
+        // Mishakal's clerics wound for 2 more in Champions (magic.pas,
+        // SpellCauseSeriousWounds).
+        constexpr int mishakal = 4;
+        const int more = game_ == GoldBoxGame::champions_of_krynn && caster.record &&
+                                 caster.record->deity == mishakal
+                             ? 2
+                             : 0;
+        cast_generic(caster, number, level, targets, roll_dice(2, 8) + 1 + more, 8);
         break;
+    }
     case 172:
         cast_generic(caster, number, level, targets, roll_dice(3, 8) + 3, 8);
         break;
@@ -3308,6 +3320,10 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
     case 322:
         // Mind Blank lasts a day (magic.pas, CalcSpellDuration).
         cast_generic(caster, number, level, targets, 0, 0, 0, 1440);
+        break;
+    case native_power_strike:
+    case native_stone_gaze:
+        cast_dark_queen_power(caster, number, level, targets);
         break;
     case 28:
         cast_generic(caster, number, level, targets, 0, 0);
@@ -4394,6 +4410,39 @@ bool resists_magic_at_all(const Fighter &target)
            target.numbers.magic_resistance > 0;
 }
 
+// Dark Queen's two item powers of its own (spellfx.c). A strike needs no attack
+// roll and allows no save. One the gaze cannot harm still saves, and a
+// reflecting target (its effect 72) turns the gaze on its user.
+void Session::cast_dark_queen_power(Fighter &caster, int number, int level,
+                                    const std::vector<EntityId> &targets)
+{
+    constexpr int reflects = 72, iron_golem = 79, gaze_proof = 126;
+    const auto bears = [this](const Fighter &one, int code)
+    {
+        return one.has(canonical_effect(code, game_));
+    };
+    for (const auto id : targets)
+    {
+        auto &target = *find(id);
+        if (number == native_power_strike)
+        {
+            nonweapon_damage(target, roll(6) + 9, 0, false, 0, level, number, true);
+            continue;
+        }
+        Fighter *victim = &target;
+        if (bears(target, reflects))
+        {
+            log({"{name} reflects it.", {{"name", target.name}}});
+            victim = &caster;
+        }
+        const bool saved = saving_throw(*victim, Save::petrification_polymorph, 0, &caster);
+        if (!saved && !bears(*victim, gaze_proof) && !bears(*victim, iron_golem))
+        {
+            turn_to_stone(*victim);
+        }
+    }
+}
+
 // Secret of the Silver Blades' own spells (magic.pas, in its reconstruction),
 // by the rules' numbers (canonical_spell).
 void Session::cast_secret_spell(Fighter &caster, int number, int level,
@@ -4425,12 +4474,16 @@ void Session::cast_secret_spell(Fighter &caster, int number, int level,
         }
         break;
     case harm:
-        // Harm diseases its target and leaves it 1d4 Hit Points.
+        // Harm diseases its target and leaves it 1d4 Hit Points; Death
+        // Knights' only harms (magic.pas, SpellHarm).
         for (const auto id : targets)
         {
             auto &target = *find(id);
-            (void)add_with_message(target, {diseased, 0, level, false}, false, false, 8, level,
-                                   &known);
+            if (game_ != GoldBoxGame::death_knights_of_krynn)
+            {
+                (void)add_with_message(target, {diseased, 0, level, false}, false, false, 8, level,
+                                       &known);
+            }
             if (target.hit_points > 4 || (!kit() && game_ != GoldBoxGame::dark_queen_of_krynn))
             {
                 nonweapon_damage(target, target.hit_points - roll(4), 0, false, 8, level, number,
@@ -4595,6 +4648,13 @@ void Session::cast_strength_spell(Fighter &caster, int number, int level,
                          : native_frost    ? 113
                                            : effect::strengthened;
         const bool stronger = stronger_than(base, exceptional, n.strength, n.exceptional_strength);
+        // After Pool of Radiance, Enlarge lays nothing on one it would not
+        // make stronger (magic.pas, SpellEnlarge; spellfx.c, spell_enlarge).
+        if (number == enlarge && game != GoldBoxGame::pool_of_radiance && !stronger)
+        {
+            log({"{name} is unaffected.", {{"name", target.name}}});
+            continue;
+        }
         const int lasting = number == giant_strength ? 40 + roll(4) * 10 : minutes;
         if (add_with_message(target, {code, lasting, strength_code(base, exceptional), false},
                              false, false, 0, level, &known))

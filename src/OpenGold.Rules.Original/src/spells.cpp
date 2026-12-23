@@ -236,10 +236,16 @@ constexpr std::array<NumberedSpell, 18> darkness_spells{{
      {"Power Word Blind", SpellClass::magic_user, 8, 0, 1, 0, 0, 10, 0, 0, 4, 0, 1, 1, 3, true, 0}},
     {324, {"Meteor Swarm", SpellClass::magic_user, 9, 4, 1, 0, 0, 8, 0, 2, 4, 0, 1, 9, 3, true, 0}},
     {325,
-     {"Power Word Kill", SpellClass::magic_user, 9, 0, 1, 0, 0, 9, 0, 0, 4, 0, 1, 1, 6, true, 0, 4}},
+     {"Power Word Kill", SpellClass::magic_user, 9, 0, 1, 0, 0, 9, 0, 0, 4, 0, 1, 1, 6, true, 0,
+      4}},
     {326,
      {"Monster Summoning", SpellClass::magic_user, 9, 9, 0, 0, 0, 0, 0, 0, 4, 0, 1, 9, 0, true, 0}},
 }};
+
+// The row that stands at Animate Dead's place, 36, in Curse and Gateway: no
+// class's spell (their gdconsts.pas).
+constexpr NumberedSpell unlearnable_animate_dead{
+    36, {"Animate Dead", SpellClass::item, 7, 4, 0, 0, 0, 8, 4, 1, 4, 32, 2, 0, 2, false, 0}};
 
 // The four rows Gateway to the Savage Frontier's table changes from Curse's
 // (its reconstruction's spellTable): Strength in fights too, Prayer on up
@@ -268,7 +274,7 @@ struct TreasuresRow
         ai_priority;
 };
 
-constexpr std::array<TreasuresRow, 45> treasures_changes{{
+constexpr std::array<TreasuresRow, 50> treasures_changes{{
     {1, 6, 0, 6, 0, 0, 2, 1},     // Bless
     {2, 6, 0, 6, 0, 0, 1, 1},     // Curse
     {3, 0, 0, 0, 0, 0, 2, 0},     // Cure Light Wounds
@@ -295,6 +301,11 @@ constexpr std::array<TreasuresRow, 45> treasures_changes{{
     {48, 6, 0, 3, 1, 0, 2, 5},    // Haste
     {51, 4, 4, 0, 0, 2, 1, 7},    // Lightning Bolt
     {55, 9, 4, 3, 1, 0, 1, 4},    // Slow
+    {59, 0, 0, 0, 0, 0, 2, 2},    // Potion of Giant Strength
+    {60, 10, 0, 0, 0, 2, 1, 7},   // Javelin of Lightning
+    {61, 6, 0, 0, 0, 1, 1, 6},    // Wand of Paralyzation
+    {62, 0, 0, 0, 0, 0, 2, 0},    // Potion of Healing
+    {65, 12, 0, 0, 0, 0, 1, 5},   // Wand of Magic Missiles
     {158, 0, 0, 0, 0, 0, 2, 0},   // Cure Serious Wounds
     {166, 0, 0, 0, 0, 0, 1, 3},   // Cause Serious Wounds
     {169, 3, 0, 0, 10, 0, 2, 1},  // Protection from Evil, 10' Radius
@@ -314,6 +325,16 @@ constexpr std::array<TreasuresRow, 45> treasures_changes{{
     {200, 3, 0, 0, 3, 1, 1, 4},   // Bestow Curse
     {236, 0, 0, 0, 0, 0, 2, 2},   // Heal
     {313, 0, 4, 0, 0, 0, 2, 0},   // Stone to Flesh
+}};
+
+// The rows Secret's and Champions' tables change from the earlier games' and
+// share with no later one (their gdconsts.pas).
+constexpr std::array<TreasuresRow, 1> secret_changes{{
+    {60, 9, 0, 0, 0, 2, 1, 7}, // Javelin of Lightning
+}};
+constexpr std::array<TreasuresRow, 2> champions_changes{{
+    {195, 0, 0, 0, 1, 0, 2, 1},  // Protection from Dragon Breath
+    {196, 0, 0, 0, 10, 0, 2, 1}, // Resist Paralysis
 }};
 
 // Curse's spells that its characters can know, in its table's order: Pool of
@@ -398,8 +419,25 @@ bool empty_spell(int number, GoldBoxGame game) noexcept
     // holds one; the source is the game's own, byte for byte, not a gap.
     static constexpr std::array champions_empty{36,  56,  171, 172, 173, 174, 175, 176,
                                                 178, 179, 180, 190, 191, 192, 193, 198};
-    return game == GoldBoxGame::champions_of_krynn &&
-           std::ranges::find(champions_empty, number) != champions_empty.end();
+    // Secret's Entangle (78) and its unused 101 to 109, and Death Knights' Snake
+    // Charm (27), are empty procedures too (their magic.pas).
+    static constexpr std::array secret_empty{178, 301, 302, 303, 304, 305, 306, 307, 308, 309};
+    static constexpr std::array death_knights_empty{27};
+    const auto listed = [number](const auto &numbers)
+    {
+        return std::ranges::find(numbers, number) != numbers.end();
+    };
+    switch (game)
+    {
+    case GoldBoxGame::champions_of_krynn:
+        return listed(champions_empty);
+    case GoldBoxGame::secret_of_the_silver_blades:
+        return listed(secret_empty);
+    case GoldBoxGame::death_knights_of_krynn:
+        return listed(death_knights_empty);
+    default:
+        return false;
+    }
 }
 
 int canonical_item_power(int number, GoldBoxGame game) noexcept
@@ -508,6 +546,11 @@ int kit_saved_spell(int number, bool charged_item, bool writing) noexcept
 std::vector<int> castable_spells(GoldBoxGame game)
 {
     std::vector<int> numbers;
+    if (is_buck_rogers(game))
+    {
+        // No career casts spells (gdconsts.pas has no spell table).
+        return numbers;
+    }
     if (game == GoldBoxGame::dark_queen_of_krynn)
     {
         for (const auto &row : dark_queen_data::spells)
@@ -565,10 +608,15 @@ std::vector<int> castable_spells(GoldBoxGame game)
     {
         numbers.insert(numbers.end(), curse_castable.begin(), curse_castable.end());
     }
+    if (game != GoldBoxGame::pool_of_radiance)
+    {
+        // After Pool of Radiance, row 36 is no class's spell: the clerics'
+        // Animate Dead is gone (gdconsts.pas; classcal.pas, RecalcSpellSlots).
+        std::erase(numbers, 36);
+    }
     if (game == GoldBoxGame::champions_of_krynn)
     {
-        std::erase(numbers, 36); // Champions' Animate Dead has no implementation in the original.
-        std::erase(numbers, 190);
+        std::erase(numbers, 190); // Champions' Animate Dead has no implementation in the original.
         for (int gift = 501; gift <= 507; ++gift)
         {
             numbers.push_back(gift);
@@ -717,6 +765,15 @@ const Spell *spell(int number) noexcept
     {
         return &native_youth;
     }
+    // Dark Queen's item powers. The gaze's table row names an effect its
+    // procedure never lays.
+    static constexpr std::array<Spell, 2> powers{
+        {{"Power Strike", SpellClass::item, 8, 255, 0, 0, 0, 4, 0, 1, 4, 0, 1, 0, 7, true, 0},
+         {"Stone Gaze", SpellClass::item, 8, 6, 0, 0, 0, 4, 0, 0, 1, 0, 1, 0, 6, true, 0}}};
+    if (number == native_power_strike || number == native_stone_gaze)
+    {
+        return &powers[static_cast<std::size_t>(number - native_power_strike)];
+    }
     // Champions' deity gifts share a separate level-zero preparation allowance.
     // Their caster level is the cleric's; IDs stay distinct from ordinary spells.
     static constexpr std::array<Spell, 7> gifts{
@@ -763,6 +820,35 @@ const Spell *spell(int number) noexcept
 
 namespace
 {
+// The row a game's table changes, or nothing when it keeps the earlier one.
+template <const auto &Changes> const Spell *changed_spell(int number) noexcept
+{
+    static const auto changed = []
+    {
+        std::array<NumberedSpell, Changes.size()> rows{};
+        for (std::size_t n = 0; n < rows.size(); ++n)
+        {
+            const auto &change = Changes[n];
+            auto row = *spell(change.number);
+            row.range_fixed = change.range_fixed;
+            row.range_per_level = change.range_per_level;
+            row.minutes_fixed = change.minutes_fixed;
+            row.minutes_per_level = change.minutes_per_level;
+            if (change.number == 42)
+            {
+                row.camp_target = 4;
+            }
+            row.save_result = change.save_result;
+            row.when = change.when;
+            row.ai_priority = change.ai_priority;
+            rows[n] = {change.number, row};
+        }
+        return rows;
+    }();
+    const auto found = std::ranges::find(changed, number, &NumberedSpell::number);
+    return found == changed.end() ? nullptr : &found->spell;
+}
+
 const Spell *title_spell(int number, GoldBoxGame game) noexcept
 {
     if (number == 290 && (game == GoldBoxGame::pools_of_darkness ||
@@ -905,9 +991,12 @@ const Spell *title_spell(int number, GoldBoxGame game) noexcept
         }
         return nullptr;
     }
-    // These kit rows have the same overrides as the VGA campaigns (spelltab.c).
-    // Use the canonical numbers here, as in treasures_changes.
-    static constexpr std::array kit_shared_rows{10, 47, 55, 183, 186, 187, 194, 200, 236};
+    // These rows of the earlier games' tables are already the VGA campaigns'
+    // (their gdconsts.pas; the kit's spelltab.c). Use the canonical numbers
+    // here, as in treasures_changes.
+    static constexpr std::array kit_shared_rows{10, 47, 55, 183, 186, 187, 188, 194, 200, 236};
+    static constexpr std::array secret_shared_rows{10, 47, 55, 183, 186, 187, 188, 194};
+    static constexpr std::array champions_shared_rows{10};
     if (game == GoldBoxGame::secret_of_the_silver_blades ||
         game == GoldBoxGame::champions_of_krynn || game == GoldBoxGame::unlimited_adventures)
     {
@@ -933,38 +1022,29 @@ const Spell *title_spell(int number, GoldBoxGame game) noexcept
             return &slow_poison;
         }
     }
-    if (vga_engine(game) || (game == GoldBoxGame::unlimited_adventures &&
-                             std::ranges::find(kit_shared_rows, number) != kit_shared_rows.end()))
+    const auto shares = [number](const auto &rows)
     {
-        static const auto changed = []
-        {
-            std::array<NumberedSpell, treasures_changes.size()> rows{};
-            for (std::size_t n = 0; n < rows.size(); ++n)
-            {
-                const auto &change = treasures_changes[n];
-                auto row = *spell(change.number);
-                row.range_fixed = change.range_fixed;
-                row.range_per_level = change.range_per_level;
-                row.minutes_fixed = change.minutes_fixed;
-                row.minutes_per_level = change.minutes_per_level;
-                if (change.number == 42)
-                {
-                    row.camp_target = 4;
-                }
-                row.save_result = change.save_result;
-                row.when = change.when;
-                row.ai_priority = change.ai_priority;
-                rows[n] = {change.number, row};
-            }
-            return rows;
-        }();
-        for (const auto &entry : changed)
-        {
-            if (entry.number == number)
-            {
-                return &entry.spell;
-            }
-        }
+        return std::ranges::find(rows, number) != rows.end();
+    };
+    const Spell *own = nullptr;
+    if (vga_engine(game) ||
+        (game == GoldBoxGame::unlimited_adventures && shares(kit_shared_rows)) ||
+        (game == GoldBoxGame::secret_of_the_silver_blades && shares(secret_shared_rows)) ||
+        (game == GoldBoxGame::champions_of_krynn && shares(champions_shared_rows)))
+    {
+        own = changed_spell<treasures_changes>(number);
+    }
+    else if (game == GoldBoxGame::secret_of_the_silver_blades)
+    {
+        own = changed_spell<secret_changes>(number);
+    }
+    else if (game == GoldBoxGame::champions_of_krynn)
+    {
+        own = changed_spell<champions_changes>(number);
+    }
+    if (own)
+    {
+        return own;
     }
     if (number == 312 && darkness_table(game))
     {
@@ -1004,6 +1084,12 @@ const Spell *title_spell(int number, GoldBoxGame game) noexcept
             return protection;
         }();
         return &lasting;
+    }
+    if (number == unlearnable_animate_dead.number &&
+        (game == GoldBoxGame::curse_of_the_azure_bonds ||
+         game == GoldBoxGame::gateway_to_the_savage_frontier))
+    {
+        return &unlearnable_animate_dead.spell;
     }
     if (game == GoldBoxGame::gateway_to_the_savage_frontier)
     {

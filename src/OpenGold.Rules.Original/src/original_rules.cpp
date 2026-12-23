@@ -2929,7 +2929,9 @@ std::pair<int, int> enlarged_strength(int caster_level, GoldBoxGame game) noexce
     {
         return {18, exceptional[static_cast<std::size_t>(std::min(level, 6) - 1)]};
     }
-    return {std::min(level + 12, 22), 0};
+    // Secret alone goes on to 23, from level 12 (magic.pas, SpellEnlarge).
+    const bool strongest = game == GoldBoxGame::secret_of_the_silver_blades && level >= 12;
+    return {strongest ? 23 : std::min(level + 12, 22), 0};
 }
 
 namespace

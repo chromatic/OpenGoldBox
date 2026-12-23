@@ -27,7 +27,7 @@ struct SpellRow
     int hostile_tail{};
 };
 
-inline constexpr std::array<SpellRow, 137> spells{{
+inline constexpr std::array<SpellRow, 139> spells{{
     {1, 0, 1, 6, 0, 6, 0, 10, 3, 0, 4, 1, 2, 10, 1, 0, 0},
     {2, 255, 1, 6, 0, 6, 0, 10, 0, 0, 4, 2, 1, 10, 1, 1, 0},
     {3, 0, 1, 0, 0, 0, 0, 4, 2, 0, 4, 0, 2, 5, 0, 0, 0},
@@ -165,6 +165,8 @@ inline constexpr std::array<SpellRow, 137> spells{{
     {195, 4, 6, 0, 0, 0, 1, 0, 1, 0, 4, 73, 2, 10, 1, 0, 0},
     {197, 4, 6, 0, 0, 0, 0, 0, 1, 0, 4, 25, 2, 0, 1, 0, 0},
     {199, 4, 6, 0, 0, 0, 0, 0, 1, 0, 4, 0, 2, 0, 1, 0, 0},
+    {508, 4, 8, 255, 0, 0, 0, 4, 0, 1, 4, 0, 1, 0, 7, 1, 0},
+    {509, 4, 8, 6, 0, 0, 0, 4, 0, 0, 1, 52, 1, 0, 6, 1, 0},
 }};
 } // namespace opengold::original::dark_queen_data
 
