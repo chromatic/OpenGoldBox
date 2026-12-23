@@ -145,9 +145,8 @@ int sheet_movement(const CharacterSheet &sheet, std::span<const CarriedItem> car
     const bool boots =
         boots_double_movement(game_of(sheet.identity)) &&
         (has_effect(mover, effect::boots_of_speed) || has_effect(mover, effect::speed_boots));
-    const bool slowed =
-        has_effect(mover, effect::slowed) && !has_effect(mover, dark_queen_effect::free_action);
-    return whole_squares(mover.movement, {has_effect(mover, effect::hasted), slowed, boots});
+    return whole_squares(mover.movement, {has_effect(mover, effect::hasted),
+                                          has_effect(mover, effect::slowed), boots});
 }
 
 // What a saving throw counts whatever the harm (RollSavingThrow): the save

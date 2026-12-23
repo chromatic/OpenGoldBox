@@ -806,6 +806,14 @@ void native_readied_eyes_resist_stone_to_flesh()
                   party->member(id).vitals.description + " mins " +
                   std::to_string(party->state().time_minutes - before));
     }
+    // An item an original save has readied is readied again as it loads, with
+    // no second turning to stone (saveload.c only restores the flag).
+    party->restore(before_fix);
+    party->take_item(id, item);
+    party->ready_as_saved(id, party->member(id).character.inventory().items().back().id);
+    check(party->member(id).equipped.size() == 1 && party->member(id).vitals.hit_points > 0 &&
+              party->member(id).vitals.description != stoned_description,
+          "Eyes readied in a saved game are readied again without turning their bearer to stone");
     auto control = content;
     control.game = GoldBoxGame::death_knights_of_krynn;
     const auto previous = rules_module(std::move(control));

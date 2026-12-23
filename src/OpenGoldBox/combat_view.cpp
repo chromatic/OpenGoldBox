@@ -111,6 +111,9 @@ constexpr std::array<std::pair<const char *, const char *>, 10> action_buttons{
 // and item (a spell's number, a choice's), and their names.
 constexpr std::string_view original_action_prefix = "original:";
 
+// An item the Items list reads, by its place among the fight's readable items.
+constexpr std::string_view read_prefix = "read:";
+
 std::string original_action_key(const Command &command)
 {
     return std::string(original_action_prefix) + command.verb + "#" + std::to_string(command.item);
@@ -1808,6 +1811,15 @@ void CombatView::use_item()
         return;
     }
     required_node<Button>(*this, "%UseItemAction").release_focus();
+    for (std::size_t n = 0; n < readable_items_.size(); ++n)
+    {
+        if (item_verb_ == std::string(read_prefix) + std::to_string(n))
+        {
+            presentation::show_item_page(*this, readable_items_[n].page,
+                                         i18n::text(readable_items_[n].name));
+            return;
+        }
+    }
     const auto &offered = demo_.legal_commands();
     if (item_verb_.starts_with(original_action_prefix))
     {
@@ -4022,6 +4034,19 @@ void CombatView::refresh()
             }
             items->add_item(label, static_cast<int>(item_verbs_.size()));
             item_verbs_.push_back(key);
+        }
+        // Treasures' lucky papers and maps, read on their bearer's turn at no
+        // cost (viewchar.pas, UseItem).
+        for (std::size_t n = 0; n < readable_items_.size(); ++n)
+        {
+            const auto &readable = readable_items_[n];
+            if (readable.bearer == throwing->id)
+            {
+                items->add_item(
+                    i18n::format(N_("Read {item}"), {{"item", i18n::text(readable.name)}}),
+                    static_cast<int>(item_verbs_.size()));
+                item_verbs_.push_back(std::string(read_prefix) + std::to_string(n));
+            }
         }
         // Last, so that it is never what the list offers ahead of an item.
         const auto doff = std::find_if(offered.begin(), offered.end(),

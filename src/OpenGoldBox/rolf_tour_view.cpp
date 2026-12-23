@@ -1711,20 +1711,28 @@ String wand_of_secrets_notice(const String &name, const std::optional<WandSign> 
 }
 } // namespace
 
-// One of Treasures' maps, or what a lucky paper says by the crystals held.
-void RolfTourView::show_item_page(const opengold::por::ItemPage &page, const String &item)
+std::vector<presentation::ReadableItem> RolfTourView::readable_items()
 {
-    auto &map = required_node<TextureRect>(*this, "%ItemPageMap");
-    map.set_visible(page.map.has_value());
-    map.set_texture(page.map ? Ref<Texture2D>(presentation::image_texture(*page.map))
-                             : Ref<Texture2D>());
-    auto &text = required_node<Label>(*this, "%ItemPageText");
-    text.set_visible(!page.map);
-    text.set_text(String::utf8(page.text.c_str()));
-    auto &dialog = required_node<AcceptDialog>(*this, "%ItemPage");
-    dialog.set_title(page.map ? item : i18n::format(N_("The {item} reads:"), {{"item", item}}));
-    dialog.reset_size();
-    dialog.popup_centered();
+    std::vector<presentation::ReadableItem> readable;
+    if (!dax())
+    {
+        return readable;
+    }
+    for (const auto id : campaign_->state().slots)
+    {
+        if (!id)
+        {
+            continue;
+        }
+        for (const auto &item : campaign_->member(id).character.inventory().items())
+        {
+            if (auto page = dax()->item_page(id, item.id))
+            {
+                readable.push_back({id, item.name, std::move(*page)});
+            }
+        }
+    }
+    return readable;
 }
 
 void RolfTourView::use_inventory_item()
@@ -1738,7 +1746,7 @@ void RolfTourView::use_inventory_item()
         const auto name = member_name(id);
         if (const auto page = dax() ? dax()->item_page(id, item.id) : std::nullopt)
         {
-            show_item_page(*page, i18n::text(item.name));
+            presentation::show_item_page(*this, *page, i18n::text(item.name));
             return;
         }
         // A scroll's spells are read, or copied, from the Cast menu (MAGIC-6);

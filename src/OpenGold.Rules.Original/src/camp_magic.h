@@ -115,6 +115,7 @@ void finish_manual(std::vector<Effect> &conditions);
 void waste_away(const rules::CharacterSheet &sheet, rules::VitalState &state,
                 std::vector<Effect> &conditions, int hours, int ten_minutes);
 bool cure(const rules::CharacterSheet &sheet, rules::VitalState &state, std::span<const int> codes);
+void end_casters_invisibility(const rules::CharacterSheet &caster, rules::VitalState &state);
 void stand_unpoisoned(const rules::CharacterSheet &sheet, rules::VitalState &state);
 [[nodiscard]] int camp_caster_level(const rules::CharacterSheet &caster, const Spell &known);
 void hold_poison_back(int caster_level, const rules::CharacterSheet &target,
@@ -122,6 +123,7 @@ void hold_poison_back(int caster_level, const rules::CharacterSheet &target,
 void strengthen_in_camp(const rules::CharacterSheet &caster, int caster_level,
                         const rules::CharacterSheet &target, rules::VitalState &state, int number,
                         RandomState &random_state);
+void add_strength_effect(std::vector<Effect> &effects, const Effect &added, GoldBoxGame game);
 [[nodiscard]] bool sight_spell(int number);
 void lay_camp_effect(const rules::CharacterSheet &caster, int caster_level,
                      const rules::CharacterSheet &target, rules::VitalState &state, int number,

@@ -341,7 +341,9 @@ int Session::squares_of_movement(const Fighter &f) const
 // halved by Slow. The games with boots of speed double the squares left after
 // those, and add their script's modifier (a signed byte) to a party member's
 // last, where a sum below 1 is 1 (charhlp.pas, RecalcMovement; hero.c,
-// calc_move).
+// calc_move). Free action spares a creature's attacks from Slow (paced), not
+// its movement. Treasures' snow leaves three fifths of the half-moves and its
+// rain two fifths.
 int Session::half_moves_of(const Fighter &f) const
 {
     int moves = 0;
@@ -349,15 +351,25 @@ int Session::half_moves_of(const Fighter &f) const
     {
         const int modifier =
             f.side == Side::party ? static_cast<std::int8_t>(party_move_modifier_ & 0xFF) : 0;
-        const bool slowed = f.has(effect::slowed) && !f.has(dq_effect::free_action);
         const bool boots = f.has(effect::boots_of_speed) || f.has(effect::speed_boots);
-        const int squares =
-            whole_squares(f.numbers.movement, {f.has(effect::hasted), slowed, boots});
+        const int squares = whole_squares(f.numbers.movement,
+                                          {f.has(effect::hasted), f.has(effect::slowed), boots});
         moves = 2 * (modifier != 0 ? std::max(squares + modifier, 1) : squares);
     }
     else
     {
         moves = paced(f, 2 * squares_of_movement(f));
+    }
+    if (!f.has(effect::weatherproof))
+    {
+        if (f.has(effect::snowbound))
+        {
+            moves = moves * 3 / 5;
+        }
+        else if (f.has(effect::rainbound))
+        {
+            moves = moves * 2 / 5;
+        }
     }
     return underwater_ && !f.has(2150) ? moves / 3 : moves;
 }
@@ -4776,7 +4788,7 @@ void Session::cast_strength_spell(Fighter &caster, int number, int level,
     for (const auto id : targets)
     {
         auto &target = *find(id);
-        const auto &n = target.numbers;
+        auto &n = target.numbers;
         if (number == reduce)
         {
             if (!target.has(effect::enlarged) || saving_throw(target, Save::spell, 0, &caster))
@@ -4800,23 +4812,37 @@ void Session::cast_strength_spell(Fighter &caster, int number, int level,
         const int code = number == enlarge ? effect::enlarged
                          : native_frost    ? 113
                                            : effect::strengthened;
-        const bool stronger = stronger_than(base, exceptional, n.strength, n.exceptional_strength);
-        // After Pool of Radiance, Enlarge lays nothing on one it would not
-        // make stronger (magic.pas, SpellEnlarge; spellfx.c, spell_enlarge).
-        if (number == enlarge && game != GoldBoxGame::pool_of_radiance && !stronger)
+        // After Pool of Radiance, Enlarge and Strength lay nothing on one they
+        // would not make stronger than its own Strength (magic.pas,
+        // SpellEnlarge and SpellStrength; spellfx.c, spell_enlarge).
+        const bool pool = game == GoldBoxGame::pool_of_radiance;
+        const bool stronger =
+            pool ? stronger_than(base, exceptional, n.strength, n.exceptional_strength)
+                 : stronger_than(base, exceptional, n.natural_strength,
+                                 n.natural_exceptional_strength);
+        if (number != giant_strength && !pool && !stronger)
+        {
+            if (number == enlarge)
+            {
+                log({"{name} is unaffected.", {{"name", target.name}}});
+            }
+            continue;
+        }
+        const int lasting = number == giant_strength ? 40 + roll(4) * 10 : minutes;
+        auto dice = fight_dice();
+        if (refuses_effect(target, code, 0, level, &known, dice, true))
         {
             log({"{name} is unaffected.", {{"name", target.name}}});
             continue;
         }
-        const int lasting = number == giant_strength ? 40 + roll(4) * 10 : minutes;
-        if (add_with_message(target, {code, lasting, strength_code(base, exceptional), false},
-                             false, false, 0, level, &known))
+        add_strength_effect(n.effects, {code, lasting, strength_code(base, exceptional), false},
+                            game);
+        log({"{name} is affected by {spell}.",
+             {{"name", target.name}, {"spell", std::string(known.name), true}}});
+        recount_strength(target);
+        if (stronger)
         {
-            recount_strength(target);
-            if (stronger)
-            {
-                log({"{name} is stronger.", {{"name", target.name}}});
-            }
+            log({"{name} is stronger.", {{"name", target.name}}});
         }
     }
 }
@@ -6960,11 +6986,20 @@ void Session::expire(Fighter &f, const Effect &ended)
     }
 }
 
-// At a fight's start (combatst.pas, COMBAT_START): one that fights on while
+// At a fight's start (combatst.pas, COMBAT_START): the weather that slows it
+// is told, which every fighter holds; one that fights on while
 // down may stand; a mummy's fear grips its enemies once; displacement is
 // ready; camouflage and a ring of invisibility hide; a dragon frightens.
 void Session::combat_start()
 {
+    if (fighters_.front().has(effect::snowbound))
+    {
+        log({"Battle in snow! Movement restricted.", {}});
+    }
+    else if (fighters_.front().has(effect::rainbound))
+    {
+        log({"Battle in rain! Movement restricted.", {}});
+    }
     bool feared = false;
     for (auto &f : fighters_)
     {
@@ -7091,7 +7126,7 @@ void Session::combat_start()
 }
 
 // A Treasures yeti's fear when it surprises (effhndlr.pas, EffFrightenAura,
-// as a fight starts with the script's cell 53h set): each able enemy that
+// as a fight starts with the script's cell 54h set): each able enemy that
 // fails a save against petrification, unless afraid already, is frightened
 // and flees.
 void Session::frighten_on_surprise(const Fighter &yeti)
@@ -9708,6 +9743,16 @@ std::unique_ptr<rules::CombatSession> create_session(rules::Identity identity,
         for (auto &f : fighters)
         {
             f.numbers.effects.push_back({effect::no_magic, 0, 0, false});
+        }
+    }
+    // So does the weather.
+    if (encounter.weather != rules::Weather::clear)
+    {
+        const int code =
+            encounter.weather == rules::Weather::snow ? effect::snowbound : effect::rainbound;
+        for (auto &f : fighters)
+        {
+            f.numbers.effects.push_back({code, 0, 0, false});
         }
     }
     // A creature fighting beside the party, not in it, without a morale of

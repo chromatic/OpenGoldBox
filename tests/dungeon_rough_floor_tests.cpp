@@ -989,6 +989,47 @@ void treasures_fights_draw_the_tiles_their_script_names()
     draws(fight_tiles(*town, 27, 0x8210, ogres), 4, ogres + ", back past the other square");
 }
 
+// A Treasures fight's weather is its scripts' cell 53h, 0 snow, 1 rain and 2
+// clear, and its yetis' surprise their cell 54h (types.pas's weather and the
+// byte after it; the script memory counts from 1): the cavern of yeti and ice
+// hounds (map 33) sets the surprise as its fight begins.
+void treasures_fights_take_their_weather_and_surprise()
+{
+    auto town = treasures_party();
+    if (!town)
+    {
+        std::cout << "Treasures' files are not here; its fights' weather is not checked.\n";
+        return;
+    }
+
+    constexpr por::EclAddress weather{0x53};
+    auto &session = town->session;
+    test::TourAccess::enter(session, 27, {1, 1, por::MapDirection::north});
+    settle(session);
+    using enum rules::Weather;
+    for (const auto &[cell, expected] :
+         {std::pair{0U, snow}, std::pair{1U, rain}, std::pair{2U, clear}})
+    {
+        test::TourAccess::set_variable(session, weather, cell);
+        test::TourAccess::run_from(session, 27, 0x8210);
+        settle(session);
+        (void)session.start_encounter();
+        check(session.pending_encounter() && session.pending_encounter()->weather == expected &&
+                  !session.pending_encounter()->frightening_surprise,
+              "Map 27's fight takes its weather from cell 53h: " + std::to_string(cell));
+        (void)win_fight(*town, "Map 27's fight with the ogres");
+    }
+
+    test::TourAccess::enter(session, 33, {1, 1, por::MapDirection::north});
+    settle(session);
+    test::TourAccess::run_from(session, 33, 0x9C6E);
+    settle(session);
+    (void)session.start_encounter();
+    check(session.pending_encounter() && session.pending_encounter()->frightening_surprise &&
+              session.pending_encounter()->weather == clear,
+          "The yeti of the cavern on the sea frighten the party");
+}
+
 original::Combatant lightning_caster()
 {
     auto numbers = creature(30);
@@ -1094,6 +1135,7 @@ int main()
         later_titles_rough_floor_in_a_fight();
         each_title_draws_its_indoor_tiles();
         treasures_fights_draw_the_tiles_their_script_names();
+        treasures_fights_take_their_weather_and_surprise();
         std::cout << "Dungeon rough floor: Curse's, Gateway's, Champions', Death Knights' and "
                      "Secret's rough floor, its gates, dice, terrain table and an original-rules "
                      "fight on it passed\n";

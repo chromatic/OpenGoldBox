@@ -213,6 +213,18 @@ bool cure(const CharacterSheet &sheet, VitalState &state, std::span<const int> c
     return cured;
 }
 
+// Casting ends the caster's invisibility once the targets are chosen, before
+// the spell takes hold (magic.pas, CastSpell; spellcst.c, spell_cast). The dust
+// of disappearance, an effect of its own, still hides it.
+void end_casters_invisibility(const CharacterSheet &caster, VitalState &state)
+{
+    constexpr std::array invisibility{25};
+    if (has_any(caster, state, invisibility))
+    {
+        (void)cure(caster, state, invisibility);
+    }
+}
+
 // The poisoned dead stand again with at least 1 Hit Point, their raising
 // costing nothing (temple.pas, NeutralizePoison; Curse's SpellNeutralizePoison).
 void stand_unpoisoned(const CharacterSheet &sheet, VitalState &state)
@@ -313,8 +325,9 @@ bool strength_spell_takes(const std::vector<Effect> &conditions, int number, Gol
     return stronger && !(globes_stop_it && (condition(conditions, minor_globe) ||
                                             condition(conditions, globe_of_invulnerability)));
 }
+} // namespace
 
-// A Strength effect joins those the member has, the best of which counts
+// A Strength effect joins those the creature has, the best of which counts
 // (fxengine.pas, AddEffect), so a weaker casting never hides a stronger one.
 // Secret's Enlarge only lengthens the one there (its AddEffectWithMessage).
 void add_strength_effect(std::vector<Effect> &effects, const Effect &added, GoldBoxGame game)
@@ -332,8 +345,6 @@ void add_strength_effect(std::vector<Effect> &effects, const Effect &added, Gold
     }
     effects.push_back(added);
 }
-} // namespace
-
 // Enlarge, Reduce and Strength cast in camp (magic.pas): their effects last
 // into the next fight, which works out the Strength they give.
 void strengthen_in_camp(const CharacterSheet &caster, int caster_level,

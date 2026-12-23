@@ -481,6 +481,9 @@ class CampaignParty
     equip(MemberId id, std::uint64_t item,
           rules::EquipmentOperation operation = rules::EquipmentOperation::equip,
           TakenPlace taken_place = TakenPlace::refuse);
+    // Readies an item an original game's save has readied, as its load does:
+    // what readying it does to its bearer (stone, a burn) was done there.
+    void ready_as_saved(MemberId id, std::uint64_t item);
     void unequip(MemberId id, std::uint64_t item);
     // Why equip() or unequip() would refuse this change now, in the words it
     // throws; none when it would go through. Changes nothing.

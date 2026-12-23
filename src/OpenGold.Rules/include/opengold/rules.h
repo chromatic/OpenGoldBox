@@ -755,6 +755,14 @@ struct CarriedEquipment
 // Which side of an encounter a participant fights on, named so a comparison
 // cannot mistake one for the other (Effective C++ Item 18). The values are the
 // combat checkpoint's encoding and must not change.
+// The weather a fight is fought in (Encounter::weather).
+enum class Weather : std::uint8_t
+{
+    clear,
+    snow,
+    rain
+};
+
 enum class Side : std::uint8_t
 {
     party = 0,
@@ -879,9 +887,11 @@ struct Encounter
     // 3Dh set): the first creature carrying a crystal to fall gives it up,
     // and the others smash theirs (Snapshot::crystal).
     bool crystals{};
-    // Treasures' script set its cell 53h for this fight, where its yetis
+    // Treasures' script set its cell 54h for this fight, where its yetis
     // surprise the party: their fear grips it as the fight begins.
     bool frightening_surprise{};
+    // Treasures' snow or rain, which slows every creature it does not spare.
+    Weather weather{Weather::clear};
     // Treasures' romance, while a script has paired a member and an NPC: the
     // two love each other in the fight (Snapshot::romance).
     std::optional<Romance> romance;

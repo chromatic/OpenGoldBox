@@ -3140,16 +3140,17 @@ void hoopak(const Catalog &catalog, const por::ItemRecord &item)
 }
 
 // Dark Queen's effect 150 (fx_slowed; hero.c, calc_move; spellcst.c, the hold
-// spells' saving throw): nothing holds its wearer back.
+// spells' saving throw): water and the hold spells do not hold its wearer
+// back, but Slow still halves its movement.
 void free_action(const Catalog &catalog, const por::ItemRecord &item)
 {
     constexpr int slowed = 42;
     const auto plain = without_effect(item);
     const auto name = describe(catalog.game, item);
     const int stride = squares_moved(catalog, plain);
-    expect(squares_moved(catalog, item, slowed) == stride &&
+    expect(squares_moved(catalog, item, slowed) == stride / 2 &&
                squares_moved(catalog, plain, slowed) == stride / 2,
-           name + " keeps its wearer from being slowed");
+           name + " spares its wearer's movement from Slow");
     expect(squares_moved(catalog, item, 0, true) == stride &&
                squares_moved(catalog, plain, 0, true) == stride / 3,
            name + " moves its wearer freely under water");

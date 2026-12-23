@@ -963,6 +963,25 @@ void items_show_their_pages(opengold::por::RolfTourSession &session, opengold::C
     check(letters > 10, "The paper has words");
 }
 
+// Beside the camp's save, one of the party in map 27's tunnels, whose
+// wandering lizards it fights, its fighter reading its paper and its map
+// (treasure_camp.cmake).
+template <typename Settle>
+void save_before_a_fight(const std::filesystem::path &camp_fixture,
+                         const std::filesystem::path &folder,
+                         opengold::por::RolfTourSession &session, opengold::CampaignParty &party,
+                         const Settle &settle)
+{
+    party.heal_living_members();
+    opengold::test::TourAccess::enter(session, 27, {0, 0, opengold::por::MapDirection::east});
+    settle();
+    check(session.can_leave(), "The party stands on map 27");
+    opengold::write_campaign_file(
+        camp_fixture.parent_path() / "treasure-fight.ogs",
+        opengold::encode_campaign(party, &session, opengold::campaign_asset_identity(folder),
+                                  treasures_game));
+}
+
 // The camp's Fix (camp.pas, CampFixMenu): the party rests while its cleric's
 // spell slots heal the wounded, a quarter hour for each first-level slot, and
 // spends no memorized spell. The camp's Crown tells the luck once the party
@@ -1060,6 +1079,7 @@ void the_camp_fixes_the_party()
             fixture,
             opengold::encode_campaign(*party, &session, opengold::campaign_asset_identity(folder),
                                       treasures_game));
+        save_before_a_fight(fixture, folder, session, *party, settle);
     }
 }
 

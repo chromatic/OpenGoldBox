@@ -38,3 +38,19 @@ execute_process(
 if(NOT result STREQUAL "0")
     message(FATAL_ERROR "Godot check failed: treasure_camp_tests")
 endif()
+
+# The writer's second save, in tunnels where monsters wander, with its own user data.
+file(REMOVE_RECURSE "${WORK}/fight-home")
+file(MAKE_DIRECTORY "${WORK}/fight-home")
+foreach(variable HOME APPDATA XDG_DATA_HOME)
+    set(ENV{${variable}} "${WORK}/fight-home")
+endforeach()
+execute_process(
+    COMMAND "${CMAKE_COMMAND}" "-DGODOT=${GODOT}" "-DPROJECT=${PROJECT}"
+    "-DSCRIPT=${CMAKE_CURRENT_LIST_DIR}/treasure_camp_tests.gd" "-DEXPECTED=Treasures fight passed"
+    "-DARGS=--fight-save=${WORK}/treasure-fight.ogs" -DTEST_TIMEOUT=100
+    -P "${CMAKE_CURRENT_LIST_DIR}/run_godot_test.cmake"
+    RESULT_VARIABLE result)
+if(NOT result STREQUAL "0")
+    message(FATAL_ERROR "Godot check failed: treasure_camp_tests in a fight")
+endif()

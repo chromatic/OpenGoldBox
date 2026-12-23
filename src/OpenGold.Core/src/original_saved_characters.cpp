@@ -536,7 +536,7 @@ MemberId add_original_saved_character(CampaignParty &party, const OriginalSavedC
         }
         try
         {
-            (void)party.equip(id, now.back().id);
+            party.ready_as_saved(id, now.back().id);
         }
         catch (const std::runtime_error &)
         {

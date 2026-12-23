@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" path="res://scenes/tour_inventory_panel.tscn" id="8_inventory_panel"]
 [ext_resource type="PackedScene" path="res://scenes/tour_cast_panel.tscn" id="9_cast_panel"]
 [ext_resource type="PackedScene" path="res://scenes/tour_member_sheet.tscn" id="10_member_sheet"]
+[ext_resource type="PackedScene" path="res://scenes/item_page.tscn" id="12_item_page"]
 [ext_resource type="Script" path="res://scenes/fuel_gauge.gd" id="11_fuel_gauge"]
 
 [node name="RolfTour" type="RolfTourView"]
@@ -708,27 +709,8 @@ ok_button_text = "Close"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(320, 240)
 
-[node name="ItemPage" type="AcceptDialog" parent="."]
+[node name="ItemPage" parent="." instance=ExtResource("12_item_page")]
 unique_name_in_owner = true
-visible = false
-transient = true
-exclusive = true
-ok_button_text = "Close"
-
-[node name="ItemPageRows" type="VBoxContainer" parent="ItemPage"]
-
-[node name="ItemPageMap" type="TextureRect" parent="ItemPage/ItemPageRows"]
-unique_name_in_owner = true
-texture_filter = 1
-custom_minimum_size = Vector2(512, 512)
-expand_mode = 1
-stretch_mode = 5
-
-[node name="ItemPageText" type="Label" parent="ItemPage/ItemPageRows"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(512, 0)
-autowrap_mode = 3
-horizontal_alignment = 1
 
 [node name="MemberSheet" parent="." instance=ExtResource("10_member_sheet")]
 

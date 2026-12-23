@@ -8,17 +8,22 @@ extends SceneTree
 # as the casters' slots allow. Run by tests/treasure_camp.cmake with
 # --camp-save=<a Treasures save of a party in the fortress, a member wounded,
 # the crown and the red and blue crystals held, the fighter and the paladin in
-# love with their scene due>.
+# love with their scene due>. With --fight-save=<the party in tunnels where
+# monsters wander> it checks instead that the fighter reads both items in the fight.
 
 const SAVE_NAME := "Fortress camp"
 
 var camp_save := ""
+var fight_save := false
 var hp_pattern := RegEx.new()
 
 func _initialize() -> void:
 	hp_pattern.compile("HP (-?\\d+)/(\\d+)")
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--camp-save="): camp_save = arg.trim_prefix("--camp-save=")
+		if arg.begins_with("--fight-save="):
+			camp_save = arg.trim_prefix("--fight-save=")
+			fight_save = true
 	call_deferred("run_checks")
 
 func require(condition: bool, message: String) -> void:
@@ -117,8 +122,8 @@ func read_items() -> void:
 	await press("CampaignTown/%Inventory")
 	var items: ItemList = town().get_node("InventoryPanel/%Items")
 	var page: AcceptDialog = town().get_node("%ItemPage")
-	var map: TextureRect = town().get_node("%ItemPageMap")
-	var text: Label = town().get_node("%ItemPageText")
+	var map: TextureRect = page.get_node("Rows/Map")
+	var text: Label = page.get_node("Rows/Text")
 	for shows_map in [false, true]:
 		var row := items.item_count - (1 if shows_map else 2)
 		items.select(row)
@@ -135,11 +140,69 @@ func read_items() -> void:
 		await settle()
 	await press("CampaignTown/InventoryPanel/%Close")
 
+func fight() -> Node:
+	return node("CampaignCombat")
+
+# The places in the fight's Items list of what the acting member may read.
+func readable() -> Array[int]:
+	var found: Array[int] = []
+	var items: OptionButton = fight().get_node("%ItemAction")
+	for at in range(items.item_count):
+		if items.get_item_text(at).begins_with("Read "): found.append(at)
+	return found
+
+# In a fight the fighter reads its paper and its map from the Items list, on
+# its own turn alone, and may read again and act after it (viewchar.pas, UseItem).
+func read_in_a_fight() -> void:
+	var give_up := Time.get_ticks_msec() + 60000
+	while fight() == null and Time.get_ticks_msec() < give_up:
+		var go_on: Button = town().get_node("%Continue")
+		if exploring():
+			for step in ["Forward", "TurnAround"]:
+				if exploring() and fight() == null: await press("CampaignTown/%" + step)
+		elif go_on.is_visible_in_tree() and not go_on.disabled:
+			go_on.pressed.emit()
+		await settle(4)
+	require(fight() != null, "Pacing the tunnels meets a fight")
+	var others := 0
+	give_up = Time.get_ticks_msec() + 60000
+	while readable().is_empty() and Time.get_ticks_msec() < give_up:
+		var end: Button = fight().get_node("%End")
+		if end.is_visible_in_tree() and not end.disabled:
+			others += 1
+			end.pressed.emit()
+		await settle(4)
+	require(readable().size() == 2, "The fighter's turn offers both items, others' none: " + str(readable().size()) + " after " + str(others) + " other turns")
+	var items: OptionButton = fight().get_node("%ItemAction")
+	var page: AcceptDialog = fight().get_node("%ItemPage")
+	for n in range(2):
+		var at := readable()[n]
+		items.select(at)
+		items.item_selected.emit(at)
+		await settle()
+		await press("CampaignCombat/%UseItemAction")
+		var shows_map: bool = n == 1
+		require(page.visible and page.get_node("Rows/Map").visible == shows_map and page.get_node("Rows/Text").visible != shows_map,
+			"Use shows " + ("the map" if shows_map else "the lucky paper"))
+		if not shows_map:
+			require(page.get_node("Rows/Text").text.contains("@"), "The green crystal's letters are hidden")
+		if OS.get_cmdline_user_args().has("--capture"):
+			await settle(20)
+			root.get_texture().get_image().save_png(camp_save + (".map.png" if shows_map else ".paper.png"))
+		page.hide()
+		await settle()
+		require(readable().size() == 2, "Reading takes no action: the fighter's turn goes on")
+
 func run_checks() -> void:
 	place_save()
 	change_scene_to_file("res://scenes/startup.tscn")
 	await settle()
 	await continue_treasures()
+	if fight_save:
+		await read_in_a_fight()
+		print("Treasures fight passed: the lucky paper and the map are read on their bearer's turn, which goes on.")
+		quit(0)
+		return
 	await read_items()
 
 	await press("CampaignTown/%Camp")

@@ -4,6 +4,7 @@
 #include "opengold/campaign_save.h"
 #include "opengold/exploration_session.h"
 #include "opengold/rolf_tour.h"
+#include "item_page_dialog.h"
 #include "portrait_catalog.h"
 #include "opengold/sound_player.h"
 #include "opengold/title_screens.h"
@@ -20,6 +21,7 @@
 #include <tuple>
 #include <functional>
 #include <exception>
+#include <vector>
 
 namespace opengold::ua
 {
@@ -132,6 +134,9 @@ class RolfTourView : public godot::Control
         return true;
     }
 
+    // What the party's items show when read (RolfTourSession::item_page), for a
+    // fight to offer.
+    [[nodiscard]] std::vector<presentation::ReadableItem> readable_items();
     void restore_campaign(std::shared_ptr<opengold::CampaignParty> party,
                           opengold::por::RolfTourSession session);
     // The design a save left (ua::UaSession::resume), played on by the
@@ -429,7 +434,6 @@ class RolfTourView : public godot::Control
     void cast_action_selected(std::int64_t index);
     void cast_use();
     [[nodiscard]] godot::String charged_item_name() const;
-    void show_item_page(const opengold::por::ItemPage &page, const godot::String &item);
     void read_or_copy_scroll(const std::string &id, opengold::MemberId patient,
                              const godot::String &label);
     bool refresh_rest_use(const std::vector<opengold::MemberRestInfo> &infos, bool spending);

@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[node name="ItemPage" type="AcceptDialog"]
+visible = false
+transient = true
+exclusive = true
+ok_button_text = "Close"
+
+[node name="Rows" type="VBoxContainer" parent="."]
+
+[node name="Map" type="TextureRect" parent="Rows"]
+texture_filter = 1
+custom_minimum_size = Vector2(512, 512)
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Text" type="Label" parent="Rows"]
+custom_minimum_size = Vector2(512, 0)
+autowrap_mode = 3
+horizontal_alignment = 1

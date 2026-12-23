@@ -1668,11 +1668,19 @@ bool EncounterHost::fight(TourHost &tour, const EclRequest &request)
         // PARTY_MOVE_MODIFIER, which the fight's end clears (postcbt.pas).
         encounter_->party_move_modifier = static_cast<int>(
             tour.script_machine().variable(tour.game_cell(EclAddress{0x6E72})) & 0xFF);
-        // Treasures' cell 53h, which its scripts set where its yetis
-        // surprise the party (effhndlr.pas, EffFrightenAura).
-        encounter_->frightening_surprise =
-            tour.game() == GoldBoxGame::treasures_of_the_savage_frontier &&
-            tour.script_machine().variable(EclAddress{0x53}) != 0;
+        // Treasures' cell 53h is its weather, 0 snow, 1 rain and 2 clear,
+        // which its scripts write as the party enters an area (charhlp.pas,
+        // RecalcMovement); the scripts set cell 54h where its yetis surprise
+        // the party (effhndlr.pas, EffFrightenAura).
+        if (tour.game() == GoldBoxGame::treasures_of_the_savage_frontier)
+        {
+            const auto weather = tour.script_machine().variable(EclAddress{0x53});
+            encounter_->weather = weather == 0   ? rules::Weather::snow
+                                  : weather == 1 ? rules::Weather::rain
+                                                 : rules::Weather::clear;
+            encounter_->frightening_surprise =
+                tour.script_machine().variable(EclAddress{0x54}) != 0;
+        }
         // Treasures' romance, once a script has paired a member and an
         // NPC (romance.pas, TagRelationshipPair, as each fight starts).
         encounter_->romance = tour.treasures_romance();

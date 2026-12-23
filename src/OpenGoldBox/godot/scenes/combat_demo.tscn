@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scenes/combat_layout.gd" id="2_combat_layout"]
 [ext_resource type="Script" path="res://scenes/combat_party_rows.gd" id="3_party_rows"]
@@ -8,6 +8,8 @@
 [ext_resource type="Script" path="res://scenes/window_minimum.gd" id="99_window_minimum"]
 
 [ext_resource type="Script" path="res://scenes/themed_rich_text.gd" id="98_rich_text"]
+
+[ext_resource type="PackedScene" path="res://scenes/item_page.tscn" id="97_item_page"]
 
 [node name="CombatDemo" type="CombatView"]
 texture_filter = 1
@@ -725,3 +727,6 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(110, 36)
 visible = false
 text = "Use"
+
+[node name="ItemPage" parent="." instance=ExtResource("97_item_page")]
+unique_name_in_owner = true

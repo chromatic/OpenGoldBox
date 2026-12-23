@@ -5125,8 +5125,108 @@ void native_free_action_counters_its_shipped_spells()
                           {"Freed", rules::Side::opposition, {6, 3}, freed}},
                          53, {}, 100, game);
     const auto state = fight.session->snapshot();
-    check(view_of(state, "Freed").movement_feet == 2 * view_of(state, "Slowed").movement_feet,
-          "The native ring suppresses an existing Slow effect's movement penalty");
+    check(view_of(state, "Freed").movement_feet == view_of(state, "Slowed").movement_feet,
+          "Slow halves even the movement of the native ring's wearer");
+
+    // The ring spares its wearer's attacks from Slow (effects.c, fx_slowed).
+    const auto blows = [](bool ring)
+    {
+        auto striker = victim(500);
+        striker.attacks[0] = {4, 1, 2, 0};
+        striker.thac0 = -20;
+        striker.effects.push_back({42, 100, 12, false});
+        if (ring)
+        {
+            striker.effects.push_back({2150, 0, 255, false});
+        }
+        auto duel = arrange({{"Striker", rules::Side::party, {3, 3}, striker},
+                             {"Target", rules::Side::opposition, {4, 3}, victim(500)}},
+                            53, {}, 100, game);
+        auto &session = *duel.session;
+        play_until(
+            session,
+            [&](const std::string &actor)
+            {
+                return order(session, actor == "Striker" ? "quick" : "end");
+            },
+            [&]
+            {
+                return session.snapshot().round > 4;
+            });
+        return 500 - view_of(session.snapshot(), "Target").hit_points;
+    };
+    check(blows(true) > blows(false), "The ring's wearer strikes as often as unslowed");
+}
+
+// Treasures' weather (charhlp.pas, RecalcMovement; combatst.pas): snow leaves
+// three fifths of every creature's half-moves and rain two fifths, but for one
+// its effect 158 spares, and the fight opens by telling it. A saved fight
+// keeps it.
+void treasures_weather_slows_a_fight()
+{
+    constexpr auto treasures = GoldBoxGame::treasures_of_the_savage_frontier;
+    const auto fight_in = [&](rules::Weather weather)
+    {
+        auto walker = creature(50);
+        walker.movement = 10;
+        auto immune = walker;
+        immune.effects.push_back({original::canonical_effect(158, treasures), 0, 255, false});
+        return arrange({{"Walker", rules::Side::party, {0, 3}, walker},
+                        {"Kobold", rules::Side::opposition, {7, 3}, walker},
+                        {"Yeti", rules::Side::opposition, {7, 5}, immune}},
+                       21, {}, 100, treasures, false, false,
+                       [weather](rules::Encounter &encounter)
+                       {
+                           encounter.weather = weather;
+                       });
+    };
+    const auto feet = [](const rules::CombatSession &session)
+    {
+        const auto state = session.snapshot();
+        return std::array{view_of(state, "Walker").movement_feet,
+                          view_of(state, "Kobold").movement_feet,
+                          view_of(state, "Yeti").movement_feet};
+    };
+    constexpr std::string_view snow = "Battle in snow! Movement restricted.",
+                               rain = "Battle in rain! Movement restricted.";
+    const auto clear = fight_in(rules::Weather::clear);
+    check(feet(*clear.session) == std::array{50, 50, 50} && logged(*clear.session, snow) == 0 &&
+              logged(*clear.session, rain) == 0,
+          "Clear weather slows no one");
+    const auto snowy = fight_in(rules::Weather::snow);
+    check(feet(*snowy.session) == std::array{30, 30, 50} && logged(*snowy.session, snow) == 1,
+          "Snow leaves three fifths of the movement, but for one immune to the weather");
+    const auto rainy = fight_in(rules::Weather::rain);
+    check(feet(*rainy.session) == std::array{20, 20, 50} && logged(*rainy.session, rain) == 1,
+          "Rain leaves two fifths");
+    const auto restored = snowy.module->restore(snowy.session->save());
+    check(feet(*restored) == std::array{30, 30, 50}, "A saved fight keeps its snow");
+}
+
+// Enlarge and Strength join what a creature has already (fxengine.pas,
+// AddEffect), so a later, weaker casting leaves a stronger one counting.
+void a_weaker_casting_leaves_the_stronger()
+{
+    using original::ClassSlot;
+    constexpr auto curse = GoldBoxGame::curse_of_the_azure_bonds;
+    auto fighter = creature(30, 4);
+    fighter.class_levels[static_cast<std::size_t>(ClassSlot::fighter)] = 4;
+    fighter.strength = fighter.natural_strength = 12;
+    fighter.effects.push_back({12, 5, original::strength_code(20, 0), false});
+    auto fight =
+        arrange({{"Mage", rules::Side::party, {0, 3}, caster(ClassSlot::magic_user, 4, {12})},
+                 {"Fighter", rules::Side::party, {1, 3}, fighter},
+                 {"Kobold", rules::Side::opposition, {7, 7}, creature(20, 0)}},
+                331, {}, 100, curse);
+    auto &session = *fight.session;
+    cast_now(session, "Mage", 12,
+             [&]
+             {
+                 return aim_at(session, "Fighter");
+             });
+    const auto left = left_by_fight(session, "Fighter");
+    check(std::ranges::count(left.effects, 12, &original::Effect::code) == 2 && left.strength == 20,
+          "A longer but weaker Enlarge joins the stronger, which still counts");
 }
 
 void native_untriggered_aurak_generator_stays_passive()
@@ -12523,7 +12623,7 @@ void a_stone_guardian_turns_thrown_weapons()
 }
 
 // A Treasures yeti's fear when it surprises (its effect 152,
-// EffFrightenAura): with the script's cell 53h set as the fight begins,
+// EffFrightenAura): with the script's cell 54h set as the fight begins,
 // each enemy that fails a save is frightened; without it, none is.
 void yetis_frighten_when_they_surprise()
 {
@@ -14153,6 +14253,8 @@ int main()
         native_final_aurak_forms_follow_their_shapes();
         native_frenzy_burns_only_the_other_side_with_fire();
         native_free_action_counters_its_shipped_spells();
+        treasures_weather_slows_a_fight();
+        a_weaker_casting_leaves_the_stronger();
         native_stinking_cloud_uses_its_actual_dispatch_context();
         for (auto game : {GoldBoxGame::treasures_of_the_savage_frontier,
                           GoldBoxGame::dark_queen_of_krynn, GoldBoxGame::unlimited_adventures})

@@ -3,6 +3,7 @@
 #include "cached_combat.h"
 #include "opengold/character_art.h"
 #include "opengold/combat_demo.h"
+#include "item_page_dialog.h"
 #include "spell_effects.h"
 #include <godot_cpp/classes/control.hpp>
 #include <godot_cpp/classes/input_event.hpp>
@@ -100,6 +101,14 @@ class CombatView : public godot::Control
         encounter_ = std::move(encounter);
     }
 
+    // The items the party may read in this fight, which the Items list offers
+    // their bearers.
+    void readable_items(std::vector<presentation::ReadableItem> items)
+    {
+        readable_items_ = std::move(items);
+        refresh();
+    }
+
     [[nodiscard]] bool expedition() const
     {
         return encounter_.has_value();
@@ -131,6 +140,7 @@ class CombatView : public godot::Control
     std::vector<opengold::CombatArt> campaign_art_;
     std::map<opengold::rules::EntityId, std::string> missing_art_;
     std::optional<opengold::CampaignEncounter> encounter_;
+    std::vector<presentation::ReadableItem> readable_items_;
     std::vector<godot::Ref<godot::ImageTexture>> terrain_art_;
 
     struct SpriteArt

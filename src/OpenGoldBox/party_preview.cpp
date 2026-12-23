@@ -2078,6 +2078,7 @@ void CharacterCreationView::update_party_navigation()
         fight = Object::cast_to<CombatView>(owned.get());
         connect_fight_sheet(*fight);
         presentation::attach_child(*this, std::move(owned));
+        fight->readable_items(town->readable_items());
         town->hide();
         town->set_process(false);
         town->set_process_input(false);

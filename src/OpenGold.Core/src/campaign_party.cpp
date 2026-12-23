@@ -1839,6 +1839,12 @@ std::optional<rules::HazardAttackResult> CampaignParty::refuse_bound_weapon(Memb
     return result;
 }
 
+void CampaignParty::ready_as_saved(MemberId id, std::uint64_t item)
+{
+    editable();
+    change_equipment(id, item, rules::EquipmentOperation::equip);
+}
+
 void CampaignParty::unequip(MemberId id, std::uint64_t item)
 {
     change_equipment(id, item, rules::EquipmentOperation::unequip);

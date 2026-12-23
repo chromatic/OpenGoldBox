@@ -711,6 +711,7 @@ void CombatDemo::encounter(CampaignEncounter encounter, std::uint64_t seed)
          encounter.party_move_modifier,
          encounter.crystals,
          encounter.frightening_surprise,
+         encounter.weather,
          encounter.romance,
          encounter.turning_tries,
          encounter.turning_penalty,

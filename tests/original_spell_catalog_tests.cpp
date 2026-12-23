@@ -901,7 +901,7 @@ void enlarge(const Entry &entry)
         return;
     }
     auto mighty = scene_of(entry, Saves::failed);
-    mighty.companion.strength = 24;
+    mighty.companion.strength = mighty.companion.natural_strength = 24;
     const auto unmoved = cast_in(mighty, entry, friend_name);
     expect(entry, !has_effect(*unmoved.session, friend_name, enlarged),
            "leaves one it cannot make stronger alone");

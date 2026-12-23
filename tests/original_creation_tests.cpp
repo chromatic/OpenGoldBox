@@ -4225,6 +4225,48 @@ void camp_enlarge_keeps_the_stronger()
     check(enlarged_in_camp(curse, 5, 12, {globe}).size() == 1, "Curse's Enlarge passes a globe");
 }
 
+// Casting ends the caster's invisibility, in camp too (magic.pas, CastSpell),
+// before the spell takes hold: Invisibility cast on oneself still hides, and
+// the target of a spell stays hidden.
+void casting_in_camp_ends_invisibility()
+{
+    constexpr int invisible = 25;
+    const auto curse = GoldBoxGame::curse_of_the_azure_bonds;
+    const auto module = original::rules_module({{}, {}, curse});
+    auto mage = original_character(curse, "magic_user", "neutral_good", 73);
+    mage.original->class_levels[5] = 5;
+    const auto fighter = original_character(curse, "fighter", "neutral_good", 79);
+    RandomState random{83};
+    // Hidden, with the spells of the sheet still in memory.
+    const auto hidden = [](const rules::CharacterSheet &sheet)
+    {
+        const std::array effects{original::Effect{invisible, 0, 5, false}};
+        return rules::VitalState{sheet.hit_points, false, original::rested_state(effects), {}};
+    };
+    const auto after = [&](const std::string &spell, bool on_self)
+    {
+        mage.prepared_spells = {spell};
+        auto own = hidden(mage);
+        auto other = hidden(fighter);
+        module->use_camp_action(mage, own, on_self ? mage : fighter, on_self ? own : other,
+                                "cast:" + spell, random);
+        check(carries(fighter, other, invisible), "The target of " + spell + " stays invisible");
+        return carries(mage, own, invisible);
+    };
+    check(!after("magic_user:enlarge", false), "Casting on another shows the caster");
+    check(!after("magic_user:enlarge", true), "Casting on itself shows the caster");
+    check(after("magic_user:invisibility", true), "Invisibility on itself hides it again");
+
+    // A spell on the whole party ends it as well.
+    auto priest = original_character(curse, "cleric", "neutral_good", 91);
+    priest.prepared_spells = {"cleric:bless"};
+    auto own = hidden(priest);
+    std::vector<rules::CampTarget> party{{priest, own}};
+    module->use_party_camp_action(priest, own, party, "cast:cleric:bless", random);
+    check(!carries(priest, own, invisible) && carries(priest, own, 1),
+          "Bless shows its caster, who is blessed");
+}
+
 // The Strength spells cast in camp last into the next fight (magic.pas);
 // a disease that has taken hold wastes Strength and Hit Points through a
 // day's rest and leaves its member helpless (effhndlr.pas, 43 and 44), until
@@ -4252,6 +4294,7 @@ void camp_spells_last_and_diseases_waste()
                      : enlarged.strength == own_strength),
           "Enlarge cast in camp makes the next fight's Strength");
     camp_enlarge_keeps_the_stronger();
+    casting_in_camp_ends_invisibility();
 
     auto sick = left_with(fighter, {{43, 0, 1, false}, {44, 0, 1, false}});
     rest_a_day(*module, sick, fighter);

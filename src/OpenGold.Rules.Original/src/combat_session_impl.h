@@ -137,8 +137,13 @@ constexpr int bite_hold = 74, blood_drain = 75, rot = 50, poisoned = 55, mummy_r
               shield = 17, resist_fire = 20, sleep = 53, silence = 21, mirror_image = 28,
               // The fight's bar on spells, which every fighter of a "no magic"
               // fight holds (rules::Encounter::no_magic): no game numbers it.
-    no_magic = kit_effect_offset, enfeebled = 29, blind = 33, bestow_curse = 36, hasted = 39,
-              missile_protection = 41, slowed = 42, protection_from_evil_aura = 45,
+    no_magic = kit_effect_offset,
+              // The fight's snow and rain, which every fighter holds as well
+              // (rules::Encounter::weather), and Treasures' effect 158, which
+              // spares a creature both.
+    snowbound = vga_effect_offset, rainbound = vga_effect_offset + 1,
+              weatherproof = vga_effect_offset + 158, enfeebled = 29, blind = 33, bestow_curse = 36,
+              hasted = 39, missile_protection = 41, slowed = 42, protection_from_evil_aura = 45,
               protection_from_good_aura = 46, prayer = 49, coughing = 30, nausea = 31,
               stinking_cloud = 40, cloudkill = 291, enlarged = 12, strengthened = 38,
               strength_wasted = original::strength_wasted, delayed_blast = 500, animated = 32,

@@ -150,6 +150,8 @@ struct CampaignEncounter
     bool crystals{};
     // Treasures' frightening surprise (rules::Encounter::frightening_surprise).
     bool frightening_surprise{};
+    // Treasures' snow or rain (rules::Encounter::weather).
+    rules::Weather weather{rules::Weather::clear};
     // Treasures' romance (rules::Encounter::romance).
     std::optional<rules::Romance> romance;
     // Pools of Darkness's tries at turning undead and its area's turning

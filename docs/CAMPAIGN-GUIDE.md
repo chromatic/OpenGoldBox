@@ -2756,7 +2756,8 @@ gear.
      every game after Pool of Radiance, once it has: `EffBlinking`).
      An invisible (camouflaged) creature cannot be singled out but by one
      that sees the invisible, and is 4 harder to hit; attacking makes it
-     visible. A gazing monster cannot single out one holding up a mirror or
+     visible, and so does casting a spell or using an item's, in a fight or a
+     camp (`RemoveInvisibility`). A gazing monster cannot single out one holding up a mirror or
      the wooden holy symbol. A mummy's fear paralyses its enemies for 1d4
      rounds as the fight starts, unless saved against (+1 for a side of 6, +2
      for a human) or immune to paralysis.
@@ -2892,7 +2893,8 @@ gear.
      alignment and burn it for their effect byte's high half
      (`EffAlignedWeapon`), and its boulder (135) needs a Strength of 19
      (`EffBoulder`); *Dark Queen*'s item of effect 140 turns whoever readies
-     it to stone (`power_stone_self`).
+     it to stone (`power_stone_self`), though not as a saved game that has it
+     readied loads.
    - **Remove Curse and cursed items** (`magic.pas`, `SpellRemoveCurse`;
      `temple.pas`, `RemoveCurse`): the spell lifts a Bestow Curse, or with
      none to lift frees its target of one cursed item, which stays its
@@ -3032,7 +3034,7 @@ gear.
      below +2, and no spell's effect or harm but Stone to Flesh's, which
      makes it flesh for two of its turns, a plain weapon harming it, before
      it returns to stone (147, EffSlowAura); and a yeti frightens the
-     party as the fight begins where the script has set cell 53h (its
+     party as the fight begins where the script has set cell 54h (its
      surprise), each member that fails a save against petrification fleeing
      (152, EffFrightenAura, `rules::Encounter::frightening_surprise`).
      Since 2026-11-16 (treasure9) the romance (131), below. The greenhag's
@@ -3134,7 +3136,14 @@ gear.
      *Dark Queen* and *Unlimited Adventures* (`hero.c`, `calc_move`). These
      games count whole squares, Haste's double, then Slow's half, then the
      boots' double (a slowed 9 is 4, and 8 in the boots), and add the
-     script's modifier last, where a sum below 1 is 1.
+     script's modifier last, where a sum below 1 is 1. *Dark Queen*'s free
+     action spares its bearer's attacks from Slow (`fx_slowed`), not its
+     movement.
+   - ***Treasures*' weather** (`RecalcMovement`, `CombatStart`): its scripts
+     keep it in cell 53h as the party enters an area, 0 snow, 1 rain and 2
+     clear. A fight in snow leaves every creature three fifths of its
+     half-moves and one in rain two fifths, but for one its effect 158 spares,
+     and the log opens with it (`rules::Encounter::weather`).
    - Out of doors a fireball catches only those within 2 squares of its aim
      (`SpellFireball`).
 8. Spells in combat. In parts:
@@ -3188,8 +3197,8 @@ gear.
      Animate Dead (the human dead rise whole for the caster, and collapse at
      0), Slow Poison (one killed by poison stands with 1 Hit Point, and dies
      if the poison outlasts the spell) and Snake Charm. Enlarge, Reduce and
-     Strength came with magic (plan step 5). Cast in camp they join what the
-     member has, and the greatest Strength counts; after *Pool of Radiance*
+     Strength came with magic (plan step 5). Cast in camp or in a fight they
+     join what the member has, and the greatest Strength counts; after *Pool of Radiance*
      one that would not strengthen the member lays nothing, a globe of
      invulnerability stops the 256-color games' Enlarge, and *Secret*'s only
      lengthens an earlier one (`AdjustForNewStrength`). Restoration, in the fights of
@@ -3253,7 +3262,8 @@ gear.
      (`UseItem`). Outside fights the inventory's Use reads a lucky paper
      (`ReadLuckyPaper`: its letters take the red, the green and the blue
      crystal in turn, and one whose crystal the party lacks shows as @) and
-     shows a map whole (`ShowItemMap`). In a fight the jumping boots carry
+     shows a map whole (`ShowItemMap`); in a fight its bearer reads both from
+     the Items list on its own turn, at no cost. In a fight the jumping boots carry
      their wearer to a free square within 4, out of any hold
      (`UseJumpItem`). The potion of spell enhancing makes its drinker cast 3
      levels higher for 1d4 x 10 + 40 minutes, in a fight or a camp

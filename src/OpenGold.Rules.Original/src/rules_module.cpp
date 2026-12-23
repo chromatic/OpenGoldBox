@@ -4597,6 +4597,7 @@ void cast_on_one(const CharacterSheet &user, VitalState &user_state, const Chara
                  VitalState &target_state, int number, int level, RandomState &random_state)
 {
     const auto game = game_of(user.identity);
+    end_casters_invisibility(user, user_state);
     if (empty_spell(number, game))
     {
         return;
@@ -4637,9 +4638,10 @@ void cast_on_one(const CharacterSheet &user, VitalState &user_state, const Chara
 
 // A party's spell cast in camp on every living member, Haste on as many as
 // the caster's level.
-void cast_on_party(const CharacterSheet &user, std::span<CampTarget> party, int number, int level,
-                   RandomState &random_state)
+void cast_on_party(const CharacterSheet &user, VitalState &user_state, std::span<CampTarget> party,
+                   int number, int level, RandomState &random_state)
 {
+    end_casters_invisibility(user, user_state);
     if (number == 36 && game_of(user.identity) == GoldBoxGame::pool_of_radiance)
     {
         int remaining = level;
@@ -4876,6 +4878,7 @@ void OriginalModule::use_camp_action(const CharacterSheet &user, VitalState &use
         }
         const auto &known = *spell(185, game);
         const int level = camp_caster_level(user, known) + levels_empowered(user, user_state);
+        end_casters_invisibility(user, user_state);
         spend_spell(user, user_state, 185);
         apply_fire_shield(user, user_state, known, level, action == cold_fire_shield);
         return;
@@ -5109,6 +5112,7 @@ void OriginalModule::drink_potion(const CharacterSheet &sheet, VitalState &state
     {
         throw std::runtime_error("Choose what the item does first");
     }
+    end_casters_invisibility(sheet, state);
     if (power == potion_of_speed || power == potion_of_giant_strength ||
         power == potion_of_invisibility)
     {
@@ -5240,7 +5244,7 @@ void OriginalModule::use_party_camp_action(const CharacterSheet &user, VitalStat
         throw std::runtime_error("That spell cannot be cast now");
     }
     spend_spell(user, user_state, *number);
-    cast_on_party(user, party, *number,
+    cast_on_party(user, user_state, party, *number,
                   camp_caster_level(user, *spell(*number, game)) +
                       levels_empowered(user, user_state),
                   random_state);
@@ -5365,6 +5369,7 @@ bool OriginalModule::use_original_scroll(const CharacterSheet &user, VitalState 
     }
     if (number == keoghtums_ointment)
     {
+        end_casters_invisibility(user, user_state);
         spread_ointment(target, target_state, random_state);
         return true;
     }
@@ -5382,6 +5387,7 @@ bool OriginalModule::use_original_scroll(const CharacterSheet &user, VitalState 
         {
             return false;
         }
+        end_casters_invisibility(user, user_state);
         apply_fire_shield(user, user_state, *spell(number, game), level, cold);
     }
     else
@@ -5406,8 +5412,8 @@ bool OriginalModule::use_original_party_scroll(const CharacterSheet &user, Vital
     {
         return false;
     }
-    cast_on_party(user, party, number, camp_item_level(user, user_state, *spell(number, game)),
-                  random_state);
+    cast_on_party(user, user_state, party, number,
+                  camp_item_level(user, user_state, *spell(number, game)), random_state);
     return true;
 }
 
