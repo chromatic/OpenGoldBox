@@ -1932,8 +1932,8 @@ std::string item_holding(const Entry &entry)
 // The powers whose tables let them be used in a camp and that the rules only
 // allow in fights, as things stand (UseItem and CastSpell: viewchar.pas and
 // magic.pas). Take a row away when its power works in camp. The same goes for
-// the ordinary spells an item can hold, such as a Pool of Radiance item of
-// Cure Light Wounds: no camp offers those yet either.
+// the ordinary spells an item can hold: of those, camps offer only the potion
+// of Cure Light Wounds.
 struct NotYetInCamp
 {
     unsigned games{};
@@ -1944,7 +1944,7 @@ constexpr std::array<NotYetInCamp, 6> not_yet_in_camp{{
     {pool | curse | gateway | champions, 63}, // Dust of Disappearance
     {pool, 67},                               // Manual of Bodily Health
     {curse | gateway | champions, 196},       // Resist Paralysis
-    {curse | gateway | champions | kit, 195}, // Protection from Dragon Breath
+    {curse | gateway, 195},                   // Protection from Dragon Breath
     {curse | gateway, 36},                    // Animate Dead, which no item holds
     {curse | gateway, 190},                   // The same
 }};
