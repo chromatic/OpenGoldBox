@@ -102,8 +102,9 @@ bool giant_bane_strikes(const Fighter &attacker, const Fighter &defender, GoldBo
 // A weapon's bonus against the defender's creature type (its record's type
 // byte), to the attack roll and the damage alike: a flame tongue's 1 against
 // a regenerating creature (type 10), 2 against a cold-using or avian one (9
-// and 12) and 3 against the undead (4); Curse's bane weapon's 3 against
-// type 8 (effhndlr.pas, EffFlameTongue and EffBaneWeapon).
+// and 12) and 3 against the undead (4); Pool of Radiance's undead slayer's 2
+// against type 4; Curse's bane weapon's 3 against type 8 (effhndlr.pas,
+// EffFlameTongue, EffUndeadSlayer and EffBaneWeapon).
 int creature_type_bonus(const Fighter &attacker, const Fighter &defender)
 {
     const int type = defender.numbers.creature_type;
@@ -111,6 +112,10 @@ int creature_type_bonus(const Fighter &attacker, const Fighter &defender)
     if (attacker.has(effect::flame_tongue))
     {
         bonus += type == 10 ? 1 : type == 9 || type == 12 ? 2 : type == 4 ? 3 : 0;
+    }
+    if (attacker.has(effect::undead_slayer) && type == 4)
+    {
+        bonus += 2;
     }
     if (attacker.has(effect::type_eight_bane) && type == 8)
     {

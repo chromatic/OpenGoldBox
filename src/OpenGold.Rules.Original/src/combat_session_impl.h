@@ -123,9 +123,11 @@ namespace effect
 // suffocating (213), and an owlbear's hug (344).
 constexpr int engulfing = 339, suffocating = 213, hugging = 344;
 // The weapons' own: a flame tongue's (6, Pool of Radiance's and Curse's),
-// and Curse's dragon slayer (275), bane of creature type 8 (276) and
-// berserking sword (277).
-constexpr int flame_tongue = 6, curse_dragon_slayer = 275, type_eight_bane = 276, berserk = 277;
+// Pool of Radiance's undead slayer (3), and Curse's dragon slayer (275), bane
+// of creature type 8 (276) and berserking sword (277). Curse's 274 spoils its
+// bearer's spells.
+constexpr int flame_tongue = 6, undead_slayer = 3, spell_failure = 274, curse_dragon_slayer = 275,
+              type_eight_bane = 276, berserk = 277;
 constexpr int bite_hold = 74, blood_drain = 75, rot = 50, poisoned = 55, mummy_rot = 57,
               paralysis = 52, immobile = 58, see_invisible = 24, invisible = 25, blink = 37,
               regenerating_soon = 59, camouflage = 72, mummy_fear = 82, displacement = 89,
