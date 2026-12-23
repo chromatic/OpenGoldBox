@@ -224,7 +224,7 @@ void UaSession::type_answer(bool number, std::function<void(std::string_view)> t
 
 // The party's members by name and the kit's Exit; `then` takes the member
 // picked, or none for Exit.
-void UaSession::pick_member(std::function<void(MemberId)> then)
+void UaSession::pick_member(Picking picking, std::function<void(MemberId)> then)
 {
     const auto members = party_members();
     std::vector<Message> choices;
@@ -232,7 +232,11 @@ void UaSession::pick_member(std::function<void(MemberId)> then)
     {
         choices.push_back({"{name}", {{"name", party_->member(id).character.sheet().name}}});
     }
-    choices.push_back({"Exit", {}});
+    if (picking == Picking::optional)
+    {
+        choices.push_back({"Exit", {}});
+    }
+
     ask_kit(std::move(choices),
             [members, then = std::move(then)](std::size_t choice)
             {
@@ -968,6 +972,7 @@ void UaSession::temple_heal(const EventRecord &event, bool in_town, const Servic
                 const auto offer = offered[choice];
                 say_kit({"Who is to be cured?", {}});
                 pick_member(
+                    Picking::optional,
                     [this, event, in_town, end, offer](MemberId id)
                     {
                         const auto price = rated_price(offer.price, event[5]);
@@ -1851,14 +1856,11 @@ void UaSession::who_tries_event(const EventRecord &event)
 void UaSession::try_once(const EventRecord &event)
 {
     say(text(word_at(event, 4)));
+    // Someone must try: the kit's picker takes no Escape here (event_check).
     pick_member(
+        Picking::required,
         [this, event](MemberId id)
         {
-            if (!id)
-            {
-                outcome(event, false);
-                return;
-            }
             if (!member_active(id))
             {
                 say_kit({"{name} is in no condition to try.", {{"name", member_name(id)}}});
@@ -1919,6 +1921,7 @@ void UaSession::who_pays_event(const EventRecord &event)
 {
     say(text(word_at(event, 4)));
     pick_member(
+        Picking::optional,
         [this, event](MemberId id)
         {
             const unsigned currency = (event[7] >> 2) & 3;

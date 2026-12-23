@@ -1369,7 +1369,13 @@ void RolfTourSession::handle_host(const EclRequest &request)
             // number past 15 to 0 and one below 0 to 15, but in script 80's
             // (view3d.pas GetWallType).
             constexpr unsigned unwrapped_map_script = 80;
-            if (is_buck_rogers(game()) && current_script_ != unwrapped_map_script)
+            // So does Pool of Radiance's, but in scripts 0 and 10 (view3d.pas
+            // GetMapEvent). Its training hall throws a beaten party out onto
+            // one of four squares by a roll of five (ECL3:11 A11Fh): the fifth
+            // reads a row off the map, which wraps to the street at row 0.
+            const bool pool_wraps = game() == GoldBoxGame::pool_of_radiance &&
+                                    current_script_ != 0 && current_script_ != 10;
+            if ((is_buck_rogers(game()) && current_script_ != unwrapped_map_script) || pool_wraps)
             {
                 const auto wrap = [](std::uint16_t cell) -> std::uint16_t
                 {
@@ -1392,6 +1398,14 @@ void RolfTourSession::handle_host(const EclRequest &request)
                              static_cast<std::uint16_t>(off_map ? 0 : map_.at(x, y).walls[f])},
                             {game_cell(ecl_cell_event),
                              static_cast<std::uint16_t>(off_map ? 0 : map_.at(x, y).event_raw)}};
+            // The original wraps only the look-up and keeps the square; the
+            // tour has no pose off its map, so the party stands where it looked.
+            if (pool_wraps && (x != machine_.variable(game_cell(ecl_party_x)) ||
+                               y != machine_.variable(game_cell(ecl_party_y))))
+            {
+                reply.writes.push_back({game_cell(ecl_party_x), x});
+                reply.writes.push_back({game_cell(ecl_party_y), y});
+            }
             if (!off_map)
             {
                 refresh_gateway_barrier(map_.at(x, y), f);
@@ -1588,9 +1602,11 @@ void RolfTourSession::advance(double seconds)
                 {
                     snapshot_.dialogue += "\n" + request.text;
                 }
-                // Pools of Darkness's journal entries and action menus say
-                // their words first; a journal entry clears the box for them.
-                else if (vga_engine(game()) && !request.text.empty())
+                // The later games' journal entries and action menus say their
+                // words first, as Death Knights' and the Buck Rogers games'
+                // log book does (eclvm.pas, EclJournalEntry, EclLogbookEntry);
+                // a journal entry clears the box for them.
+                else if (!request.text.empty())
                 {
                     snapshot_.dialogue =
                         request.clear ? request.text : snapshot_.dialogue + "\n" + request.text;

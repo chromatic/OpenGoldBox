@@ -395,7 +395,15 @@ class UaSession final : public ExplorationSession
     void say_kit(rules::Message message);
     void ask_kit(std::vector<rules::Message> choices, std::function<void(std::size_t)> then);
     void type_answer(bool number, std::function<void(std::string_view)> then);
-    void pick_member(std::function<void(MemberId)> then);
+
+    // Whether the player may leave without picking a member.
+    enum class Picking : std::uint8_t
+    {
+        optional,
+        required,
+    };
+
+    void pick_member(Picking picking, std::function<void(MemberId)> then);
     [[nodiscard]] std::string member_name(MemberId id) const;
     [[nodiscard]] bool member_active(MemberId id) const;
     // The party's purse pays a price in platinum; false when it cannot.

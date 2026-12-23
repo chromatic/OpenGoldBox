@@ -1401,6 +1401,16 @@ if(OPENGOLD_BUILD_TESTS)
         add_test(NAME ${catalog_test} COMMAND ${catalog_test})
         set_tests_properties(${catalog_test} PROPERTIES SKIP_REGULAR_EXPRESSION "Skipped: ")
     endforeach()
+    # Every script of a game played, each game (by its GoldBoxGame number) a test
+    # of its own; the longest, The Dark Queen of Krynn, in three parts.
+    foreach(script_part IN ITEMS 0 1 2 3 4 5 7 8 10 11
+            "--campaign 9" "--even 9" "--odd 9")
+        string(REGEX REPLACE "[- ]+" "_" script_test "-${script_part}")
+        string(PREPEND script_test opengold_script_catalog_plays)
+        separate_arguments(script_part)
+        add_test(NAME ${script_test} COMMAND opengold_script_catalog_tests ${script_part})
+        set_tests_properties(${script_test} PROPERTIES SKIP_REGULAR_EXPRESSION "Skipped: ")
+    endforeach()
     add_executable(opengold_sound_player_tests tests/sound_player_tests.cpp)
     target_link_libraries(opengold_sound_player_tests PRIVATE opengold_core)
     add_test(NAME opengold_sound_player_tests COMMAND opengold_sound_player_tests)

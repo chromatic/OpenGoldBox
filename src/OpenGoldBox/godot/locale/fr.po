@@ -15387,7 +15387,7 @@ msgstr "Cet objet n’est pas un Manuel de santé physique"
 msgid "That potion works only in combat"
 msgstr "Cette potion ne fonctionne qu’en combat"
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4291 src/OpenGold.Rules.Original/src/rules_module.cpp:4656 src/OpenGold.Rules.Original/src/rules_module.cpp:4709 src/OpenGold.Rules.Original/src/rules_module.cpp:4906 src/OpenGold.Rules.Original/src/rules_module.cpp:5342
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4291 src/OpenGold.Rules.Original/src/rules_module.cpp:4656 src/OpenGold.Rules.Original/src/rules_module.cpp:4709 src/OpenGold.Rules.Original/src/rules_module.cpp:4906 src/OpenGold.Rules.Original/src/rules_module.cpp:5343
 msgid "That spell cannot be cast now"
 msgstr "Ce sort ne peut pas être lancé maintenant"
 

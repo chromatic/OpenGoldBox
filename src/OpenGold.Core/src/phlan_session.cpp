@@ -115,7 +115,8 @@ void RolfTourSession::change_area(unsigned id)
 }
 
 // The script commands the party answers; Curse adds DUMP (62) and DESTROY
-// ITEMS (64), Secret AWARD EXPERIENCE (65).
+// ITEMS (64), Secret AWARD EXPERIENCE (65), which Gateway keeps (eclvm.pas
+// EclAwardExperience).
 void RolfTourSession::enable_party_commands()
 {
     if (is_buck_rogers(game()))
@@ -140,13 +141,14 @@ void RolfTourSession::enable_party_commands()
         machine_.enable_host(62);
         machine_.enable_host(64);
     }
-    if (game() == GoldBoxGame::secret_of_the_silver_blades || later ||
+    if (game() == GoldBoxGame::secret_of_the_silver_blades ||
+        game() == GoldBoxGame::gateway_to_the_savage_frontier || later ||
         game() == GoldBoxGame::champions_of_krynn)
     {
         machine_.enable_host(65);
     }
     if (game() == GoldBoxGame::dark_queen_of_krynn ||
-        game() == GoldBoxGame::curse_of_the_azure_bonds)
+        game() == GoldBoxGame::curse_of_the_azure_bonds || game() == GoldBoxGame::pools_of_darkness)
     {
         machine_.enable_host(63);
     }
@@ -342,12 +344,16 @@ std::string rune_text(const EclMachine &machine, EclAddress address)
             ++n;
             continue;
         }
-        if (glyph < 0x40 || (glyph > 0x63 && glyph < 0x67) || glyph > 0x76)
+        // Two glyphs a letter: A to Q from 40h, and R to Z from 65h. R's place
+        // is that of the giants' password in ECL5:4, which the script's own
+        // comparison spells out; no scroll uses the three glyphs between.
+        constexpr std::uint16_t rune_a = 0x40, after_q = 0x62, rune_r = 0x65, last_rune = 0x76;
+        if (glyph < rune_a || (glyph >= after_q && glyph < rune_r) || glyph > last_rune)
         {
             throw EclError("Unknown rune glyph " + std::to_string(glyph));
         }
-        text += glyph >= 0x67 ? static_cast<char>('S' + (glyph - 0x67) / 2)
-                              : static_cast<char>('A' + (glyph - 0x40) / 2);
+        text += glyph >= rune_r ? static_cast<char>('R' + (glyph - rune_r) / 2)
+                                : static_cast<char>('A' + (glyph - rune_a) / 2);
         n += 2;
     }
     throw EclError("Unterminated rune text");
@@ -1192,12 +1198,14 @@ void RolfTourSession::read_character()
                 }
                 const auto written = machine_.variable(address);
                 // Native scripts mark a prepared entry used by setting
-                // its high bit (the New Aurim prisoner's cure, ECL31:94A2).
+                // its high bit (the New Aurim prisoner's cure, ECL31:94A2;
+                // Death Knights' charmed snakes and healed wounded, ECL1:36
+                // 9CD3h and ECL2:66 8B77h).
                 // ECL59's magic door can also overwrite a different entry
                 // with a spent Dispel Magic byte after reusing its index.
                 // Native hero_write accepts that replacement; consume the
                 // overwritten entry, without adding a new available spell.
-                const bool native_spent = dark_queen && (written & 0x80) &&
+                const bool native_spent = (dark_queen || death_knights) && (written & 0x80) &&
                                           original::canonical_spell(written & 0x7F, game()) != 0;
                 if (written != 0 && (!dark_queen || written != 255) && !native_spent)
                 {
@@ -2440,13 +2448,14 @@ void RolfTourSession::finish_event()
     }
 }
 
-// After a script's entry, the original travels the wilderness map when the
+// After a script's entry, Pool of Radiance travels the wilderness map when the
 // script is a wilderness's (25 west, 26 central, 27 east) and left its 3D-area
-// cell clear; otherwise it is in a 3D area.
+// cell clear; otherwise it is in a 3D area. The later games number other areas
+// 25 to 27, and an area map of theirs is vga_area_map's.
 void RolfTourSession::update_travel_mode()
 {
-    const bool wilderness = game() != GoldBoxGame::dark_queen_of_krynn && current_script_ >= 25 &&
-                            current_script_ <= 27;
+    const bool wilderness =
+        game() == GoldBoxGame::pool_of_radiance && current_script_ >= 25 && current_script_ <= 27;
     if (wilderness && machine_.variable(game_cell(ecl_in_3d_area)) == 0)
     {
         if (!town_->overland)
@@ -3117,20 +3126,19 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         }
         else if (arg(0) >= 128)
         {
-            if (script_member_slot(static_cast<unsigned>(arg(0) & 127)) != selected_character_)
-            {
-                throw EclError("Selected character store mismatch");
-            }
-            // A script that blanks a companion's name and status before
-            // storing the record sends the companion away (Dirten stays at
-            // the cleansed Temple of Bane, ECL1:24 0xACC3).
+            // The low seven bits name the member as they do alone. The high one
+            // sends that member away once the script has blanked the current
+            // one's name and status (EclLoadCharacter): Dirten stays at the
+            // cleansed Temple of Bane, ECL1:24 0xACC3.
+            const auto named = script_member_slot(static_cast<unsigned>(arg(0) & 127));
             if (dismissed_companion())
             {
-                campaign_->remove(campaign_->state().slots[selected_character_.index]);
+                campaign_->remove(campaign_->state().slots[named.index]);
             }
             else
             {
                 read_character();
+                selected_character_ = named;
             }
             reply = character_reply(selected_character_);
         }
@@ -3223,10 +3231,9 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
             {
                 picture_ = animation->second.front().image;
             }
-            else
-            {
-                throw EclError("Unsupported town picture " + std::to_string(arg(0)));
-            }
+            // A picture the disk lacks shows none and the script goes on
+            // (portrait.pas LoadAnimation): Matrix Cubed's second attack on the
+            // ship asks for 64 (ECL1:21 8B51h).
         }
         else
         {
@@ -3268,8 +3275,10 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
             static_cast<int>(machine_.host_random(request.id, 6)) + 1 <= party_threshold;
         const bool monsters =
             static_cast<int>(machine_.host_random(request.id, 6)) + 1 <= monster_threshold;
-        reply.writes.push_back({ecl_encounter_surprise,
-                                static_cast<std::uint16_t>((party ? 1 : 0) | (monsters ? 2 : 0))});
+        // When both rolls surprise, the monsters are the ones caught: the
+        // original sets 3 and then writes 2 over it (eclvm.pas, EclSurprise).
+        const std::uint16_t surprised = monsters ? 2 : party ? 1 : 0;
+        reply.writes.push_back({game_cell(ecl_encounter_surprise), surprised});
         break;
     }
     case 41:
@@ -3290,10 +3299,14 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
     {
         read_character();
         reply = character_reply(selected_character_);
-        // Treasures' CHECK PARTY reads its operands and does nothing: its
-        // four cells keep what they hold.
-        if (game() == GoldBoxGame::treasures_of_the_savage_frontier ||
-            game() == GoldBoxGame::dark_queen_of_krynn)
+        // The 256-color engine's CHECK PARTY reads its operands and does
+        // nothing (EclCheckParty): its four cells keep what they hold, as
+        // Pools of Darkness's stair guards find (ECL1:17 0x8EF5). So does
+        // Champions' for a field it has no case for, the wilderness's 7D1Bh
+        // (ECL1:80 0x8869).
+        constexpr EclAddress champions_unknown_field{0x7D1B};
+        if (vga_engine(game()) || (game() == GoldBoxGame::champions_of_krynn &&
+                                   address_arg(0) == champions_unknown_field))
         {
             for (std::size_t n = 2; n < request.arguments.size(); ++n)
             {
@@ -3999,10 +4012,9 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
     {
         // FIND SPECIAL: the equal flag when the selected member has the
         // effect (Curse's EclFindSpecial; the Salamander Cavern's casks ask
-        // for Resist Fire, ECL5:50 0x83BE).
-        if ((game() != GoldBoxGame::dark_queen_of_krynn &&
-             game() != GoldBoxGame::curse_of_the_azure_bonds) ||
-            !campaign_)
+        // for Resist Fire, ECL5:50 0x83BE; Pools of Darkness's for a blinded
+        // or held member, ECL1:48 0x93CC).
+        if (!campaign_)
         {
             throw EclError("Native effect lookup requires a campaign rules module");
         }

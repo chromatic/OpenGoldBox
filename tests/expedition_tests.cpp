@@ -6149,6 +6149,26 @@ void drive_through_stojanow_gate(Expedition &trip, std::string &heard)
     step(town, party, 1, prefer({"STAY"}));
     travel_to(town, party, 11, 28, prefer({"NORTH"}), [&] { return !town.snapshot().overland; });
     check(town.snapshot().area_id == 18, "The city's west edge leads into Podol Plaza");
+
+    // The trader drives to the gate only before hour 14 (ECL2:9 0xADAA). A
+    // party without his wagon is turned away, and the guards soon turn on it.
+    constexpr unsigned morning = 6, too_late = 13;
+    const auto hour = [&]
+    {
+        return town.script_variable(por::ecl_clock_hour);
+    };
+    if (hour() >= too_late)
+    {
+        rest_until(
+            town, party,
+            [&]
+            {
+                return hour() >= morning && hour() < too_late;
+            },
+            "The party waits in Podol Plaza for the morning's trader");
+        keep_rest_choices(*party);
+    }
+
     walk_to(town, party, 4, 0, peaceful);
     step(town, party, 0, peaceful);
     check(town.snapshot().area_id == 9, "Podol Plaza's north edge leads to Stojanow Gate");

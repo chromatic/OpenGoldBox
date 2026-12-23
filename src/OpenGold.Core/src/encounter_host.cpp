@@ -1303,9 +1303,10 @@ void EncounterHost::setup_monster(TourHost &tour, const EclRequest &request)
         ++tour.screen().picture_revision;
         return;
     }
-    // A Buck Rogers sprite its disk's SPRIT file lacks loads nothing, and
-    // nothing shows (portrait.pas LoadAnimation of an empty record).
-    if (is_buck_rogers(tour.game()) && !sprite(arg(0), 0))
+    // A sprite its disk's SPRIT file lacks loads nothing and nothing shows, and
+    // the encounter goes on (portrait.pas LoadAnimation of an empty record):
+    // Curse's ettins of the wilderness ask for 18 (ECL1:80 8A48h).
+    if (!sprite(arg(0), 0))
     {
         tour.encounter_sprites() = {};
         tour.screen().sprite_frame = -1;
@@ -1323,10 +1324,6 @@ void EncounterHost::setup_monster(TourHost &tour, const EclRequest &request)
         {
             decoded[n] = decoded[n - 1];
             continue;
-        }
-        if (!image)
-        {
-            throw EclError("Unsupported encounter sprite " + std::to_string(arg(0)));
         }
         decoded[n] = std::move(image.image);
     }

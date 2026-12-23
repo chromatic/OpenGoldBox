@@ -6,7 +6,12 @@
 #include "opengold/rolf_tour.h"
 #include <algorithm>
 #include <cstdint>
+#include <iterator>
 #include <map>
+#include <memory>
+#include <optional>
+#include <stdexcept>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -274,6 +279,12 @@ struct TourAccess
         (map == town.current_area_ ? town.snapshot_.seen : town.seen_areas_[map]).set(square);
     }
 
+    // What the campaign's archives hold, with every district's.
+    static const por::PhlanResources &resources(const por::RolfTourSession &town)
+    {
+        return *town.town_;
+    }
+
     // An area script as the session runs it, with data/encounters' changes.
     static std::shared_ptr<const por::EclProgram> program(const por::RolfTourSession &town,
                                                           unsigned script)
@@ -325,6 +336,35 @@ struct TourAccess
             scripts.emplace(map, district->script);
         }
         return scripts;
+    }
+
+    // The maps `script` plays on: those it loads, or else one of its disk's,
+    // or the root area (0) for a disk without any.
+    static std::vector<unsigned> home_maps(const por::RolfTourSession &town, unsigned script)
+    {
+        if (town.game() == GoldBoxGame::dark_queen_of_krynn)
+        {
+            // Its scripts load any map; they are numbered from their map's on.
+            const auto after = town.town_->districts.upper_bound(script);
+            const auto first = town.town_->districts.begin();
+            return {after == first ? first->first : std::prev(after)->first};
+        }
+        std::vector<unsigned> own;
+        const auto &bank = town.town_->script_banks.find(script);
+        std::optional<unsigned> same_disk;
+        for (const auto &[map, district] : town.town_->districts)
+        {
+            if (district->loaded_by(script))
+            {
+                own.push_back(map);
+            }
+            if (!same_disk && bank != town.town_->script_banks.end() &&
+                district->bank == bank->second)
+            {
+                same_disk = map;
+            }
+        }
+        return own.empty() ? std::vector<unsigned>{same_disk.value_or(0)} : own;
     }
 
     // The party walks into `map` at `pose` as its script's entry has it.
@@ -382,6 +422,42 @@ struct TourAccess
         if (!town.can_leave() || !town.machine_.start_at_for_inspection(address))
         {
             throw std::runtime_error("Cannot revisit the installed event");
+        }
+        town.event_stage_ = por::EventStage::search;
+        town.snapshot_.phase = por::TourPhase::running;
+        ++town.snapshot_.revision;
+        town.advance(0);
+    }
+
+    // Gives a detached copy its party while its script waits for an answer,
+    // as the session it was copied from had it (attach_restored_party takes a
+    // party only between events). The party must be in the copied session's state.
+    static void rejoin_party(por::RolfTourSession &town, std::shared_ptr<CampaignParty> party)
+    {
+        town.campaign_ = std::move(party);
+    }
+
+    // The idle party stands on `map` with `script` in charge, whose entry has
+    // not run: where run_from tries one stretch of a script by itself.
+    static void stand_in_script(por::RolfTourSession &town, unsigned script, unsigned map,
+                                por::PartyPose pose)
+    {
+        town.current_script_ = script;
+        town.snapshot_.script_id = script;
+        town.machine_.switch_program(town.town_->programs.at(script));
+        town.arrive({map, pose});
+    }
+
+    // Replaces `script`'s program, so that run_from runs a test's own commands
+    // with an installed campaign's resources.
+    static void run_program(por::RolfTourSession &town,
+                            std::shared_ptr<const por::EclProgram> program)
+    {
+        const auto start = program->entries()[4];
+        town.machine_.switch_program(std::move(program));
+        if (!town.machine_.start_at_for_inspection(start))
+        {
+            throw std::runtime_error("The test's program has no instruction there");
         }
         town.event_stage_ = por::EventStage::search;
         town.snapshot_.phase = por::TourPhase::running;

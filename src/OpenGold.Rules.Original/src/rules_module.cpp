@@ -5300,6 +5300,7 @@ std::optional<bool> OriginalModule::script_has_effect(const CharacterProfile &pr
 {
     if (content_.game != GoldBoxGame::dark_queen_of_krynn &&
         content_.game != GoldBoxGame::curse_of_the_azure_bonds &&
+        content_.game != GoldBoxGame::pools_of_darkness &&
         (native_effect != 19 || is_buck_rogers(content_.game)) &&
         !(content_.game == GoldBoxGame::unlimited_adventures && native_effect == 5))
     {

@@ -369,17 +369,12 @@ std::uint16_t EclMachine::variable(EclAddress cell) const
     {
         const auto offset =
             address.location - program_->memory().origin + program_->memory().record_header_size;
-        // The Buck Rogers games clear their whole script zone before a script
-        // loads (eclmenu.pas LoadEclScript), so past its end it reads 0.
-        if (offset >= image_.size() && is_buck_rogers(program_->game()))
-        {
-            return 0;
-        }
-        if (offset >= image_.size())
-        {
-            throw EclError("Read beyond loaded script image");
-        }
-        return image_[offset];
+        // The originals clear the whole script zone before a script loads
+        // (eclmenu.pas LoadEclScript), so past its end it reads 0: an ambush
+        // of Pools of Darkness (ECL1:74 91B3h) looks a west-facing party up
+        // one past its table. Secret and Dark Queen (eclcmds.c ecl_load) do
+        // not clear theirs and would read what a longer script left there.
+        return offset < image_.size() ? image_[offset] : std::uint16_t{0};
     }
     const auto ignored = [&](const auto &range)
     {
@@ -1322,10 +1317,11 @@ bool EclMachine::execute_buck_rogers_command(const EclInstruction &i)
         break;
     case logbook_entry:
         // The Log Book entry the team is to read, by its number, and what it
-        // holds (EclLogbookEntry); the player goes on with a key.
+        // holds, which ends the script's own sentence (EclLogbookEntry); the
+        // player goes on with a key.
         request_engine_prompt(i, false);
-        pending_->text = "LOG BOOK ENTRY " + std::to_string(operand_value(a.at(1))) + " HOLDS " +
-                         text(a.at(0)) + ".";
+        pending_->text = "AND YOU RECORD " + text(a.at(0)) + " AS LOGBOOK ENTRY " +
+                         std::to_string(operand_value(a.at(1))) + ".";
         break;
     case clear_and_stop:
         // The text window is cleared and the script ends (EclClearAndStop).
@@ -1657,7 +1653,7 @@ bool EclMachine::resume_host(std::uint64_t id, const EclHostReply &reply)
     }
     const auto opcode = pending_->instruction->opcode;
     // FIND ITEM answers with the flags, as Treasures' FIND NAMED ITEM and
-    // Dark Queen's and Curse's FIND SPECIAL do;
+    // Dark Queen's, Curse's and Pools of Darkness's FIND SPECIAL do;
     // Gateway's PROGRAM 12h may (whether it healed), and so may the
     // 256-color engine's COMBAT (the fight's result, its PostCombat).
     constexpr std::uint8_t find_named_item = 0x43, combat = 36;
@@ -1665,7 +1661,8 @@ bool EclMachine::resume_host(std::uint64_t id, const EclHostReply &reply)
                        (program_->game() == GoldBoxGame::treasures_of_the_savage_frontier &&
                         opcode == find_named_item) ||
                        ((program_->game() == GoldBoxGame::dark_queen_of_krynn ||
-                         program_->game() == GoldBoxGame::curse_of_the_azure_bonds) &&
+                         program_->game() == GoldBoxGame::curse_of_the_azure_bonds ||
+                         program_->game() == GoldBoxGame::pools_of_darkness) &&
                         opcode == 63);
     const bool may_answer =
         finds || opcode == 56 ||
