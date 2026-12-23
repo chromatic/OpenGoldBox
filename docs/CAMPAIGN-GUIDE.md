@@ -3095,8 +3095,9 @@ gear.
      the movement of every creature on the party's side for the fight, a
      byte that wraps, so 253 takes 3 away; a movement outside 1 to 96 is 1,
      as the original's is, before Haste and Slow. The fight's end clears it,
-     as before. *Secret*'s boots of speed (its effect 74) double a
-     creature's movement (`RecalcMovement`).
+     as before. Boots of speed double a creature's movement in *Secret*,
+     *Pools of Darkness*, *Treasures* and *Death Knights* (`RecalcMovement`),
+     *Dark Queen* and *Unlimited Adventures* (`hero.c`, `recalc_stats`).
    - Out of doors a fireball catches only those within 2 squares of its aim
      (`SpellFireball`).
 8. Spells in combat. In parts:

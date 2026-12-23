@@ -268,18 +268,21 @@ void Session::log(Message message)
     log_.push_back({english(message), std::move(message)});
 }
 
+// A creature's own movement, doubled by boots of speed: Secret's, Pools of
+// Darkness's, Treasures' and Death Knights' (charhlp.pas, RecalcMovement) and
+// the kit's and Dark Queen's (hero.c, recalc_stats).
+static int shod_movement(const Fighter &f)
+{
+    const bool shod = f.has(effect::boots_of_speed) || f.has(effect::speed_boots);
+    return shod ? 2 * f.numbers.movement : f.numbers.movement;
+}
+
 // A creature's movement in squares before Haste and Slow (cbtacts.pas,
 // CalcCreatureMovement): the party's side moves by the script's modifier
-// too, a byte that wraps, and a movement outside 1 to 96 is 1. Secret's
-// boots of speed double it (charhlp.pas, RecalcMovement), as the kit's do
-// (hero.c, recalc_stats).
+// too, a byte that wraps, and a movement outside 1 to 96 is 1.
 int Session::squares_of_movement(const Fighter &f) const
 {
-    int squares = f.numbers.movement;
-    if ((secret() && f.has(effect::boots_of_speed)) || f.has(effect::speed_boots))
-    {
-        squares *= 2;
-    }
+    int squares = shod_movement(f);
     if (f.side == Side::party)
     {
         squares = (squares + party_move_modifier_) % 256;
@@ -296,7 +299,7 @@ int Session::half_moves_of(const Fighter &f) const
     if (darkness() && f.side == Side::party && party_move_modifier_ != 0)
     {
         const int modifier = static_cast<std::int8_t>(party_move_modifier_ & 0xFF);
-        return 2 * std::max(paced(f, f.numbers.movement) + modifier, 1);
+        return 2 * std::max(paced(f, shod_movement(f)) + modifier, 1);
     }
     const int moves = paced(f, 2 * squares_of_movement(f));
     return underwater_ && !f.has(2150) ? moves / 3 : moves;

@@ -143,9 +143,12 @@ int sheet_movement(const CharacterSheet &sheet, std::span<const CarriedItem> car
 {
     namespace effect = detail::effect;
     const auto mover = conditioned_combatant(sheet, carried, state);
-    const bool secret = game_of(sheet.identity) == GoldBoxGame::secret_of_the_silver_blades;
+    // The games whose own boots of speed the first of the two effects is.
+    const auto game = game_of(sheet.identity);
+    const bool own_boots = game == GoldBoxGame::secret_of_the_silver_blades || vga_engine(game) ||
+                           game == GoldBoxGame::death_knights_of_krynn;
     int squares = mover.movement;
-    if ((secret && has_effect(mover, effect::boots_of_speed)) ||
+    if ((own_boots && has_effect(mover, effect::boots_of_speed)) ||
         has_effect(mover, effect::speed_boots))
     {
         squares *= 2;
