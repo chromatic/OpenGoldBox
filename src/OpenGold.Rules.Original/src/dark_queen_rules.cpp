@@ -424,6 +424,33 @@ std::array<int, 5> dark_queen_saving_throws(const ClassLevels &levels)
     return saves;
 }
 
+namespace
+{
+// A Dark Queen ranger knows every magic-user spell of the levels it has both
+// druid and magic-user spells a day for (herostat.c, the spell slots' case 4).
+void learn_ranger_magic_user_spells(rules::CharacterSheet::Original &numbers)
+{
+    constexpr auto game = GoldBoxGame::dark_queen_of_krynn;
+    if (level_in(numbers.class_levels, C::ranger) == 0)
+    {
+        return;
+    }
+    for (const int number : castable_spells(game))
+    {
+        const auto *known = spell(number, game);
+        if (known->caster_class != SpellClass::magic_user || known->level == 0)
+        {
+            continue;
+        }
+        const auto at = static_cast<std::size_t>(known->level - 1);
+        if (numbers.druid_slots[at] > 0 && numbers.magic_user_slots[at] > 0)
+        {
+            learn_known_spell(numbers, number);
+        }
+    }
+}
+} // namespace
+
 void recalculate_dark_queen_numbers(rules::CharacterSheet::Original &numbers,
                                     const rules::AbilityArray<int> &scores)
 {
@@ -447,6 +474,7 @@ void recalculate_dark_queen_numbers(rules::CharacterSheet::Original &numbers,
         }
     }
     learn_druid_spells(numbers, game);
+    learn_ranger_magic_user_spells(numbers);
     learn_deity_gifts(numbers);
     numbers.thac0 = dark_queen_thac0(numbers.class_levels);
     favor_thac0_by_deity(numbers);
