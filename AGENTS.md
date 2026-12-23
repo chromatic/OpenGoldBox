@@ -5,11 +5,15 @@
   RAII containers; when pointer semantics are necessary, use `std::unique_ptr`
   by default and `std::shared_ptr` only for genuine shared ownership.
 - Work on a branch in its own git worktree, created from `origin/main` with
-  `git worktree add`. After updating this repository, commit your changes, run
-  the full test suite and push the work to `origin/main`, unless the user
+  `git worktree add`. After updating this repository, commit your changes
+  and push the work to `origin/main`, unless the user
   explicitly asks otherwise. Include only your own changes and complete relevant
   checks before committing.
-- Before a push, run the game's full suite with `tools/prepush_tests.py`. It
+- Build the game and run its full test suite before pushing if and only if
+  the change modifies any game configuration, asset, or source file.
+  Documentation and build scripts are exempt. Changes limited to either
+  or both require no build, tests, or post-push rebuild.
+  For qualifying game changes, run `tools/prepush_tests.py`. It
   leaves out the playthrough tests (ctest label `playthrough`) unless the change
   touches `src/OpenGold.Core`, `src/OpenGold.Formats`, `src/OpenGold.Rules*`,
   `data/` or a native test source (`tests/*.cpp`, `tests/*.h`); `--full` runs
@@ -19,7 +23,6 @@
   `build-opengoldbox.cmd` and pass `--preset game` (the folder `build\game`) from
   a shell where `ctest` is on `PATH`, such as one set up by `VsDevCmd.bat`;
   `build-opengoldbox.cmd` already runs every test after it builds.
-  Documentation-only changes need no tests.
 - Read the [cross-platform guide](docs/CROSS-PLATFORM-GUIDE.md) before writing
   or modifying C++ on any platform. Apply its guidelines while coding to keep
   Windows, macOS, and Linux builds working, and use its checklist before pushing.
@@ -30,9 +33,10 @@
   worktree (`git worktree remove`). Old branches keep stale history on GitHub.
 - **ALWAYS update the main checkout when you are done.** After every push, bring
   the main checkout (the first entry of `git worktree list`, where the user runs
-  the game and the tools) up to date with `git pull --ff-only origin main`, then
-  rebuild what your change affects there: the game with `./build.sh`, a dev
-  tool's native extension with its build command. Do this without being asked,
+  the game and the tools) up to date with `git pull --ff-only origin main`.
+  Rebuild the game there only for game configuration, asset, or source changes
+  as defined above. Rebuild a dev tool's native extension with its build command
+  when its source changes. Do this without being asked,
   before you report the work as done, and check the change shows when run from
   the main checkout. If the main checkout has uncommitted changes or cannot
   fast-forward, leave it alone and tell the user.
