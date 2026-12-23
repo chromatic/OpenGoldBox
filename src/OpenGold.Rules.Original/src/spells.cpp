@@ -418,8 +418,25 @@ bool empty_spell(int number, GoldBoxGame game) noexcept
     // holds one; the source is the game's own, byte for byte, not a gap.
     static constexpr std::array champions_empty{36,  56,  171, 172, 173, 174, 175, 176,
                                                 178, 179, 180, 190, 191, 192, 193, 198};
-    return game == GoldBoxGame::champions_of_krynn &&
-           std::ranges::find(champions_empty, number) != champions_empty.end();
+    // Secret's Entangle (78) and its unused 101 to 109, and Death Knights' Snake
+    // Charm (27), are empty procedures too (their magic.pas).
+    static constexpr std::array secret_empty{178, 301, 302, 303, 304, 305, 306, 307, 308, 309};
+    static constexpr std::array death_knights_empty{27};
+    const auto listed = [number](const auto &numbers)
+    {
+        return std::ranges::find(numbers, number) != numbers.end();
+    };
+    switch (game)
+    {
+    case GoldBoxGame::champions_of_krynn:
+        return listed(champions_empty);
+    case GoldBoxGame::secret_of_the_silver_blades:
+        return listed(secret_empty);
+    case GoldBoxGame::death_knights_of_krynn:
+        return listed(death_knights_empty);
+    default:
+        return false;
+    }
 }
 
 int canonical_item_power(int number, GoldBoxGame game) noexcept
