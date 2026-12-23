@@ -449,8 +449,13 @@ bool HallService::choose_at_original_hall(TownServiceHost &host, const HallChoic
         show_hall(host, std::move(becomes));
         return true;
     }
-    // A magic-user's level learns a spell (chargen.pas, TrainingMenu).
-    const bool learns = std::ranges::find(offer.classes, "magic_user") != offer.classes.end();
+    // A magic-user's level learns a spell, and so does a ranger's past 8 in
+    // the games whose rules offer it one (chargen.pas, TrainingMenu).
+    const bool learns = std::ranges::any_of(offer.classes,
+                                            [](const std::string &klass)
+                                            {
+                                                return klass == "magic_user" || klass == "ranger";
+                                            });
     const auto options =
         learns ? host.campaign()
                      ->advancement_options(picked.member,

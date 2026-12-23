@@ -1918,6 +1918,24 @@ void OriginalModule::train_at_hall(CharacterSheet &sheet, std::string_view grant
     sheet = std::move(next);
 }
 
+namespace
+{
+// The ranger level whose training is the last to teach no spell.
+constexpr int last_level_without_spell = 8;
+
+// The games whose ranger above that level picks a magic-user spell in
+// training: Curse (chargen.pas, TrainingMenu), Death Knights (chargen.pas) and
+// Unlimited Adventures (train.c). In the other games it stops before, or knows
+// every spell of the levels it casts, so their menu is empty. Curse and the kit
+// asked at every training of such a character, and Death Knights only as its
+// ranger level rises, as every game does here (docs/CAMPAIGN-GUIDE.md, Bugs).
+[[nodiscard]] bool rangers_learn_in_training(GoldBoxGame game) noexcept
+{
+    return game == GoldBoxGame::curse_of_the_azure_bonds ||
+           game == GoldBoxGame::death_knights_of_krynn || game == GoldBoxGame::unlimited_adventures;
+}
+} // namespace
+
 // Training is the original's level-up: every class with the experience rises
 // at once, so a sheet's level counts its trainings, while its class levels
 // say what it is. Nothing is chosen; a magic-user's new spell comes with
@@ -1936,20 +1954,18 @@ AdvancementOptions OriginalModule::advancement_options(const CharacterSheet &she
     const int magic_user = level_in(numbers.class_levels, ClassSlot::magic_user);
     const auto game = game_of(sheet.identity);
     const int ranger = level_in(numbers.class_levels, ClassSlot::ranger);
-    // Unlimited Adventures' ranger learns one too as its ranger level rises
-    // past 8, of a level its next ranger level casts (train.c); its training
-    // offers the spell only when the ranger level rises (docs/CAMPAIGN-GUIDE.md,
-    // Bugs).
-    const bool kit_ranger =
-        magic_user == 0 && game == GoldBoxGame::unlimited_adventures && ranger >= 8;
-    if (magic_user == 0 && !kit_ranger)
+    // A ranger learns one too as its ranger level rises past 8, of a level its
+    // next ranger level casts.
+    const bool ranger_learns =
+        magic_user == 0 && rangers_learn_in_training(game) && ranger >= last_level_without_spell;
+    if (magic_user == 0 && !ranger_learns)
     {
         return options;
     }
     ClassLevels next_ranger{};
     level_in(next_ranger, ClassSlot::ranger) = ranger + 1;
     auto slots =
-        kit_ranger
+        ranger_learns
             ? caster_slots(next_ranger, sheet.scores[Ability::wisdom], 9, game).magic_user
             : spell_slots(ClassSlot::magic_user, magic_user + 1, sheet.scores[Ability::wisdom],
                           sheet.scores[Ability::intelligence], game);
@@ -1969,7 +1985,7 @@ AdvancementOptions OriginalModule::advancement_options(const CharacterSheet &she
         else if (game == GoldBoxGame::death_knights_of_krynn)
         {
             auto next = numbers.class_levels;
-            level_in(next, ClassSlot::magic_user) = magic_user + 1;
+            ++level_in(next, ranger_learns ? ClassSlot::ranger : ClassSlot::magic_user);
             slots = death_knights_base_slots(next, sheet.scores[Ability::wisdom],
                                              krynn_orders(sheet))[3];
         }
@@ -2493,18 +2509,18 @@ void OriginalModule::take_advancement(CharacterSheet &sheet, VitalState &state,
         return;
     }
     const auto training = decode_training(choice.rules_data);
-    // The spell a magic-user learns, when the level is one of its own; and
-    // Unlimited Adventures' ranger past level 8, when its ranger level rises.
+    // The spell a magic-user learns, when the level is one of its own; and a
+    // ranger's past level 8, when its ranger level rises.
     const auto trains = [&training](ClassSlot slot)
     {
         return (training.classes & (1U << static_cast<unsigned>(slot))) != 0;
     };
-    const bool magic_user_trained =
+    const bool spell_learned =
         trains(ClassSlot::magic_user) ||
-        (game_of(sheet.identity) == GoldBoxGame::unlimited_adventures &&
-         trains(ClassSlot::ranger) &&
-         level_in(original_numbers(sheet).class_levels, ClassSlot::ranger) >= 8);
-    if (choice.spells.size() > 1 || (!choice.spells.empty() && !magic_user_trained))
+        (rangers_learn_in_training(game_of(sheet.identity)) && trains(ClassSlot::ranger) &&
+         level_in(original_numbers(sheet).class_levels, ClassSlot::ranger) >=
+             last_level_without_spell);
+    if (choice.spells.size() > 1 || (!choice.spells.empty() && !spell_learned))
     {
         throw std::invalid_argument("Only a magic-user's training learns a spell");
     }
