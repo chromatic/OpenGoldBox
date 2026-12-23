@@ -1,5 +1,8 @@
 #include "combat_session_impl.h"
 
+#include <array>
+#include <utility>
+
 // The Session's per-game specials (combat_session_impl.h): Curse's, Secret's,
 // Pools of Darkness's, the kit's, Treasures', Champions' and Dark Queen's
 // creatures' own actions.

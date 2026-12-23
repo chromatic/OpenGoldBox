@@ -7,8 +7,10 @@
 #include "opengold/rules.h"
 #include "opengold/srd5.h"
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <exception>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -405,7 +407,11 @@ void cantrips_roll_a_die_for_each_tier()
         for (const auto &tier : tiers())
         {
             const auto hero = caster(cantrip.klass, tier.level, cantrip.known, {});
-            const Cell cell = cantrip.touch ? Cell{2, 2} : Cell{4, 2};
+            Cell cell{4, 2};
+            if (cantrip.touch)
+            {
+                cell.x = 2;
+            }
             auto c = fight(*module, hero, {{98, "feeble", cell}});
             const auto rolled = dice_of(
                 [&]

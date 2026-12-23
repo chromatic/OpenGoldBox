@@ -14,6 +14,8 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
+#include <exception>
 #include <filesystem>
 #include <fstream>
 #include <initializer_list>
@@ -546,7 +548,11 @@ constexpr std::uint64_t damage_seeds = 60;
 // enough for the spirits around it to reach the creature.
 constexpr Cell caster_cell(Cast how)
 {
-    return how == Cast::around ? Cell{4, 4} : Cell{0, 4};
+    if (how == Cast::around)
+    {
+        return {4, 4};
+    }
+    return {0, 4};
 }
 
 void cast_damage(CombatSession &c, const std::string &verb, Cast how)

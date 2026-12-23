@@ -19,6 +19,8 @@
 #include <cctype>
 #include <charconv>
 #include <limits>
+#include <string>
+#include <utility>
 
 namespace opengold::por
 {

@@ -43,6 +43,7 @@
 #include "opengold/door_host.h"
 #include <algorithm>
 #include <bitset>
+#include <cstdint>
 #include <map>
 #include <set>
 #include <span>

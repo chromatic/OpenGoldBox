@@ -1237,7 +1237,7 @@ void immunities_stop_a_later_paralyzing_touch()
           Touch{adventures, 224, 123, true}, Touch{dark_queen, 132, 123, true},
           Touch{gateway, 67, 109, false}, Touch{champions, 81, 97, false}})
     {
-        const auto touched = [title = title, touch = touch](const original::Combatant &target)
+        const auto touched = [&](const original::Combatant &target)
         {
             const auto ghoul = with(hitter({2, 1, 1, 0}), native(title, touch));
             return held(attack_for(ghoul, target, 1, title));

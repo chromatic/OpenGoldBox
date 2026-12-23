@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <exception>
 #include <functional>
@@ -255,8 +256,11 @@ original::Combatant toucher(std::vector<original::Effect> effects, bool second_f
 {
     auto c = creature(1000, 1);
     c.thac0 = -20;
-    c.attacks = {original::AttackForm{2, 1, 1, 0},
-                 second_form ? original::AttackForm{2, 1, 1, 0} : original::AttackForm{}};
+    c.attacks = {original::AttackForm{2, 1, 1, 0}, original::AttackForm{}};
+    if (second_form)
+    {
+        c.attacks[1] = c.attacks[0];
+    }
     c.effects = std::move(effects);
     return c;
 }

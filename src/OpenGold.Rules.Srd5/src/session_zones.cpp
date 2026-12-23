@@ -3,6 +3,7 @@
 #include <cmath>
 #include <limits>
 #include <stdexcept>
+#include <utility>
 
 // Session: areas and zones a spell leaves on the field, summons, pushes and
 // the creatures they strike.

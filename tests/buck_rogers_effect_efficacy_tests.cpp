@@ -851,12 +851,17 @@ void walking_into_gas_leaves_a_creature_helpless()
 
         for (const bool masked : {true, false})
         {
-            auto spared = beside_a_gas_cloud(
-                trial, 0,
-                masked ? std::vector{readied(item::breathing_mask)} : std::vector<br::Item>{},
-                masked ? std::vector<og::GroundEffect>{}
-                       : std::vector<og::GroundEffect>{{og::ground_effect::block_helpless, 0, 0}},
-                fails_the_save);
+            std::vector<br::Item> worn;
+            std::vector<og::GroundEffect> carried;
+            if (masked)
+            {
+                worn.push_back(readied(item::breathing_mask));
+            }
+            else
+            {
+                carried.push_back({og::ground_effect::block_helpless, 0, 0});
+            }
+            auto spared = beside_a_gas_cloud(trial, 0, worn, carried, fails_the_save);
             order_at(*spared.session, "move", {6, 3});
             check(!effect_on(*spared.session, 2, helpless) &&
                       spared.session->snapshot().actor == 2 && offered(*spared.session, "move"),
@@ -2090,8 +2095,11 @@ void enemy_fire_hurts_a_member_who_does_not_leap_clear(GoldBoxGame game)
         enemy.weapons[0] = weapon_mount(k_cannon, 6);
         // The first move; the K-cannon's d20, its hit on the hull and the
         // d100 for the ship's own crew; Buck's 20 in 100 and his save.
-        const LaidDice dice = clear ? LaidDice{7, 3, 20, 1, 100, 20, burst.save}
-                                    : LaidDice{7, 3, 20, 1, 100, 20, burst.save, burst.damage_die};
+        LaidDice dice{7, 3, 20, 1, 100, 20, burst.save, burst.damage_die};
+        if (clear)
+        {
+            dice = LaidDice{7, 3, 20, 1, 100, 20, burst.save};
+        }
         auto combat =
             ship_fight(game, made_ship("Party"), enemy, {buck, crew_member("Wilma", false)}, dice);
         give_order(combat, og::ShipAction::close);
@@ -2143,9 +2151,9 @@ void destroyed_controls_spoil_a_ships_aim_and_hold_it_still(GoldBoxGame game)
             auto combat = ship_fight(game, party, enemy, {crew_member("Buck", true)}, dice);
             const auto orders = combat.legal_orders();
             check(std::ranges::any_of(orders,
-                                      [](const og::ShipOrder &order)
+                                      [](const og::ShipOrder &legal)
                                       {
-                                          return order.action == og::ShipAction::close;
+                                          return legal.action == og::ShipAction::close;
                                       }) == shot.party_controls,
                   "Without controls the pilot cannot close");
             give_order(combat, shot.party_controls ? og::ShipAction::close : og::ShipAction::quit);

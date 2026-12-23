@@ -1,5 +1,7 @@
 #include "session.h"
+#include <algorithm>
 #include <iterator>
+#include <utility>
 
 // Session: damage and healing, attack rolls and hits, weapon mastery,
 // hiding, concentration and the attack's class riders.

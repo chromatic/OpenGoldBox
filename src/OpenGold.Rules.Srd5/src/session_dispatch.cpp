@@ -1,5 +1,7 @@
 #include "session.h"
 #include "scope_guards.h"
+#include <algorithm>
+#include <string>
 #include <tuple>
 
 // Session: a submitted command's dispatch, reactions and pending checks.

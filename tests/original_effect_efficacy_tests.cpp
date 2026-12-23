@@ -517,7 +517,7 @@ void a_stun_takes_turns_until_it_ends()
         const auto acted_in = [title](int minutes)
         {
             auto stunned = creature(1000);
-            stunned.effects = {{condition::stunned, minutes, 12, false}};
+            stunned.effects.assign(1, {condition::stunned, minutes, 12, false});
             auto fight = arrange({{"Stunned", rules::Side::party, {1, 1}, stunned},
                                   {"Ogre", rules::Side::opposition, {6, 6}, creature(100)}},
                                  61, title);
@@ -560,7 +560,7 @@ void the_krynn_sequels_entangled_lose_their_turns()
     for (const auto title : {death_knights, dark_queen})
     {
         auto held = creature(1000);
-        held.effects = {{condition::held_still, 3, 0, false}};
+        held.effects.assign(1, {condition::held_still, 3, 0, false});
         auto fight = arrange({{"Held", rules::Side::party, {1, 1}, held},
                               {"Ogre", rules::Side::opposition, {6, 6}, creature(100)}},
                              61, title);
@@ -714,7 +714,7 @@ void only_a_longer_effect_replaces_one_there()
         auto target = victim();
         if (minutes_before)
         {
-            target.effects = {{condition::paralyzed, *minutes_before, 12, false}};
+            target.effects.assign(1, {condition::paralyzed, *minutes_before, 12, false});
         }
         auto fight = arrange({{"Priest",
                                rules::Side::party,
@@ -838,7 +838,7 @@ void fear_takes_and_gives_back_a_member()
 
     auto afraid = creature(1000);
     afraid.movement = 0;
-    afraid.effects = {{condition::afraid, 2, 1, true}};
+    afraid.effects.assign(1, {condition::afraid, 2, 1, true});
     auto fight = arrange({{"Member", rules::Side::party, {3, 3}, afraid},
                           {"Ogre", rules::Side::opposition, {6, 6}, creature(1000)}},
                          61, curse);
@@ -887,7 +887,7 @@ void a_stench_sickens_those_beside_it()
 
     // The kit's minute is the round's.
     auto sick = creature(100);
-    sick.effects = {{condition::sickened, 1, 0, false}};
+    sick.effects.assign(1, {condition::sickened, 1, 0, false});
     auto fight = arrange({{"Sick", rules::Side::party, {1, 1}, sick},
                           {"Ogre", rules::Side::opposition, {6, 6}, creature(100)}},
                          61, adventures);
@@ -921,7 +921,7 @@ void a_revival_waits_for_its_square()
     const auto round_it_stands = [&](bool square_taken)
     {
         auto fallen = creature(1);
-        fallen.effects = {{condition::revival, 2, 255, true}};
+        fallen.effects.assign(1, {condition::revival, 2, 255, true});
         auto fight = arrange({{"Fallen", rules::Side::party, its_square, fallen},
                               {"Friend", rules::Side::party, beside, creature(1000)},
                               {"Ogre", rules::Side::opposition, {4, 3}, hitter({2, 1, 1, 0})}},
@@ -1107,7 +1107,7 @@ void mummy_rot_kills_at_its_last_month()
         sheet.scores[rules::Ability::charisma] = sheet.base[rules::Ability::charisma] = 8;
         original::Combatant numbers;
         const int two_months = 2 * month_strength + month_strength - 1;
-        numbers.effects = {{code, month, two_months, true}};
+        numbers.effects.assign(1, {code, month, two_months, true});
         rules::VitalState state{sheet.hit_points, false, numbers.encode(), {}};
         const auto pass = [&](std::uint64_t from, std::uint64_t to)
         {
@@ -1141,7 +1141,7 @@ void rot_stops_healing_until_cured()
         const auto module = original::rules_module({{}, {}, title});
         const auto sheet = made_fighter(title);
         original::Combatant numbers;
-        numbers.effects = {{healing_stopped, renewed_every, 255, true}};
+        numbers.effects.assign(1, {healing_stopped, renewed_every, 255, true});
         rules::VitalState state{1, false, numbers.encode(), {}};
         module->pass_time(state, sheet, 0, renewed_every - 1);
         check(state.hit_points == 1, "No Hit Point before the 10 days are out");
@@ -1159,10 +1159,10 @@ void mummy_rot_runs_on_in_a_fight()
     for (const auto &[title, code, month_strength] : rots)
     {
         const auto what = "Rot " + std::to_string(code) + " in a fight: ";
-        const auto after_a_round = [title = title, code = code](int strength)
+        const auto after_a_round = [&](int strength)
         {
             auto rotting = creature(1000);
-            rotting.effects = {{code, 1, strength, true}};
+            rotting.effects.assign(1, {code, 1, strength, true});
             auto fight = arrange({{"Rotting", rules::Side::party, {1, 1}, rotting},
                                   {"Fighter", rules::Side::party, {1, 3}, creature(1000)},
                                   {"Ogre", rules::Side::opposition, {6, 6}, creature(100)}},
@@ -1205,7 +1205,7 @@ void mummy_rot_runs_on_in_a_fight()
     {
         auto rotting = creature(1000);
         rotting.hit_points = 500;
-        rotting.effects = {{healing_stopped, 1, 255, true}};
+        rotting.effects.assign(1, {healing_stopped, 1, 255, true});
         auto fight = arrange({{"Rotting", rules::Side::party, {1, 1}, rotting},
                               {"Ogre", rules::Side::opposition, {6, 6}, creature(100)}},
                              61, title);
@@ -1222,14 +1222,14 @@ void a_camp_dispel_does_not_cure_the_rot()
 {
     const auto module = original::rules_module({{}, {}, pool});
     auto caster_sheet = made_fighter(pool);
-    caster_sheet.prepared_spells = {"magic_user:dispel_magic"};
+    caster_sheet.prepared_spells.assign(1, "magic_user:dispel_magic");
     const auto sheet = made_fighter(pool);
     constexpr int rotting = 57, two_months = 32;
     int brought_on = 0;
     for (std::uint64_t seed = 1; seed <= 20; ++seed)
     {
         original::Combatant numbers;
-        numbers.effects = {{rotting, month, two_months, true}};
+        numbers.effects.assign(1, {rotting, month, two_months, true});
         rules::VitalState own{caster_sheet.hit_points},
             state{sheet.hit_points, false, numbers.encode(), {}};
         RandomState random{seed};

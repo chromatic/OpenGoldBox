@@ -1,6 +1,9 @@
 #include "script_damage.h"
 
 #include <algorithm>
+#include <array>
+#include <cstdint>
+#include <optional>
 #include <span>
 
 namespace opengold::por

@@ -1,6 +1,8 @@
 #include "combat_session_impl.h"
 #include "camp_magic.h"
 #include <algorithm>
+#include <cstddef>
+#include <optional>
 
 #include <ranges>
 #include <utility>

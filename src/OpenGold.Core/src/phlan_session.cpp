@@ -20,7 +20,12 @@
 #include "opengold/companions.h"
 #include "opengold/game_traits.h"
 #include <algorithm>
+#include <cstdint>
+#include <iterator>
+#include <optional>
 #include <set>
+#include <string>
+#include <vector>
 
 namespace opengold::por
 {

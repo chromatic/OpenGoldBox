@@ -3,6 +3,7 @@
 #include "opengold/pool_radiance.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <stdexcept>
 
 namespace opengold::original

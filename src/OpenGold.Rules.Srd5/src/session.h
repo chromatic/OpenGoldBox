@@ -21,6 +21,7 @@
 #include <istream>
 #include <iterator>
 #include <stdexcept>
+#include <string_view>
 #include <utility>
 
 // One SRD fight: the actors on the board, their turns, commands and effects.
@@ -638,8 +639,8 @@ class Session final : public CombatSession
     [[nodiscard]] bool nick_weapon(const Actor &, unsigned token) const;
     void qualify_light(Actor &, unsigned token);
     [[nodiscard]] Loadout item_loadout(const Actor &, unsigned token) const;
-    // The character's statistics holding `weapon` alone, or none.
-    [[nodiscard]] Definition definition_holding(const Actor &a, std::string_view weapon) const;
+    // The character's statistics holding the weapon of `held_key` alone, or none.
+    [[nodiscard]] Definition definition_holding(const Actor &a, std::string_view held_key) const;
     [[nodiscard]] Loadout unarmed_loadout(const Actor &a) const;
     void use_focus_movement(Actor &a, std::string_view verb, EntityId carried = 0);
     void use_font_of_magic(Actor &a, std::string_view verb);
@@ -651,7 +652,7 @@ class Session final : public CombatSession
     [[nodiscard]] bool has_weapon_reaction(const Actor &a, Cell from, Cell to,
                                            Footprint size) const;
     void validate_light() const;
-    [[nodiscard]] Loadout thrown_loadout(const Actor &, std::string_view weapon) const;
+    [[nodiscard]] Loadout thrown_loadout(const Actor &, std::string_view held_key) const;
     void throw_weapon(Actor &, Actor &, unsigned token, bool light = false);
     // Whether a character carries an item it does not already wield.
     [[nodiscard]] bool carries(const Actor &, std::string_view key) const;

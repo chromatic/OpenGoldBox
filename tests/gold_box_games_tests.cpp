@@ -28,6 +28,7 @@
 #include "opengold/character_creator.h"
 #include "opengold/combat_demo.h"
 #include "tour_access.h"
+#include <algorithm>
 #include <map>
 #include "opengold/game_census.h"
 #include "opengold/magic_item_catalog.h"

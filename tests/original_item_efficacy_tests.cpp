@@ -19,6 +19,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <exception>
 #include <functional>
 #include <iostream>
@@ -1397,7 +1398,7 @@ bool may_strike(rules::CombatSession &session, std::string_view monster, std::st
 void dust_of_disappearance_hides_from_those_who_see_the_invisible()
 {
     auto seer = creature(50);
-    seer.effects = {{see_invisible_effect, 0, 0, false}};
+    seer.effects.assign(1, {see_invisible_effect, 0, 0, false});
     const auto dusted = [&](std::uint64_t seed)
     {
         auto fight = arrange(
@@ -1558,7 +1559,7 @@ void a_scroll_of_resist_paralysis_stops_a_hold()
     constexpr int hold_person = 23;
     auto priest = creature(50, 6);
     priest.class_levels[static_cast<std::size_t>(original::ClassSlot::cleric)] = 6;
-    priest.spells = {hold_person};
+    priest.spells.assign(1, hold_person);
     const auto held = [&](bool uses_it)
     {
         auto user = member("User", {1, 3}, {{item_key(power_item(96))}}, fighter_sheet(curse));
@@ -1627,7 +1628,7 @@ void a_disease_proof_item_keeps_disease_off()
     auto priest = creature(50, 6);
     priest.thac0 = -20;
     priest.class_levels[static_cast<std::size_t>(original::ClassSlot::cleric)] = 6;
-    priest.spells = {cause_disease};
+    priest.spells.assign(1, cause_disease);
     const auto diseased = [&](const std::vector<Carried> &items)
     {
         auto wearer = member("Wearer", {3, 3}, items, fighter_sheet(kit));
@@ -1684,7 +1685,7 @@ std::pair<int, int> fireball_bare_and_warded(const ItemBytes &item, GoldBoxGame 
     {
         auto mage = creature(50, 6);
         mage.class_levels[static_cast<std::size_t>(original::ClassSlot::magic_user)] = 6;
-        mage.spells = {fireball};
+        mage.spells.assign(1, fireball);
         auto wearer = member("Wearer", {1, 3}, items, fighter_sheet(game));
         wearer.numbers.hit_points = wearer.numbers.max_hit_points = 500;
         wearer.numbers.saving_throws = victim().saving_throws;

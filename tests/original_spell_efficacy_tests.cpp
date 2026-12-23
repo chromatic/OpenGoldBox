@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <exception>
 #include <functional>
@@ -1290,7 +1291,7 @@ void invisibility_takes_four_from_blows_at_it()
             {
                 auto seer = creature(50);
                 seer.thac0 = thac0;
-                seer.effects = {{sees_invisible, 0, 5, false}};
+                seer.effects.assign(1, {sees_invisible, 0, 5, false});
                 auto fight = arrange({{"Mage",
                                        Side::party,
                                        {3, 3},
@@ -1371,11 +1372,16 @@ void protection_from_normal_missiles_stops_plain_ones()
             orc.missile = archer(0).missile;
             orc.striker = original::StrikingItem{.plus = plus};
         }
-        auto fight = arrange(
-            {{"Mage", Side::party, {2, 3}, caster(ClassSlot::magic_user, level, {spell})},
-             {"Guard", Side::party, {3, 3}, creature(100)},
-             {"Orc", Side::opposition, shoots ? rules::Cell{7, 3} : rules::Cell{4, 3}, orc}},
-            167);
+        rules::Cell stands{4, 3};
+        if (shoots)
+        {
+            stands.x = 7;
+        }
+        auto fight =
+            arrange({{"Mage", Side::party, {2, 3}, caster(ClassSlot::magic_user, level, {spell})},
+                     {"Guard", Side::party, {3, 3}, creature(100)},
+                     {"Orc", Side::opposition, stands, orc}},
+                    167);
         auto &session = *fight.session;
         const auto round = cast_at(session, "Mage", spell, warded);
         check(rounds_laid(session, warded, warded_effect, round) == 10 * level,
@@ -1447,7 +1453,7 @@ void slow_only_ends_a_haste()
 {
     constexpr int level = 1;
     auto quick = creature(100);
-    quick.effects = {{hasted, 50, 5, false}};
+    quick.effects.assign(1, {hasted, 50, 5, false});
     auto fight =
         arrange({{"Mage", Side::party, {0, 3}, caster(ClassSlot::magic_user, level, {slow})},
                  {"Quick", Side::opposition, {5, 3}, quick},
@@ -1508,9 +1514,9 @@ bool charmed(const rules::CombatSession &session, std::string_view name)
 // one the caster's Hit Points still pay for (magic.pas, SpellSnakeCharm).
 void snake_charm_spends_the_casters_hit_points()
 {
-    const auto snake = [](int hit_points)
+    const auto snake = [](int points)
     {
-        auto c = creature(hit_points);
+        auto c = creature(points);
         c.creature_type = 14;
         return c;
     };
@@ -1589,7 +1595,7 @@ Fight drink_in_a_fight(int power, original::Combatant drinker, std::uint64_t see
     potion.slot = 14;
     potion.spells = {power, 0, 0};
     potion.charges = 1;
-    drinker.items = {potion};
+    drinker.items.assign(1, potion);
     auto fight = arrange({{"Drinker", Side::party, {3, 3}, drinker},
                           {"Orc", Side::opposition, {7, 7}, creature(50)}},
                          seed);
@@ -1618,7 +1624,7 @@ void a_potion_of_speed_hastes_or_cures_slow()
         longest = std::max(longest, rounds);
     }
     check(shortest <= 7 && longest >= 18, "The five dice are rolled" + compared(longest, shortest));
-    drinker.effects = {{slowed, 50, 5, false}};
+    drinker.effects.assign(1, {slowed, 50, 5, false});
     const auto cured = drink_in_a_fight(speed, drinker, 1);
     check(!effect_on(*cured.session, "Drinker", slowed) &&
               !effect_on(*cured.session, "Drinker", hasted),
@@ -2121,7 +2127,7 @@ std::unique_ptr<rules::CombatSession> fight_of(CampaignParty &party, bool wight)
     foe.initiative_bonus = -10;
     if (wight)
     {
-        foe.effects = {{drains_a_level, 0, 255, false}};
+        foe.effects.assign(1, {drains_a_level, 0, 255, false});
     }
     rules::Encounter encounter;
     encounter.battlefield = {8, 8, std::vector<rules::Terrain>(64, rules::Terrain::open)};

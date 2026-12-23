@@ -30,6 +30,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <exception>
 #include <filesystem>
@@ -595,8 +596,12 @@ void only_secret_rolls_for_each_member()
         const auto before = hit_points(*party);
         load_dice(*party, {{6, 4}, {6, 2}, {6, 1}});
         (void)run_damage(party, game, {special | whole_party | no_save, 1, 6, 0, 0});
-        check(lost_since(before, *party) ==
-                  (game == secret ? HitPoints{4, 2, 1} : HitPoints{4, 4, 4}),
+        HitPoints expected{4, 4, 4};
+        if (game == secret)
+        {
+            expected = {4, 2, 1};
+        }
+        check(lost_since(before, *party) == expected,
               std::string(game_title(game)) + "'s party takes its rolls");
     }
 }
@@ -939,11 +944,11 @@ void drain_a_level(CampaignParty &party, unsigned slot)
 }
 
 // The vitals of a member carrying the game's own effect `code`.
-rules::VitalState carrying(int code, int hit_points)
+rules::VitalState carrying(int code, int points)
 {
     const std::array effects{
         original::Effect{original::canonical_effect(code, treasures), 0, 255, false}};
-    return {hit_points, false, original::rested_state(effects), {}};
+    return {points, false, original::rested_state(effects), {}};
 }
 
 bool carries(const CampaignParty &party, unsigned slot, int code)

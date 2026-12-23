@@ -1,5 +1,8 @@
 #include "session.h"
+#include <span>
 #include <stdexcept>
+#include <string>
+#include <string_view>
 
 // Session: items and weapons in hand, morale and flight, thrown gear.
 namespace opengold::srd5::detail
@@ -489,7 +492,7 @@ Definition Session::equipped_definition(const Actor &a, const std::vector<HeldIt
     return profiles_->of(a.source.character_profile, std::span<const std::string>(keys));
 }
 
-Definition Session::definition_holding(const Actor &a, std::string_view weapon) const
+Definition Session::definition_holding(const Actor &a, std::string_view held_key) const
 {
     std::vector<std::string> keys;
     for (const auto &key : a.definition.equipment_keys)
@@ -499,16 +502,16 @@ Definition Session::definition_holding(const Actor &a, std::string_view weapon) 
             keys.push_back(key);
         }
     }
-    if (!weapon.empty())
+    if (!held_key.empty())
     {
-        keys.emplace_back(weapon);
+        keys.emplace_back(held_key);
     }
     return profiles_->of(a.source.character_profile, std::span<const std::string>(keys));
 }
 
-Loadout Session::thrown_loadout(const Actor &a, std::string_view weapon) const
+Loadout Session::thrown_loadout(const Actor &a, std::string_view held_key) const
 {
-    return {with_giant_strength(a, definition_holding(a, weapon)), a.selected_weapon,
+    return {with_giant_strength(a, definition_holding(a, held_key)), a.selected_weapon,
             a.light_damage};
 }
 

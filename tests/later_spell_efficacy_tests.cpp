@@ -20,7 +20,9 @@
 #include <cstdint>
 #include <exception>
 #include <functional>
+#include <initializer_list>
 #include <iostream>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <string>
@@ -576,7 +578,7 @@ original::Combatant holder_of(int power)
     item.readied = item.identified = true;
     item.spells = {power, 0, 0};
     item.charges = 1;
-    c.items = {item};
+    c.items.assign(1, item);
     return c;
 }
 
@@ -1594,8 +1596,11 @@ void the_later_tables_durations_and_saves_hold()
                 auto priest = caster(row.slot, level, {row.spell});
                 priest.thac0 = -20;
                 // Curse's row passes over one in contact with the other side.
-                const rules::Cell target =
-                    row.aim == Aim::square ? rules::Cell{6, 3} : rules::Cell{4, 3};
+                rules::Cell target{4, 3};
+                if (row.aim == Aim::square)
+                {
+                    target.x = 6;
+                }
                 auto fight =
                     arrange({{"Caster", Side::party, {3, 3}, priest},
                              {"Target", Side::opposition, target, saves ? resolute() : victim()},
@@ -1820,7 +1825,7 @@ rules::CharacterSheet camp_caster(GoldBoxGame game, const std::string &professio
     creation->roll_in_place(draft, random);
     auto sheet = creation->evaluate(draft, rules::NameRequirement::required);
     sheet.original->class_levels[static_cast<std::size_t>(slot)] = level;
-    sheet.prepared_spells = {original::spell_id(spell)};
+    sheet.prepared_spells.assign(1, original::spell_id(spell));
     return sheet;
 }
 
@@ -2036,7 +2041,7 @@ void poison_spares_the_immune()
 {
     constexpr int poison = 168, iron_golem = 479;
     auto golem = victim();
-    golem.effects = {{iron_golem, 0, 255, false}};
+    golem.effects.assign(1, {iron_golem, 0, 255, false});
     auto undying = victim();
     undying.traits = original::trait::immune_to_death_magic;
     for (const auto &[game, target] : {std::pair{secret, golem}, std::pair{death_knights, undying}})
@@ -2151,16 +2156,16 @@ void poison_resistance_helps_krynns_saves()
     for (const auto &[game, resistance] :
          {std::pair{champions, 1516}, std::pair{death_knights, 1816}, std::pair{dark_queen, 2146}})
     {
-        const auto save_against = [game = game](const original::Effect &held, bool strong)
+        const auto save_against = [&](const original::Effect &held, bool strong)
         {
             return save_modifier(
                 [&](int save_number, std::vector<RolledDie> &rolled)
                 {
                     auto target = creature(100);
                     target.saving_throws.fill(save_number);
-                    target.effects = {held};
+                    target.effects.assign(1, held);
                     auto snake = sure_striker();
-                    snake.effects = {{strong_poison, 0, 255, false}};
+                    snake.effects.assign(1, {strong_poison, 0, 255, false});
                     auto fight = arrange({{"Striker",
                                            Side::party,
                                            {3, 3},
@@ -2205,7 +2210,7 @@ void a_periapt_is_proof_against_poison()
 {
     constexpr int poison = 168, resistance = 1516, items_strength = 255;
     auto wearer = victim();
-    wearer.effects = {{resistance, 0, items_strength, true}};
+    wearer.effects.assign(1, {resistance, 0, items_strength, true});
     auto fight = arrange({{"Priest", Side::party, {3, 3}, caster(ClassSlot::cleric, 9, {poison})},
                           {"Wearer", Side::opposition, {4, 3}, wearer}},
                          champions, 1);
@@ -2221,7 +2226,7 @@ void youth_is_drunk_in_a_fight()
     for (const auto game : {secret, darkness, treasures})
     {
         auto drinker = holder_of(youth);
-        drinker.effects = {{age_in_years, 0, years, false}};
+        drinker.effects.assign(1, {age_in_years, 0, years, false});
         auto fight = arrange(
             {{"User", Side::party, {1, 3}, drinker}, {"Orc", Side::opposition, {6, 3}, victim()}},
             game, 1);

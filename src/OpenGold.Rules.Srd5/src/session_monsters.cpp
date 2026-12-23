@@ -1,5 +1,8 @@
 #include "session.h"
 
+#include <string>
+#include <vector>
+
 // Session: monster features (legendary actions, breath, gazes, drains,
 // charges) and their loadouts.
 namespace opengold::srd5::detail

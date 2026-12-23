@@ -71,6 +71,7 @@
 #include <limits>
 #include <numbers>
 #include <optional>
+#include <string_view>
 #include <utility>
 using namespace godot;
 using namespace opengold;

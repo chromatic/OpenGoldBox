@@ -582,7 +582,11 @@ inline constexpr int rot_month_minutes = 43200, rot_charisma_a_month = 2;
 
 [[nodiscard]] constexpr MummyRot mummy_rot_of(GoldBoxGame game) noexcept
 {
-    return game == GoldBoxGame::pool_of_radiance ? MummyRot{57, 16} : MummyRot{kit_rotting, 32};
+    if (game == GoldBoxGame::pool_of_radiance)
+    {
+        return MummyRot{57, 16};
+    }
+    return MummyRot{kit_rotting, 32};
 }
 
 // The Charisma the rot has taken that the sheet has yet to lose,

@@ -1,5 +1,7 @@
 #include "combat_session_impl.h"
 
+#include <string>
+
 // The Session's Buck Rogers ground combat (combat_session_impl.h).
 
 namespace opengold::original::detail
