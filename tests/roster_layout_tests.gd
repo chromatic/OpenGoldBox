@@ -26,12 +26,12 @@ func check_layout(creation: Control, size: Vector2i) -> void:
     require(sheet.size.x >= 400, "The sheet is %d px wide at %s" % [sheet.size.x, size])
     var portrait := rect(creation, "Portrait")
     var window := root.get_visible_rect()
-    for name in ["Sheet", "InventoryAction", "ActionRow1", "Pool", "Load"]:
+    for name in ["Sheet", "InventoryAction", "ActionRow1/Create", "Pool", "Load"]:
         require(preload("ui_audit_checks.gd").reachable_bounds(creation.get_node("PartyPanel/" + name), window).encloses(rect(creation, name)), "%s fits the window at %s" % [name, size])
         if name != "Pool" and name != "Load":
             require(not portrait.intersects(rect(creation, name)),
                 "The portrait clears %s at %s" % [name, size])
-    require(not rect(creation, "InventoryAction").intersects(rect(creation, "ActionRow1")),
+    require(not rect(creation, "InventoryAction").intersects(rect(creation, "ActionRow1/Create")),
         "The inventory button clears the party controls at %s" % size)
 
 func check_file_actions(creation: Control) -> void:
@@ -43,6 +43,8 @@ func check_file_actions(creation: Control) -> void:
             await settle()
             var expected := creation.get_node("PartyPanel/Save").get_theme_font_size("font_size") as int
             for child: Button in creation.get_node("PartyPanel").find_children("*", "Button"):
+                if not child.is_visible_in_tree():
+                    continue
                 require(child.get_theme_font_size("font_size") == expected,
                     "%s uses the roster action font at %s and %d%%" % [child.name, size, scale])
             var preceding := Rect2()
@@ -59,6 +61,64 @@ func check_file_actions(creation: Control) -> void:
                 preceding = bounds
     display.set_text_size(100)
     await settle()
+
+func check_toolbar(creation: Control) -> void:
+    root.size = Vector2i(1920, 1080)
+    await settle()
+    var roster := creation.get_node("PartyPanel/Roster") as ItemList
+    var menu := creation.get_node("PartyPanel/MemberMenu") as MenuButton
+    var popup := menu.get_popup()
+    var sheet := creation.get_node("PartyPanel/CharacterSheet") as Control
+    if sheet.visible:
+        var name := roster.get_item_text(roster.get_selected_items()[0]).get_slice("\n", 0).trim_prefix("★ ")
+        var character_record: String = sheet.sheet_text()
+        require(not character_record.contains(name) and character_record.contains("Age ")
+                and character_record.contains("Advancement"),
+            "The Original Rules roster supplies the name while the sheet retains its other sections")
+    var portrait := rect(creation, "Portrait")
+    var previous := Rect2()
+    for path in ["InventoryAction", "ActionRow2/Modifiers", "ActionRow2/SavingThrows",
+        "MemberMenu", "Save", "Load", "Pool"]:
+        var bounds := rect(creation, path)
+        require(bounds.end.y <= roster.position.y and bounds.position.x >= previous.end.x
+                and not portrait.intersects(bounds),
+            "%s is in the desktop toolbar above the roster" % path)
+        previous = bounds
+
+    var create := rect(creation, "ActionRow1/Create")
+    var back := rect(creation, "ActionRow2/Close")
+    var explore := rect(creation, "ActionRow2/Explore")
+    require(create.position.y >= roster.get_rect().end.y and create.size.x < roster.size.x,
+        "Create character is compact and remains below the roster")
+    require(back.end.x < explore.position.x and explore.end.x <= root.get_visible_rect().end.x,
+        "Return and begin adventuring stay together in the compact footer")
+
+    menu.grab_focus()
+    for down in [true, false]:
+        var key := InputEventKey.new()
+        key.keycode = KEY_ENTER
+        key.pressed = down
+        root.push_input(key, true)
+    await settle()
+    require(popup.visible, "Enter opens the focused Member menu")
+    require(popup.item_count == 3 and popup.get_item_text(2) == "Remove member",
+        "The Member menu offers the existing member commands")
+    popup.id_pressed.emit(popup.get_item_id(2))
+    popup.hide()
+    await settle()
+    require(roster.get_item_text(roster.get_selected_items()[0]).contains("(Reserve)"),
+        "Remove member acts on the highlighted roster member")
+    menu.show_popup()
+    popup.id_pressed.emit(popup.get_item_id(0))
+    popup.hide()
+    await settle()
+    require(not roster.get_item_text(roster.get_selected_items()[0]).contains("(Reserve)"),
+        "Rejoin party restores the highlighted roster member")
+    TranslationServer.set_locale("fr")
+    menu.show_popup()
+    require(popup.get_item_text(2) == "Retirer un membre", "Member commands follow the active language")
+    popup.hide()
+    TranslationServer.set_locale("en")
 
 func run_checks() -> void:
     TranslationServer.set_locale("en")
@@ -85,5 +145,6 @@ func run_checks() -> void:
     for size in [Vector2i(1120, 800), Vector2i(1920, 1080)]:
         await check_layout(creation, size)
     await check_file_actions(creation)
+    await check_toolbar(creation)
     print("Roster layout checks passed")
     quit()

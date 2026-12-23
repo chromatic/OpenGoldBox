@@ -54,6 +54,8 @@ var host_scrolls := false: set = set_host_scrolls
 # scroll the sheet while it has the keyboard.
 @export var keys_need_focus := false
 @export var show_inventory := true
+# The Party Roster already shows the selected member's name, race and gender.
+@export var show_roster_identity := true
 
 var _data := {}
 # Spacing in reference pixels grows with the canvas, as the text does, so
@@ -578,15 +580,20 @@ func _identity(wide: bool) -> void:
 
 
 func _names(block: Control) -> void:
-    _say(_add(block, _wrapping(_label(_data.name, NAME), 6.0)), _data.name)
+    var identity: Array = _data.identity
+    if show_roster_identity:
+        _say(_add(block, _wrapping(_label(_data.name, NAME), 6.0)), _data.name)
+    else:
+        # character_sheet_model's identity starts with race and gender.
+        identity = identity.slice(2)
     var line := _add(block, _flow(10)) as HFlowContainer
-    _say(line, " · ".join(_data.identity))
-    for at in _data.identity.size():
+    _say(line, " · ".join(identity))
+    for at in identity.size():
         if at > 0:
             var dot := _label("·")
             dot.set_meta("dot", true)
             line.add_child(dot)
-        line.add_child(_label(_data.identity[at]))
+        line.add_child(_label(identity[at]))
     line.sort_children.connect(_hide_stray_dots.bind(line))
     for condition in _data.conditions:
         _say(_add(block, _wrapping(_label(condition), 4.0)), condition)

@@ -200,8 +200,8 @@ func run_checks() -> void:
 	var roster: ItemList = screen.get_node("PartyPanel/Roster")
 	require(roster.item_count == 1, "The fighter joins the party")
 	var sheet: String = party_sheet(screen)
-	for text in ["Veteran", "Fighter"]:
-		require(sheet.contains(text), "The fighter's sheet shows " + text + ":\n" + sheet)
+	require(roster.get_item_text(0).contains("Veteran") and "Fighter" in roster._members[0][1],
+		"The roster identifies the veteran as a Fighter")
 	var items := preload("party_inventory_helpers.gd").read(screen)
 	require(items.size() == 1 and items[0].to_lower().contains("axe"), "The fighter brings its battle axe: " + str(items))
 	# 1,234 platinum are worth 6,170 gold; Treasures' own 200 would be 1,000.

@@ -60,3 +60,16 @@ func select_save_slot(label: String) -> String:
         await create_timer(0.0).timeout
         return ""
     return "Missing save slot %s: %s" % [label, status.text]
+
+func make_roster_leader() -> void:
+    var menu: MenuButton = current_scene.get_node("PartyPanel/MemberMenu")
+    menu.show_popup()
+    var popup := menu.get_popup()
+    for index in popup.item_count:
+        if popup.get_item_text(index) == TranslationServer.translate("Make leader"):
+            require(not popup.is_item_disabled(index), "The highlighted member can become leader")
+            popup.id_pressed.emit(popup.get_item_id(index))
+            popup.hide()
+            await process_frame
+            return
+    require(false, "The Member menu offers Make leader")

@@ -148,7 +148,8 @@ func run_checks() -> void:
 	var roster: ItemList = screen.get_node("PartyPanel/Roster")
 	require(roster.item_count == 1, "The fighter joins the party")
 	var sheet: String = party_sheet(screen)
-	for text in ["Gareth", "Fighter 2 ", "2,001 XP"]:
+	require(roster.get_item_text(0).contains("Gareth"), "The roster identifies the fighter")
+	for text in ["Fighter 2 ", "2,001 XP"]:
 		require(sheet.contains(text), "The fighter's sheet shows " + text + ":\n" + sheet)
 	require_readied_sword(screen, "Gareth")
 	# Imports cannot bypass the D&D creation budget through Modify.
@@ -167,7 +168,8 @@ func run_checks() -> void:
 	await press(dialog, "Margin/Rows/Buttons/Add")
 	require(roster.item_count == 2 and status.text == "Brought into the party.", "Dramene joins the party: " + status.text)
 	sheet = party_sheet(screen)
-	for text in ["Dramene", "Fighter 6 ", "38,512 XP", "13 / 36"]:
+	require(roster.get_item_text(1).contains("Dramene"), "The roster identifies the fighter")
+	for text in ["Fighter 6 ", "38,512 XP", "13 / 36"]:
 		require(sheet.contains(text), "Dramene's sheet shows " + text + ":\n" + sheet)
 	require_readied_sword(screen, "Dramene")
 
@@ -184,7 +186,8 @@ func run_checks() -> void:
 	await press(dialog, "Margin/Rows/Buttons/Add")
 	require(roster.item_count == 3, "Mathew joins the party")
 	sheet = party_sheet(screen)
-	for text in ["Mathew", "Paladin 5 ", "25,000 XP", "17 / 49"]:
+	require(roster.get_item_text(2).contains("Mathew"), "The roster identifies the paladin")
+	for text in ["Paladin 5 ", "25,000 XP", "17 / 49"]:
 		require(sheet.contains(text), "Mathew's sheet shows " + text + ":\n" + sheet)
 	require_readied_sword(screen, "Mathew")
 

@@ -614,7 +614,7 @@ func run_checks() -> void:
 	# The second member leads for a moment, so the town has a leader to make.
 	var roster: ItemList = current_scene.get_node("PartyPanel/Roster")
 	roster.select(1); roster.item_selected.emit(1); await settle()
-	await press("PartyPanel/MakeLeader")
+	await make_roster_leader(); await settle()
 	roster.select(0); roster.item_selected.emit(0); await settle()
 	await press("PartyPanel/ActionRow2/Explore")
 	await settle(20)

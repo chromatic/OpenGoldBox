@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scenes/themed_rich_text.gd" id="98_rich_text"]
 [ext_resource type="Script" path="res://scenes/party_roster.gd" id="97_party_roster"]
@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://scenes/character_sheet.tscn" id="character_sheet"]
 [ext_resource type="Script" path="res://scenes/party_character_sheet.gd" id="party_character_sheet"]
 
+[ext_resource type="Script" path="res://scenes/party_panel.gd" id="party_panel"]
 [ext_resource type="PackedScene" path="res://scenes/party_inventory.tscn" id="party_inventory"]
 
 [node name="PartyPanel" type="Control"]
@@ -16,6 +17,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+script = ExtResource("party_panel")
 
 [node name="Background" type="Panel" parent="."]
 theme_type_variation = &"DialogSurface"
@@ -27,9 +29,9 @@ anchor_bottom = 1.0
 anchor_right = 1.0
 offset_left = 24
 offset_top = 22
-offset_right = -24
+offset_right = -1552
 offset_bottom = 62
-metadata/layout_reference = Rect2(24, 22, 1872, 40)
+metadata/layout_reference = Rect2(24, 22, 344, 40)
 theme_type_variation = &"LabelText28"
 text = "Party roster"
 autowrap_mode = 2
@@ -41,32 +43,33 @@ fixed_icon_size = Vector2i(100, 100)
 anchor_bottom = 1.0
 offset_left = 24
 offset_top = 90
-offset_right = 324
-offset_bottom = -260
-metadata/layout_reference = Rect2(24, 90, 300, 730)
+offset_right = 364
+offset_bottom = -156
+metadata/layout_reference = Rect2(24, 90, 340, 834)
 
 [node name="Sheet" type="RichTextLabel" parent="."]
 bbcode_enabled = true
 script = ExtResource("98_rich_text")
 anchor_right = 0.6
 anchor_bottom = 1.0
-offset_left = 350
+offset_left = 388
 offset_top = 90
 offset_right = 132
-offset_bottom = -242
-metadata/layout_reference = Rect2(350, 90, 934, 748)
+offset_bottom = -104
+metadata/layout_reference = Rect2(388, 90, 896, 886)
 theme_type_variation = &"RichTextLabelTableGap16Text18"
 
 [node name="CharacterSheet" parent="." instance=ExtResource("character_sheet")]
 visible = false
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 350
+offset_left = 388
 offset_top = 90
 offset_right = -20
-offset_bottom = -136
-metadata/layout_reference = Rect2(350, 90, 1550, 854)
+offset_bottom = -104
+metadata/layout_reference = Rect2(388, 90, 1512, 886)
 keys_need_focus = true
+show_roster_identity = false
 show_inventory = false
 
 [node name="Portrait" type="TextureRect" parent="."]
@@ -76,7 +79,7 @@ anchor_bottom = 1.0
 offset_left = 148
 offset_top = 90
 offset_right = -20
-offset_bottom = -290
+offset_bottom = -104
 metadata/layout_reference = Rect2(1300, 90, 600, 600)
 expand_mode = 1
 stretch_mode = 4
@@ -93,142 +96,87 @@ offset_bottom = -7
 metadata/layout_reference = Rect2(24, 1041, 1872, 32)
 autowrap_mode = 2
 
-[node name="ActionRow1" type="HFlowContainer" parent="."]
+[node name="ActionRow1" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
 anchor_right = 1.0
-anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = 24.0
-offset_top = -125.0
-offset_right = -24.0
-offset_bottom = -89.0
-theme_type_variation = &"PartyActionRow"
+mouse_filter = 2
 
 [node name="Create" type="Button" parent="ActionRow1"]
+custom_minimum_size = Vector2(0, 40)
 theme_type_variation = &"ButtonText14"
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_stretch_ratio = 373.2
 text = "Create character"
 
 [node name="Remove" type="Button" parent="ActionRow1"]
+custom_minimum_size = Vector2(0, 40)
+visible = false
 theme_type_variation = &"ButtonText14"
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_stretch_ratio = 376.2
 text = "Remove member"
 
 [node name="Rejoin" type="Button" parent="ActionRow1"]
+custom_minimum_size = Vector2(0, 40)
+visible = false
 theme_type_variation = &"ButtonText14"
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_stretch_ratio = 337.2
 text = "Rejoin party"
 
 [node name="Modify" type="Button" parent="ActionRow1"]
+custom_minimum_size = Vector2(0, 40)
 theme_type_variation = &"ButtonText14"
 visible = false
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_stretch_ratio = 300.0
 text = "Modify character"
 
-[node name="ActionRow2" type="HFlowContainer" parent="."]
+[node name="ActionRow2" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
 anchor_right = 1.0
-anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = 24.0
-offset_top = -81.0
-offset_right = -24.0
-offset_bottom = -45.0
-theme_type_variation = &"PartyActionRow"
+mouse_filter = 2
 
 [node name="Explore" type="Button" parent="ActionRow2"]
+custom_minimum_size = Vector2(0, 40)
 theme_type_variation = &"ButtonText14"
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_stretch_ratio = 343.833333
 text = "Begin Adventuring"
 
 [node name="Close" type="Button" parent="ActionRow2"]
+custom_minimum_size = Vector2(0, 40)
 theme_type_variation = &"ButtonText14"
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_stretch_ratio = 315.833333
 text = "Character creation"
 
 [node name="Modifiers" type="Button" parent="ActionRow2"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_stretch_ratio = 261.833333
+custom_minimum_size = Vector2(0, 40)
 theme_type_variation = &"ButtonText14"
 text = "Modifiers"
 
 [node name="SavingThrows" type="Button" parent="ActionRow2"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_stretch_ratio = 295.833333
+custom_minimum_size = Vector2(0, 40)
 theme_type_variation = &"ButtonText14"
 text = "Saving Throws"
 
-[node name="InventoryAction" type="Button" parent="."]
-theme_type_variation = &"ButtonText14"
-offset_left = 440.0
-offset_top = 24.0
-offset_right = 578.0
-offset_bottom = 68.0
-disabled = true
-text = "Inventory"
-
 [node name="Pool" type="Button" parent="."]
 theme_type_variation = &"ButtonText14"
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -296
 custom_minimum_size = Vector2(0, 44)
-offset_top = 20
-offset_right = -24
-offset_bottom = 64
-metadata/layout_reference = Rect2(1624, 20, 272, 44)
 text = "Character Pool"
 
 [node name="FromPool" type="Button" parent="."]
 theme_type_variation = &"ButtonText14"
 visible = false
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -1150
 custom_minimum_size = Vector2(0, 44)
-offset_top = 20
-offset_right = -782
-offset_bottom = 64
-metadata/layout_reference = Rect2(770, 20, 368, 44)
 text = "Add from Pool of Radiance"
 
 [node name="Save" type="Button" parent="."]
 theme_type_variation = &"ButtonText14"
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -772
 custom_minimum_size = Vector2(0, 44)
-offset_top = 20
-offset_right = -532
-offset_bottom = 64
-metadata/layout_reference = Rect2(1148, 20, 240, 44)
 text = "Save game"
 
 [node name="Load" type="Button" parent="."]
 theme_type_variation = &"ButtonText14"
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -522
 custom_minimum_size = Vector2(0, 44)
-offset_top = 20
-offset_right = -306
-offset_bottom = 64
-metadata/layout_reference = Rect2(1398, 20, 216, 44)
 text = "Load game"
 
 [node name="MakeLeader" type="Button" parent="."]
+custom_minimum_size = Vector2(0, 40)
+visible = false
 theme_type_variation = &"ButtonText14"
 anchor_top = 1.0
 anchor_bottom = 1.0
@@ -240,20 +188,30 @@ metadata/layout_reference = Rect2(24, 828, 300, 36)
 text = "Make leader"
 
 [node name="LevelUp" type="Button" parent="."]
+custom_minimum_size = Vector2(0, 40)
 theme_type_variation = &"ButtonText14"
 visible = false
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = 24
-offset_top = -208
-offset_right = 324
-offset_bottom = -172
-metadata/layout_reference = Rect2(24, 872, 300, 36)
 text = "Level up"
+
+[node name="InventoryAction" type="Button" parent="."]
+custom_minimum_size = Vector2(0, 44)
+theme_type_variation = &"ButtonText14"
+disabled = true
+text = "Inventory"
+
+[node name="MemberMenu" type="MenuButton" parent="."]
+custom_minimum_size = Vector2(0, 44)
+theme_type_variation = &"PartyRosterMenu"
+focus_mode = 2
+icon_alignment = 2
+flat = false
+text = "Member"
 
 [node name="LargeTextForm" type="Control" parent="."]
 script = ExtResource("large_text")
-rows = PackedStringArray("Title", "InventoryAction FromPool Pool Save Load", "Roster", "MakeLeader LevelUp", "Sheet", "CharacterSheet", "Portrait", "Status", "ActionRow1", "ActionRow2")
+rows = PackedStringArray("Title", "InventoryAction ActionRow2/Modifiers ActionRow2/SavingThrows MemberMenu LevelUp ActionRow1/Modify", "Save Load Pool FromPool", "Roster", "ActionRow1/Create", "Sheet", "CharacterSheet", "Portrait", "Status", "ActionRow2/Close ActionRow2/Explore")
 
 [node name="CharacterSheetHost" type="Node" parent="."]
 script = ExtResource("party_character_sheet")

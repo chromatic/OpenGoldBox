@@ -147,7 +147,7 @@ func run_checks() -> void:
 	var roster: ItemList = screen.get_node("PartyPanel/Roster")
 	require(roster.item_count == 1, "The veteran joins the party")
 	var sheet: String = party_sheet(screen)
-	require(sheet.contains("Veteran"), "The veteran's sheet shows its name:\n" + sheet)
+	require(roster.get_item_text(0).contains("Veteran"), "The roster identifies the veteran")
 	var items := preload("party_inventory_helpers.gd").read(screen)
 	require(items.size() == 3, "The veteran brings its dagger, boots and cloak: " + str(items))
 	# 1,234 platinum are worth 6,170 gold; Pools of Darkness's own 200 would be 1,000.

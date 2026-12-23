@@ -101,9 +101,6 @@ func check_shown(label: String) -> void:
 	var identity := section("Identity")
 	require(identity.find_child("Portrait", true, false) != null and identity.find_child("CombatIcon", true, false) != null,
 		label + ": the sheet shows the member's portrait and combat icon")
-	for pose in ["ReadySprite", "ActionSprite"]:
-		require((panel().get_node(pose) as TextureRect).is_visible_in_tree() and (panel().get_node(pose) as TextureRect).texture != null,
-			label + ": the panel keeps the pose " + pose)
 	var scrolls := 0
 	for area: ScrollContainer in page().find_children("*", "ScrollContainer", true, false):
 		if area.is_visible_in_tree(): scrolls += 1
@@ -130,7 +127,7 @@ func check_stacked(label: String) -> void:
 	require(bar.visible, label + ": the page scrolls")
 	bar.value = bar.max_value; await settle()
 	var view := Rect2(Vector2.ZERO, root.get_visible_rect().size)
-	for action in ["ActionRow1/Create", "ActionRow2/Explore", "ActionRow2/Close"]:
+	for action in ["ActionRow2/Explore", "ActionRow2/Close"]:
 		require(view.grow(1).encloses((panel().get_node(action) as Control).get_global_rect()),
 			label + ": the page's end shows " + action)
 	bar.value = 0; await settle()
@@ -175,7 +172,7 @@ func run_checks() -> void:
 	var sheet: String = await pick(0)
 	var lines := sheet.split("\n")
 	var at := 0
-	for shown in ["Mira Nightfall", "Elf · Female · Age 180 · Chaotic Good", "Hit points 20 / 24", "Armor Class 4", "THAC0 15",
+	for shown in ["Age 180 · Chaotic Good", "Hit points 20 / 24", "Armor Class 4", "THAC0 15",
 			"Party funds 42 gp", "Advancement", "Fighter 4 18,001 6,751", "Ability scores", "Saving throws", "Combat",
 			"Leather armor 8 Dexterity -4 = Armor Class 4", "THAC0 Short sword",
 			"Thief skills", "Magic-user spells", "1st Magic Missile 2 3 / 3"]:
@@ -190,7 +187,7 @@ func run_checks() -> void:
 		"At 1920 x 1080 the saving throws sit beside the ability scores")
 	var frame := page().get_global_rect()
 	require(frame.position.x >= (roster as Control).get_global_rect().end.x
-		and frame.end.y <= (panel().get_node("ActionRow1") as Control).global_position.y + 1
+		and frame.end.y <= (panel().get_node("ActionRow2/Explore") as Control).global_position.y + 1
 		and frame.end.x <= root.get_visible_rect().size.x, "The sheet sits beside the roster, above the party controls: " + str(frame))
 	require(carried.size() == 4 and carried[1].begins_with("Weapon / "), "The member carries four items: " + str(carried))
 	require(not page().get_node("%StripFrame").visible,
@@ -239,16 +236,16 @@ func run_checks() -> void:
 
 	# Another member: every section is that member's.
 	var second: String = await pick(1)
-	for shown in ["Bartholomew Ironhand of Phlan", "Human · Male", "Hit points 27 / 27", "Fighter 3 8,001 4,000", "Shield readied"]:
+	for shown in ["Hit points 27 / 27", "Fighter 3 8,001 4,000", "Shield readied"]:
 		require(second.contains(shown), "The second member's sheet shows " + shown + ":\n" + second)
-	for other in ["Mira", "Thief skills", "Magic-user spells", "Magic Missile", "per class"]:
+	for other in ["Mira", "Bartholomew", "Human · Male", "Thief skills", "Magic-user spells", "Magic Missile", "per class"]:
 		require(not second.contains(other), "Nothing of the first member stays on the second's sheet: " + other + "\n" + second)
 
 	# The panel's actions work as before and the sheet follows them.
-	await press("PartyPanel/MakeLeader")
-	require(roster.get_item_text(1).begins_with("★ ") and page().sheet_text().begins_with("Bartholomew"), "Make leader moves the star and keeps the member's sheet")
+	await make_roster_leader(); await settle()
+	require(roster.get_item_text(1).begins_with("★ Bartholomew") and page().sheet_text() == second, "Make leader moves the star and keeps the member's sheet")
 	sheet = await pick(0)
-	await press("PartyPanel/MakeLeader")
+	await make_roster_leader(); await settle()
 	require(rows(roster) == order, "Make leader puts the first member back at the head")
 	# Selection and its context action stay in the modal while the sheet updates.
 	var dialog := await open_inventory()
