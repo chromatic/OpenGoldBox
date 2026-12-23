@@ -2678,6 +2678,33 @@ std::optional<ReadyRefusal> readying_refusal(const CarriedItem &chosen,
     return std::nullopt;
 }
 
+std::optional<int> aligned_weapon_burn(const por::ItemRecord &item, int alignment,
+                                       GoldBoxGame game) noexcept
+{
+    constexpr int aligned_weapon = 132;
+    const int bound = item.effect_codes[1];
+    if (game != GoldBoxGame::pool_of_radiance || item.effect_codes[2] != aligned_weapon ||
+        (bound & 0x0F) == alignment)
+    {
+        return std::nullopt;
+    }
+    return bound >> 4;
+}
+
+bool too_heavy_a_boulder(const por::ItemRecord &item, int strength, GoldBoxGame game) noexcept
+{
+    constexpr int boulder = 135, giant_strength = 19;
+    return game == GoldBoxGame::pool_of_radiance && item.effect_codes[2] == boulder &&
+           strength < giant_strength;
+}
+
+bool stones_bearer(const por::ItemRecord &item, GoldBoxGame game) noexcept
+{
+    constexpr int stone_self = 140, grants_effect = 0x80;
+    return game == GoldBoxGame::dark_queen_of_krynn && item.effect_codes[1] == stone_self &&
+           item.effect_codes[2] == grants_effect;
+}
+
 namespace
 {
 // The one readied item that holds the place `chosen` would take; none when

@@ -2529,6 +2529,112 @@ void a_party_member_keeps_the_manuals_gain()
           "A save keeps the hardier member");
 }
 
+// Pool's aligned weapons burn the hand of another alignment and stay out of it
+// (effhndlr.pas, EffAlignedWeapon), in camp as in a fight.
+void an_aligned_weapon_burns_another_alignment()
+{
+    constexpr std::uint8_t aligned_weapon = 132;
+    constexpr int burn = 2;
+    const auto blade_for = [](int alignment)
+    {
+        const auto bound = static_cast<std::uint8_t>(burn * 16 + alignment);
+        return ItemBytes{.type = long_sword_type, .effect_codes = {0, bound, aligned_weapon}};
+    };
+    auto hero = adventurer();
+    auto &party = *hero.party;
+    const auto &sheet = party.member(hero.id).character.sheet();
+    const int own = sheet.original->alignment;
+    const auto bound = given(party, hero.id, blade_for((own + 1) % 9));
+    const auto before = party.member(hero.id).vitals.hit_points;
+    const auto burned = party.equip(hero.id, bound);
+    check(burned && burned->damage == burn && !worn(hero, bound) &&
+              party.member(hero.id).vitals.hit_points == before - burn,
+          "Another alignment's weapon burns the hand and stays packed");
+
+    auto session = clerics_fight(party, pool, {});
+    const auto name = party.member(hero.id).character.inventory().find(bound)->get().name;
+    until_turn_of(*session, "Brand");
+    const auto commands = session->legal_commands();
+    const auto ready =
+        std::ranges::find_if(commands,
+                             [&](const rules::Command &command)
+                             {
+                                 return command.verb == "ready" && command.label == name;
+                             });
+    check(ready != commands.end() && session->submit(*ready), "A fight lets it be tried");
+    check(view_of(session->snapshot(), "Brand").hit_points == before - 2 * burn &&
+              offers_item(*session, "ready", name),
+          "It burns there too, and is not in hand");
+
+    auto suited = adventurer();
+    const auto blade = given(*suited.party, suited.id, blade_for(own));
+    check(!suited.party->equip(suited.id, blade) && worn(suited, blade),
+          "Its own alignment wields it");
+}
+
+// Pool's boulder is for one of giant strength (EffBoulder), which its potion
+// gives.
+void a_boulder_needs_giant_strength()
+{
+    constexpr std::uint8_t boulder = 135, giant_strength = 82;
+    auto hero = adventurer();
+    auto &party = *hero.party;
+    const auto rock =
+        given(party, hero.id, {.type = long_sword_type, .effect_codes = {0, 0, boulder}});
+    std::string refusal;
+    try
+    {
+        party.equip(hero.id, rock);
+    }
+    catch (const std::runtime_error &error)
+    {
+        refusal = error.what();
+    }
+    check(refusal == "Must have Giant Strength" && !worn(hero, rock), "A man cannot lift it");
+    const auto name = party.member(hero.id).character.inventory().find(rock)->get().name;
+    {
+        auto weak = adventurer();
+        given(*weak.party, weak.id, {.type = long_sword_type, .effect_codes = {0, 0, boulder}});
+        const auto session = clerics_fight(*weak.party, pool, {});
+        until_turn_of(*session, "Brand");
+        check(!offers_item(*session, "ready", name), "Nor in a fight");
+    }
+    const auto potion =
+        given(party, hero.id, {.type = potion_type, .effect_codes = {1, giant_strength, 0}});
+    check(party.drink_potion(hero.id, potion).worked, "The potion is drunk");
+    check(!party.equip(hero.id, rock) && worn(hero, rock), "A giant's strength lifts it");
+}
+
+// Dark Queen's item of effect 140 turns whoever readies it to stone
+// (charview.c, item_effect), in camp as in a fight.
+void a_stoning_item_petrifies_its_bearer()
+{
+    constexpr std::uint8_t stone_self = 140, grants_effect = 0x80;
+    const ItemBytes idol{
+        .type = long_sword_type, .cursed = true, .effect_codes = {0, stone_self, grants_effect}};
+    auto camped = adventurer(dark_queen);
+    const auto taken = given(*camped.party, camped.id, idol);
+    check(!camped.party->equip(camped.id, taken) && worn(camped, taken), "The item is readied");
+    const auto &vitals = camped.party->member(camped.id).vitals;
+    check(vitals.hit_points == 0 && vitals.description == original::stoned_description,
+          "Its bearer is a statue");
+
+    auto hero = adventurer(dark_queen);
+    const auto carried = given(*hero.party, hero.id, idol);
+    const auto name = hero.party->member(hero.id).character.inventory().find(carried)->get().name;
+    const auto session = clerics_fight(*hero.party, dark_queen, {});
+    until_turn_of(*session, "Brand");
+    const auto commands = session->legal_commands();
+    const auto ready =
+        std::ranges::find_if(commands,
+                             [&](const rules::Command &command)
+                             {
+                                 return command.verb == "ready" && command.label == name;
+                             });
+    check(ready != commands.end() && session->submit(*ready), "A fight lets it be readied");
+    check(logged(*session, "{name} is stoned.") == 1, "And its bearer is stoned there");
+}
+
 } // namespace
 
 int main()
@@ -2591,6 +2697,9 @@ int main()
         auto_equip_leaves_a_known_cursed_item_packed();
         a_packed_cursed_item_can_be_dropped();
         a_cursed_item_outlasts_a_change_of_class();
+        an_aligned_weapon_burns_another_alignment();
+        a_boulder_needs_giant_strength();
+        a_stoning_item_petrifies_its_bearer();
     }
     catch (const std::exception &error)
     {

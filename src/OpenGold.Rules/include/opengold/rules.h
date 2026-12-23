@@ -288,6 +288,14 @@ struct EquipmentChange
     bool separate_selected_unit{};
 };
 
+// What an item does to a wielder it is not for, though the rules let it be
+// equipped: it stays in the pack, and says why or burns the wielder.
+struct WielderRebuff
+{
+    std::string_view refusal{};
+    std::optional<int> burn{};
+};
+
 struct CharacterProfile
 {
     std::string data;
@@ -1596,6 +1604,21 @@ class EquipmentRules
                                                            std::span<const std::string> candidates,
                                                            unsigned selected,
                                                            EquipmentOperation) const = 0;
+
+    // What keeps an item the rules above allow out of this wielder's hand; by
+    // default nothing does.
+    [[nodiscard]] virtual WielderRebuff wielder_rebuff(const CharacterSheet &, const VitalState &,
+                                                       std::span<const std::string> /*gear*/,
+                                                       std::string_view /*item*/) const
+    {
+        return {};
+    }
+
+    // Whether the item turns whoever readies it to stone; by default none does.
+    [[nodiscard]] virtual bool stones_wielder(std::string_view /*item*/) const
+    {
+        return false;
+    }
 
     // The readied items, by their indices in `readied`, that stand in the
     // way of readying `item`, so that equipment_change refuses it beside

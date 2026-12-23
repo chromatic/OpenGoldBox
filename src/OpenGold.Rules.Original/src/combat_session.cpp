@@ -3681,6 +3681,17 @@ void Session::toggle_readied(Fighter &f, std::size_t index)
     const auto before = held_now(f);
     auto after = before;
     const bool putting_away = after[index].carried.item.readied();
+    if (!putting_away)
+    {
+        const auto burn =
+            aligned_weapon_burn(after[index].carried.item, f.numbers.alignment, game_);
+        if (burn)
+        {
+            constexpr int magic = 8;
+            nonweapon_damage(f, *burn, 0, false, magic, 0, 0, false);
+            return;
+        }
+    }
     place_readied(after, index, !putting_away);
     rework_gear(f, before, std::move(after));
     f.readied_changed = true;
@@ -3696,6 +3707,10 @@ void Session::toggle_readied(Fighter &f, std::size_t index)
         f.remove(effect::spiritual_hammer);
     }
     settle_hammers();
+    if (!putting_away && stones_bearer(f.held[index].carried.item, game))
+    {
+        turn_to_stone(f);
+    }
 }
 
 // Remove Curse on one with no Bestow Curse to lift (magic.pas,
@@ -3908,7 +3923,8 @@ void Session::equip_best(Fighter &f)
                                     return power.code == effect::baaz_banked_weapon &&
                                            power.strength == static_cast<int>(at + 1);
                                 });
-        if (held.gone || banked || class_refusal(held.carried, item_user(*f.record), game_))
+        if (held.gone || banked || class_refusal(held.carried, item_user(*f.record), game_) ||
+            too_heavy_a_boulder(held.carried.item, f.numbers.strength, game_))
         {
             continue;
         }
@@ -8814,8 +8830,8 @@ std::vector<rules::Command> Session::legal_commands() const
             if (item.gone || banked || (!item.inventory_id && !item.conjured) ||
                 (is_readied
                      ? item.carried.item.cursed_raw != 0
-                     : readying_refusal(item.carried, readied, item_user(*actor->record), game_)
-                           .has_value()))
+                     : readying_refusal(item.carried, readied, item_user(*actor->record), game_) ||
+                           too_heavy_a_boulder(item.carried.item, actor->numbers.strength, game_)))
             {
                 continue;
             }

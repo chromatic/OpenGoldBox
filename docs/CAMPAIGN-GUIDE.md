@@ -2882,7 +2882,12 @@ gear.
      Adventures* grant by the byte's 0x80 alone, as *Curse* does (the kit's
      `item_effect`); *Treasures* by 0x0F and 0x8F too, but never Spiritual
      Hammer's own effect (23); each read by its game's numbers (Effects of the
-     later games, below). The aligned weapon is its own item.
+     later games, below). *Pool of
+     Radiance*'s aligned weapons (special byte 132) leave the hand of another
+     alignment and burn it for their effect byte's high half
+     (`EffAlignedWeapon`), and its boulder (135) needs a Strength of 19
+     (`EffBoulder`); *Dark Queen*'s item of effect 140 turns whoever readies
+     it to stone (`power_stone_self`).
    - **Remove Curse and cursed items** (`magic.pas`, `SpellRemoveCurse`;
      `temple.pas`, `RemoveCurse`): the spell lifts a Bestow Curse, or with
      none to lift frees its target of one cursed item, which stays its

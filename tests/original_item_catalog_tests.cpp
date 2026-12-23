@@ -3148,15 +3148,16 @@ void free_action(const Catalog &catalog, const por::ItemRecord &item)
     expect(held >= 10, "Hold Person holds one without the item");
 }
 
-// KNOWN GAP, as the rules stand today: readying Dark Queen's item of effect
-// 140 turns its bearer to stone (charview.c, item_effect; spellfx.c,
-// power_stone_self). Here it is only cursed.
+// Readying Dark Queen's item of effect 140 turns its bearer to stone
+// (charview.c, item_effect; spellfx.c, power_stone_self). One already readied
+// as a fight begins does nothing more.
 void turns_bearer_to_stone(const Catalog &catalog, const por::ItemRecord &item)
 {
     const std::array items{&item};
     const auto session = fight(catalog, {wearer(catalog, items), foe({7, 7}, victim())}, 5);
-    expect(item.cursed_raw != 0 && lost_hit_points(*session, user) == 0,
-           describe(catalog.game, item) + " has its effect now: check it");
+    expect(lost_hit_points(*session, user) == 0 &&
+               catalog.rules->stones_wielder(por::original_item_key(item)),
+           describe(catalog.game, item) + " does not turn whoever readies it to stone");
 }
 
 using WornCheck = void (*)(const Catalog &, const por::ItemRecord &);
@@ -3323,13 +3324,13 @@ bool worn_power_is_known(int special, GoldBoxGame game)
     }
 }
 
-// KNOWN GAP, as the rules stand today: Pool's aligned weapons (handler 132,
-// EffAlignedWeapon) should leave the hand of one whose alignment is not their
-// effect byte's low half, and burn it for the high half; and its boulder (135,
-// EffBoulder) the hand of one with a Strength below 19. Anyone may ready them.
+// Pool's aligned weapons (handler 132, EffAlignedWeapon) leave the hand of one
+// whose alignment is not their effect byte's low half, and burn it for the high
+// half; and its boulder (135, EffBoulder) the hand of one with a Strength below
+// 19.
 void pools_particular_weapons(const Catalog &catalog)
 {
-    constexpr int aligned = 132, boulder = 135;
+    constexpr int aligned = 132, boulder = 135, alignments = 9;
     for (const auto &item : catalog.items)
     {
         const int special = item.effect_codes[2];
@@ -3337,11 +3338,29 @@ void pools_particular_weapons(const Catalog &catalog)
         {
             continue;
         }
+        const auto key = por::original_item_key(item);
         auto sheet = sheet_with_levels(every_class, pool);
-        sheet.original->alignment = (item.effect_codes[1] % 16 + 1) % 9;
-        check(fight_numbers(catalog, holders[0], {}).strength < 19, "The holder is no giant");
-        expect(refusal(catalog, sheet, item, {}).empty(),
-               describe(pool, item) + " is refused now: check whom and how");
+        const auto rebuff = [&]
+        {
+            return catalog.rules->wielder_rebuff(sheet, {}, {}, key);
+        };
+        if (special == boulder)
+        {
+            sheet.scores[rules::Ability::strength] = 18;
+            expect(rebuff().refusal == "Must have Giant Strength",
+                   describe(pool, item) + " is readied without giant strength");
+            sheet.scores[rules::Ability::strength] = 19;
+            expect(rebuff().refusal.empty(), describe(pool, item) + " is refused to a giant");
+            continue;
+        }
+        for (int alignment = 0; alignment < alignments; ++alignment)
+        {
+            sheet.original->alignment = alignment;
+            const auto burn = rebuff().burn;
+            const bool suits = alignment == item.effect_codes[1] % 16;
+            expect(suits ? !burn : burn == item.effect_codes[1] / 16,
+                   describe(pool, item) + " meets alignment " + std::to_string(alignment));
+        }
     }
 }
 

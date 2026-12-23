@@ -106,6 +106,19 @@ class ForwardingModule : public rules::RulesModule, public rules::RestResourceRu
         return rules_->equipment_change(sheet, candidates, selected, operation);
     }
 
+    rules::WielderRebuff wielder_rebuff(const rules::CharacterSheet &sheet,
+                                        const rules::VitalState &state,
+                                        std::span<const std::string> gear,
+                                        std::string_view item) const override
+    {
+        return rules_->wielder_rebuff(sheet, state, gear, item);
+    }
+
+    bool stones_wielder(std::string_view item) const override
+    {
+        return rules_->stones_wielder(item);
+    }
+
     rules::SpellAccess spell_access(const rules::CharacterSheet &sheet) const override
     {
         return rules_->spell_access(sheet);

@@ -5,6 +5,7 @@
 #include "application_settings.h"
 #include "game_lifecycle.h"
 #include "character_text.h"
+#include "character_sheet_data.h"
 #include "character_sheet_text.h"
 #include "hp_presentation.h"
 #include "localization.h"
@@ -1570,9 +1571,13 @@ void RolfTourView::equip_item(bool equip)
         if (burn)
         {
             required_node<Label>(*this, "InventoryPanel/%Status")
-                .set_text(i18n::format(
-                    N_("The sword will not stay in {name}'s hand and burns for {damage} Force damage."),
-                    {{"name", member_name(id)}, {"damage", burn->damage}}));
+                .set_text(burn_notice(*campaign_, id, burn->damage));
+            return;
+        }
+        if (equip && campaign_->rule_module().stones_wielder(picked.item.definition_id))
+        {
+            required_node<Label>(*this, "InventoryPanel/%Status")
+                .set_text(i18n::format(N_("{name} turns to stone."), {{"name", member_name(id)}}));
             return;
         }
         required_node<Label>(*this, "InventoryPanel/%Status")

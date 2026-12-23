@@ -808,6 +808,10 @@ class OriginalModule final : public RulesModule, public SheetDisplayRules
                                                    std::span<const std::string> candidates,
                                                    unsigned selected,
                                                    EquipmentOperation) const override;
+    [[nodiscard]] WielderRebuff wielder_rebuff(const CharacterSheet &, const VitalState &,
+                                               std::span<const std::string> gear,
+                                               std::string_view item) const override;
+    [[nodiscard]] bool stones_wielder(std::string_view item) const override;
     [[nodiscard]] std::vector<unsigned> readied_in_the_way(const CharacterSheet &,
                                                            std::span<const std::string> readied,
                                                            std::string_view item) const override;
@@ -1496,6 +1500,31 @@ EquipmentChange OriginalModule::equipment_change(const CharacterSheet &sheet,
     }
     change.indices.push_back(selected);
     return change;
+}
+
+WielderRebuff OriginalModule::wielder_rebuff(const CharacterSheet &sheet, const VitalState &state,
+                                             std::span<const std::string> gear,
+                                             std::string_view item) const
+{
+    const auto game = game_of(sheet.identity);
+    const auto chosen = item_for(item).item;
+    if (const auto burn = aligned_weapon_burn(chosen, original_numbers(sheet).alignment, game))
+    {
+        return {.burn = burn};
+    }
+    auto wielder = character_combatant(sheet, readied(gear));
+    std::ranges::copy(conditions_of(sheet, state), std::back_inserter(wielder.effects));
+    recalculate_combat_strength(wielder, game);
+    if (too_heavy_a_boulder(chosen, wielder.strength, game))
+    {
+        return {.refusal = "Must have Giant Strength"};
+    }
+    return {};
+}
+
+bool OriginalModule::stones_wielder(std::string_view item) const
+{
+    return stones_bearer(item_for(item).item, content_.game);
 }
 
 std::vector<unsigned> OriginalModule::readied_in_the_way(const CharacterSheet &sheet,

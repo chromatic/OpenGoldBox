@@ -746,6 +746,20 @@ enum class ReadyRefusal
 [[nodiscard]] std::optional<ReadyRefusal> readying_refusal(const CarriedItem &chosen,
                                                            std::span<const CarriedItem> readied,
                                                            const ItemUser &user, GoldBoxGame game);
+// What the game's own handler of a readied item does to one it is not for,
+// once nothing above refuses it. Pool of Radiance's aligned weapons (special
+// byte 132) leave the hand of a creature whose alignment is not their effect
+// byte's low half and burn it for the high half (effhndlr.pas,
+// EffAlignedWeapon): the damage, or nothing for one it suits.
+[[nodiscard]] std::optional<int> aligned_weapon_burn(const por::ItemRecord &item, int alignment,
+                                                     GoldBoxGame game) noexcept;
+// Its boulder (135) leaves the hand of one whose Strength now is below 19
+// (EffBoulder).
+[[nodiscard]] bool too_heavy_a_boulder(const por::ItemRecord &item, int strength,
+                                       GoldBoxGame game) noexcept;
+// Dark Queen's item of effect 140 turns its bearer to stone as it is readied
+// (charview.c, item_effect; spellfx.c, power_stone_self).
+[[nodiscard]] bool stones_bearer(const por::ItemRecord &item, GoldBoxGame game) noexcept;
 // The readied items, by their indices in `readied`, that stand in the way
 // of readying `chosen`: the one whose place or stack of arrows or quarrels
 // it would take (place_taken), and those whose hands it needs (hands_full).

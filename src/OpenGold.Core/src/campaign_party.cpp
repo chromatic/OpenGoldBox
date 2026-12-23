@@ -1772,11 +1772,23 @@ std::optional<rules::HazardAttackResult> CampaignParty::equip(MemberId id, std::
     {
         throw std::runtime_error("Invalid equip operation");
     }
+    // The original asks a weapon whom it is for once nothing else keeps it
+    // from the hand (viewchar.pas, ToggleReadyItem).
+    if (rules_->plays_original_records() && !equipment_outcome(id, item, operation, taken_place))
+    {
+        return std::nullopt;
+    }
     if (auto burn = refuse_bound_weapon(id, item))
     {
         return burn;
     }
+    const auto carried = member(id).character.inventory().find(item);
+    const bool stones = carried && rules_->stones_wielder(carried->get().definition_id);
     change_equipment(id, item, operation, taken_place);
+    if (stones && !member(id).vitals.dead)
+    {
+        turn_to_stone(id);
+    }
     return std::nullopt;
 }
 
@@ -1785,15 +1797,33 @@ std::optional<rules::HazardAttackResult> CampaignParty::refuse_bound_weapon(Memb
 {
     editable();
     const auto &wielder = member(id);
-    if (!refuses_wielder(wielder, item))
+    rules::HazardAttack burn;
+    burn.damage_type = "force";
+    if (refuses_wielder(wielder, item))
+    {
+        // Byte 61's high four bits are the damage, as Force (the user, 2026-10-22).
+        burn.damage_bonus = wielder.item_sources.at(item).stored.effect_codes[1] >> 4;
+    }
+    else if (const auto carried = wielder.character.inventory().find(item))
+    {
+        const auto rebuff =
+            rules_->wielder_rebuff(wielder.character.sheet(), wielder.vitals,
+                                   equipped_definitions(wielder), carried->get().definition_id);
+        if (!rebuff.refusal.empty())
+        {
+            throw std::runtime_error(std::string(rebuff.refusal));
+        }
+        if (!rebuff.burn)
+        {
+            return std::nullopt;
+        }
+        burn.damage_bonus = *rebuff.burn;
+        burn.damage_type = "magic";
+    }
+    else
     {
         return std::nullopt;
     }
-    const auto source = wielder.item_sources.find(item);
-    // Byte 61's high four bits are the damage, as Force (the user, 2026-10-22).
-    rules::HazardAttack burn;
-    burn.damage_bonus = source->second.stored.effect_codes[1] >> 4;
-    burn.damage_type = "force";
     burn.automatic = true;
     auto next = state_;
     auto &burned = member_in(next, id);
@@ -2011,6 +2041,12 @@ CampaignParty::equipment_plans(const PartyMember &m, std::uint64_t item,
 {
     using rules::EquipmentOperation;
     using rules::EquipmentSlot;
+    const auto rebuffed = [&](std::string_view definition)
+    {
+        const auto rebuff = rules_->wielder_rebuff(m.character.sheet(), m.vitals,
+                                                   equipped_definitions(m), definition);
+        return rebuff.burn || !rebuff.refusal.empty();
+    };
     // Whether auto-equip may put this item on at all.
     const auto may_equip = [&](std::uint64_t id)
     {
@@ -2020,9 +2056,10 @@ CampaignParty::equipment_plans(const PartyMember &m, std::uint64_t item,
         const bool gear = (info.slot == EquipmentSlot::weapon && !info.ranged) ||
                           info.slot == EquipmentSlot::armor || info.slot == EquipmentSlot::shield ||
                           info.slot == EquipmentSlot::worn;
-        const bool refused =
-            known.unidentified ? unidentified == UnidentifiedMagic::skip
-                               : rules_->cursed_item(entry.definition_id) || refuses_wielder(m, id);
+        const bool refused = known.unidentified
+                                 ? unidentified == UnidentifiedMagic::skip
+                                 : rules_->cursed_item(entry.definition_id) ||
+                                       refuses_wielder(m, id) || rebuffed(entry.definition_id);
         return gear && !refused && rules_->suits(m.character.sheet(), entry.definition_id);
     };
     if (!m.character.inventory().find(item) || !may_equip(item) ||
