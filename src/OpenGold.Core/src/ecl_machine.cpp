@@ -1321,10 +1321,11 @@ bool EclMachine::execute_buck_rogers_command(const EclInstruction &i)
         break;
     case logbook_entry:
         // The Log Book entry the team is to read, by its number, and what it
-        // holds (EclLogbookEntry); the player goes on with a key.
+        // holds, which ends the script's own sentence (EclLogbookEntry); the
+        // player goes on with a key.
         request_engine_prompt(i, false);
-        pending_->text = "LOG BOOK ENTRY " + std::to_string(operand_value(a.at(1))) + " HOLDS " +
-                         text(a.at(0)) + ".";
+        pending_->text = "AND YOU RECORD " + text(a.at(0)) + " AS LOGBOOK ENTRY " +
+                         std::to_string(operand_value(a.at(1))) + ".";
         break;
     case clear_and_stop:
         // The text window is cleared and the script ends (EclClearAndStop).

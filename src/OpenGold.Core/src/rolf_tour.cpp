@@ -1602,9 +1602,11 @@ void RolfTourSession::advance(double seconds)
                 {
                     snapshot_.dialogue += "\n" + request.text;
                 }
-                // Pools of Darkness's journal entries and action menus say
-                // their words first; a journal entry clears the box for them.
-                else if (vga_engine(game()) && !request.text.empty())
+                // The later games' journal entries and action menus say their
+                // words first, as Death Knights' and the Buck Rogers games'
+                // log book does (eclvm.pas, EclJournalEntry, EclLogbookEntry);
+                // a journal entry clears the box for them.
+                else if (!request.text.empty())
                 {
                     snapshot_.dialogue =
                         request.clear ? request.text : snapshot_.dialogue + "\n" + request.text;
