@@ -1522,9 +1522,16 @@ void Session::cast_resolved_spell(const detail::SpellDef &spell, std::string_vie
                 log("The ray turns to " + actor(ray).source.name + ".",
                     {"The ray turns to {target}.", {{"target", actor(ray).source.name}}});
             }
-            attack(a, actor(ray), spell.melee ? AttackRange::melee : AttackRange::ranged,
-                   SpellAttack{
-                       .dice = rolled, .type = cast_damage_type(spell.damage), .spell = spell.id});
+            const bool struck = attack(
+                a, actor(ray), spell.melee ? AttackRange::melee : AttackRange::ranged,
+                SpellAttack{
+                    .dice = rolled, .type = cast_damage_type(spell.damage), .spell = spell.id});
+            // Empowered Evocation and Elemental Affinity add to one damage roll
+            // of the spell: the first ray's that hits.
+            if (struck)
+            {
+                rolled.bonus = 0;
+            }
         }
         return;
     }

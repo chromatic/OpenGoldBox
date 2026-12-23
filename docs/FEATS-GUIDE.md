@@ -3931,7 +3931,7 @@ The Sorcerer advances to level 15, the cap
 - **Elemental Affinity** (Draconic 6): a level-up choice of Acid, Cold, Fire,
   Lightning or Poison: Resistance to it, and the Charisma modifier added to the
   damage roll of a Sorcerer's spell of that type (an area spell's one roll; a
-  single target's roll). Prismatic Spray's rays and a Breath Weapon take none.
+  single target's roll; Scorching Ray's first ray to hit). Prismatic Spray's rays and a Breath Weapon take none.
 - **Sorcery Incarnate** (7): with no Innate Sorcery use left, **Innate Sorcery
   (2 Sorcery Points)** starts it. While Innate Sorcery is active, a second
   Metamagic option may be readied for the same spell; each that applies is
@@ -4546,8 +4546,9 @@ The Wizard advances to level 15, the cap
   Binding, Scrying, Seeming, Telepathic Bond and Teleportation Circle are cut.
 - **Empowered Evocation** (Evoker 10): the Intelligence modifier is added to
   the damage roll of a Wizard Evocation spell (Fire Bolt, Fireball, Cone of
-  Cold…). Magic Missile's darts, each its own roll, take none; Arcane Hand's
-  first fist to hit takes it, and no later one.
+  Cold…). Magic Missile's darts, each its own roll, take none; Scorching Ray's
+  first ray to hit and Arcane Hand's first fist to hit take it, and no later
+  one.
 - **A fifth cantrip** (10).
 - **Level-6 spells** (11): one level-6 slot; prepared spells 16 at 11 and 12.
   Chain Lightning, Circle of Death, Contingency, Create Undead, Disintegrate,
