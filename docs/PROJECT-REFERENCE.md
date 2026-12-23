@@ -5398,6 +5398,15 @@ fight retries but no whole-event reload won on streams 2 and 3. Five
 ended in defeat and one lost the scroll reader. This small sample is
 a preliminary check on the tactic across dice streams.
 
+On 2026-12-23 the corrected item and spell rules changed the fights on the
+way, and paladin 1, who bears no crossbow, reached the finale with 30 magic
+arrows instead of 50. With normal individual fight retries that party lost
+all 61 streams played, and lost the first eight under the old rules too; the
+earlier party still won one of eight under the new ones. The bearers of a
+crossbow now each give paladin 1 their best stack of arrows before the finale
+(`RouteBeat::arrows_to`). Of streams 0 through 37 the party then won stream
+25, lost the scroll reader on six and was defeated on the rest.
+
 **Area spell check.** In the 100-stream sample, Delayed Blast Fireball
 on stream 3 had gains of 6.014 and 3.624 against a weighted party cost
 of 0.621 each. The forecasts permitted light friendly damage under the

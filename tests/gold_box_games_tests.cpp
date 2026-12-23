@@ -7115,6 +7115,8 @@ const std::vector<RouteBeat> &darkness_route()
                 finale.ready_types.emplace_back(8, member);
                 finale.ready_types.emplace_back(37, member);
             }
+            // Paladin 1 bears no crossbow, and shoots until its arrows are gone.
+            finale.arrows_to = "paladin 1";
             finale.reload_event = true;
             // Gothmenes' last stand, under Bane's bar on magic, beats the
             // party in most plays: the player reloads that fight until a
@@ -23012,6 +23014,70 @@ bool CensusWalk::run(GoldBoxGame game) const
             }
         };
 
+        // Every other bearer of a crossbow gives `name` its best stack of arrows
+        // (RouteBeat::arrows_to), who drops the bolts it cannot shoot to make
+        // room for them.
+        const auto give_arrows = [&](const std::string &name)
+        {
+            constexpr int bolts = 12, crossbow = 27, arrows = 30;
+            const auto &slots = party->state().slots;
+            const auto archer = std::ranges::find_if(
+                slots,
+                [&](opengold::MemberId id)
+                {
+                    return id && party->member(id).character.sheet().name == name;
+                });
+            check(archer != slots.end(), "The archer who is given arrows is in the party");
+            const auto carried_of_type = [&](opengold::MemberId id, int type)
+            {
+                std::vector<std::uint64_t> found;
+                for (const auto &item : party->member(id).character.inventory().items())
+                {
+                    if (item.original_type == type)
+                    {
+                        found.push_back(item.id);
+                    }
+                }
+                return found;
+            };
+            if (carried_of_type(*archer, crossbow).empty())
+            {
+                for (const auto item : carried_of_type(*archer, bolts))
+                {
+                    party->drop(*archer, item);
+                }
+            }
+            for (const auto donor : slots)
+            {
+                if (!donor || donor == *archer || party->member(donor).vitals.dead)
+                {
+                    continue;
+                }
+                if (carried_of_type(donor, crossbow).empty())
+                {
+                    continue;
+                }
+                const auto &member = party->member(donor);
+                const opengold::InventoryItem *best = nullptr;
+                int best_bonus = 0;
+                for (const auto &item : member.character.inventory().items())
+                {
+                    const auto bonus = member.item_sources.at(item.id).stored.magic_bonus;
+                    if (item.original_type == arrows && bonus > best_bonus)
+                    {
+                        best = &item;
+                        best_bonus = bonus;
+                    }
+                }
+                if (best)
+                {
+                    std::cout << "  " << member.character.sheet().name << " gives " << name << " "
+                              << best->quantity << " arrows +" << best_bonus << "\n";
+                    party->trade_item(donor, best->id, *archer);
+                }
+            }
+        };
+
         // The member puts away its readied items of the type (RouteBeat::unready_types).
         const auto unready_type = [&](int type, const std::string &name)
         {
@@ -23281,6 +23347,10 @@ bool CensusWalk::run(GoldBoxGame game) const
                         std::cout << "  magic_user 6 casts " << reading->id << " before the Font\n";
                         cast_in_camp(id, id, reading->id);
                     }
+                }
+                if (!beat.arrows_to.empty())
+                {
+                    give_arrows(beat.arrows_to);
                 }
                 for (const auto &[type, name] : beat.unready_types)
                 {
