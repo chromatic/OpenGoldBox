@@ -328,7 +328,14 @@ func keyboard_game_picker() -> void:
         findings.append("Game picker did not retain the Spanish 1120x800 200% configuration"); return
     if not picker.visible or not bar.visible or visible_area.encloses(back.get_global_rect()):
         findings.append("Large-text game picker must open with Back below the visible page"); return
+    var games: Control = picker.get_node("Buttons/Games")
+    if back.position.y - games.get_rect().end.y < 24 or back.theme_type_variation != &"PickerBack":
+        findings.append("Game picker Back needs its own spacing and style"); return
     var buttons: Array[Node] = picker.get_node("Buttons/Games").find_children("*", "Button", false, false)
+    var game_face := (buttons.front() as Button).get_theme_stylebox("normal") as StyleBoxFlat
+    var back_face := back.get_theme_stylebox("normal") as StyleBoxFlat
+    if game_face == null or back_face == null or game_face.bg_color == back_face.bg_color:
+        findings.append("Game picker Back needs a distinct button color"); return
     buttons.append(back)
     for button in buttons:
         if picker.gui_get_focus_owner() != button or not visible_area.encloses(button.get_global_rect()):

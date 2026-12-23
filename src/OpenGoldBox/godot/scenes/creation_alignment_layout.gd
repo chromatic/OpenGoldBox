@@ -18,7 +18,7 @@ func apply_layout(alignment_step: bool, stacked: bool) -> void:
     if _authored.is_empty():
         _authored = {"columns": choices.max_columns, "anchor_right": choices.anchor_right,
             "offset_right": choices.offset_right}
-    choices.auto_height = alignment_step
+    choices.auto_height = alignment_step or view.get_node("RaceSelection").visible
     choices.max_columns = 1 if alignment_step and not stacked else _authored.columns
     if stacked:
         return

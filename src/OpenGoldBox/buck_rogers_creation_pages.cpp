@@ -345,7 +345,7 @@ void CharacterCreationView::refresh_buck_rogers(CreationStep step)
     {
         required_node<Control>(*this, gs("Palette" + std::to_string(i))).hide();
     }
-    required_node<Label>(*this, "Footer")
+    required_node<Label>(*this, "FooterScroll/Footer")
         .set_text(i18n::text(N_("Game art from the original, rules from the original game")));
     auto &instructions = required_node<Label>(*this, "Instructions");
     switch (step)

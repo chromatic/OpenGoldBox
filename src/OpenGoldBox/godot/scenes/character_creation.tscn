@@ -40,6 +40,8 @@
 
 [ext_resource type="Script" path="res://scenes/creation_steps.gd" id="creation_steps"]
 
+[ext_resource type="Script" path="res://scenes/creation_sidebar.gd" id="creation_sidebar"]
+
 [node name="CharacterCreation" type="CharacterCreationView"]
 texture_filter = 1
 layout_mode = 3
@@ -60,6 +62,9 @@ anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("6_creation_canvas")
 
+[node name="Sidebar" type="Node" parent="."]
+script = ExtResource("creation_sidebar")
+
 [node name="ColumnLayout" type="Node" parent="."]
 script = ExtResource("2_column_layout")
 
@@ -69,23 +74,22 @@ script = ExtResource("alignment_layout")
 [node name="ClassLayout" type="Node" parent="."]
 script = ExtResource("class_layout")
 
-[node name="Steps" type="Label" parent="."]
-anchor_bottom = 1
-offset_left = 24
-offset_right = 254
-offset_top = 40
-offset_bottom = -124
-metadata/layout_reference = Rect2(24, 40, 230, 916)
-theme_type_variation = &"LabelText17"
+[node name="PlainSteps" type="ScrollContainer" parent="."]
+horizontal_scroll_mode = 0
 
-[node name="StepList" type="VBoxContainer" parent="."]
+[node name="Steps" type="Label" parent="PlainSteps"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"LabelText17"
+autowrap_mode = 3
+
+[node name="StepList" type="ScrollContainer" parent="."]
 anchor_bottom = 1
 offset_left = 24
 offset_right = 254
 offset_top = 24
 offset_bottom = -212
 metadata/layout_reference = Rect2(24, 24, 230, 844)
-mouse_filter = 2
 script = ExtResource("creation_steps")
 
 [node name="PageTitle" type="Label" parent="."]
@@ -189,7 +193,7 @@ offset_left = 240
 offset_right = -44
 offset_top = 140
 offset_bottom = 176
-metadata/layout_reference = Rect2(1200, 140, 676, 36)
+metadata/layout_reference = Rect2(1200, 140, 460, 36)
 
 [node name="BackgroundLabel" type="Label" parent="."]
 offset_left = 288
@@ -274,9 +278,10 @@ offset_left = 394
 offset_right = 110
 offset_top = 140
 offset_bottom = 176
+text_direction = 0
 placeholder_text = "Enter a character name"
 max_length = 40
-metadata/layout_reference = Rect2(394, 140, 676, 36)
+metadata/layout_reference = Rect2(394, 140, 460, 36)
 
 [node name="RaceSelection" type="Label" parent="."]
 anchor_right = 1
@@ -315,26 +320,6 @@ offset_top = 88
 offset_bottom = 124
 theme_type_variation = &"LabelText22"
 autowrap_mode = 2
-auto_translate_mode = 2
-
-[node name="CharacterName" type="Label" parent="."]
-visible = false
-offset_left = 288
-offset_right = 888
-offset_top = 24
-offset_bottom = 56
-theme_type_variation = &"CreationStep"
-autowrap_mode = 3
-auto_translate_mode = 2
-
-[node name="CharacterIdentity" type="Label" parent="."]
-visible = false
-offset_left = 900
-offset_right = 1500
-offset_top = 24
-offset_bottom = 56
-theme_type_variation = &"CreationStepsRules"
-autowrap_mode = 3
 auto_translate_mode = 2
 
 [node name="PortraitFilters" type="Label" parent="."]
@@ -519,16 +504,14 @@ offset_top = 451
 offset_bottom = -190
 metadata/layout_reference = Rect2(1092, 451, 80, 439)
 
-[node name="Footer" type="Label" parent="."]
-anchor_right = 1
-anchor_top = 1
-anchor_bottom = 1
-offset_left = 24
-offset_right = -24
-offset_top = -25
-offset_bottom = -3
-metadata/layout_reference = Rect2(24, 1055, 1872, 22)
+[node name="FooterScroll" type="ScrollContainer" parent="."]
+horizontal_scroll_mode = 0
+
+[node name="Footer" type="Label" parent="FooterScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_type_variation = &"LabelText14"
+autowrap_mode = 3
 text = "Game art from the original, portraits from OpenGoldBox, rules from SRD 5.2.1"
 
 [node name="Ability0" type="Button" parent="."]
@@ -2790,4 +2773,5 @@ libraries = {
 
 [node name="LargeTextForm" type="Control" parent="."]
 script = ExtResource("large_text")
-rows = PackedStringArray("CharacterName", "CharacterIdentity", "PageTitle", "Instructions", "AttributesArea", "NameLabel Name GenderLabel Gender", "RaceSelection", "BackgroundLabel Background BonusLabel Bonus", "Choices", "RacePortraitBounds", "Description", "SheetArea", "SpeciesChoices", "Columns", "DiceHeader DiceHint", "BaseHeader BonusHeader TotalHeader", "Ability0 Dice0 Score0 BonusScore0 TotalScore0 Warning0", "Ability1 Dice1 Score1 BonusScore1 TotalScore1 Warning1", "Ability2 Dice2 Score2 BonusScore2 TotalScore2 Warning2", "Ability3 Dice3 Score3 BonusScore3 TotalScore3 Warning3", "Ability4 Dice4 Score4 BonusScore4 TotalScore4 Warning4", "Ability5 Dice5 Score5 BonusScore5 TotalScore5 Warning5", "Roll ModifyRoll", "SwapHint", "TargetsTitle", "Targets", "TargetHint", "TrainingFixedTitle", "TrainingFixed", "Training", "SpellChoices", "BuckRogersRoll", "Specializations", "Skills", "BodyIcons", "PortraitIdentity", "PortraitFilters PortraitGender PortraitClass PortraitRace", "PortraitPreview", "PortraitScroll", "OriginalParts", "CombatHeadPrevious CombatHeadLabel CombatHeadNext", "BodyPrevious BodyLabel BodyNext", "Size", "ColorTitle Color1Title Color2Title", "Part0 Color0_0 Color1_0", "Part1 Color0_1 Color1_1", "Part2 Color0_2 Color1_2", "Part3 Color0_3 Color1_3", "Part4 Color0_4 Color1_4", "Part5 Color0_5 Color1_5", "PaletteHint", "Palette0 Palette1 Palette2 Palette3 Palette4 Palette5 Palette6 Palette7 Palette8 Palette9 Palette10 Palette11 Palette12 Palette13 Palette14 Palette15", "ReadyLabel ReadyBounds ActionLabel ActionBounds", "Modifiers SavingThrows", "Status", "Back Next AddParty", "Steps", "StepList", "Party ReturnParty Restart", "Footer")
+left_inset = 268.0
+rows = PackedStringArray("PageTitle", "Instructions", "AttributesArea", "NameLabel Name GenderLabel Gender", "RaceSelection", "BackgroundLabel Background BonusLabel Bonus", "Choices", "RacePortraitBounds", "Description", "SheetArea", "SpeciesChoices", "Columns", "DiceHeader DiceHint", "BaseHeader BonusHeader TotalHeader", "Ability0 Dice0 Score0 BonusScore0 TotalScore0 Warning0", "Ability1 Dice1 Score1 BonusScore1 TotalScore1 Warning1", "Ability2 Dice2 Score2 BonusScore2 TotalScore2 Warning2", "Ability3 Dice3 Score3 BonusScore3 TotalScore3 Warning3", "Ability4 Dice4 Score4 BonusScore4 TotalScore4 Warning4", "Ability5 Dice5 Score5 BonusScore5 TotalScore5 Warning5", "Roll ModifyRoll", "SwapHint", "TargetsTitle", "Targets", "TargetHint", "TrainingFixedTitle", "TrainingFixed", "Training", "SpellChoices", "BuckRogersRoll", "Specializations", "Skills", "BodyIcons", "PortraitIdentity", "PortraitFilters PortraitGender PortraitClass PortraitRace", "PortraitPreview", "PortraitScroll", "OriginalParts", "CombatHeadPrevious CombatHeadLabel CombatHeadNext", "BodyPrevious BodyLabel BodyNext", "Size", "ColorTitle Color1Title Color2Title", "Part0 Color0_0 Color1_0", "Part1 Color0_1 Color1_1", "Part2 Color0_2 Color1_2", "Part3 Color0_3 Color1_3", "Part4 Color0_4 Color1_4", "Part5 Color0_5 Color1_5", "PaletteHint", "Palette0 Palette1 Palette2 Palette3 Palette4 Palette5 Palette6 Palette7 Palette8 Palette9 Palette10 Palette11 Palette12 Palette13 Palette14 Palette15", "ReadyLabel ReadyBounds ActionLabel ActionBounds", "Modifiers SavingThrows", "Status", "ReturnParty")

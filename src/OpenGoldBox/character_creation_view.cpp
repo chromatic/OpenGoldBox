@@ -165,7 +165,7 @@ void CharacterCreationView::_ready()
     required_node<Control>(*this, "Attributes")
         .connect("restore",
                  presentation::guarded(this, &CharacterCreationView::restore_attributes));
-    // Larger text can stack the page, which moves the step list below it.
+    // Larger text reflows the fields beside the step list.
     required_node<Node>(*this, "/root/DisplayLayout")
         .connect("text_size_changed",
                  presentation::guarded(this, &CharacterCreationView::text_size_changed));
@@ -361,13 +361,6 @@ void CharacterCreationView::layout()
 {
     auto &form = required_node<Node>(*this, "LargeTextForm");
     const bool stacked = bool(form.call("handles_layout"));
-    // Stacked, the step list falls below the page, so the original D&D
-    // games also name the character at the top of the page.
-    const bool heading = stacked && creator_ && original_dnd();
-    required_node<Label>(*this, "CharacterName")
-        .set_visible(heading && !steps_name().is_empty());
-    required_node<Label>(*this, "CharacterIdentity")
-        .set_visible(heading && !steps_identity().is_empty());
     const bool on_alignment = creator_ && creator_->step() == CreationStep::alignment;
     if (stacked)
     {
@@ -406,6 +399,7 @@ void CharacterCreationView::layout()
         }
     }
 
+    required_node<Node>(*this, "Sidebar").call("request_layout");
     required_node<Node>(*this, "ModifiersModal/WindowLayout").call("fit", Vector2i(get_size()));
     required_node<Node>(*this, "SavingThrowsModal/WindowLayout").call("fit", Vector2i(get_size()));
     if (campaign_)
@@ -616,7 +610,7 @@ void CharacterCreationView::refresh()
     // The SRD's modifiers and ability saves; the original's sheet shows its own.
     show("Modifiers", step == CreationStep::sheet && !in_place);
     show("SavingThrows", step == CreationStep::sheet && !in_place);
-    required_node<Label>(*this, "Footer")
+    required_node<Label>(*this, "FooterScroll/Footer")
         .set_text(i18n::text(
             in_place
                 ? N_("Game art from the original, portraits from OpenGoldBox, rules from the original game")
@@ -753,15 +747,13 @@ void CharacterCreationView::refresh()
                                    : steps[static_cast<unsigned>(page)]) +
                     "\n\n";
     }
-    required_node<Label>(*this, "Steps").set_text(gs(progress));
+    required_node<Label>(*this, "PlainSteps/Steps").set_text(gs(progress));
     // Buck Rogers keeps its plain list; the D&D games number the steps on a line.
-    required_node<Label>(*this, "Steps").set_visible(buck_rogers());
+    required_node<Control>(*this, "PlainSteps").set_visible(buck_rogers());
     auto &step_list = required_node<Control>(*this, "StepList");
     step_list.set_visible(!buck_rogers());
     step_list.call("show_steps", steps_title(), steps_rules(), gs(progress), steps_name(),
                    steps_identity());
-    required_node<Label>(*this, "CharacterName").set_text(steps_name());
-    required_node<Label>(*this, "CharacterIdentity").set_text(steps_identity());
     // A character in the party is no longer the one these pages edit.
     required_node<Button>(*this, "Back")
         .set_disabled(step == CreationStep::race || added_to_party_);
@@ -775,13 +767,12 @@ void CharacterCreationView::refresh()
     required_node<Button>(*this, "Next")
         .set_text(i18n::text(portrait ? N_("Show character sheet") : N_("Next")));
     required_node<Button>(*this, "Next")
-        .set_disabled(
-            (stats && !creator_->scores_assigned()) ||
-            (step == CreationStep::character_class &&
-             !rules::class_eligible(creator_->rules(), d, d.character_class)) ||
-            (step == CreationStep::training && !creator_->training_complete()) ||
-            (step == CreationStep::spell_choices && !creator_->spell_choices_complete()) ||
-            (step == CreationStep::race && (d.name.empty() || !creator_->species_complete())));
+        .set_disabled((stats && !creator_->scores_assigned()) ||
+                      (step == CreationStep::character_class &&
+                       !rules::class_eligible(creator_->rules(), d, d.character_class)) ||
+                      (step == CreationStep::training && !creator_->training_complete()) ||
+                      (step == CreationStep::spell_choices && !creator_->spell_choices_complete()));
+    update_name_feedback();
     required_node<Label>(*this, "Status").set_text(error_);
     std::string instructions;
     if (choosing)
@@ -1688,13 +1679,41 @@ void CharacterCreationView::roll_selected(int index)
         });
 }
 
+void CharacterCreationView::update_name_feedback()
+{
+    auto &name = required_node<LineEdit>(*this, "Name");
+    auto &next_button = required_node<Button>(*this, "Next");
+    const bool on_name_page = creator_->step() == CreationStep::race;
+    const bool missing_name = on_name_page && creator_->draft().name.empty();
+    name.set_theme_type_variation(missing_name ? "RequiredLineEdit" : "");
+    next_button.set_tooltip_text(missing_name ? i18n::text(N_("Enter a character name"))
+                                              : String());
+    if (on_name_page)
+    {
+        next_button.set_disabled(missing_name || !creator_->species_complete());
+    }
+}
+
 void CharacterCreationView::name_changed(String value)
 {
-    perform(
-        [&]
-        {
-            creator_->name(value.utf8().get_data());
-        });
+    if (!creator_ || fatal_ || refreshing_)
+    {
+        return;
+    }
+    try
+    {
+        creator_->name(value.utf8().get_data());
+        // Keep Godot in charge of the active edit, including the caret,
+        // selection and input composition. Only redraw the name's dependents.
+        error_ = "";
+        update_name_feedback();
+        required_node<Control>(*this, "StepList").call("show_name", steps_name());
+        required_node<Label>(*this, "Status").set_text(error_);
+    }
+    catch (const std::exception &e)
+    {
+        show_error(e);
+    }
 }
 
 void CharacterCreationView::combat_part(int part, int direction)

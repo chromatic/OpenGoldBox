@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=28 format=3]
+[gd_resource type="Theme" load_steps=30 format=3]
 
 [sub_resource type="FontVariation" id="bold_font"]
 variation_embolden = 0.6
@@ -352,6 +352,38 @@ content_margin_left = 4.0
 content_margin_top = 4.0
 content_margin_right = 4.0
 content_margin_bottom = 4.0
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="picker_back"]
+content_margin_left = 6.0
+content_margin_top = 4.0
+content_margin_right = 6.0
+content_margin_bottom = 4.0
+bg_color = Color(0.10980392156862745, 0.15294117647058825, 0.1803921568627451, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.4431, 0.5490, 0.6000, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="required_field"]
+content_margin_left = 6.0
+content_margin_top = 4.0
+content_margin_right = 6.0
+content_margin_bottom = 4.0
+bg_color = Color(0.16, 0.115, 0.154, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.941176, 0.501961, 0.501961, 1)
 corner_radius_top_left = 4
 corner_radius_top_right = 4
 corner_radius_bottom_right = 4
@@ -854,3 +886,8 @@ CreationStepsRules/font_sizes/font_size = 18
 CreationStepsRules/colors/font_color = Color(0.690, 0.741, 0.765, 1)
 CreationStep/base_type = &"Label"
 CreationStep/font_sizes/font_size = 19
+
+PickerBack/base_type = &"Button"
+PickerBack/styles/normal = SubResource("picker_back")
+RequiredLineEdit/base_type = &"LineEdit"
+RequiredLineEdit/styles/normal = SubResource("required_field")

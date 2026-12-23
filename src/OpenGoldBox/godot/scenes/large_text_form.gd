@@ -7,6 +7,7 @@ extends Control
 @export var reflow_when_visible: Control
 @export var fit_dialog := false
 var _dialog_min := Vector2i.ZERO
+@export var left_inset := 0.0
 @export var rows: PackedStringArray
 var _fields: Dictionary = {}
 var _positions: Dictionary = {}
@@ -157,7 +158,7 @@ func _layout() -> void:
     var extent := Vector2(host.size)
     var margin := 20.0
     var gap := 12.0
-    var width := maxf(1, extent.x - margin * 2 - _scroll.get_combined_minimum_size().x - gap)
+    var width := maxf(1, extent.x - left_inset - margin * 2 - _scroll.get_combined_minimum_size().x - gap)
     var y := margin
     _positions.clear()
     for row in rows:
@@ -194,6 +195,8 @@ func _layout() -> void:
                 x = 0
                 line_height = 0
             control.size.x = field_width
+            if control.has_meta("form_list_width"):
+                (control.get_meta("form_list_width") as Callable).call()
             var height := control.get_combined_minimum_size().y
             if control is RichTextLabel and control.get_meta("form_full_height", false):
                 # The page scrolls, so this text shows every line.
@@ -214,7 +217,7 @@ func _layout() -> void:
             elif control is TextureRect or control.get_class() == "Control":
                 height = maxf(height, minf(extent.y * 0.4, item.reference.y))
             control.size = Vector2(field_width, maxf(height, 32))
-            _positions[control] = Vector2(margin + x, y)
+            _positions[control] = Vector2(left_inset + margin + x, y)
             line_height = maxf(line_height, control.size.y)
             x += control.size.x + gap
         if line_height > 0:
@@ -255,6 +258,6 @@ func _unhandled_input(event: InputEvent) -> void:
     var mouse := event as InputEventMouseButton
     if mouse.pressed and mouse.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
         var hovered := get_viewport().gui_get_hovered_control()
-        if hovered and get_parent().is_ancestor_of(hovered):
+        if hovered and mouse.position.x >= left_inset and get_parent().is_ancestor_of(hovered):
             _scroll.value += (1 if mouse.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1) * 68 * mouse.factor
             get_viewport().set_input_as_handled()

@@ -50,14 +50,20 @@ func rect(path: String) -> Rect2:
 func dice_value(index: int) -> String:
 	return (node("Dice%d" % index) as RichTextLabel).get_parsed_text().strip_edges()
 
-# At 1920 x 1080 and 100% text the dice page keeps the frame of the steps
-# beside it: the step list, title, instruction, and Back and Next in place.
+# The dice page keeps the title, instructions and progress at their existing
+# locations. The localized forward action can wrap or use a second row.
 func check_frame(alignment: Dictionary) -> void:
 	var form := node("LargeTextForm")
 	require(not form.handles_layout(), "The dice page stacks its rows at 1920 x 1080")
 	for path in ["StepList", "PageTitle", "Instructions", "Back", "Next"]:
 		require((node(path) as Control).is_visible_in_tree(), "The dice page hides " + path)
+	for path in ["StepList", "PageTitle", "Instructions"]:
 		require(rect(path) == alignment[path], "%s moved between Alignment and the dice page" % path)
+	var back := rect("Back")
+	var next := rect("Next")
+	require(back.size.is_equal_approx(next.size), "Back and the forward button match in size")
+	require(back.position.x == alignment["Back"].position.x and next.end.y == alignment["Next"].end.y,
+		"Navigation stays at the bottom of the left margin")
 	require(not (node("Instructions") as Label).text.is_empty(), "The dice page has no instruction")
 	var page := rect("PageBounds")
 	for path in ["Background", "Bonus", "DiceHint", "Ability0", "Dice0", "Score5", "BonusScore5",

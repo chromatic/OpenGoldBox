@@ -77,22 +77,14 @@ func check_stacked_panel() -> void:
 			"The stacked page's panel encloses its " + text)
 	require(not current_scene.get_node("RacePortraitBounds").visible, "No race portrait under the original rules")
 
-# The character's name, race and class as far as they are chosen: in the step
-# list, and, stacked, where the step list falls below the page, also at the
-# top of the page above the step's title.
-func check_identity(name: String, identity: String) -> void:
-	var list = current_scene.get_node("StepList")
-	require(list._name.text == name and list._identity.text == identity,
-		"The step list names the character: %s / %s" % [list._name.text, list._identity.text])
-	var heading: Label = current_scene.get_node("CharacterName")
-	var line: Label = current_scene.get_node("CharacterIdentity")
-	var stacked: bool = current_scene.get_node("LargeTextForm").handles_layout()
-	require(heading.visible == stacked and line.visible == stacked and heading.text == name and line.text == identity,
-		"Stacked, the page is headed by the character: %s %s / %s" % [stacked, heading.text, line.text])
-	if stacked:
-		var title: Control = current_scene.get_node("PageTitle")
-		require(heading.get_global_rect().end.y <= title.get_global_rect().position.y + 1,
-			"The character's name comes before the step's title")
+# The character's identity stays in the visible progress column.
+func check_identity(character_name: String, identity: String) -> void:
+	var steps = current_scene.get_node("StepList")
+	var title: Control = current_scene.get_node("PageTitle")
+	require(steps._name.text == character_name and steps._identity.text == identity,
+		"The step list names the character: %s / %s" % [steps._name.text, steps._identity.text])
+	require(steps.get_global_rect().end.x < title.get_global_rect().position.x,
+		"Wizard progress stays to the left of the form")
 
 # At 1120 wide the title stays as much bigger than the instruction as at
 # 1920 x 1080 (25 and 16 px), and the instruction is not under 16 px.
@@ -286,30 +278,74 @@ func tap(key: Key) -> void:
 		await process_frame
 	await settle()
 
-# In the stacked layout the forward button (Next, or Add to party on the
-# sheet) follows Back on its row, and Start over is set apart, after the steps.
-func check_stacked_buttons(forward: String) -> void:
+# The forward action and Back stay below the progress, party actions and description.
+func check_sidebar_buttons(forward: String) -> void:
 	var back: Control = current_scene.get_node("Back")
 	var next: Control = current_scene.get_node(forward)
-	require(is_equal_approx(next.position.y, back.position.y) and next.position.x > back.position.x \
-		and next.position.x - back.get_rect().end.x <= 12.5, forward + " follows Back")
+	var steps: Control = current_scene.get_node("StepList")
+	var party: Control = current_scene.get_node("Party")
 	var restart: Control = current_scene.get_node("Restart")
-	require(restart.position.y > (current_scene.get_node("StepList") as Control).position.y,
-		"Start over is set apart from Back and " + forward + ", after the steps")
+	var footer: Control = current_scene.get_node("FooterScroll")
+	var end: Vector2 = (current_scene as Control).get_viewport_rect().end
+	require(party.position.y >= steps.get_rect().end.y and restart.position.y >= party.get_rect().end.y
+		and footer.position.y >= restart.get_rect().end.y and back.position.y >= footer.get_rect().end.y,
+		"The left margin shows the steps, party actions, description and navigation in order")
+	require(next.get_rect().end.x <= steps.get_rect().end.x + 1 and next.get_rect().end.y <= end.y,
+		forward + " fits at the bottom of the left margin")
+	require(next.size.is_equal_approx(back.size), "Back and " + forward + " have matching sizes")
+	require((is_equal_approx(next.position.y, back.position.y) and next.position.x >= back.get_rect().end.x)
+		or next.position.y >= back.get_rect().end.y, forward + " follows Back")
 
-# The status line explains Next: in the wide layout it ends by Next; stacked, it
-# starts its own row, above Back and Next.
-func check_status_by_next() -> void:
+
+func check_status_visible() -> void:
 	var status: Label = current_scene.get_node("Status")
-	var next: Control = current_scene.get_node("Next")
 	require(not status.text.is_empty() and status.horizontal_alignment == HORIZONTAL_ALIGNMENT_LEFT,
 		"The stacked status starts its row")
 	root.size = Vector2i(1920, 1080)
 	await settle()
-	require(status.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT and status.get_rect().end.x <= next.position.x \
-		and next.position.x - status.get_rect().end.x <= 24, "The status ends by Next")
+	require(not status.text.is_empty() and status.get_rect().end.x <= root.size.x,
+		"The status remains readable in the wide layout")
 	root.size = Vector2i(1120, 800)
 	await settle()
+
+
+func check_name_tooltip(next: Button) -> void:
+	var hover := InputEventMouseMotion.new()
+	hover.position = next.get_global_rect().get_center()
+	root.push_input(hover, true)
+	var deadline := Time.get_ticks_msec() + 5000
+	while Time.get_ticks_msec() < deadline:
+		for label: Label in next.find_children("*", "Label", true, false):
+			if label.text == "Enter a character name" and label.is_visible_in_tree():
+				return
+		await process_frame
+	require(false, "Hovering over disabled Next displays the missing-name tooltip")
+
+
+func type_name(editor: LineEdit) -> void:
+	var next: Button = current_scene.get_node("Next")
+	require(next.disabled and next.tooltip_text == "Enter a character name"
+		and editor.theme_type_variation == &"RequiredLineEdit", "Explain the required name")
+	await check_name_tooltip(next)
+	editor.grab_focus()
+	var expected := ""
+	for character in "Robert":
+		var key := InputEventKey.new()
+		key.keycode = OS.find_keycode_from_string(character.to_upper())
+		key.unicode = character.unicode_at(0)
+		key.pressed = true
+		root.push_input(key, true)
+		key.pressed = false
+		root.push_input(key, true)
+		await settle()
+		expected += character
+		require(editor.text == expected and editor.caret_column == expected.length(),
+			"Name entry keeps the typed order and caret: " + editor.text)
+	require(next.tooltip_text.is_empty() and editor.theme_type_variation != &"RequiredLineEdit",
+		"Clear the required-name feedback after entering a name")
+	await tap(KEY_LEFT)
+	await tap(KEY_BACKSPACE)
+	require(editor.text == "Robet", "Editing inside a name keeps normal caret behavior")
 
 # In French, the effects' Modifier heading ("Modificateur") and an aside such
 # as "(lb)" are never narrower than their longest word, so no word breaks.
@@ -636,6 +672,9 @@ func check_race_facts() -> void:
 	await settle()
 	require(description.get_theme_font_size("normal_font_size") >= body_size * 2 - 1
 		and description.size.y >= description.get_content_height(), "At 200% the text doubles and still shows every line")
+	check_sidebar_buttons("Next")
+	check_race_grid()
+	await capture("race-stacked-200")
 	root.get_node("DisplayLayout").set_text_size(100)
 	root.size = Vector2i(1920, 1080)
 	await settle()
@@ -643,10 +682,22 @@ func check_race_facts() -> void:
 	require(absf(description.get_global_rect().end.x - list.get_global_rect().end.x) <= 1
 		and absf(description.global_position.x - list.global_position.x) <= 1,
 		"Wide, the race's text is as wide as the race list: %s, %s" % [description.get_global_rect(), list.get_global_rect()])
-	require(description.get_v_scroll_bar().visible and description.get_global_rect().end.y <= current_scene.get_node("Next").global_position.y,
-		"Wide, the race's text scrolls above Next")
+	check_race_grid()
+	await capture("race-wide")
 	root.size = Vector2i(1120, 800)
 	await settle()
+
+func check_race_grid() -> void:
+	var list: ItemList = current_scene.get_node("Choices")
+	var description: RichTextLabel = current_scene.get_node("Description")
+	var first: Rect2 = list.get_item_rect(0)
+	var second: Rect2 = list.get_item_rect(1)
+	require(is_equal_approx(first.size.x, second.size.x)
+		and is_equal_approx(first.position.y, second.position.y)
+		and list.size.x - second.end.x < 12, "Two equal race columns use the available width")
+	require(description.position.y - list.get_rect().end.y <= 12.5,
+		"The race description follows immediately after the choices")
+
 
 # The class list at 1920 x 1080 is one size for every race: as small as shows
 # every class of the race with the most, without scrolling, in whole rows.
@@ -723,15 +774,16 @@ func run_checks() -> void:
 	await settle()
 	root.size = Vector2i(1120, 800)
 	await settle()
-	var steps: String = current_scene.get_node("Steps").text
+	var steps: String = current_scene.get_node("PlainSteps/Steps").text
 	require(steps.find("2. Class") >= 0 and steps.find("3. Alignment") >= 0 and steps.find("4. Attributes") >= 0 and steps.find("Training") < 0, "The original's pages in its order: " + steps)
 	var choices: ItemList = current_scene.get_node("Choices")
 	require(choices.item_count == 6 and item("Half-Elf") >= 0, "The original's six races")
 	check_stacked_panel()
 	check_stacked_text_sizes()
 	await check_distance_field_text()
-	check_stacked_buttons("Next")
+	check_sidebar_buttons("Next")
 	var name: LineEdit = current_scene.get_node("Name")
+	await type_name(name)
 	name.text = "Tordek"
 	name.text_changed.emit(name.text)
 	await settle()
@@ -809,7 +861,7 @@ func run_checks() -> void:
 	up.pressed.emit()
 	await press(str(current_scene.get_path_to(page._buttons.Roll)))
 	require(page._data.remaining == "3", "Reroll restores the budget")
-	await check_status_by_next()
+	await check_status_visible()
 	await check_whole_words(page, path)
 	await check_budget_row(page)
 	await check_pinned_strip(page)
@@ -826,7 +878,7 @@ func run_checks() -> void:
 	require(not page._buttons.Next.disabled and up.disabled, "Normal uses three points")
 	await press("Next")
 	require(page_title() == "Combat icon", "No training or spells: the icon follows the roll, not " + page_title())
-	require(current_scene.get_node("Steps").text.contains("> 5. Combat icon"), "The step list names the step as its title does")
+	require(current_scene.get_node("PlainSteps/Steps").text.contains("> 5. Combat icon"), "The step list names the step as its title does")
 	var parts: Control = current_scene.get_node("OriginalParts")
 	for pager in [["CombatHeadPrevious", "HeadPrevious"], ["CombatHeadNext", "HeadNext"], ["BodyPrevious", "BodyPrevious"], ["BodyNext", "BodyNext"]]:
 		require(current_scene.get_node(pager[0]).text == parts.get_node(pager[1]).text, "The icon's pager matches the portrait's: " + pager[0])
@@ -854,7 +906,7 @@ func run_checks() -> void:
 	await settle()
 	await press("Next")
 	await capture("sheet")
-	check_stacked_buttons("AddParty")
+	check_sidebar_buttons("AddParty")
 	var sheet_page: Control = current_scene.get_node("OriginalSheet")
 	require(sheet_page.visible and not current_scene.get_node("Description").visible and not current_scene.get_node("Sheet").visible,
 		"The sheet is the original rules' character sheet, not the text or the SRD's sheet")
@@ -874,5 +926,11 @@ func run_checks() -> void:
 	await check_hard()
 	await check_nightmare()
 	await check_store_and_restore()
+	# A last resize can queue a layout just before the wizard is detached.
+	var leaving := current_scene
+	leaving.get_node("Sidebar").request_layout()
+	root.remove_child(leaving)
+	await process_frame
+	leaving.free()
 	print("Original creation view passed")
 	quit(0)

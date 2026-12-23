@@ -4,12 +4,34 @@ var _authored_column_width := -1
 var _authored_portrait_rows := {}
 
 
+func _ready() -> void:
+    var choices: ItemList = get_parent().get_node("Choices")
+    _authored_column_width = choices.fixed_column_width
+    choices.set_meta("form_list_width", fit_stacked_choices)
+
+
+func fit_stacked_choices() -> void:
+    var choices: ItemList = get_parent().get_node("Choices")
+    if get_parent().get_node("RaceSelection").visible:
+        _fit_race_choices(choices)
+    elif choices.max_columns == 1:
+        choices.fixed_column_width = 0
+    else:
+        choices.fixed_column_width = mini(_authored_column_width, int(choices.size.x / 2))
+
+
+func _fit_race_choices(choices: ItemList) -> void:
+    var columns := clampi(choices.item_count, 1, choices.max_columns)
+    var gap := choices.get_theme_constant("h_separation")
+    var padding := choices.get_theme_stylebox("panel").get_minimum_size().x
+    choices.fixed_column_width = maxi(1, floori((choices.size.x - padding) / columns) - gap)
+
+
+
 func apply_layout() -> void:
     var view := get_parent() as Control
     var choices: ItemList = view.get_node("Choices")
     var page: Control = view.get_node("PageBounds")
-    if _authored_column_width < 0:
-        _authored_column_width = choices.fixed_column_width
     var design: Rect2 = page.get_meta("layout_reference")
     choices.fixed_column_width = _authored_column_width + int(
         (page.size.x - design.size.x) / maxi(1, choices.max_columns))
@@ -24,6 +46,15 @@ func apply_layout() -> void:
     # text starts at the page's left margin, like the race list.
     var description: Control = view.get_node("Description")
     var portrait: Control = view.get_node("RacePortraitBounds")
+    if view.get_node("RaceSelection").visible:
+        view.get_node("CreationLayout").stop(true)
+        choices.auto_height = true
+        _fit_race_choices(choices)
+        choices.force_update_list_size()
+        choices.offset_bottom = choices.offset_top + choices.get_minimum_size().y
+        description.offset_top = choices.offset_bottom + 12
+        if portrait.visible:
+            portrait.offset_top = description.offset_top
     if view.get_node("RaceSelection").visible and portrait.visible:
         description.offset_left = portrait.position.x + minf(portrait.size.x, portrait.size.y) + 16
     else:
