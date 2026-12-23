@@ -236,7 +236,8 @@ constexpr std::array<NumberedSpell, 18> darkness_spells{{
      {"Power Word Blind", SpellClass::magic_user, 8, 0, 1, 0, 0, 10, 0, 0, 4, 0, 1, 1, 3, true, 0}},
     {324, {"Meteor Swarm", SpellClass::magic_user, 9, 4, 1, 0, 0, 8, 0, 2, 4, 0, 1, 9, 3, true, 0}},
     {325,
-     {"Power Word Kill", SpellClass::magic_user, 9, 0, 1, 0, 0, 9, 0, 0, 4, 0, 1, 1, 6, true, 0, 4}},
+     {"Power Word Kill", SpellClass::magic_user, 9, 0, 1, 0, 0, 9, 0, 0, 4, 0, 1, 1, 6, true, 0,
+      4}},
     {326,
      {"Monster Summoning", SpellClass::magic_user, 9, 9, 0, 0, 0, 0, 0, 0, 4, 0, 1, 9, 0, true, 0}},
 }};
@@ -545,6 +546,11 @@ int kit_saved_spell(int number, bool charged_item, bool writing) noexcept
 std::vector<int> castable_spells(GoldBoxGame game)
 {
     std::vector<int> numbers;
+    if (is_buck_rogers(game))
+    {
+        // No career casts spells (gdconsts.pas has no spell table).
+        return numbers;
+    }
     if (game == GoldBoxGame::dark_queen_of_krynn)
     {
         for (const auto &row : dark_queen_data::spells)
