@@ -37,6 +37,7 @@ struct ItemNotice
 // Offers a party member's auto-equip strategy (opengold::GearPreference) at
 // the right of the sheet's Inventory heading, `current` chosen; the sheet
 // says which the player picks with strategy_chosen.
+[[nodiscard]] godot::Dictionary auto_equip_options(opengold::GearPreference current);
 void offer_auto_equip(godot::Dictionary &data, opengold::GearPreference current);
 
 // Adds a notice to its item's row in a sheet's data.

@@ -106,7 +106,7 @@ func party_sheet(screen: Node) -> String:
 	return page.sheet_text() if page.visible else screen.get_node("PartyPanel/Sheet").get_parsed_text()
 
 func require_readied_sword(screen: Node, character: String) -> void:
-	var items := rows(screen.get_node("PartyPanel/Inventory"))
+	var items := preload("party_inventory_helpers.gd").read(screen)
 	require(items.size() == 1 and items[0].contains(" / ") and items[0].to_lower().contains("long sword"),
 		character + " brings a readied long sword: " + str(items))
 

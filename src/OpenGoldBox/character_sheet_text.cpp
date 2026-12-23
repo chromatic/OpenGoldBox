@@ -51,7 +51,7 @@ std::string number_table(std::span<const char *const> labels, std::span<const in
 // levels of each class, age, Hit Points and THAC0, the scores, the five
 // saving throws, and a thief's skills and a caster's spell slots.
 std::string original_identity_and_attributes(const Character &character, const PartyMember *member,
-                                             const CampaignParty *party)
+                                             const CampaignParty *party, bool roster)
 {
     // A member's scores, thief skills and spell slots as its readied gear
     // makes them, as the original's sheet shows them.
@@ -78,6 +78,14 @@ std::string original_identity_and_attributes(const Character &character, const P
          {"class", i18n::text(s.character_class)},
          {"alignment", i18n::text(s.alignment)},
          {"age", original.age}});
+    if (roster)
+    {
+        text = i18n::formatted(N_("Level {levels} / {alignment} / Age {age}"),
+                               {{"levels", gs(levels)},
+                                {"alignment", i18n::text(s.alignment)},
+                                {"age", original.age}}) +
+               "\n\n";
+    }
     if (krynn_game(original::game_of(s.identity)))
     {
         const auto phases =
@@ -193,7 +201,7 @@ std::optional<original::GroundRecord> buck_rogers_record(const Character &charac
 // throws, the skills it has and a Warrior's specializations.
 std::string buck_rogers_identity_and_attributes(const Character &character,
                                                 const original::GroundRecord &record,
-                                                const PartyMember *member)
+                                                const PartyMember *member, bool roster)
 {
     const auto &s = character.sheet();
     const auto &c = record.creature;
@@ -205,6 +213,12 @@ std::string buck_rogers_identity_and_attributes(const Character &character,
          {"gender", i18n::text(s.gender)},
          {"career", i18n::text(s.character_class)},
          {"age", static_cast<int>(c.age)}});
+    if (roster)
+    {
+        text = i18n::formatted(N_("Level {level} / Age {age}"),
+                               {{"level", c.level}, {"age", static_cast<int>(c.age)}}) +
+               "\n\n";
+    }
     text += "[theme_emphasis]" +
             std::string(presentation::hp_text(c.hit_points, c.hit_point_maximum,
                                               member && member->vitals.dead, {}, {})
@@ -251,7 +265,7 @@ std::string buck_rogers_identity_and_attributes(const Character &character,
 // Below the body icon: Armor Class and movement, a Warrior's
 // specializations and the items it carries, named as the game names them.
 std::string buck_rogers_details(const settings::Settings &settings,
-                                const original::GroundRecord &record)
+                                const original::GroundRecord &record, bool roster)
 {
     const auto &c = record.creature;
     std::string text = "\n\n" + i18n::formatted("Armor Class {ac}   Movement {movement}",
@@ -276,6 +290,10 @@ std::string buck_rogers_details(const settings::Settings &settings,
         text += "\n\n[theme_title]" + i18n::utf8("Weapon specializations") + "[/theme_title]" +
                 specializations;
     }
+    if (roster)
+    {
+        return text;
+    }
     text += "\n\n[theme_title]" + i18n::utf8("Inventory") + "[/theme_title]";
     if (record.items.empty())
     {
@@ -299,16 +317,16 @@ std::string buck_rogers_details(const settings::Settings &settings,
 // The name and identity, hit points and attributes: what the town's sheet
 // shows beside the portrait.
 std::string identity_and_attributes(const Character &character, const PartyMember *member,
-                                    const CampaignParty *party)
+                                    const CampaignParty *party, bool roster = false)
 {
     const auto &s = character.sheet();
     if (const auto record = buck_rogers_record(character, member, party))
     {
-        return buck_rogers_identity_and_attributes(character, *record, member);
+        return buck_rogers_identity_and_attributes(character, *record, member, roster);
     }
     if (s.original)
     {
-        return original_identity_and_attributes(character, member, party);
+        return original_identity_and_attributes(character, member, party, roster);
     }
     std::string text = i18n::formatted(
         "[theme_font=sheet_title]{name}[/theme_font]\nLevel {level} / {race} / {gender} / {class}\n{alignment} / {background}\n\n",
@@ -319,6 +337,14 @@ std::string identity_and_attributes(const Character &character, const PartyMembe
          {"class", i18n::class_summary(s)},
          {"alignment", i18n::text(s.alignment)},
          {"background", i18n::text(s.background)}});
+    if (roster)
+    {
+        text = i18n::formatted(N_("Level {level} / {alignment} / {background}"),
+                               {{"level", s.level},
+                                {"alignment", i18n::text(s.alignment)},
+                                {"background", i18n::text(s.background)}}) +
+               "\n\n";
+    }
     // The current class is not a future goal.
     String goals;
     const auto &draft = character.creation_data();
@@ -440,12 +466,12 @@ std::string identity_and_attributes(const Character &character, const PartyMembe
 // `rules` with nothing readied, as the party will count it.
 std::string details(const settings::Settings &settings, const rules::RulesModule &rules,
                     const Character &character, const PartyMember *member,
-                    const CampaignParty *party)
+                    const CampaignParty *party, bool roster = false)
 {
     const auto &s = character.sheet();
     if (const auto record = buck_rogers_record(character, member, party))
     {
-        return buck_rogers_details(settings, *record);
+        return buck_rogers_details(settings, *record, roster);
     }
     std::string text;
     try
@@ -500,28 +526,33 @@ std::string details(const settings::Settings &settings, const rules::RulesModule
         text += "\n" + i18n::formatted("{heading}: {names}",
                                        {{"heading", i18n::text(detail.heading)}, {"names", names}});
     }
-    text += "\n\n[theme_title]" + i18n::utf8("Inventory") + "[/theme_title]";
-    if (character.inventory().empty())
+    if (!roster)
     {
-        text += "\n" + i18n::utf8("Empty");
-    }
-    std::vector<rules::Message> positions;
-    if (member)
-    {
-        positions = party->profile(member->id).equipment_positions;
-    }
-    for (const auto &item : character.inventory().items())
-    {
-        text += "\n" +
-                rich_text_literal((member ? inventory_label(*member, item) : inventory_label(item))
-                                      .utf8()
-                                      .get_data());
+        text += "\n\n[theme_title]" + i18n::utf8("Inventory") + "[/theme_title]";
+        if (character.inventory().empty())
+        {
+            text += "\n" + i18n::utf8("Empty");
+        }
+        std::vector<rules::Message> positions;
         if (member)
         {
-            const auto held = std::find(member->equipped.begin(), member->equipped.end(), item.id);
-            if (held != member->equipped.end())
+            positions = party->profile(member->id).equipment_positions;
+        }
+        for (const auto &item : character.inventory().items())
+        {
+            text += "\n" + rich_text_literal(
+                               (member ? inventory_label(*member, item) : inventory_label(item))
+                                   .utf8()
+                                   .get_data());
+            if (member)
             {
-                text += " / " + i18n::utf8(positions.at(held - member->equipped.begin()).source);
+                const auto held =
+                    std::find(member->equipped.begin(), member->equipped.end(), item.id);
+                if (held != member->equipped.end())
+                {
+                    text +=
+                        " / " + i18n::utf8(positions.at(held - member->equipped.begin()).source);
+                }
             }
         }
     }
@@ -556,6 +587,13 @@ String sheet_text(const settings::Settings &settings, const CampaignParty &party
 {
     const auto sections = sheet_sections(settings, party, member);
     return sections.beside_portrait + sections.below_portrait;
+}
+
+String roster_sheet_text(const settings::Settings &settings, const CampaignParty &party,
+                         const PartyMember &member)
+{
+    return gs(identity_and_attributes(member.character, &member, &party, true) +
+              details(settings, party.rule_module(), member.character, &member, &party, true));
 }
 
 SheetSections sheet_sections(const settings::Settings &settings, const CampaignParty &party,

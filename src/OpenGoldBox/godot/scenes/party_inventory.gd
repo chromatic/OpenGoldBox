@@ -1,0 +1,141 @@
+extends Window
+
+signal equipment_requested(item: int)
+signal strategy_chosen(index: int)
+signal dismissed
+
+@onready var _items: Tree = %Items
+@onready var _action: Button = %Action
+@onready var _status: Label = %Status
+
+var _member := 0
+
+
+func _ready() -> void:
+    close_requested.connect(close)
+    window_input.connect(_window_input)
+    %Close.pressed.connect(close)
+    %Strategy.item_selected.connect(func(index: int): strategy_chosen.emit(index))
+    _items.item_selected.connect(_update_action)
+    _action.theme_changed.connect(_fit_action, CONNECT_DEFERRED)
+    _action.pressed.connect(_apply)
+    get_parent().visibility_changed.connect(_close_if_roster_hidden)
+
+
+func show_inventory(member: int, heading: String, entries: Array, strategy: Dictionary) -> void:
+    _fit_action()
+    title = heading
+    %Heading.text = heading
+    var previous: TreeItem = _items.get_selected()
+    var retain := int(previous.get_metadata(0)) if previous and _member == member else 0
+    _member = member
+
+    _items.clear()
+    _items.set_column_title(0, tr("Item"))
+    _items.set_column_title(1, tr("Status"))
+    _items.set_column_expand_ratio(0, 3)
+    var top := _items.create_item()
+    var selected: TreeItem
+    for line: Dictionary in entries:
+        var row := _items.create_item(top)
+        row.set_text(0, line.name)
+        row.set_text(1, line.status)
+        row.set_metadata(0, line.id)
+        row.set_metadata(1, line)
+        row.set_autowrap_mode(0, TextServer.AUTOWRAP_WORD_SMART)
+        row.set_autowrap_mode(1, TextServer.AUTOWRAP_WORD_SMART)
+        row.set_tooltip_text(0, line.reason)
+        if line.id == retain:
+            selected = row
+    if not selected:
+        selected = top.get_first_child()
+    if selected:
+        _select(selected)
+    %Empty.visible = entries.is_empty()
+    %StrategyRow.visible = not strategy.is_empty()
+    if not strategy.is_empty():
+        %StrategyLabel.text = strategy.label
+        %Strategy.clear()
+        for choice: String in strategy.choices:
+            %Strategy.add_item(choice)
+        %Strategy.select(strategy.selected)
+    _update_action()
+
+
+func open_inventory() -> void:
+    var available := Vector2i(get_parent().get_viewport_rect().size) - Vector2i(48, 80)
+    size = Vector2i(960, 620).min(available)
+    move_to_center()
+    popup()
+    focus_selection()
+
+
+func focus_selection() -> void:
+    if _items.get_selected():
+        _items.grab_focus()
+    else:
+        %Close.grab_focus()
+
+
+func close() -> void:
+    if visible:
+        hide()
+        _member = 0
+        dismissed.emit()
+
+
+func _close_if_roster_hidden() -> void:
+    if not get_parent().is_visible_in_tree():
+        close()
+
+
+func _window_input(event: InputEvent) -> void:
+    if event.is_action_pressed("ui_cancel"):
+        close()
+        set_input_as_handled()
+
+
+func _select(row: TreeItem) -> void:
+    row.select(0)
+    _items.scroll_to_item(row)
+
+
+func select_inventory_id(item: int) -> void:
+    var top := _items.get_root()
+    if not top:
+        return
+    for row in top.get_children():
+        if row.get_metadata(0) == item:
+            _select(row)
+            _update_action()
+            return
+
+
+func _fit_action() -> void:
+    var current := _action.text
+    _action.text = tr("Equip selected")
+    var equip := _action.get_minimum_size().x
+    _action.text = tr("Unequip selected")
+    _action.custom_minimum_size.x = maxf(equip, _action.get_minimum_size().x)
+    _action.text = current
+
+
+func _update_action() -> void:
+    var row := _items.get_selected()
+    var line: Dictionary = row.get_metadata(1) if row else {}
+    _action.text = tr("Unequip selected") if line.get("readied", false) else tr("Equip selected")
+    var explanation: String = line.get("reason", "")
+    _action.disabled = not row or not explanation.is_empty()
+    _action.tooltip_text = explanation
+    show_status(explanation)
+
+
+func show_status(message: String) -> void:
+    _status.text = message
+    _status.visible = not message.is_empty()
+
+
+func _apply() -> void:
+    var row := _items.get_selected()
+    if row and not _action.disabled:
+        equipment_requested.emit(row.get_metadata(0))

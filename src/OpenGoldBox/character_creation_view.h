@@ -375,8 +375,6 @@ class CharacterCreationView : public godot::Control
         create,
         remove,
         rejoin,
-        equip,
-        unequip,
         explore,
         return_to_party,
         close,
@@ -399,17 +397,14 @@ class CharacterCreationView : public godot::Control
     // Shows the chosen member on the original rules' character sheet, or
     // `text` on the text sheet.
     void show_party_sheet(bool character_sheet, const godot::String &text);
-    // A click on an item of the party screen's character sheet readies it or
-    // puts it away.
-    void toggle_sheet_item(std::int64_t item);
-    // The strategy, by its index in opengold::GearPreference, that auto-equip
-    // follows for the member the party screen's character sheet shows.
-    void choose_sheet_strategy(std::int64_t index);
+    void open_party_inventory();
+    void refresh_party_inventory(opengold::MemberId member);
+    void use_party_inventory_item(std::int64_t item);
+    void choose_inventory_strategy(std::int64_t index);
     // The member the party screen's character sheet shows, which a change to
     // that member leaves where the player was reading; 0 with none shown.
     opengold::MemberId party_sheet_member_{};
-    // What the last click on an item came to, for that item's row.
-    presentation::ItemNotice party_sheet_notice_;
+    opengold::MemberId inventory_member_{};
     void party_layout();
     void party_check();
     // The checks' fight: one Bandit on an open field, begun as exploration begins a

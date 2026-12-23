@@ -53,6 +53,7 @@ var host_scrolls := false: set = set_host_scrolls
 # the arrow keys: Tab then reaches the sheet's scroll area, and the keys
 # scroll the sheet while it has the keyboard.
 @export var keys_need_focus := false
+@export var show_inventory := true
 
 var _data := {}
 # Spacing in reference pixels grows with the canvas, as the text does, so
@@ -1011,7 +1012,7 @@ func _weapon_blocks(content: BoxContainer, per_line: int) -> Control:
 # --- Inventory -----------------------------------------------------------------
 
 func _has_inventory() -> bool:
-    return _data.inventory.changeable or not _data.inventory.lines.is_empty()
+    return show_inventory and (_data.inventory.changeable or not _data.inventory.lines.is_empty())
 
 
 # The inventory pinned under the sheet: its title and hint, then the items

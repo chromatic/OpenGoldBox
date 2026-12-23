@@ -1,4 +1,4 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scenes/themed_rich_text.gd" id="98_rich_text"]
 [ext_resource type="Script" path="res://scenes/party_roster.gd" id="97_party_roster"]
@@ -6,6 +6,8 @@
 [ext_resource type="Script" path="res://scenes/large_text_form.gd" id="large_text"]
 [ext_resource type="PackedScene" path="res://scenes/character_sheet.tscn" id="character_sheet"]
 [ext_resource type="Script" path="res://scenes/party_character_sheet.gd" id="party_character_sheet"]
+
+[ext_resource type="PackedScene" path="res://scenes/party_inventory.tscn" id="party_inventory"]
 
 [node name="PartyPanel" type="Control"]
 layout_mode = 3
@@ -65,16 +67,7 @@ offset_right = -20
 offset_bottom = -290
 metadata/layout_reference = Rect2(350, 90, 1550, 700)
 keys_need_focus = true
-
-[node name="Inventory" type="ItemList" parent="."]
-anchor_right = 0.6
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 350
-offset_top = -280
-offset_right = 132
-offset_bottom = -184
-metadata/layout_reference = Rect2(350, 800, 934, 96)
+show_inventory = false
 
 [node name="Portrait" type="TextureRect" parent="."]
 anchor_left = 0.6
@@ -128,12 +121,6 @@ size_flags_horizontal = 3
 size_flags_stretch_ratio = 337.2
 text = "Rejoin party"
 
-[node name="Equip" type="Button" parent="ActionRow1"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_stretch_ratio = 355.2
-text = "Equip selected"
-
 [node name="Modify" type="Button" parent="ActionRow1"]
 visible = false
 layout_mode = 2
@@ -150,12 +137,6 @@ offset_top = -81.0
 offset_right = -24.0
 offset_bottom = -45.0
 theme_type_variation = &"PartyActionRow"
-
-[node name="Unequip" type="Button" parent="ActionRow2"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_stretch_ratio = 332.833333
-text = "Unequip selected"
 
 [node name="Explore" type="Button" parent="ActionRow2"]
 layout_mode = 2
@@ -237,6 +218,14 @@ expand_mode = 1
 stretch_mode = 5
 texture_filter = 1
 
+[node name="InventoryAction" type="Button" parent="."]
+offset_left = 440.0
+offset_top = 24.0
+offset_right = 578.0
+offset_bottom = 68.0
+disabled = true
+text = "Inventory"
+
 [node name="Pool" type="Button" parent="."]
 anchor_left = 1.0
 anchor_right = 1.0
@@ -301,7 +290,9 @@ text = "Level up"
 
 [node name="LargeTextForm" type="Control" parent="."]
 script = ExtResource("large_text")
-rows = PackedStringArray("Title", "FromPool Pool Save Load", "Roster", "MakeLeader LevelUp", "Sheet", "CharacterSheet", "Inventory", "Portrait", "ReadyLabel ReadySprite ActionLabel ActionSprite", "Status", "ActionRow1", "ActionRow2")
+rows = PackedStringArray("Title", "InventoryAction FromPool Pool Save Load", "Roster", "MakeLeader LevelUp", "Sheet", "CharacterSheet", "Portrait", "ReadyLabel ReadySprite ActionLabel ActionSprite", "Status", "ActionRow1", "ActionRow2")
 
 [node name="CharacterSheetHost" type="Node" parent="."]
 script = ExtResource("party_character_sheet")
+
+[node name="InventoryModal" parent="." instance=ExtResource("party_inventory")]

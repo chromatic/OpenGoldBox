@@ -148,7 +148,7 @@ func run_checks() -> void:
 	require(roster.item_count == 1, "The veteran joins the party")
 	var sheet: String = party_sheet(screen)
 	require(sheet.contains("Veteran"), "The veteran's sheet shows its name:\n" + sheet)
-	var items := rows(screen.get_node("PartyPanel/Inventory"))
+	var items := preload("party_inventory_helpers.gd").read(screen)
 	require(items.size() == 3, "The veteran brings its dagger, boots and cloak: " + str(items))
 	# 1,234 platinum are worth 6,170 gold; Pools of Darkness's own 200 would be 1,000.
 	require(sheet.contains("Party funds 1,234 pp"), "The save's 1,234 platinum comes along:\n" + sheet)

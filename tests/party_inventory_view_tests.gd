@@ -1,0 +1,110 @@
+extends SceneTree
+
+func _initialize() -> void:
+    call_deferred("run_checks")
+
+
+func require(ok: bool, message: String) -> void:
+    if not ok:
+        push_error(message)
+        quit(1)
+        assert(ok, message)
+
+
+func settle() -> void:
+    for frame in 6:
+        await process_frame
+
+
+func key(code: Key) -> void:
+    for down in [true, false]:
+        var event := InputEventKey.new()
+        event.keycode = code
+        event.physical_keycode = code
+        event.pressed = down
+        Input.parse_input_event(event)
+        await process_frame
+    await settle()
+
+
+func click_row(dialog: Window, items: Tree, row: TreeItem) -> void:
+    items.scroll_to_item(row)
+    await settle()
+    var local := items.get_item_area_rect(row, 0).get_center()
+    for down in [true, false]:
+        var event := InputEventMouseButton.new()
+        event.position = items.get_global_transform_with_canvas() * local
+        event.global_position = event.position
+        event.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+        event.button_index = MOUSE_BUTTON_LEFT
+        event.pressed = down
+        dialog.push_input(event, true)
+    await settle()
+
+
+func run_checks() -> void:
+    root.size = Vector2i(1120, 800)
+    root.gui_embed_subwindows = true
+    root.get_node("DisplayLayout").set_text_size(200)
+    var host := Control.new()
+    root.add_child(host)
+    host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    var dialog := preload("res://scenes/party_inventory.tscn").instantiate() as Window
+    host.add_child(dialog)
+    var requested: Array[int] = []
+    dialog.equipment_requested.connect(func(id: int): requested.append(id))
+    var records: Array = []
+    for index in range(24):
+        records.append({
+            "id": index + 1,
+            "name": "Long sword" if index == 0 else "Dagger " + str(index),
+            "status": "Weapon" if index == 0 else "Carried",
+            "readied": index == 0,
+            "reason": "This character cannot equip that item" if index == 2 else "",
+        })
+    records[23].name = "An unusually long magic item name with several words and a rule-specific qualifier"
+    dialog.show_inventory(1, "Aelar · Inventory", records, {})
+    dialog.open_inventory()
+    await settle()
+
+    var items: Tree = dialog.get_node("%Items")
+    var action: Button = dialog.get_node("%Action")
+    var close_button: Button = dialog.get_node("%Close")
+    require(items.has_focus() and action.text == "Unequip selected" and items.get_selected().get_metadata(0) == 1,
+        "The item list has focus, and the equipped item offers Unequip")
+    var fixed := action.position
+    var close_position := close_button.position
+    await key(KEY_DOWN)
+    require(items.get_selected().get_metadata(0) == 2 and action.text == "Equip selected" and requested.is_empty(),
+        "Down selects a carried item without applying it")
+    require(action.position == fixed and close_button.position == close_position,
+        "Changing the contextual label leaves the header actions fixed")
+    await key(KEY_DOWN)
+    require(items.get_selected().get_metadata(0) == 3 and action.disabled
+        and not action.tooltip_text.is_empty(), "An ineligible item explains why Equip is disabled")
+    await key(KEY_UP)
+    require(not action.disabled, "Up selects an equippable item")
+    action.pressed.emit()
+    require(requested == [2], "Activation applies only to the selected item")
+    records[1].readied = true
+    dialog.show_inventory(1, "Aelar · Inventory", records, {})
+    await settle()
+    require(items.get_selected().get_metadata(0) == 2 and action.text == "Unequip selected",
+        "Refreshing the inventory retains the item and updates its action")
+    await click_row(dialog, items, items.get_root().get_child(0))
+    require(items.get_selected().get_metadata(0) == 1 and requested == [2],
+        "A mouse click selects a row without applying it")
+    items.grab_focus()
+    for index in range(23):
+        await key(KEY_DOWN)
+    require(items.get_selected().get_metadata(0) == 24 and items.get_scroll().y > 0,
+        "Arrow keys scroll a long list to the selected row")
+    require(items.get_item_area_rect(items.get_selected(), 0).size.y
+        > items.get_item_area_rect(items.get_root().get_child(0), 0).size.y,
+        "A long item name wraps inside its column")
+    require(action.position == fixed and close_button.position == close_position,
+        "Scrolling and changing the selected item leave the header actions fixed")
+    await key(KEY_ESCAPE)
+    require(not dialog.visible, "Escape closes the inventory")
+    print("Party inventory modal checks passed")
+    quit()

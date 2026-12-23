@@ -337,7 +337,7 @@ ItemNotice toggle_readied(opengold::CampaignParty &party, opengold::MemberId mem
                  {"damage", burn->damage}})};
 }
 
-void offer_auto_equip(Dictionary &data, opengold::GearPreference current)
+Dictionary auto_equip_options(opengold::GearPreference current)
 {
     Dictionary strategy;
     strategy["label"] = i18n::text(N_("Auto-equip"));
@@ -345,8 +345,13 @@ void offer_auto_equip(Dictionary &data, opengold::GearPreference current)
     strategy["choices"] = Array::make(i18n::text(N_("Maximize defense")),
                                       i18n::text(N_("Maximize damage")));
     strategy["selected"] = static_cast<int>(current);
+    return strategy;
+}
+
+void offer_auto_equip(Dictionary &data, opengold::GearPreference current)
+{
     Dictionary inventory = data["inventory"];
-    inventory["auto_equip"] = strategy;
+    inventory["auto_equip"] = auto_equip_options(current);
 }
 
 void show_item_notice(Dictionary &data, const ItemNotice &notice)

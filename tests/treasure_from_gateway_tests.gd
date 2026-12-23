@@ -202,7 +202,7 @@ func run_checks() -> void:
 	var sheet: String = party_sheet(screen)
 	for text in ["Veteran", "Fighter"]:
 		require(sheet.contains(text), "The fighter's sheet shows " + text + ":\n" + sheet)
-	var items := rows(screen.get_node("PartyPanel/Inventory"))
+	var items := preload("party_inventory_helpers.gd").read(screen)
 	require(items.size() == 1 and items[0].to_lower().contains("axe"), "The fighter brings its battle axe: " + str(items))
 	# 1,234 platinum are worth 6,170 gold; Treasures' own 200 would be 1,000.
 	require(sheet.contains("Party funds 1,234 pp"), "The save's 1,234 platinum comes along:\n" + sheet)

@@ -114,8 +114,6 @@ void CharacterCreationView::setup_party()
     connect_party_button("PartyPanel/ActionRow1/Create", PartyAction::create);
     connect_party_button("PartyPanel/ActionRow1/Remove", PartyAction::remove);
     connect_party_button("PartyPanel/ActionRow1/Rejoin", PartyAction::rejoin);
-    connect_party_button("PartyPanel/ActionRow1/Equip", PartyAction::equip);
-    connect_party_button("PartyPanel/ActionRow2/Unequip", PartyAction::unequip);
     connect_party_button("PartyPanel/ActionRow2/Explore", PartyAction::explore);
     connect_party_button("PartyPanel/ActionRow2/Close", PartyAction::close);
     auto *roster = &required_node<ItemList>(*this, "PartyPanel/Roster");
@@ -132,12 +130,17 @@ void CharacterCreationView::setup_party()
                  presentation::guarded(this, &CharacterCreationView::make_roster_leader));
     required_node<Button>(*this, "PartyPanel/LevelUp")
         .connect("pressed", presentation::guarded(this, &CharacterCreationView::level_up_selected));
-    required_node<Control>(*this, "PartyPanel/CharacterSheet")
-        .connect("item_activated",
-                 presentation::guarded(this, &CharacterCreationView::toggle_sheet_item));
-    required_node<Control>(*this, "PartyPanel/CharacterSheet")
-        .connect("strategy_chosen",
-                 presentation::guarded(this, &CharacterCreationView::choose_sheet_strategy));
+    auto &inventory = required_node<Window>(*this, "PartyPanel/InventoryModal");
+    auto &inventory_action = required_node<Button>(*this, "PartyPanel/InventoryAction");
+    inventory_action.connect(
+        "pressed", presentation::guarded(this, &CharacterCreationView::open_party_inventory));
+    inventory.connect(
+        "equipment_requested",
+        presentation::guarded(this, &CharacterCreationView::use_party_inventory_item));
+    inventory.connect(
+        "strategy_chosen",
+        presentation::guarded(this, &CharacterCreationView::choose_inventory_strategy));
+    inventory.connect("dismissed", Callable(&inventory_action, "grab_focus"));
     required_node<TownSheetDialog>(*this, "TownSheet")
         .connect_host(
             [this]() -> CampaignParty &
@@ -744,8 +747,6 @@ void CharacterCreationView::refresh_party()
         }
     }
     list->call("show_members", members);
-    auto *items = &required_node<ItemList>(*this, "PartyPanel/Inventory");
-    items->clear();
     bool character_sheet = false;
     std::string sheet = i18n::utf8(
         "Create a character, finish its sheet, then Add to party.\n\nA party holds six characters, and up to two others may join it on the way. Removed members remain in the roster.");
@@ -759,22 +760,9 @@ void CharacterCreationView::refresh_party()
             campaign_->rule_module(), m.character, campaign_->game_record(m.id));
         if (!character_sheet)
         {
-            sheet = presentation::sheet_text(application_settings(*this), *campaign_, m)
+            sheet = presentation::roster_sheet_text(application_settings(*this), *campaign_, m)
                         .utf8()
                         .get_data();
-        }
-        const auto profile = campaign_->profile(m.id);
-        for (const auto &item : m.character.inventory().items())
-        {
-            const auto found = std::find(m.equipped.begin(), m.equipped.end(), item.id);
-            String prefix;
-            if (found != m.equipped.end())
-            {
-                prefix =
-                    i18n::text(profile.equipment_positions.at(found - m.equipped.begin()).source) +
-                    " / ";
-            }
-            items->add_item(prefix + inventory_label(m, item));
         }
         required_node<TextureRect>(*this, "PartyPanel/Portrait")
             .set_texture(
@@ -810,18 +798,14 @@ void CharacterCreationView::refresh_party()
         required_node<Label>(*this, name).set_visible(!state.roster.empty());
     }
     show_party_sheet(character_sheet, gs(sheet));
-    // The character sheet lists the member's items and readies them itself.
-    items->set_visible(!character_sheet);
-    required_node<Button>(*this, "PartyPanel/ActionRow1/Equip").set_visible(!character_sheet);
-    required_node<Button>(*this, "PartyPanel/ActionRow2/Unequip").set_visible(!character_sheet);
     required_node<Label>(*this, "PartyPanel/Status")
         .set_text(error_.is_empty() ? starting_funds_hint(*campaign_) : error_);
-    for (const char *name : {"Remove", "Rejoin", "Equip"})
+    for (const char *name : {"Remove", "Rejoin"})
     {
         required_node<Button>(*this, gs(std::string("PartyPanel/ActionRow1/") + name))
             .set_disabled(state.roster.empty());
     }
-    for (const char *name : {"Unequip", "Explore", "Modifiers", "SavingThrows"})
+    for (const char *name : {"Explore", "Modifiers", "SavingThrows"})
     {
         required_node<Button>(*this, gs(std::string("PartyPanel/ActionRow2/") + name))
             .set_disabled(state.roster.empty());
@@ -844,6 +828,19 @@ void CharacterCreationView::refresh_party()
                                                               : N_("Add from Pool or Curse")));
     // Only an active member who is not already the leader can be made leader.
     const auto chosen = state.roster.empty() ? MemberId{} : state.roster[roster_index_].id;
+    required_node<Button>(*this, "PartyPanel/InventoryAction").set_disabled(!chosen);
+    auto &inventory = required_node<Window>(*this, "PartyPanel/InventoryModal");
+    if (inventory.is_visible())
+    {
+        if (chosen && chosen == inventory_member_)
+        {
+            refresh_party_inventory(chosen);
+        }
+        else
+        {
+            inventory.call("close");
+        }
+    }
     // D&D characters now adjust their scores only during creation.
     auto &modify = required_node<Button>(*this, "PartyPanel/ActionRow1/Modify");
     modify.set_visible(buck_rogers() && game_rules_of(*campaign_).set == GameRules::Set::original);
@@ -879,39 +876,133 @@ void CharacterCreationView::show_party_sheet(bool character_sheet, const String 
         presentation::character_sheet::member_sheet(*campaign_, m),
         portraits_->texture(m.character.appearance(), m.character.creation_data()),
         required_node<TextureRect>(*this, "PartyPanel/ReadySprite").get_texture());
-    // Settings switch auto-equip on; each member keeps its own strategy.
-    if (settings::auto_equip())
-    {
-        presentation::offer_auto_equip(data, m.gear_preference);
-    }
-    presentation::show_item_notice(data, std::exchange(party_sheet_notice_, {}));
     // The same member again keeps the sheet's place and the keyboard's.
     sheet.call(party_sheet_member_ == m.id ? "refresh" : "present", data);
     party_sheet_member_ = m.id;
 }
 
-void CharacterCreationView::toggle_sheet_item(std::int64_t item)
+void CharacterCreationView::open_party_inventory()
 {
     const auto &roster = campaign_->state().roster;
-    if (campaign_defeated_ || roster_index_ >= roster.size())
+    if (roster_index_ >= roster.size() || campaign_defeated_)
     {
         return;
     }
-    party_sheet_notice_ = presentation::toggle_readied(*campaign_, roster[roster_index_].id,
-                                                       static_cast<std::uint64_t>(item));
-    error_ = "";
-    refresh_party();
+    inventory_member_ = roster[roster_index_].id;
+    refresh_party_inventory(inventory_member_);
+    required_node<Window>(*this, "PartyPanel/InventoryModal").call("open_inventory");
 }
 
-void CharacterCreationView::choose_sheet_strategy(std::int64_t index)
+void CharacterCreationView::refresh_party_inventory(MemberId id)
 {
+    const auto &member = campaign_->member(id);
+    const bool original_sheet = presentation::has_character_sheet(
+        campaign_->rule_module(), member.character, campaign_->game_record(id));
+    const auto replacement = original_sheet ? TakenPlace::swap : TakenPlace::refuse;
+    const auto profile = campaign_->profile(id);
+    Array entries;
+    for (const auto &item : member.character.inventory().items())
+    {
+        const auto position = std::ranges::find(member.equipped, item.id);
+        const bool readied = position != member.equipped.end();
+        const auto operation =
+            readied ? rules::EquipmentOperation::unequip : rules::EquipmentOperation::equip;
+        auto refusal = campaign_->equipment_refusal(id, item.id, operation, replacement);
+        if (!readied && !original_sheet && refusal && !campaign_->in_combat() &&
+            std::ranges::any_of(campaign_->equipment_choices(id, item.id),
+                                [](const auto &choice)
+                                {
+                                    return choice.available;
+                                }))
+        {
+            refusal.reset();
+        }
+        Dictionary line;
+        line["id"] = static_cast<std::int64_t>(item.id);
+        line["name"] = inventory_label(member, item);
+        line["status"] =
+            readied ? i18n::text(
+                          profile.equipment_positions.at(position - member.equipped.begin()).source)
+                    : i18n::text(N_("Carried"));
+        line["readied"] = readied;
+        line["reason"] = refusal ? i18n::text(*refusal) : String();
+        entries.push_back(line);
+    }
+    Dictionary strategy;
+    if (settings::auto_equip() && original_sheet)
+    {
+        strategy = presentation::auto_equip_options(member.gear_preference);
+    }
+    required_node<Window>(*this, "PartyPanel/InventoryModal")
+        .call("show_inventory", static_cast<std::int64_t>(id),
+              i18n::format(N_("{name} · Inventory"), {{"name", gs(member.character.sheet().name)}}),
+              entries, strategy);
+}
+
+void CharacterCreationView::use_party_inventory_item(std::int64_t value)
+{
+    auto &dialog = required_node<Window>(*this, "PartyPanel/InventoryModal");
     const auto &roster = campaign_->state().roster;
-    if (campaign_defeated_ || roster_index_ >= roster.size())
+    if (!dialog.is_visible() || campaign_defeated_ || roster_index_ >= roster.size() ||
+        roster[roster_index_].id != inventory_member_ || value <= 0)
     {
         return;
     }
-    campaign_->set_gear_preference(roster[roster_index_].id,
-                                   static_cast<opengold::GearPreference>(index));
+    const auto item = static_cast<std::uint64_t>(value);
+    const auto &member = roster[roster_index_];
+    try
+    {
+        const auto stored = member.character.inventory().find(item);
+        if (!stored)
+        {
+            throw std::runtime_error("Select an existing item");
+        }
+        const bool readied = std::ranges::find(member.equipped, item) != member.equipped.end();
+        const bool original_sheet = presentation::has_character_sheet(
+            campaign_->rule_module(), member.character, campaign_->game_record(member.id));
+        String notice;
+        if (original_sheet)
+        {
+            notice = presentation::toggle_readied(*campaign_, member.id, item).text;
+        }
+        else if (readied)
+        {
+            campaign_->unequip(member.id, item);
+        }
+        else
+        {
+            if (open_equipment_choice(member.id, item))
+            {
+                return;
+            }
+            const auto definition = rules_definition(member, stored->get());
+            campaign_->equip(member.id, item);
+            notice = i18n::text("Equipped.") + " " +
+                     i18n::text(campaign_->rule_module().equipment_note(
+                         campaign_->member(inventory_member_).character.sheet(), definition));
+        }
+        error_ = "";
+        refresh_party();
+        if (!notice.is_empty())
+        {
+            dialog.call("show_status", notice);
+        }
+    }
+    catch (const std::exception &failure)
+    {
+        dialog.call("show_status", i18n::text(failure.what()));
+    }
+}
+
+void CharacterCreationView::choose_inventory_strategy(std::int64_t index)
+{
+    const auto &roster = campaign_->state().roster;
+    if (roster_index_ < roster.size() && roster[roster_index_].id == inventory_member_ &&
+        required_node<Window>(*this, "PartyPanel/InventoryModal").is_visible())
+    {
+        campaign_->set_gear_preference(inventory_member_,
+                                       static_cast<opengold::GearPreference>(index));
+    }
 }
 
 void CharacterCreationView::make_roster_leader()
@@ -956,16 +1047,28 @@ void CharacterCreationView::equipment_art_check()
     };
     const auto gear = [&](unsigned index, bool equip)
     {
-        required_node<ItemList>(*this, "PartyPanel/Inventory").select(index);
-        press(equip ? "PartyPanel/ActionRow1/Equip" : "PartyPanel/ActionRow2/Unequip");
-        if (auto *choice = Object::cast_to<Window>(get_node_or_null("EquipmentChoice"));
+        const auto id = campaign_->state().roster.at(roster_index_).id;
+        const auto item = campaign_->member(id).character.inventory().items()[index].id;
+        auto &modal = required_node<Window>(*this, "PartyPanel/InventoryModal");
+        if (!modal.is_visible())
+        {
+            required_node<Button>(*this, "PartyPanel/InventoryAction").emit_signal("pressed");
+            require(modal.is_visible(), "The selected member inventory did not open");
+        }
+        modal.call("select_inventory_id", static_cast<std::int64_t>(item));
+        auto &action = required_node<Button>(modal, "%Action");
+        require(action.get_text() == i18n::text(equip ? "Equip selected" : "Unequip selected"),
+                "Inventory contextual action is incorrect");
+        action.emit_signal("pressed");
+        if (auto *choice = Object::cast_to<Window>(modal.get_node_or_null("EquipmentChoice"));
             choice && choice->is_visible())
         {
             auto *hand = &required_node<OptionButton>(*choice, "Hand");
             hand->select(0);
             hand->emit_signal("item_selected", 0);
-            press("EquipmentChoice/Equip");
+            required_node<Button>(*choice, "Equip").emit_signal("pressed");
         }
+        modal.call("close");
     };
     const auto expected = [&](unsigned member, unsigned body, bool action)
     {
@@ -1242,7 +1345,9 @@ bool CharacterCreationView::open_equipment_choice(MemberId member, std::uint64_t
         return false;
     }
     // Made the first time an item offers a choice of hands, then kept.
-    auto *dialog = Object::cast_to<EquipmentChoiceDialog>(get_node_or_null("EquipmentChoice"));
+    auto &inventory = required_node<Window>(*this, "PartyPanel/InventoryModal");
+    auto *dialog =
+        Object::cast_to<EquipmentChoiceDialog>(inventory.get_node_or_null("EquipmentChoice"));
     if (!dialog)
     {
         auto owned = EquipmentChoiceDialog::create();
@@ -1253,7 +1358,7 @@ bool CharacterCreationView::open_equipment_choice(MemberId member, std::uint64_t
             },
             [this]
             {
-                required_node<Button>(*this, "PartyPanel/ActionRow1/Equip").grab_focus();
+                required_node<Window>(*this, "PartyPanel/InventoryModal").call("focus_selection");
             },
             [this]
             {
@@ -1264,7 +1369,7 @@ bool CharacterCreationView::open_equipment_choice(MemberId member, std::uint64_t
             {
                 report_failure(failure);
             });
-        dialog = presentation::attach_child(*this, std::move(owned));
+        dialog = presentation::attach_child(inventory, std::move(owned));
     }
     dialog->open(member, item, std::move(choices));
     return true;
@@ -1385,7 +1490,6 @@ void CharacterCreationView::party_action(PartyAction action)
             return;
         }
         error_ = "";
-        String equipment_notice;
         const auto id =
             campaign_->state().roster.empty() ? 0 : campaign_->state().roster.at(roster_index_).id;
         if (action == PartyAction::add_created && reincarnation_)
@@ -1424,40 +1528,6 @@ void CharacterCreationView::party_action(PartyAction action)
         if (action == PartyAction::rejoin)
         {
             campaign_->rejoin(id);
-        }
-        if (action == PartyAction::equip || action == PartyAction::unequip)
-        {
-            const auto selection =
-                required_node<ItemList>(*this, "PartyPanel/Inventory").get_selected_items();
-            if (selection.is_empty())
-            {
-                throw std::runtime_error("Select an inventory item first");
-            }
-            // Copies: equipping can replace the member's inventory, and with it
-            // anything still pointing into it (Effective C++ Item 28).
-            const auto items = campaign_->member(id).character.inventory().items();
-            if (selection[0] < 0 || static_cast<std::size_t>(selection[0]) >= items.size())
-            {
-                throw std::runtime_error("Select an existing item");
-            }
-            const auto selected = items[selection[0]].id;
-            const std::string definition =
-                rules_definition(campaign_->member(id), items[selection[0]]);
-            if (action == PartyAction::equip)
-            {
-                if (open_equipment_choice(id, selected))
-                {
-                    return;
-                }
-                campaign_->equip(id, selected);
-                equipment_notice = i18n::text("Equipped.") + " " +
-                                   i18n::text(campaign_->rule_module().equipment_note(
-                                       campaign_->member(id).character.sheet(), definition));
-            }
-            else
-            {
-                campaign_->unequip(id, selected);
-            }
         }
         if (action == PartyAction::explore)
         {
@@ -1542,10 +1612,6 @@ void CharacterCreationView::party_action(PartyAction action)
         move_child(panel, get_child_count() - 1);
         panel->show();
         refresh_party();
-        if (!equipment_notice.is_empty())
-        {
-            required_node<Label>(*this, "PartyPanel/Status").set_text(equipment_notice);
-        }
     }
     catch (const std::exception &e)
     {
@@ -1824,8 +1890,13 @@ void CharacterCreationView::party_check()
         {
             throw std::runtime_error("Town purchase missing from party inventory");
         }
-        required_node<ItemList>(*this, "PartyPanel/Inventory").select(0);
-        press("PartyPanel/ActionRow1/Equip");
+        press("PartyPanel/InventoryAction");
+        if (campaign_->member(campaign_->selected()).equipped.empty())
+        {
+            required_node<Button>(*this, "PartyPanel/InventoryModal/Margin/Rows/Header/Action")
+                .emit_signal("pressed");
+        }
+        required_node<Window>(*this, "PartyPanel/InventoryModal").call("close");
         ++party_check_stage_;
         break;
     case 3:

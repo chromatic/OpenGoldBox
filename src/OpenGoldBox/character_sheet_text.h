@@ -29,6 +29,11 @@ namespace presentation
                                        const opengold::CampaignParty &party,
                                        const opengold::PartyMember &member);
 
+// The roster already supplies the member's identity and its inventory modal.
+[[nodiscard]] godot::String roster_sheet_text(const settings::Settings &settings,
+                                              const opengold::CampaignParty &party,
+                                              const opengold::PartyMember &member);
+
 // A party member's sheet in the town's two parts: the name, hit points and
 // attributes beside the portrait, then the rest of the sheet below it.
 struct SheetSections
