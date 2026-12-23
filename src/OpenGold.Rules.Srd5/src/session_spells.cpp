@@ -808,7 +808,7 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
         return;
     case detail::Rider::enlarge_reduce:
     {
-        const bool enlarge = verb == "enlarge";
+        const bool enlarge = detail::without_cast_suffix(verb) == "enlarge";
         detail::apply_spell_benefit(
             target.effects, effect_source(a), a.source.name,
             enlarge ? detail::EffectKind::enlarged : detail::EffectKind::reduced, 0);
@@ -1312,7 +1312,8 @@ void Session::cast_resolved_spell(const detail::SpellDef &spell, std::string_vie
         heightened_target_ = target_id;
     }
     mark_heightened(a, spell);
-    if (spell.level)
+    // Shocking Grasp, a cantrip, is erased from its scroll too.
+    if (spell.level || from_scroll)
     {
         pay_for_spell(a, verb, spell);
     }
@@ -1733,7 +1734,7 @@ void Session::cast_resolved_spell(const detail::SpellDef &spell, std::string_vie
         against_poisoned_ = spell.rider == detail::Rider::contagion ||
                             detail::without_cast_suffix(verb) == "eyebite_sickened";
         const detail::ResetAtExit<bool> against_poisoned_reset{against_poisoned_, false};
-        if (verb == "enlarge" || spell.rider == detail::Rider::maze ||
+        if (detail::without_cast_suffix(verb) == "enlarge" || spell.rider == detail::Rider::maze ||
             spell.rider == detail::Rider::power_word_stun ||
             (!construct &&
              !(charm_or_fear
@@ -2024,20 +2025,35 @@ void Session::offer_spells(std::vector<Command> &commands, const Actor &a, const
                       std::string(fast ? detail::item_bonus_suffix : detail::item_suffix),
                   std::string(item->label) + (fast ? " (Fast Hands)" : ""));
         }
-        if (scroll_offered)
+        // A scroll's spell takes its options, as a cast one does: Contagion's
+        // ability, Magic Circle's creature type.
+        const auto offer_scroll = [&](const std::string &verb, const std::string &label)
         {
-            offer(std::string(spell.id) + std::string(detail::scroll_suffix) +
-                      (scroll->level > spell.level ? "_" + std::to_string(scroll->level) : ""),
-                  std::string(spell.label) + " (scroll)");
+            if (scroll_offered)
+            {
+                offer(verb + std::string(detail::scroll_suffix) +
+                          (scroll->level > spell.level ? "_" + std::to_string(scroll->level) : ""),
+                      label + " (scroll)");
+            }
+        };
+        if (!spell.level)
+        {
+            offer_scroll(std::string(spell.id), std::string(spell.label));
         }
-        if (!casting_ready)
+        if (!casting_ready && !(scroll_offered && spell.level))
         {
             continue;
         }
-        // A leveled spell from each slot level cast_levels() offers, one slot
-        // a turn, or with Magic Initiate's free cast, which spends no slot.
+        // A leveled spell from a scroll, from each slot level cast_levels()
+        // offers, one slot a turn, or with Magic Initiate's free cast, which
+        // spends no slot.
         const auto offer_leveled = [&](const std::string &verb, const std::string &label)
         {
+            offer_scroll(verb, label);
+            if (!casting_ready)
+            {
+                return;
+            }
             if (usual && !a.spent_slot)
             {
                 for (const unsigned level : cast_levels(a, spell))
@@ -2114,17 +2130,22 @@ void Session::offer_spells(std::vector<Command> &commands, const Actor &a, const
         // a fight never lasts long enough for a higher slot's extra hours.
         if (spell.rider == detail::Rider::magic_circle)
         {
-            const auto levels = cast_levels(a, spell);
-            if (a.spent_slot || levels.empty() || other.source.id != a.source.id)
+            if (other.source.id != a.source.id)
             {
                 continue;
             }
+            const auto levels = cast_levels(a, spell);
+            const bool from_slot = casting_ready && !a.spent_slot && !levels.empty();
             for (std::size_t type = 0; type < detail::ward_types.size(); ++type)
             {
-                auto [verb, label] = cast_at(
-                    spell, levels.front(), "magic_circle_" + std::string(detail::ward_types[type]),
-                    "Magic Circle: " + ward_label(type));
-                offer(std::move(verb), std::move(label));
+                const auto id = "magic_circle_" + std::string(detail::ward_types[type]);
+                const auto name = "Magic Circle: " + ward_label(type);
+                offer_scroll(id, name);
+                if (from_slot)
+                {
+                    auto [verb, label] = cast_at(spell, levels.front(), id, name);
+                    offer(std::move(verb), std::move(label));
+                }
             }
             continue;
         }

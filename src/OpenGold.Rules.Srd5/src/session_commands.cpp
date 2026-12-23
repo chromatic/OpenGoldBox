@@ -590,21 +590,37 @@ std::vector<Command> Session::offered_commands() const
     // Create Undead too (LEVELS-3: at any hour).
     for (const auto *raising : {"animate_dead", "create_undead"})
     {
-        if (const auto &animate = *detail::find_spell(raising);
-            a.actions.available(true) && !a.spent_slot &&
-            detail::knows_spell(d.spells, animate.id) &&
-            !detail::has_effect(a.effects, detail::EffectKind::animating))
+        const auto &animate = *detail::find_spell(raising);
+        if (!a.actions.available(true) ||
+            detail::has_effect(a.effects, detail::EffectKind::animating))
         {
-            for (const auto &other : actors_)
+            continue;
+        }
+        std::vector<std::pair<std::string, std::string>> castings;
+        if (!a.spent_slot && detail::knows_spell(d.spells, animate.id))
+        {
+            for (const unsigned level : cast_levels(a, animate))
             {
-                if (animatable(other, a))
+                castings.push_back(
+                    cast_at(animate, level, std::string(animate.id), std::string(animate.label)));
+            }
+        }
+        // Read from a scroll (MAGIC-6), which spends no slot.
+        if (const auto scroll = readable_scroll(a, animate);
+            scroll && !rage_of(a) && !detail::has_effect(a.effects, detail::EffectKind::befuddled))
+        {
+            castings.emplace_back(
+                std::string(animate.id) + std::string(detail::scroll_suffix) +
+                    (scroll->level > animate.level ? "_" + std::to_string(scroll->level) : ""),
+                std::string(animate.label) + " (scroll)");
+        }
+        for (const auto &other : actors_)
+        {
+            if (animatable(other, a))
+            {
+                for (const auto &[verb, label] : castings)
                 {
-                    for (const unsigned level : cast_levels(a, animate))
-                    {
-                        auto [verb, label] = cast_at(animate, level, std::string(animate.id),
-                                                     std::string(animate.label));
-                        add(id, std::move(verb), std::move(label), other.source.id);
-                    }
+                    add(id, verb, label, other.source.id);
                 }
             }
         }
