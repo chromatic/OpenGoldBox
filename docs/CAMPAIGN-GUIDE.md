@@ -2852,9 +2852,15 @@ gear.
      harder (`EffBaneWeapon`); and its berserking sword (77) turns its bearer
      at each of its turns on the creature nearest it, of either side, joining
      the side against it, fighting under the computer's control and casting
-     nothing (`EffBerserk`). The effects the fight does not play yet do
-     nothing: *Pool of Radiance*'s undead slayer (3) and *Curse*'s spell
-     failure (74) (2026-11-30). *Gateway*, *Pools of Darkness* and *Unlimited
+     nothing (`EffBerserk`). *Pool of Radiance*'s undead slayer (3) strikes
+     the undead (type 4) 2 better and harder (`EffUndeadSlayer`).
+     *Curse*'s ring of spell failure (74) spoils half its bearer's spells in
+     a fight: a memorized one is kept, an item's charge is spent and the
+     caster's actions end (`magic.pas`, `CastSpell`). *Champions*' mace of
+     disruption (117) destroys the undead its records flag and strikes the
+     others they flag twice as hard; *Death Knights*' strikes twice as hard
+     at all it flags and destroys every other undead (`EffDisruption`).
+     *Gateway*, *Pools of Darkness* and *Unlimited
      Adventures* grant by the byte's 0x80 alone, as *Curse* does (the kit's
      `item_effect`); *Treasures* by 0x0F and 0x8F too, but never Spiritual
      Hammer's own effect (23); each read by its game's numbers (Effects of the

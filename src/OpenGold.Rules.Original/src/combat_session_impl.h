@@ -1330,6 +1330,7 @@ class Session final : public rules::CombatSession
     void darkness_turn_undead(Fighter &cleric);
     void begin_cast(Fighter &caster, int spell_number);
     void start_aiming(Fighter &caster, int spell_number);
+    void miscast(Fighter &caster);
     void resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell aim,
                        Flames flames = Flames::random);
     void lose_spell(Fighter &caster);

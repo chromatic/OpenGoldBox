@@ -2254,6 +2254,23 @@ void Session::begin_cast(Fighter &caster, int spell_number)
     actor_ = 0;
 }
 
+// Curse's ring of spell failure (its effect 74) spoils half its bearer's
+// spells before they find a target (magic.pas, CastSpell): a memorized one is
+// kept, an item's charge is spent, and the caster's actions end.
+void Session::miscast(Fighter &caster)
+{
+    const int number = caster.aiming;
+    log({"{name} miscasts {spell}.",
+         {{"name", caster.name}, {"spell", std::string(game_spell(number)->name), true}}});
+    if (caster.using_item >= 0)
+    {
+        spend_item(caster, caster.using_item, number);
+        caster.using_item = -1;
+    }
+    caster.aiming = caster.picks_left = 0;
+    end_actions(caster);
+}
+
 // Choosing targets as the spell goes off (cbtacts.pas, SelectCombatTargets):
 // a spell on the caster goes off at once; others wait for their aim.
 void Session::start_aiming(Fighter &caster, int spell_number)
@@ -2263,6 +2280,11 @@ void Session::start_aiming(Fighter &caster, int spell_number)
     caster.aiming = spell_number;
     caster.picked.clear();
     caster.blast_delay = -1;
+    if (caster.has(effect::spell_failure) && roll(2) == 1)
+    {
+        miscast(caster);
+        return;
+    }
     // Fire Shield waits for its flames to be chosen (SpellFireShield).
     if (spell_number == fire_shield)
     {
