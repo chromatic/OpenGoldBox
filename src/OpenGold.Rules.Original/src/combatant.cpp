@@ -1407,6 +1407,46 @@ int canonical_effect(int code, GoldBoxGame game) noexcept
     return code + curse_effect_offset;
 }
 
+namespace
+{
+// The protection the games from Pools of Darkness on count apart from the
+// other items without armor of their own (charhlp.pas, AddItemArmorAdjust;
+// hero.c, item_ac): a cloak's, and in Treasures what hangs from the neck.
+struct CloakAndNecklace
+{
+    int cloak{}, necklace{};
+    bool cloak_yields{true};
+
+    // Whether the item is one of the two; its plus is then taken.
+    bool take(const CarriedItem &item, GoldBoxGame game)
+    {
+        constexpr int neck_slot = 5, cloak_slot = 7, steadfast_cloak = 0x3A;
+        const bool c_engine =
+            game == GoldBoxGame::dark_queen_of_krynn || game == GoldBoxGame::unlimited_adventures;
+        if (item.type.worn_location == cloak_slot && (vga_engine(game) || c_engine))
+        {
+            cloak = item.item.magic_bonus;
+            cloak_yields = !c_engine || item.item.type != steadfast_cloak;
+            return true;
+        }
+        if (item.type.worn_location == neck_slot &&
+            game == GoldBoxGame::treasures_of_the_savage_frontier)
+        {
+            necklace = item.item.magic_bonus;
+            return true;
+        }
+        return false;
+    }
+
+    // Beside magic body armor neither helps, though a cursed one still harms.
+    void yield_to_magic_armor()
+    {
+        cloak = cloak_yields ? std::min(cloak, 0) : cloak;
+        necklace = std::min(necklace, 0);
+    }
+};
+} // namespace
+
 Combatant combatant_from_record(const por::CharacterRecord &record,
                                 std::span<const CarriedItem> carried,
                                 std::span<const por::EffectRecord> effects,
@@ -1495,6 +1535,10 @@ Combatant combatant_from_record(const por::CharacterRecord &record,
     // armor of their own, the best ring and the best armor, never worse than
     // the creature's own (charhlp.pas, AddItemArmorAdjust).
     std::array<int, 5> adjustments{dexterity_armor_class_bonus(dexterity), 0, 0, 0, 0};
+    // The later games count a cloak apart from the other items, and Treasures
+    // what hangs from the neck, which does nothing from behind.
+    CloakAndNecklace apart;
+    bool magic_body_armor = false;
     for (const auto &r : carried)
     {
         if (!r.item.readied() || r.type.protection_raw <= 0x7F)
@@ -1513,7 +1557,7 @@ Combatant combatant_from_record(const por::CharacterRecord &record,
             {
                 adjustments[3] = std::max(adjustments[3], r.item.magic_bonus);
             }
-            else
+            else if (!apart.take(r, record.game))
             {
                 adjustments[2] += r.item.magic_bonus;
             }
@@ -1523,8 +1567,18 @@ Combatant combatant_from_record(const por::CharacterRecord &record,
         {
             adjustments[4] = protection + r.item.magic_bonus;
             parts.armor = &r;
+            magic_body_armor =
+                magic_body_armor || (r.item.magic_bonus > 0 && r.type.worn_location == armor_slot);
         }
     }
+    // Magic body armor takes the place of the other magic protection
+    // (charhlp.pas, RecalcStats; hero.c, recalc_stats): the ring adds nothing.
+    if (magic_body_armor)
+    {
+        adjustments[3] = 0;
+        apart.yield_to_magic_armor();
+    }
+    adjustments[2] += apart.cloak + apart.necklace;
     if (stored(record.base_armor_class) >= adjustments[4])
     {
         adjustments[4] = stored(record.base_armor_class);
@@ -1547,7 +1601,8 @@ Combatant combatant_from_record(const por::CharacterRecord &record,
         stored(adjustments[0] + adjustments[1] + adjustments[2] + adjustments[3] + adjustments[4]);
     // From behind: the armor, its pluses and the ring, without Dexterity and
     // the shield, and 2 worse (charhlp.pas, RecalcStats).
-    c.rear_armor_class = stored(adjustments[4] + adjustments[2] + adjustments[3] - 2);
+    c.rear_armor_class =
+        stored(adjustments[4] + adjustments[2] - apart.necklace + adjustments[3] - 2);
     c.saving_throws = {record.saves.paralysis_poison_death, record.saves.petrification_polymorph,
                        record.saves.rods_staves_wands, record.saves.breath, record.saves.spells};
     // A dual-class human fights with its earlier class's levels too once

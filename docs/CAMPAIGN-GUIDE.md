@@ -2631,7 +2631,11 @@ gear.
    turn (`RecalcStats`): Strength unarmed or with a weapon that takes it, the
    weapon's dice and magic, an elf's +1 with swords and bows, ammunition's
    magic, the best armor, shield, ring and protective magic, Armor Class from
-   behind, and armor's weight on movement. Every one of *Pool of Radiance*'s
+   behind, and armor's weight on movement. Beside magic body armor the ring
+   adds nothing, nor a cloak from *Pools of Darkness* on (*Dark Queen*'s and
+   *Unlimited Adventures*' cloak of type 3Ah does), nor what hangs from the
+   neck in *Treasures*, though a cursed one still harms
+   (`AddItemArmorAdjust`; `hero.c`, `item_ac`). Every one of *Pool of Radiance*'s
    172 records fights with sensible numbers, and the Slums' kobolds fight a
    party to the end.
 3. The rest of melee: free attacks, guarding, delaying, attacks from behind,
