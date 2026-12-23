@@ -3284,10 +3284,14 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
     {
         read_character();
         reply = character_reply(selected_character_);
-        // Treasures' CHECK PARTY reads its operands and does nothing: its
-        // four cells keep what they hold.
-        if (game() == GoldBoxGame::treasures_of_the_savage_frontier ||
-            game() == GoldBoxGame::dark_queen_of_krynn)
+        // The 256-color engine's CHECK PARTY reads its operands and does
+        // nothing (EclCheckParty): its four cells keep what they hold, as
+        // Pools of Darkness's stair guards find (ECL1:17 0x8EF5). So does
+        // Champions' for a field it has no case for, the wilderness's 7D1Bh
+        // (ECL1:80 0x8869).
+        constexpr EclAddress champions_unknown_field{0x7D1B};
+        if (vga_engine(game()) || (game() == GoldBoxGame::champions_of_krynn &&
+                                   address_arg(0) == champions_unknown_field))
         {
             for (std::size_t n = 2; n < request.arguments.size(); ++n)
             {
