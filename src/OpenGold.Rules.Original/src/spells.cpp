@@ -759,6 +759,15 @@ const Spell *spell(int number) noexcept
     {
         return &native_youth;
     }
+    // Dark Queen's item powers. The gaze's table row names an effect its
+    // procedure never lays.
+    static constexpr std::array<Spell, 2> powers{
+        {{"Power Strike", SpellClass::item, 8, 255, 0, 0, 0, 4, 0, 1, 4, 0, 1, 0, 7, true, 0},
+         {"Stone Gaze", SpellClass::item, 8, 6, 0, 0, 0, 4, 0, 0, 1, 0, 1, 0, 6, true, 0}}};
+    if (number == native_power_strike || number == native_stone_gaze)
+    {
+        return &powers[static_cast<std::size_t>(number - native_power_strike)];
+    }
     // Champions' deity gifts share a separate level-zero preparation allowance.
     // Their caster level is the cleric's; IDs stay distinct from ordinary spells.
     static constexpr std::array<Spell, 7> gifts{

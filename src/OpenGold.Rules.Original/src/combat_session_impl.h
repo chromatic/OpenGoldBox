@@ -1472,6 +1472,8 @@ class Session final : public rules::CombatSession
     void turn_to_stone(Fighter &victim);
     void cast_secret_spell(Fighter &caster, int number, int level,
                            const std::vector<EntityId> &targets, Cell aim);
+    void cast_dark_queen_power(Fighter &caster, int number, int level,
+                               const std::vector<EntityId> &targets);
     void heal_all_but_1d4(Fighter &target);
     void cast_delayed_blast(Fighter &caster, int level, const std::vector<EntityId> &targets,
                             Cell aim);

@@ -86,6 +86,9 @@ inline constexpr int secret_spell_offset = 200;
 // Native Youth keeps an item-power ID below 256, as use commands encode
 // the power and inventory ordinal in separate bytes.
 inline constexpr int native_elixir_youth = 201;
+// Dark Queen's own item powers 138 and 139 (spellfx.c, power_strike and
+// power_stone_gaze).
+inline constexpr int native_power_strike = 508, native_stone_gaze = 509;
 
 // The spell or item power of this number (1 to 67, Curse's 158 and 166 to
 // 200, Secret's 236, 256, 290, 296, 298 and 310 to 317, and Pools of

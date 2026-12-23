@@ -244,7 +244,7 @@ bool spell_built(int number)
         236, 256, 263, 290, 296, 298, 310, 311, 312, 313, 314, 315, 316, 317,
         // Pools of Darkness's that are cast in fights (spells.cpp, darkness_spells).
         301, 303, 304, 308, 309, 318, 319, 320, 321, 322, 323, 324, 325, 326, 501, 502, 503, 504,
-        505, 506, 507};
+        505, 506, 507, native_power_strike, native_stone_gaze};
     return std::find(built.begin(), built.end(), number) != built.end();
 }
 
@@ -3299,6 +3299,10 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
         // Mind Blank lasts a day (magic.pas, CalcSpellDuration).
         cast_generic(caster, number, level, targets, 0, 0, 0, 1440);
         break;
+    case native_power_strike:
+    case native_stone_gaze:
+        cast_dark_queen_power(caster, number, level, targets);
+        break;
     case 28:
         cast_generic(caster, number, level, targets, 0, 0);
         conjure_hammer(caster);
@@ -4382,6 +4386,39 @@ bool resists_magic_at_all(const Fighter &target)
 {
     return target.has(105) || target.has(106) || target.has(305) || target.has(306) ||
            target.numbers.magic_resistance > 0;
+}
+
+// Dark Queen's two item powers of its own (spellfx.c). A strike needs no attack
+// roll and allows no save. One the gaze cannot harm still saves, and a
+// reflecting target (its effect 72) turns the gaze on its user.
+void Session::cast_dark_queen_power(Fighter &caster, int number, int level,
+                                    const std::vector<EntityId> &targets)
+{
+    constexpr int reflects = 72, iron_golem = 79, gaze_proof = 126;
+    const auto bears = [this](const Fighter &one, int code)
+    {
+        return one.has(canonical_effect(code, game_));
+    };
+    for (const auto id : targets)
+    {
+        auto &target = *find(id);
+        if (number == native_power_strike)
+        {
+            nonweapon_damage(target, roll(6) + 9, 0, false, 0, level, number, true);
+            continue;
+        }
+        Fighter *victim = &target;
+        if (bears(target, reflects))
+        {
+            log({"{name} reflects it.", {{"name", target.name}}});
+            victim = &caster;
+        }
+        const bool saved = saving_throw(*victim, Save::petrification_polymorph, 0, &caster);
+        if (!saved && !bears(*victim, gaze_proof) && !bears(*victim, iron_golem))
+        {
+            turn_to_stone(*victim);
+        }
+    }
 }
 
 // Secret of the Silver Blades' own spells (magic.pas, in its reconstruction),

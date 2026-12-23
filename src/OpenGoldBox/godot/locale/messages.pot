@@ -11713,6 +11713,10 @@ msgstr ""
 msgid "Pounce"
 msgstr ""
 
+#: src/OpenGold.Rules.Original/src/spells.cpp:767
+msgid "Power Strike"
+msgstr ""
+
 #: src/OpenGold.Rules.Original/src/spells.cpp:236
 msgid "Power Word Blind"
 msgstr ""
@@ -14909,6 +14913,10 @@ msgstr ""
 
 #: src/OpenGoldBox/rolf_tour_view.cpp:343
 msgid "Stojanow Gate"
+msgstr ""
+
+#: src/OpenGold.Rules.Original/src/spells.cpp:767
+msgid "Stone Gaze"
 msgstr ""
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
