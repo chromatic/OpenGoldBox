@@ -14812,10 +14812,6 @@ msgstr "Inicio y multiclase"
 msgid "Starting experience"
 msgstr "Experiencia inicial"
 
-#: src/OpenGoldBox/party_preview.cpp:709
-msgid "Starting gold depends on the character's class."
-msgstr "El oro inicial depende de la clase del personaje."
-
 #: src/OpenGoldBox/creation_class_page.cpp:280 src/OpenGoldBox/godot/scenes/level_up_lab.tscn:104
 msgid "Starting level"
 msgstr "Nivel inicial"

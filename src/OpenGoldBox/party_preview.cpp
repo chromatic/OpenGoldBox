@@ -706,7 +706,7 @@ String starting_funds_hint(const CampaignParty &party)
     }
     if (game == GoldBoxGame::pool_of_radiance)
     {
-        return i18n::text("Starting gold depends on the character's class.");
+        return {};
     }
     if (game == GoldBoxGame::secret_of_the_silver_blades)
     {

@@ -165,6 +165,8 @@ func run_checks() -> void:
 	await press("PartyPanel/Load"); await open_slot(SLOT)
 	await settle(20)
 	var roster: ItemList = panel().get_node("Roster")
+	require(not panel().get_node("Status").text.contains("Starting gold depends"),
+		"The Pool of Radiance roster leaves the status line available for feedback")
 	var order := rows(roster)
 	var carried := INVENTORY.read(current_scene)
 
