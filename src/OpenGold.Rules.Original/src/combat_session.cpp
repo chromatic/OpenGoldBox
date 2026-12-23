@@ -7319,6 +7319,17 @@ int Session::weapon_damage_defenses(Fighter &attacker, Fighter &defender, int da
                  : weapon_class != 0 ? std::min(damage, attacker.numbers.attacks[0].modifier + 1)
                                      : damage;
     }
+    // A hoopak's effect sets its blow: 1d6+2 and the Strength bonus beside its
+    // target, 1d4+1 from afar, and its plus (Krynn's effhndlr.pas,
+    // EffSetAttackDamage; Dark Queen's fxcombat.c, fx_fixed_dice_attack).
+    if (attacker.has(effect::hoopak_attack) || attacker.has(dkk_effect::fixed_attack))
+    {
+        damage = plus + (distance(attacker, defender) < 2
+                             ? roll(6) + 2 +
+                                   strength_damage_bonus(attacker.numbers.strength,
+                                                         attacker.numbers.exceptional_strength)
+                             : roll(4) + 1);
+    }
     // A black pudding's acid spends the blow on the armor it eats (the kit's
     // 186), as the attacker's effects come before the defender's.
     if (attacker.has(effect::eats_armor) && eat_armor(attacker, defender))

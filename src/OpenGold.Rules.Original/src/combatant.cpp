@@ -617,11 +617,14 @@ Missile missile_of(const por::CharacterRecord &record, std::span<const CarriedIt
     m.rate_per_two_rounds = std::max<int>(type.rate_of_fire, 2);
     m.thrown = type.has(bit::thrown);
     m.throwable = m.thrown && type.has(bit::strength_bonus);
-    // Native hoopaks fire without consuming the staff (cbaction.c's wields_43).
-    // Other thrown weapons retain their physical inventory.
-    if (record.game == GoldBoxGame::dark_queen_of_krynn && weapon.item.type == 67)
+    // Krynn's hoopak never leaves the hand it shoots from, needs no ammunition
+    // and strikes one beside its bearer too (charhlp.pas, HasReadiedHoopak and
+    // HasThrowableWeapon; Dark Queen's hero.c, wields_43).
+    const bool hoopak = krynn_game(record.game) && weapon.item.type == 67;
+    if (hoopak)
     {
-        m.thrown = m.throwable = false;
+        m.thrown = false;
+        m.throwable = true;
     }
     const CarriedItem *shot = m.thrown ? &weapon : nullptr;
     const auto ammunition = ammunition_types(record.game);
@@ -636,7 +639,8 @@ Missile missile_of(const por::CharacterRecord &record, std::span<const CarriedIt
             shot = readied_quarrels(carried, ammunition);
         }
     }
-    m.needs_no_ammunition = type.properties == (bit::dexterity_missile | bit::fires_ammunition) ||
+    m.needs_no_ammunition = hoopak ||
+                            type.properties == (bit::dexterity_missile | bit::fires_ammunition) ||
                             (record.game == GoldBoxGame::dark_queen_of_krynn &&
                              type.properties == (bit::strength_bonus | bit::fires_ammunition));
     m.loaded = shot || m.needs_no_ammunition;

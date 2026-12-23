@@ -252,6 +252,7 @@ constexpr int squeezing = vga_effect_offset + 201, held_still = 336;
 // registers but no fight runs.
 constexpr int darkness_paralyzing_gaze = 584, darkness_charming_gaze = 524;
 constexpr int aurak_energy = champions_effect_offset + 4, maya_breath = champions_effect_offset + 6,
+              hoopak_attack = champions_effect_offset + 7,
               death_knight_dispel = champions_effect_offset + 74,
               death_knight_fireball = champions_effect_offset + 78,
               death_knight_gate = champions_effect_offset + 76,

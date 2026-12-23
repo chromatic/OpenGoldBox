@@ -3488,7 +3488,12 @@ item none of the buyer's classes may use is shown in red.
   level it changed class at, when it is carried to the next game; an NPC's
   record brings its own.
 - **In the *Krynn* games** only a kender readies a hoopak ("Usable Only By
-  Kender"); in *Dark Queen* a kender readies it whatever its classes. A robe
+  Kender"); in *Dark Queen* a kender readies it whatever its classes. In all
+  three it stays in the hand it shoots from, needs no ammunition and strikes
+  a neighbor too, for 1d6+2, the Strength bonus and its plus beside its
+  target and 1d4+1 and its plus from afar (`HasThrowableWeapon`,
+  `HasReadiedHoopak`, `EffSetAttackDamage`; `fxcombat.c`,
+  `fx_fixed_dice_attack`). A robe
   of the other magical order is refused ("Wrong Magical Order"); from *Death
   Knights* on a thief of level 10 or more wears any, and one of a lower
   level is told "Thief Level Too Low".
