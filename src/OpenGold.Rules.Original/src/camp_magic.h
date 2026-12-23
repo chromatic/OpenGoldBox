@@ -57,6 +57,9 @@ constexpr std::array<int, 22> camp_spells{cure_light_wounds,
                                           druid_neutralize_poison,
                                           stone_to_flesh};
 constexpr std::string_view cast_prefix = "cast:";
+// An item's own power, which has no spell's id, by its number ("power:63").
+constexpr std::string_view power_prefix = "power:";
+constexpr int dust_of_disappearance = 63;
 // A paladin's laying on of hands, once between a day's rests; the member's
 // state keeps that it was used (as the paladinDailyHealCast effect).
 constexpr std::string_view lay_on_hands = "paladin:lay_on_hands";
@@ -108,6 +111,7 @@ constexpr int scroll_caster_level = 6;
 [[nodiscard]] const Effect *condition(const std::vector<Effect> &conditions, int code);
 [[nodiscard]] bool has_any(const rules::CharacterSheet &sheet, const rules::VitalState &state,
                            std::span<const int> codes);
+void finish_manual(std::vector<Effect> &conditions);
 void waste_away(const rules::CharacterSheet &sheet, rules::VitalState &state,
                 std::vector<Effect> &conditions, int hours, int ten_minutes);
 bool cure(const rules::CharacterSheet &sheet, rules::VitalState &state, std::span<const int> codes);

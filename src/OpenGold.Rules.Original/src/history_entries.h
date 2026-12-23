@@ -64,6 +64,11 @@ inline constexpr std::string_view romance_refused_entry = "romance refused";
 // history entry: "charisma" and the points lost.
 inline constexpr std::string_view charisma_word = "charisma";
 
+// A month's training with Pool of Radiance's Manual of Bodily Health
+// (effhndlr.pas, EffTrainManual), as a level history entry: the sheet it is
+// read onto says what it gains.
+inline constexpr std::string_view manual_entry = "manual of bodily health";
+
 // A drained level Restoration gives back (magic.pas, SpellRestoration), as a
 // level history entry: "restore", the class slot, and the Hit Points and
 // Hit Points rolled given back with it.

@@ -1479,6 +1479,13 @@ void Session::end_effects_at_zero(Fighter &f)
         }
         else
         {
+            // Training with the manual ends well however it ends, as its
+            // handler runs (EffTrainManual).
+            if (code == training_with_manual && game_ == GoldBoxGame::pool_of_radiance &&
+                f.has(code))
+            {
+                finish_manual(f.numbers.effects);
+            }
             f.remove(code);
         }
     }
@@ -6670,6 +6677,30 @@ void Session::rot_a_month(Fighter &f, const Effect &ended)
     put_out_of_play(f, Condition::gone);
 }
 
+// The Manual of Bodily Health's study, training and hourly healing go on
+// through a fight (effhndlr.pas, EffTrainStart, EffTrainManual and
+// EffConRegeneration).
+void Session::manual_moves_on(Fighter &f, int code)
+{
+    constexpr int lasting_strength = 255;
+    auto &effects = f.numbers.effects;
+    if (code == studying_manual)
+    {
+        effects.push_back({training_with_manual, manual_training_minutes, lasting_strength, true});
+        return;
+    }
+    if (code == training_with_manual)
+    {
+        finish_manual(effects);
+        return;
+    }
+    effects.push_back({constitution_heals, constitution_heals_minutes, lasting_strength, true});
+    if (f.able())
+    {
+        f.hit_points = std::min(f.hit_points + 1, f.numbers.max_hit_points);
+    }
+}
+
 // An effect whose time ran out, by its handler (effhndlr.pas): a troll's
 // regeneration starts 3 rounds after its first wound; one fighting on past
 // its death falls dead; a troll comes back with all its Hit Points when its
@@ -6719,6 +6750,14 @@ void Session::expire(Fighter &f, const Effect &ended)
     case effect::mummy_rot:
     case effect::kit_rotting:
         rot_a_month(f, ended);
+        break;
+    case studying_manual:
+    case training_with_manual:
+    case constitution_heals:
+        if (game_ == GoldBoxGame::pool_of_radiance)
+        {
+            manual_moves_on(f, ended.code);
+        }
         break;
     case effect::acid_pool_timer:
         std::erase_if(clouds_,

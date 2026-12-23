@@ -696,16 +696,15 @@ std::optional<String> RolfTourView::use_outside_combat(opengold::MemberId user,
     const int before = party_hp();
     // The session hears the spell, as a script may wait for one (Treasures'
     // Cortarra); without one the party casts it alone.
-    if (dax())
+    const auto casting = dax() ? dax()->cast_outside_combat(user, patient, id.utf8().get_data())
+                               : campaign_->use_camp_action(user, patient, id.utf8().get_data());
+    if (casting.miscast)
     {
-        if (!dax()->cast_outside_combat(user, patient, id.utf8().get_data()))
-        {
-            return i18n::text(N_("That has no effect underwater!"));
-        }
+        return i18n::format(N_("{name} miscasts a spell."), {{"name", member_name(user)}});
     }
-    else
+    if (!casting.worked)
     {
-        campaign_->use_camp_action(user, patient, id.utf8().get_data());
+        return i18n::text(N_("That has no effect underwater!"));
     }
     if (id.begins_with("detect_magic"))
     {

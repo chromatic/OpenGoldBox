@@ -516,19 +516,6 @@ void end_pool_animation(Combatant &target);
 // strength the points); and Spiritual Hammer (23), whose hammer goes with it.
 [[nodiscard]] bool lasting_condition(const Effect &effect, GoldBoxGame game) noexcept;
 
-// Whether the game lets its Scroll of Protection from Dragon Breath be read
-// outside a fight, its protection (273) lasting into the next: every game from
-// Secret on, where it lasts a minute a level (viewchar.pas, UseItem; their
-// spell tables' row 95: gdconsts.pas and spelltab.c). Curse's and Gateway's
-// lasts no time.
-[[nodiscard]] constexpr bool breath_scroll_before_fights(GoldBoxGame game) noexcept
-{
-    return game == GoldBoxGame::secret_of_the_silver_blades ||
-           game == GoldBoxGame::champions_of_krynn || game == GoldBoxGame::death_knights_of_krynn ||
-           vga_engine(game) || game == GoldBoxGame::dark_queen_of_krynn ||
-           game == GoldBoxGame::unlimited_adventures;
-}
-
 // The games whose own boots of speed double a movement: Secret, Death Knights,
 // the 256-color games and Unlimited Adventures. There a movement takes whole
 // squares at each step, Haste's double, Slow's half and then the boots' double
@@ -584,6 +571,7 @@ struct HammerMaking
                ? 0xff
                : 0x07;
 }
+
 // Removes one stored spell and updates the native spell-count name component.
 void clear_scroll_entry(por::ItemRecord &item, unsigned entry, GoldBoxGame game);
 
@@ -624,6 +612,17 @@ inline constexpr int rot_month_minutes = 43200, rot_charisma_a_month = 2;
 // takes it off the sheet's score (RulesModule::clock_changes). Past the
 // kit's last effect (228), so no record of the kit's names it.
 inline constexpr int charisma_rotted = kit_effect_offset + 251;
+// Pool of Radiance's Manual of Bodily Health (effhndlr.pas, EffTrainStart,
+// EffTrainManual and EffConRegeneration): a day of study, then 30 days of
+// training, then a point of Constitution. From 20 on Constitution heals a Hit
+// Point each hour instead of adding any.
+inline constexpr int studying_manual = 4, training_with_manual = 7, constitution_heals = 62;
+inline constexpr int manual_study_minutes = 1440, manual_training_minutes = 43200,
+                     constitution_heals_minutes = 60;
+// A training by the manual that is over and the sheet has yet to gain from,
+// OpenGoldBox's own marker, its strength how many (RulesModule::clock_changes
+// and lasting_changes). Past the kit's last effect, as charisma_rotted.
+inline constexpr int manual_finished = kit_effect_offset + 252;
 // UA's native weekly paladin allowance, carried separately from its cooldown.
 // The number of cures already spent remains on the cooldown, as in older saves.
 inline constexpr int ua_cure_allowance = kit_effect_offset + 249;
@@ -746,8 +745,7 @@ enum class ReadyRefusal
 // Why the creature may not ready `chosen`; nothing when it may.
 [[nodiscard]] std::optional<ReadyRefusal> readying_refusal(const CarriedItem &chosen,
                                                            std::span<const CarriedItem> readied,
-                                                           const ItemUser &user,
-                                                           GoldBoxGame game);
+                                                           const ItemUser &user, GoldBoxGame game);
 // The readied items, by their indices in `readied`, that stand in the way
 // of readying `chosen`: the one whose place or stack of arrows or quarrels
 // it would take (place_taken), and those whose hands it needs (hands_full).
@@ -755,9 +753,8 @@ enum class ReadyRefusal
 // for it; a one-handed item needs the hand of a two-handed one. Where the
 // rules cannot tell which (a third ring, or two one-handed items beside a
 // one-handed one), that refusal names none.
-[[nodiscard]] std::vector<std::size_t> items_in_the_way(const CarriedItem &chosen,
-                                                        std::span<const CarriedItem> readied,
-                                                        GoldBoxGame game);
+[[nodiscard]] std::vector<std::size_t>
+items_in_the_way(const CarriedItem &chosen, std::span<const CarriedItem> readied, GoldBoxGame game);
 // A creature's record as a fight keeps it to work its numbers out again as
 // it readies an item (combatant_from_record): the fields those numbers read.
 [[nodiscard]] std::string encode_fight_record(const por::CharacterRecord &record);

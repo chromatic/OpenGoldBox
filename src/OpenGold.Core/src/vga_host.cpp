@@ -716,20 +716,21 @@ Image VgaHost::treasures_overland_view(const TourHost &tour) const
     return view;
 }
 
-bool RolfTourSession::read_scroll_outside_combat(MemberId reader, std::uint64_t item,
-                                                 MemberId patient, std::string_view action)
+CampCasting RolfTourSession::read_scroll_outside_combat(MemberId reader, std::uint64_t item,
+                                                        MemberId patient, std::string_view action)
 {
     return apply_camp_spell(reader, patient, std::string(action), item);
 }
 
-bool RolfTourSession::cast_outside_combat(MemberId caster, MemberId patient,
-                                         const std::string &action)
+CampCasting RolfTourSession::cast_outside_combat(MemberId caster, MemberId patient,
+                                                 const std::string &action)
 {
     return apply_camp_spell(caster, patient, action, std::nullopt);
 }
 
-bool RolfTourSession::apply_camp_spell(MemberId caster, MemberId patient, const std::string &action,
-                                      std::optional<std::uint64_t> scroll)
+CampCasting RolfTourSession::apply_camp_spell(MemberId caster, MemberId patient,
+                                              const std::string &action,
+                                              std::optional<std::uint64_t> scroll)
 {
     log_player("member " + std::to_string(caster) + " casts " + action);
     if (!campaign_ || campaign_->in_combat())
@@ -752,7 +753,7 @@ bool RolfTourSession::apply_camp_spell(MemberId caster, MemberId patient, const 
         {
             throw std::runtime_error("That spell cannot be cast now");
         }
-        return false;
+        return {.worked = false};
     }
     const auto selected = selected_character_.index < campaign_->state().slots.size()
                               ? campaign_->state().slots[selected_character_.index]
@@ -761,16 +762,12 @@ bool RolfTourSession::apply_camp_spell(MemberId caster, MemberId patient, const 
     const bool was_animated =
         selected && game() == GoldBoxGame::pool_of_radiance &&
         campaign_->member(selected).vitals.description == original::animated_description;
-    if (scroll)
+    const auto casting = scroll
+                             ? campaign_->read_scroll(caster, *scroll, patient, action, underwater)
+                             : campaign_->use_camp_action(caster, patient, action);
+    if (!casting.worked)
     {
-        if (!campaign_->read_scroll(caster, *scroll, patient, action, underwater))
-        {
-            return false;
-        }
-    }
-    else
-    {
-        campaign_->use_camp_action(caster, patient, action);
+        return casting;
     }
     // A journey/camp menu can retain a loaded character record. Keep its HP
     // current after the player's spell, so the next LOAD cannot undo healing.
@@ -809,7 +806,7 @@ bool RolfTourSession::apply_camp_spell(MemberId caster, MemberId patient, const 
         const auto start = name.find(cast_prefix);
         if (start == std::string_view::npos)
         {
-            return true;
+            return {};
         }
 
         name.remove_prefix(start);
@@ -821,7 +818,7 @@ bool RolfTourSession::apply_camp_spell(MemberId caster, MemberId patient, const 
     if (game() != GoldBoxGame::treasures_of_the_savage_frontier || !canonical || !can_leave() ||
         machine_.variable(last_spell) != awaiting_spell)
     {
-        return true;
+        return {};
     }
     // The script reads the spell by the game's own number.
     for (int number = 1; number <= 0xFF; ++number)
@@ -835,7 +832,7 @@ bool RolfTourSession::apply_camp_spell(MemberId caster, MemberId patient, const 
     pending_movement_.reset();
     begin_event(EventTrigger::step);
     advance(0);
-    return true;
+    return {};
 }
 
 void VgaHost::treasures_program(TourHost &tour, const EclRequest &request, unsigned number)
@@ -1500,8 +1497,8 @@ VgaHost::FixOutcome VgaHost::fix_party(TourHost &tour, const Dice &dice)
         cures.cure_blindness += slot_count(numbers.cleric_slots[2]);
     }
     const unsigned raising = cures.resurrection > 0
-                                     ? std::min(cures.resurrection, dead_members) * 105
-                                     : std::min(cures.raise_dead, dead_members) * 75;
+                                 ? std::min(cures.resurrection, dead_members) * 105
+                                 : std::min(cures.raise_dead, dead_members) * 75;
     if (!treasures && cures.resurrection == 0)
     {
         cures.raise_dead = 0; // ComputeCureTime / cure_clock clears the count after timing it.
@@ -2398,10 +2395,10 @@ std::string VgaHost::romance_text(TourHost &tour, unsigned entry)
     };
     const auto pronoun = [&](MemberId id)
     {
-        const auto gender =
-            in_party(id) ? original::gender_from_id(
-                               tour.campaign()->member(id).character.creation_data().gender)
-                         : original::Gender::male;
+        const auto gender = in_party(id)
+                                ? original::gender_from_id(
+                                      tour.campaign()->member(id).character.creation_data().gender)
+                                : original::Gender::male;
         return std::string(original::possessive_pronoun(gender));
     };
     // A third member: the first standing one neither of the pair nor named

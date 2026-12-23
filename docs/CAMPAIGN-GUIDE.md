@@ -2870,7 +2870,9 @@ gear.
      the undead (type 4) 2 better and harder (`EffUndeadSlayer`).
      *Curse*'s ring of spell failure (74) spoils half its bearer's spells in
      a fight: a memorized one is kept, an item's charge is spent and the
-     caster's actions end (`magic.pas`, `CastSpell`). Its bearer, and that of
+     caster's actions end (`magic.pas`, `CastSpell`). In camp it spoils half
+     too: a memorized spell is kept, and an item's charge in *Curse* but not
+     in *Gateway*. Its bearer, and that of
      *Curse*'s dragon slayer (75), strikes no enemy leaving its side, there
      and in *Gateway* (`cbtacts.pas`, `AttacksOfOpportunity`). *Champions*' mace of
      disruption (117) destroys the undead its records flag and strikes the
@@ -3176,7 +3178,11 @@ gear.
      Animate Dead (the human dead rise whole for the caster, and collapse at
      0), Slow Poison (one killed by poison stands with 1 Hit Point, and dies
      if the poison outlasts the spell) and Snake Charm. Enlarge, Reduce and
-     Strength came with magic (plan step 5). Restoration, in the fights of
+     Strength came with magic (plan step 5). Cast in camp they join what the
+     member has, and the greatest Strength counts; after *Pool of Radiance*
+     one that would not strengthen the member lays nothing, a globe of
+     invulnerability stops the 256-color games' Enlarge, and *Secret*'s only
+     lengthens an earlier one (`AdjustForNewStrength`). Restoration, in the fights of
      *Pool of Radiance*, *Curse* and *Gateway* as in camp, gives a drained
      level and its share of the Hit Points back at once (`SpellRestoration`;
      `drained_level` marks what it would give).
@@ -3222,11 +3228,17 @@ gear.
      Shield does not stop), the Potion of Healing, Dust of Disappearance
      (never singled out, 4 harder to hit) and the Necklace of Missiles; the
      Potion of Giant Strength came with Strength (plan step 5) and lasts 1d4
-     x 10 + 40 rounds in every game (`CalcSpellDuration`). The potions of
-     healing, speed, giant strength and invisibility, and the one that casts
-     Cure Light Wounds (1d8), may be drunk in camp as well, their effects
-     running by the minute (`CastSpell`); every game from *Secret* on lets its
-     Scroll of Protection from Dragon Breath be read there too. *Treasures*'
+     x 10 + 40 rounds in every game (`CalcSpellDuration`). A camp lets
+     every item be used whose power has a camp target in its game's table
+     (`CastSpell`): the potions and protections work on their user, Dust of
+     Disappearance on the party, each member for (1d10 + 10) x 10 minutes, and
+     an ordinary spell (Bless, Cure Light Wounds, Find Traps, Stone to Flesh)
+     or Keoghtum's Ointment as from a scroll, on the member chosen in the Cast
+     panel. A use takes a charge as in a fight. The protections last by the
+     table: for good in *Curse* and *Gateway*. *Pool of Radiance*'s Manual of
+     Bodily Health takes a day's study and 30 days' training, on the road or
+     in a fight, and then adds a point of Constitution with its share of Hit
+     Points, or from 20 on heals a Hit Point an hour (`EffTrainManual`). *Treasures*'
      lucky papers, jumping boots, maps and one more item (special bytes 0Eh
      to 11h) cast no spell when used (`UseItem`); what they do instead is not
      played yet. *Death

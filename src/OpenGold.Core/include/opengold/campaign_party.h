@@ -223,8 +223,8 @@ struct PartyState
     std::array<MemberId, 8> slots{};
     MemberId next_id{1};
     PartySlot selected_slot{};
-    MemberId leader{};  // Speaks for the party and buys in shops; 0 means the first member.
-    Purse wealth{};     // Pooled for player purchases, including in Champions.
+    MemberId leader{}; // Speaks for the party and buys in shops; 0 means the first member.
+    Purse wealth{};    // Pooled for player purchases, including in Champions.
     // The steel a Champions saved game's bank held when its characters came
     // into Death Knights, 100 for each lot in its 4C33h, which Death Knights'
     // vault starts with (saveload.pas, LoadVault); 0 once the vault has it.
@@ -274,6 +274,19 @@ enum class ShopCurrency
     gold,
     steel,
     platinum
+};
+
+// How a spell cast, or an item used, outside a fight came out.
+struct CampCasting
+{
+    bool worked{true};
+    // The caster's own gear spoiled it (rules::CampMiscast).
+    bool miscast{};
+
+    explicit operator bool() const
+    {
+        return worked;
+    }
 };
 
 // One shared campaign value store. Sessions share this owner, never separate PCs.
@@ -528,7 +541,7 @@ class CampaignParty
     // and the book's magic is spent.
     void read_manual(MemberId id, std::uint64_t item);
     // Drinks one of a potion stack the member carries, outside combat (MAGIC-3).
-    void drink_potion(MemberId id, std::uint64_t item);
+    CampCasting drink_potion(MemberId id, std::uint64_t item);
     // Spends a charge of a Wand of Secrets the member carries, outside combat
     // (SECRET-1). Throws when the wand has none left or the member cannot act.
     void use_wand_of_secrets(MemberId id, std::uint64_t item);
@@ -819,9 +832,9 @@ class CampaignParty
     [[nodiscard]] std::vector<std::string> memorized_spells(MemberId id) const;
     [[nodiscard]] bool camp_action_needs_confirmation(MemberId target,
                                                       std::string_view action) const;
-    // Atomic: on failure nothing changes.
-    void use_camp_action(MemberId user, MemberId target, std::string_view action,
-                         bool confirmed = false);
+    // Atomic: on a throw nothing changes.
+    CampCasting use_camp_action(MemberId user, MemberId target, std::string_view action,
+                                bool confirmed = false);
     // The first active member who can cast Identify now, if any. Identify is
     // cast on an item, so camp_actions() leaves it out.
     [[nodiscard]] std::optional<MemberId> identifier() const;
@@ -841,10 +854,10 @@ class CampaignParty
                                                                 std::uint64_t item) const;
     // Reads one of scroll_actions() on `target`, which a spell for the whole
     // party ignores; the spell leaves the scroll, and a scroll with none left
-    // is gone. False when the reading failed (Use Magic Device's Arcana check)
+    // is gone. It has not worked when the reading failed (Use Magic Device's Arcana check)
     // and the spell was lost to no effect. Atomic: on a throw nothing changes.
-    bool read_scroll(MemberId reader, std::uint64_t item, MemberId target, std::string_view action,
-                     bool underwater = false);
+    CampCasting read_scroll(MemberId reader, std::uint64_t item, MemberId target,
+                            std::string_view action, bool underwater = false);
     // A spell on a scroll the member can copy into its spellbook now: its place
     // on the scroll and its level.
     using ScrollCopy = rules::ScrollCopy;
@@ -973,6 +986,7 @@ class CampaignParty
     [[nodiscard]] PartyMember preview_level(MemberId id,
                                             const rules::AdvancementChoice &choice) const;
     [[nodiscard]] std::vector<DoorAttempt> cast_knock(int difficulty);
+
     // What an equipment change leaves the member with: the items readied
     // and, where a unit left its stack, the inventory and its item sources.
     struct EquipmentOutcome
@@ -1116,8 +1130,8 @@ class CampaignParty
     [[nodiscard]] static unsigned player_characters_in(const PartyState &state);
     void join(MemberId id, bool npc);
     void take_revival_changes(PartyMember &raised, rules::Revival by) const;
-    bool read_original_scroll(MemberId user, std::uint64_t item, MemberId target,
-                              const rules::CampAction &chosen, bool underwater);
+    CampCasting read_original_scroll(MemberId user, std::uint64_t item, MemberId target,
+                                     const rules::CampAction &chosen, bool underwater);
 };
 
 // The item's key as the rules see it: ":unidentified" is added while its magic

@@ -1596,6 +1596,7 @@ class EquipmentRules
                                                            std::span<const std::string> candidates,
                                                            unsigned selected,
                                                            EquipmentOperation) const = 0;
+
     // The readied items, by their indices in `readied`, that stand in the
     // way of readying `item`, so that equipment_change refuses it beside
     // them: the ones a swap puts away. None where the rules cannot tell
@@ -1609,6 +1610,7 @@ class EquipmentRules
         (void)item;
         return {};
     }
+
     // Auto-equip's comparison of gear (EQUIP-1): the gear as it would be
     // equipped, rated against a target's Armor Class.
     [[nodiscard]] virtual GearRating gear_rating(const CharacterSheet &,
@@ -1630,6 +1632,7 @@ class EquipmentRules
         (void)ammunition;
         return false;
     }
+
     // Whether the character is trained with an armor or shield key and has
     // the Strength it asks; any other item suits everyone.
     [[nodiscard]] virtual bool suits(const CharacterSheet &, std::string_view key) const = 0;
@@ -1916,11 +1919,12 @@ class AdvancementRules
     // level history entries the character takes in order; none by default.
     // `sheet` is the character's as it lay dead.
     [[nodiscard]] std::vector<AdvancementChoice> revival_changes(const CharacterSheet &sheet,
-                                                                Revival by) const
+                                                                 Revival by) const
     {
         VitalState state;
         return revival_changes(sheet, by, state);
     }
+
     // The live transaction also consumes any one-time waiver before recording
     // changes, so replaying a permanent change requires no transient effects.
     [[nodiscard]] virtual std::vector<AdvancementChoice>
@@ -2154,16 +2158,27 @@ class RestRules
     RestRules &operator=(RestRules &&) = default;
 };
 
+// What a spell cast, or an item used, outside a fight comes to when the gear
+// worn makes it go astray: a memorized spell always stays, an item's use may not.
+enum class CampMiscast
+{
+    none,
+    keeps_use,
+    spends_use
+};
+
 // Magic outside a fight: camp actions, potions, scrolls and spellbooks,
 // exploration spells and the temple's services.
 class CampMagicRules
 {
   public:
     virtual ~CampMagicRules() = default;
+
     [[nodiscard]] virtual int friends_bonus(const CharacterSheet &, const VitalState &) const
     {
         return 0;
     }
+
     [[nodiscard]] virtual std::vector<CampAction> camp_actions(const CharacterSheet &,
                                                                const VitalState &) const = 0;
 
@@ -2173,6 +2188,19 @@ class CampMagicRules
     {
         return false;
     }
+
+    // Whether the spell or item a member uses now goes astray, for the gear it
+    // wears; rolled anew for each.
+    [[nodiscard]] virtual CampMiscast camp_miscast(const CharacterSheet &user,
+                                                   std::span<const std::string> gear,
+                                                   RandomState &random_state) const
+    {
+        (void)user;
+        (void)gear;
+        (void)random_state;
+        return CampMiscast::none;
+    }
+
     // Uses one of camp_actions() on the target. A character acting on itself
     // passes the same VitalState as both user and target.
     virtual void use_camp_action(const CharacterSheet &user, VitalState &user_state,

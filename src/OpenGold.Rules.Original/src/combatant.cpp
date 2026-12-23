@@ -2335,7 +2335,6 @@ bool lasting_condition(const Effect &effect, GoldBoxGame game) noexcept
         (code == canonical_effect(50, game) || code == canonical_effect(57, game) ||
          code == canonical_effect(68, game));
     const bool helpless_for_good = code == helpless && effect.minutes == 0;
-    const bool breath_scroll = breath_scroll_before_fights(game) && code == 273;
     const bool native_venom =
         game == GoldBoxGame::dark_queen_of_krynn &&
         (code == dark_queen_effect::venomed || code == dark_queen_effect::rot_recovery ||
@@ -2347,12 +2346,19 @@ bool lasting_condition(const Effect &effect, GoldBoxGame game) noexcept
     const bool animal_spell =
         (code == 269 && game != GoldBoxGame::pool_of_radiance) ||
         (game == GoldBoxGame::death_knights_of_krynn && code == canonical_effect(69, game));
+    // The charged items' own effects, which no game's clean-up after a fight
+    // takes away (gdconsts.pas, its lists of effects).
+    constexpr int dust = 71, resist_paralysis = 109, breath_protection = 273;
+    const bool item_power = code == dust || code == resist_paralysis || code == breath_protection;
+    const bool manual = game == GoldBoxGame::pool_of_radiance &&
+                        (code == studying_manual || code == training_with_manual ||
+                         code == constitution_heals || code == manual_finished);
     const bool kit_detection = game == GoldBoxGame::unlimited_adventures && code == 5;
     return (game == GoldBoxGame::unlimited_adventures && code == ua_cure_allowance) ||
            (code != 0 && code == barkskin_spell_effect(game)) || fire_shield || animal_spell ||
            (game == GoldBoxGame::pool_of_radiance && code == pool_animation) || kit_detection ||
            effect.saved_native_id != 0 || pool_rot || kit_rot || champions_ailment ||
-           helpless_for_good || breath_scroll || native_venom ||
+           helpless_for_good || item_power || manual || native_venom ||
            std::ranges::find(lasting, code) != lasting.end();
 }
 

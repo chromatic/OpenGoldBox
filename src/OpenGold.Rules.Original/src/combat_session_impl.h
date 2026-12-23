@@ -1268,10 +1268,12 @@ class Session final : public rules::CombatSession
     void end_actions(Fighter &fighter);
     void note_attack(const Fighter &attacker, Fighter &defender);
     void make_attack(Fighter &attacker, Fighter &defender, bool from_behind);
+
     [[nodiscard]] bool can_target(const Fighter &attacker, const Fighter &target) const
     {
         return detail::can_target(attacker, target, game_);
     }
+
     [[nodiscard]] std::optional<std::string> attack_verb(const Fighter &attacker,
                                                          const Fighter &target) const;
     [[nodiscard]] bool enemy_next_to(const Fighter &f) const;
@@ -1316,6 +1318,7 @@ class Session final : public rules::CombatSession
     void paralyze(Fighter &victim, int minutes, int modifier);
     [[nodiscard]] bool entangled(const Fighter &f) const;
     void rot_a_month(Fighter &f, const Effect &ended);
+    void manual_moves_on(Fighter &f, int code);
     void kill(Fighter &victim, std::string_view message = "{name} is killed.");
     void drain_levels(Fighter &victim, int levels);
     void restore_level(Fighter &target);

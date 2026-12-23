@@ -396,6 +396,13 @@ class ForwardingModule : public rules::RulesModule, public rules::RestResourceRu
         return rules_->writable_spells(sheet);
     }
 
+    rules::CampMiscast camp_miscast(const rules::CharacterSheet &user,
+                                    std::span<const std::string> gear,
+                                    RandomState &random_state) const override
+    {
+        return rules_->camp_miscast(user, gear, random_state);
+    }
+
     void use_camp_action(const rules::CharacterSheet &user, rules::VitalState &user_state,
                          const rules::CharacterSheet &target, rules::VitalState &target_state,
                          std::string_view action, RandomState &random_state) const override
@@ -733,10 +740,12 @@ class ForwardingModule : public rules::RulesModule, public rules::RestResourceRu
                                    std::string_view action,
                                    RandomState &random_state) const override
     {
-        return rules_->use_original_party_scroll(user, user_state, party, scroll, action, random_state);
+        return rules_->use_original_party_scroll(user, user_state, party, scroll, action,
+                                                 random_state);
     }
 
-    int friends_bonus(const rules::CharacterSheet &sheet, const rules::VitalState &state) const override
+    int friends_bonus(const rules::CharacterSheet &sheet,
+                      const rules::VitalState &state) const override
     {
         return rules_->friends_bonus(sheet, state);
     }
@@ -777,8 +786,9 @@ class ForwardingModule : public rules::RulesModule, public rules::RestResourceRu
         return rules_->offers_temple_repair();
     }
 
-    std::optional<rules::AdvancementChoice> repair_temple_member(const rules::CharacterSheet &sheet,
-                                                                 rules::VitalState &state) const override
+    std::optional<rules::AdvancementChoice>
+    repair_temple_member(const rules::CharacterSheet &sheet,
+                         rules::VitalState &state) const override
     {
         return rules_->repair_temple_member(sheet, state);
     }

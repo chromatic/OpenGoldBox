@@ -2014,8 +2014,9 @@ void remove_curse_frees_from_a_cursed_item_in_camp(GoldBoxGame game)
         const auto scroll = test::give(camp.party, camp.cleric,
                                        item_of(cleric_scroll_type, false, {remove_curse, 0, 0}));
         camp.party.equip(camp.cleric, scroll, rules::EquipmentOperation::equip);
-        check(camp.party.read_scroll(camp.cleric, scroll, camp.fighter,
-                                     "0:" + cast_action(remove_curse)),
+        check(camp.party
+                  .read_scroll(camp.cleric, scroll, camp.fighter, "0:" + cast_action(remove_curse))
+                  .worked,
               "The cleric reads Remove Curse");
     };
 
@@ -2058,9 +2059,9 @@ void restoration_does_nothing_for_the_undrained()
                                    item_of(cleric_scroll_type, false, {restoration, 0, 0}));
     camp.party.equip(camp.cleric, scroll, rules::EquipmentOperation::equip);
     const auto before = camp.party.member(camp.fighter);
-    check(
-        camp.party.read_scroll(camp.cleric, scroll, camp.fighter, "0:" + cast_action(restoration)),
-        "The cleric reads Restoration");
+    check(camp.party.read_scroll(camp.cleric, scroll, camp.fighter, "0:" + cast_action(restoration))
+              .worked,
+          "The cleric reads Restoration");
     const auto &after = camp.party.member(camp.fighter);
     check(after.character.sheet().original->class_levels ==
                   before.character.sheet().original->class_levels &&

@@ -99,7 +99,7 @@ std::vector<int> heal_cures(GoldBoxGame game)
 // a day's rest its sheet's.
 std::vector<int> spells_left(const CharacterSheet &sheet, const VitalState &state)
 {
-    if (const auto last = Combatant::decode(state.resources,game_of(sheet.identity)))
+    if (const auto last = Combatant::decode(state.resources, game_of(sheet.identity)))
     {
         return last->spells;
     }
@@ -134,6 +134,19 @@ bool has_any(const CharacterSheet &sheet, const VitalState &state, std::span<con
                                {
                                    return condition(conditions, code) != nullptr;
                                });
+}
+
+// A training by the Manual of Bodily Health is over; its gain waits for the
+// sheet (manual_finished).
+void finish_manual(std::vector<Effect> &conditions)
+{
+    const auto finished = std::ranges::find(conditions, manual_finished, &Effect::code);
+    if (finished == conditions.end())
+    {
+        conditions.push_back({manual_finished, 0, 1, false});
+        return;
+    }
+    ++finished->strength;
 }
 
 // A disease that has taken hold, as hours and ten minutes pass
@@ -277,6 +290,50 @@ void hold_poison_back(int caster_level, const CharacterSheet &target, VitalState
                       });
 }
 
+namespace
+{
+// Whether Enlarge or Strength lays its effect on a member (magic.pas,
+// SpellEnlarge and SpellStrength; spellfx.c, spell_enlarge): in Pool of
+// Radiance always, asleep while the member is as strong itself; in the later
+// games only one stronger than the member's own Strength. The 256-color
+// games' Enlarge also stops at a globe of invulnerability.
+bool strength_spell_takes(const std::vector<Effect> &conditions, int number, GoldBoxGame game,
+                          bool stronger)
+{
+    constexpr int minor_globe = 263, globe_of_invulnerability = 457;
+    if (game == GoldBoxGame::pool_of_radiance)
+    {
+        return true;
+    }
+    const bool globes_stop_it =
+        number == enlarge &&
+        (game == GoldBoxGame::pools_of_darkness ||
+         game == GoldBoxGame::treasures_of_the_savage_frontier ||
+         game == GoldBoxGame::dark_queen_of_krynn || game == GoldBoxGame::unlimited_adventures);
+    return stronger && !(globes_stop_it && (condition(conditions, minor_globe) ||
+                                            condition(conditions, globe_of_invulnerability)));
+}
+
+// A Strength effect joins those the member has, the best of which counts
+// (fxengine.pas, AddEffect), so a weaker casting never hides a stronger one.
+// Secret's Enlarge only lengthens the one there (its AddEffectWithMessage).
+void add_strength_effect(std::vector<Effect> &effects, const Effect &added, GoldBoxGame game)
+{
+    constexpr int enlarged = 12;
+    const auto same = std::ranges::find(effects, added.code, &Effect::code);
+    if (game == GoldBoxGame::secret_of_the_silver_blades && added.code == enlarged &&
+        same != effects.end())
+    {
+        if (same->minutes != 0)
+        {
+            same->minutes = std::max(same->minutes, added.minutes);
+        }
+        return;
+    }
+    effects.push_back(added);
+}
+} // namespace
+
 // Enlarge, Reduce and Strength cast in camp (magic.pas): their effects last
 // into the next fight, which works out the Strength they give.
 void strengthen_in_camp(const CharacterSheet &caster, int caster_level,
@@ -306,17 +363,18 @@ void strengthen_in_camp(const CharacterSheet &caster, int caster_level,
             ? enlarged_strength(level, game)
             : strengthened(own, own_exceptional, numbers.class_levels, game,
                            roll_die(random_state, strength_spell_die(numbers.class_levels, game)));
+    if (!strength_spell_takes(conditions_of(target, state), number, game,
+                              stronger_than(base, exceptional, own, own_exceptional)))
+    {
+        return;
+    }
     const int code = number == enlarge_number ? enlarged : strength_effect;
     change_conditions(target, state,
                       [&](std::vector<Effect> &effects)
                       {
-                          std::erase_if(effects,
-                                        [code](const Effect &e)
-                                        {
-                                            return e.code == code;
-                                        });
-                          effects.push_back(
-                              {code, minutes, strength_code(base, exceptional), false});
+                          add_strength_effect(
+                              effects, {code, minutes, strength_code(base, exceptional), false},
+                              game);
                       });
 }
 
@@ -345,9 +403,7 @@ void lay_camp_effect(const CharacterSheet &caster, int caster_level, const Chara
     const auto &known = *spell(number, game_of(caster.identity));
     const int level = caster_level;
     int minutes = known.minutes_fixed + known.minutes_per_level * level;
-    int strength = known.caster_class == SpellClass::item ? 0
-                   : number == mirror_image               ? roll_die(random_state, 4)
-                                                          : level;
+    int strength = number == mirror_image ? roll_die(random_state, 4) : level;
     int code = known.effect;
     if (code == 0)
     {
@@ -365,6 +421,11 @@ void lay_camp_effect(const CharacterSheet &caster, int caster_level, const Chara
     {
         minutes = 1440;
     }
+    // The dust hides each member for a time of its own (CalcSpellDuration).
+    if (number == dust_of_disappearance)
+    {
+        minutes = (roll_die(random_state, 10) + 10) * 10;
+    }
     if (number == protection_from_fire &&
         level_in(original_numbers(target).class_levels, ClassSlot::ranger) == 0)
     {
@@ -375,12 +436,19 @@ void lay_camp_effect(const CharacterSheet &caster, int caster_level, const Chara
     change_conditions(target, state,
                       [&](std::vector<Effect> &effects)
                       {
+                          // As in a fight (add_with_message), one that lasts
+                          // longer stays.
                           std::erase_if(effects,
-                                        [code](const Effect &e)
+                                        [code, minutes](const Effect &e)
                                         {
-                                            return e.code == code;
+                                            return e.code == code &&
+                                                   (minutes == 0 ||
+                                                    (e.minutes != 0 && e.minutes <= minutes));
                                         });
-                          effects.push_back({code, minutes, strength, false});
+                          if (std::ranges::find(effects, code, &Effect::code) == effects.end())
+                          {
+                              effects.push_back({code, minutes, strength, false});
+                          }
                       });
 }
 

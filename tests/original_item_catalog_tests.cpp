@@ -2125,66 +2125,100 @@ void check_charges(const Catalog &catalog, const por::ItemRecord &item, const Po
 enum class CampUse
 {
     works,
-    refused, // "is a combat-only item"
-    missing  // KNOWN GAP, as the rules stand today: the original allows it
+    refused // "is a combat-only item"
 };
 
-CampUse camp_use(int number, GoldBoxGame game)
+CampUse camp_use(int number)
 {
     switch (number)
     {
+    case 1:
     case 3:
+    case 22:
     case 57:
     case 59:
     case 62:
+    case 63:
+    case 67:
+    case 95:
+    case 96:
     case 97:
     case 99:
-        return CampUse::works;
-    case 63:
-        return power_of(number, game)->use == Use::makes_younger ? CampUse::works
-                                                                 : CampUse::missing;
-    case 95:
-        return one_of(game, {curse, gateway}) ? CampUse::missing : CampUse::works;
-    case 96:
-        return game == death_knights ? CampUse::works : CampUse::missing;
-    case 1:
-    case 22:
-    case 67:
     case 113:
-        return CampUse::missing;
+        return CampUse::works;
     default:
         return CampUse::refused;
     }
 }
 
+// Uses an item in camp: the spell or power it offers, on the user and the
+// mark or on the mark alone, or drunk by its user.
+void use_in_camp(const Catalog &catalog, const std::string &key, const rules::CharacterSheet &sheet,
+                 rules::VitalState &user_state, rules::VitalState &mark_state, RandomState &random)
+{
+    const auto offered = catalog.rules->scroll_actions(sheet, user_state, key);
+    if (offered.empty())
+    {
+        catalog.rules->drink_potion(sheet, user_state, key, random);
+        return;
+    }
+    const auto &action = offered.front();
+    if (action.whole_party)
+    {
+        std::vector<rules::CampTarget> party{{sheet, user_state}, {sheet, mark_state}};
+        (void)catalog.rules->use_original_party_scroll(sheet, user_state, party, key, action.id,
+                                                       random);
+        return;
+    }
+    (void)catalog.rules->use_original_scroll(sheet, user_state, sheet, mark_state, key, action.id,
+                                             random);
+}
+
+// Bless and the dust go on the whole party, Cure Light Wounds and Stone to
+// Flesh on the member chosen, and every other power on its user.
 void check_camp_use(const Catalog &catalog, const por::ItemRecord &item, int number,
                     const Power &power)
 {
     const auto key = por::original_item_key(item);
     const auto name = describe(catalog.game, item);
-    const bool works = camp_use(number, catalog.game) == CampUse::works;
+    const bool works = camp_use(number) == CampUse::works;
     expect(catalog.rules->usable_outside_combat(key) == works,
            name + (works ? " is refused in camp" : " works in camp: check it"));
     if (!works)
     {
         return;
     }
-    const auto sheet = sheet_of(holders[0], catalog.game);
+    constexpr int find_traps_effect = 19, studying = 4;
+    const bool for_party = number == 1 || power.effect == dust;
+    const bool on_mark = number == 3 || number == 113;
+    const int effect = number == 22 ? find_traps_effect : number == 67 ? studying : power.effect;
+    const auto lies_on = [&](const rules::VitalState &state)
+    {
+        const auto carried = original::carried_state(state.resources, catalog.game);
+        return std::ranges::find(carried.conditions, effect, &original::Effect::code) !=
+               carried.conditions.end();
+    };
     Rolled healed;
     for (std::uint64_t seed = 1; seed <= power_seeds; ++seed)
     {
         // Hurt by more than any of them heals.
         constexpr int wounds = 20;
-        auto hale = sheet;
+        auto hale = sheet_of(holders[0], catalog.game);
         hale.hit_points = 50;
-        rules::VitalState state{hale.hit_points - wounds, false, {}, {}};
+        rules::VitalState user_state{hale.hit_points - wounds, false, {}, {}};
+        rules::VitalState mark_state = user_state;
+        if (number == 113)
+        {
+            mark_state = {0, false, {}, std::string(original::stoned_description)};
+        }
         RandomState random{seed};
-        catalog.rules->drink_potion(hale, state, key, random);
-        healed.add(state.hit_points - (hale.hit_points - wounds));
-        const auto carried = original::carried_state(state.resources, catalog.game);
-        const bool laid = std::ranges::find(carried.conditions, power.effect,
-                                            &original::Effect::code) != carried.conditions.end();
-        expect(power.use != Use::lays || laid, name + " lays its effect in camp");
+        use_in_camp(catalog, key, hale, user_state, mark_state, random);
+        healed.add((on_mark ? mark_state : user_state).hit_points - (hale.hit_points - wounds));
+        expect(effect == 0 || lies_on(user_state), name + " lays its effect in camp");
+        expect(effect == 0 || lies_on(mark_state) == for_party,
+               name + (for_party ? " misses the party in camp" : " reaches others in camp"));
+        expect(number != 113 || (mark_state.hit_points == 1 && mark_state.description.empty()),
+               name + " frees a statue in camp");
     }
     expect(power.use != Use::heals || healed.are(power.dice),
            name + " heals " + healed.text() + " in camp");
