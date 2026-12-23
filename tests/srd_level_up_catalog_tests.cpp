@@ -1354,6 +1354,15 @@ std::vector<Character> climb(std::string_view klass)
 {
     CampaignParty party(module());
     const auto id = party.add_pc(created(klass, even_scores));
+    auto unchosen = party.member(id).character.creation_data();
+    unchosen.cantrips = {};
+    const auto asked = srd5::character_rules()->spell_choice_options(unchosen);
+    check(std::none_of(asked.learning.begin(), asked.learning.end(),
+                       [](const auto &group)
+                       {
+                           return group.id.starts_with("cantrips:");
+                       }),
+          std::string(klass) + ": creation asks for its cantrips once, apart from its spells");
     Expected who{{klass}, even_scores};
     std::vector<Character> levels;
     for (unsigned level = 1;; ++level)

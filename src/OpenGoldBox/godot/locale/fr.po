@@ -948,7 +948,7 @@ msgstr "Aspersion acide"
 msgid "Acid Spray"
 msgstr "Jet d’acide"
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:369
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:365
 msgid "Acolyte"
 msgstr "Acolyte"
 
@@ -1037,7 +1037,7 @@ msgstr "Action ; contact ; soigne 2d8 + modificateur de Sagesse."
 msgid "Active conditions are shown in the character status."
 msgstr "Les conditions actives sont affichées dans l’état du personnage."
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:365
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:361
 msgid "Acts destructively with little regard for rules or others."
 msgstr "Agit de manière destructive, sans tenir compte des règles ni des autres."
 
@@ -1840,19 +1840,19 @@ msgstr "Attaques/rd"
 msgid "Attribute"
 msgstr "Caractéristique"
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:373
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:369
 msgid "Attribute bonuses: Constitution, Intelligence, Wisdom.\nSkills: Arcana, History.\nFeat: Magic Initiate (Wizard)."
 msgstr "Bonus de caractéristique : Constitution, Intelligence, Sagesse.\nCompétences : Arcanes, Histoire.\nDon : Initié à la magie (magicien)."
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:371
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:367
 msgid "Attribute bonuses: Dexterity, Constitution, Intelligence.\nSkills: Sleight of Hand, Stealth.\nFeat: Alert."
 msgstr "Bonus de caractéristique : Dextérité, Constitution, Intelligence.\nCompétences : Escamotage, Discrétion.\nDon : Alerte."
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:369
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:365
 msgid "Attribute bonuses: Intelligence, Wisdom, Charisma.\nSkills: Insight, Religion.\nFeat: Magic Initiate (Cleric)."
 msgstr "Bonus de caractéristique : Intelligence, Sagesse, Charisme.\nCompétences : Intuition, Religion.\nDon : Initié à la magie (clerc)."
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:375
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:371
 msgid "Attribute bonuses: Strength, Dexterity, Constitution.\nSkills: Athletics, Intimidation.\nFeat: Savage Attacker."
 msgstr "Bonus de caractéristique : Force, Dextérité, Constitution.\nCompétences : Athlétisme, Intimidation.\nDon : Attaquant sauvage."
 
@@ -1946,7 +1946,7 @@ msgstr "Blessure grave"
 msgid "Badly hurt chance"
 msgstr "Risque de blessure grave"
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:359
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:355
 msgid "Balances competing principles or acts according to circumstances."
 msgstr "Concilie des principes opposés ou agit selon les circonstances."
 
@@ -3175,15 +3175,15 @@ msgstr "Conduit divin"
 msgid "Channel Divinity: two uses, one back on a Short Rest, for Divine Spark (heal or harm 1d8 + Wisdom within 30 feet) or Turn Undead."
 msgstr "Conduit divin : deux utilisations, une récupérée lors d’un repos court, pour Étincelle divine (guérison ou contamination de 1d8 + Sagesse à 30 pieds) ou Renvoi des morts-vivants."
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:142 src/OpenGold.Rules.Srd5/src/character_rules.cpp:365
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:142 src/OpenGold.Rules.Srd5/src/character_rules.cpp:361
 msgid "Chaotic Evil"
 msgstr "Chaotique Mauvais"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:138 src/OpenGold.Rules.Srd5/src/character_rules.cpp:357
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:138 src/OpenGold.Rules.Srd5/src/character_rules.cpp:353
 msgid "Chaotic Good"
 msgstr "Chaotique Bon"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:140 src/OpenGold.Rules.Srd5/src/character_rules.cpp:361
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:140 src/OpenGold.Rules.Srd5/src/character_rules.cpp:357
 msgid "Chaotic Neutral"
 msgstr "Chaotique Neutre"
 
@@ -4346,7 +4346,7 @@ msgstr "Un type de créature ne peut plus interrompre le repos du groupe."
 msgid "Crew"
 msgstr "Équipage"
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:371
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:367
 msgid "Criminal"
 msgstr "Criminel"
 
@@ -5179,11 +5179,11 @@ msgstr "Souffle du dragon : foudre"
 msgid "Dragon's Breath: Poison"
 msgstr "Souffle du dragon : poison"
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:318
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:314
 msgid "Dragonborn"
 msgstr "Drakéide"
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:318
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:314
 msgid "Dragonborn trace their line to dragons, whose power shows in their scales and their breath.\n\nRacial traits:\n- Draconic Ancestry: a kind of dragon that sets your breath's damage and your resistance.\n- Breath Weapon: in place of an attack, a 15-foot cone or 30-foot line of 1d10 damage (2d10 from level 5, 3d10 from 11), Dexterity save for half, as many times as your Proficiency Bonus per Long Rest.\n- Damage Resistance to your ancestry's damage type."
 msgstr "Les drakéides descendent des dragons. Leurs écailles et leur souffle témoignent de cet héritage.\n\nTraits raciaux :\n- Ascendance draconique : choisissez le type de dragon qui détermine les dégâts de votre souffle et votre résistance.\n- Souffle : remplacez une attaque par un souffle en cône de 15 pieds ou en ligne de 30 pieds. Il inflige 1d10 dégâts (2d10 dès le niveau 5, 3d10 dès le niveau 11), réduits de moitié sur une sauvegarde de Dextérité réussie. Utilisations par repos long : votre bonus de maîtrise.\n- Résistance aux dégâts du type associé à votre ascendance."
 
@@ -5322,7 +5322,7 @@ msgstr "Donjon, niveaux 6 à 3"
 msgid "Dust of Disappearance"
 msgstr "Poudre de disparition"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:44 src/OpenGold.Rules.Srd5/src/character_rules.cpp:320
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:44 src/OpenGold.Rules.Srd5/src/character_rules.cpp:316
 msgid "Dwarf"
 msgstr "Nain"
 
@@ -5334,12 +5334,12 @@ msgstr "Résistance naine"
 msgid "Dwarven Toughness"
 msgstr "Robustesse naine"
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:653 src/OpenGold.Rules.Srd5/src/module.cpp:2069 src/OpenGold.Rules.Srd5/src/session_movement.cpp:1018 src/OpenGoldBox/level_up_view.cpp:429
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:649 src/OpenGold.Rules.Srd5/src/module.cpp:2069 src/OpenGold.Rules.Srd5/src/session_movement.cpp:1018 src/OpenGoldBox/level_up_view.cpp:429
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Dwarven Toughness: +{hp} maximum HP."
 msgstr "Robustesse naine : +{hp} au maximum de PV."
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:320
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:316
 msgid "Dwarves are stout, hardy folk, as enduring as the stone they work.\n\nRacial traits:\n- Dwarven Toughness: 1 more Hit Point at every level.\n- Dwarven Resilience: Resistance to Poison damage, and Advantage on saves against being Poisoned."
 msgstr "Les nains forment un peuple trapu et robuste, aussi endurant que la pierre qu’ils façonnent.\n\nTraits raciaux :\n- Robustesse naine : 1 point de vie supplémentaire à chaque niveau.\n- Résistance naine : résistance aux dégâts de poison et avantage aux jets de sauvegarde contre l’empoisonnement."
 
@@ -5545,7 +5545,7 @@ msgstr "Les esprits élémentaires voltigent autour de {name}."
 msgid "Elementals"
 msgstr "Élémentaires"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:46 src/OpenGold.Rules.Srd5/src/character_rules.cpp:322
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:46 src/OpenGold.Rules.Srd5/src/character_rules.cpp:318
 msgid "Elf"
 msgstr "Elfe"
 
@@ -5565,7 +5565,7 @@ msgstr "Élixir de jeunesse"
 msgid "Elven Lineage"
 msgstr "Lignée elfique"
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:322
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:318
 msgid "Elves are long-lived folk with the blood of the Feywild in their veins.\n\nRacial traits:\n- Trance: magic cannot put you to sleep.\n- Elven Lineage: High Elf or Wood Elf, each with its own magic.\n- Fey Ancestry: Advantage on saves against being Charmed.\n- Keen Senses: training in Insight, Perception or Survival.\n- A ghoul's claws cannot paralyze you."
 msgstr "Les elfes vivent très longtemps. Le sang de la Féerie coule dans leurs veines.\n\nTraits raciaux :\n- Transe : la magie ne peut pas vous endormir.\n- Lignée elfique : les hauts-elfes et les elfes des bois possèdent chacun leur propre magie.\n- Ascendance féerique : avantage aux jets de sauvegarde contre le charme.\n- Sens aiguisés : maîtrise de l’Intuition, de la Perception ou de la Survie.\n- Les griffes d’une goule ne peuvent pas vous paralyser."
 
@@ -6109,7 +6109,7 @@ msgstr "Aptitudes au niveau 1"
 msgid "Feeblemind"
 msgstr "Esprit faible"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:67 src/OpenGold.Rules.Srd5/src/character_rules.cpp:337 src/OpenGoldBox/ship_combat_view.cpp:69
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:67 src/OpenGold.Rules.Srd5/src/character_rules.cpp:333 src/OpenGoldBox/ship_combat_view.cpp:69
 msgid "Female"
 msgstr "Féminin"
 
@@ -6890,7 +6890,7 @@ msgstr "Gemmes {count}"
 msgid "Gender"
 msgstr "Genre"
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:337 src/OpenGold.Rules.Srd5/src/character_rules.cpp:339 src/OpenGold.Rules.Srd5/src/character_rules.cpp:341
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:333 src/OpenGold.Rules.Srd5/src/character_rules.cpp:335 src/OpenGold.Rules.Srd5/src/character_rules.cpp:337
 msgid "Gender does not change attributes or restrict class or appearance choices."
 msgstr "Le genre ne modifie pas les attributs ni ne restreint les choix de classe ou d’apparence."
 
@@ -6978,11 +6978,11 @@ msgstr "Globe d’invulnérabilité"
 msgid "Gnoll Warrior"
 msgstr "Guerrier gnoll"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:48 src/OpenGold.Rules.Srd5/src/character_rules.cpp:324
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:48 src/OpenGold.Rules.Srd5/src/character_rules.cpp:320
 msgid "Gnome"
 msgstr "Gnome"
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:324
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:320
 msgid "Gnomes are small, quick-witted folk with a knack for magic and invention.\n\nRacial traits:\n- Small.\n- Gnomish Cunning: Advantage on Intelligence, Wisdom and Charisma saves."
 msgstr "Les gnomes forment un petit peuple vif d’esprit, doué pour la magie et l’invention.\n\nTraits raciaux :\n- Taille P.\n- Ruse gnome : avantage aux jets de sauvegarde d’Intelligence, de Sagesse et de Charisme."
 
@@ -6994,11 +6994,11 @@ msgstr "Or"
 msgid "Golden Key"
 msgstr "Clé en or"
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:326
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:322
 msgid "Goliath"
 msgstr "Goliath"
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:326
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:322
 msgid "Goliaths are towering folk descended from giants.\n\nRacial traits:\n- Speed of 35 feet.\n- Giant Ancestry: a boon from cloud, fire, frost, hill, stone or storm giants, used a few times between Long Rests.\n- Powerful Build: you carry twice the weight."
 msgstr "Les goliaths, descendants des géants, sont d’une stature imposante.\n\nTraits raciaux :\n- Vitesse de 35 pieds.\n- Ascendance des géants : vous héritez d’un don des géants des nuages, du feu, du givre, des collines, des pierres ou des tempêtes. Vous pouvez l’utiliser plusieurs fois entre deux repos longs.\n- Carrure puissante : vous portez deux fois plus de poids."
 
@@ -7167,7 +7167,7 @@ msgstr "Assistance : Médecine"
 msgid "Guided by compassion, duty and order."
 msgstr "Sous l’influence de la compassion, du devoir et de l’ordre."
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:355
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:351
 msgid "Guided by compassion, duty, and order."
 msgstr "Sous l’influence de la compassion, du devoir et de l’ordre."
 
@@ -7175,7 +7175,7 @@ msgstr "Sous l’influence de la compassion, du devoir et de l’ordre."
 msgid "Guided by rules, tradition or a personal code."
 msgstr "Sous l’influence des règles, de la tradition ou d’un code personnel."
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:358
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:354
 msgid "Guided by rules, tradition, or a personal code."
 msgstr "Sous l’influence des règles, de la tradition ou d’un code personnel."
 
@@ -7253,11 +7253,11 @@ msgstr "Demi-elfe"
 msgid "Half-Orc"
 msgstr "Demi-orc"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:52 src/OpenGold.Rules.Srd5/src/character_rules.cpp:328
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:52 src/OpenGold.Rules.Srd5/src/character_rules.cpp:324
 msgid "Halfling"
 msgstr "Halfelin"
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:328
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:324
 msgid "Halflings are small, cheerful folk known for their courage and uncanny luck.\n\nRacial traits:\n- Luck: reroll a 1 on an attack roll, ability check or saving throw.\n- Brave: Advantage on saves against being Frightened.\n- Halfling Nimbleness: move through the space of larger creatures, without stopping there.\n- Naturally Stealthy: hide behind larger creatures."
 msgstr "Les halfelins forment un petit peuple joyeux, réputé pour son courage et sa chance extraordinaire.\n\nTraits raciaux :\n- Chance : relancez tout 1 obtenu sur un jet d’attaque, un test de caractéristique ou un jet de sauvegarde.\n- Bravoure : avantage aux jets de sauvegarde contre la terreur.\n- Agilité halfeline : traversez l’espace des créatures plus grandes que vous, sans vous y arrêter.\n- Discrétion naturelle : cachez-vous derrière des créatures plus grandes que vous."
 
@@ -7709,7 +7709,7 @@ msgstr "Combien de pièces de platine voulez-vous donner ?"
 msgid "Hull"
 msgstr "Coque"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:54 src/OpenGold.Rules.Original/src/character_rules.cpp:62 src/OpenGold.Rules.Srd5/src/character_rules.cpp:330
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:54 src/OpenGold.Rules.Original/src/character_rules.cpp:62 src/OpenGold.Rules.Srd5/src/character_rules.cpp:326
 msgid "Human"
 msgstr "Humain"
 
@@ -7717,7 +7717,7 @@ msgstr "Humain"
 msgid "Human Skillful"
 msgstr "Compétence humaine au choix"
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:330
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:326
 msgid "Humans are ambitious, adaptable folk found in every land.\n\nRacial traits:\n- Resourceful: Heroic Inspiration after every Long Rest, which rolls your first failed d20 again.\n- Skillful: training in one skill of your choice.\n- Versatile: an Origin feat of your choice."
 msgstr "Ambitieux et adaptables, les humains se rencontrent en tous lieux.\n\nTraits d’espèce :\n- Ingéniosité : chaque repos long vous accorde l’inspiration héroïque, qui vous permet de relancer votre premier jet de d20 raté.\n- Talent : vous maîtrisez une compétence de votre choix.\n- Polyvalence : vous obtenez un don d’origine de votre choix."
 
@@ -8619,15 +8619,15 @@ msgstr "Tirer ou lancer"
 msgid "Law"
 msgstr "Droit"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:130 src/OpenGold.Rules.Srd5/src/character_rules.cpp:362
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:130 src/OpenGold.Rules.Srd5/src/character_rules.cpp:358
 msgid "Lawful Evil"
 msgstr "Loyal Mauvais"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:127 src/OpenGold.Rules.Srd5/src/character_rules.cpp:355
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:127 src/OpenGold.Rules.Srd5/src/character_rules.cpp:351
 msgid "Lawful Good"
 msgstr "Loyal Bon"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:128 src/OpenGold.Rules.Srd5/src/character_rules.cpp:358
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:128 src/OpenGold.Rules.Srd5/src/character_rules.cpp:354
 msgid "Lawful Neutral"
 msgstr "Loyal Neutre"
 
@@ -9436,7 +9436,7 @@ msgstr "Placer en tête du groupe"
 msgid "Make the species' choices."
 msgstr "Choisissez les options propres à votre espèce."
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:66 src/OpenGold.Rules.Srd5/src/character_rules.cpp:339 src/OpenGoldBox/ship_combat_view.cpp:69
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:66 src/OpenGold.Rules.Srd5/src/character_rules.cpp:335 src/OpenGoldBox/ship_combat_view.cpp:69
 msgid "Male"
 msgstr "Masculin"
 
@@ -10269,15 +10269,15 @@ msgstr "Ni un temple ni un sort ne ramènent cette race à la vie."
 msgid "Nesme"
 msgstr "Nesme"
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:359
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:355
 msgid "Neutral"
 msgstr "Neutre"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:136 src/OpenGold.Rules.Srd5/src/character_rules.cpp:363
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:136 src/OpenGold.Rules.Srd5/src/character_rules.cpp:359
 msgid "Neutral Evil"
 msgstr "Neutre Mauvais"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:132 src/OpenGold.Rules.Srd5/src/character_rules.cpp:356
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:132 src/OpenGold.Rules.Srd5/src/character_rules.cpp:352
 msgid "Neutral Good"
 msgstr "Neutre Bon"
 
@@ -10527,7 +10527,7 @@ msgstr "Aucun médecin n’est disponible."
 msgid "No member can be healed by it now"
 msgstr "Aucun membre ne peut être guéri par ce moyen maintenant"
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:668
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:664
 msgid "No numeric racial modifiers."
 msgstr "Aucun modificateur chiffré lié à l’espèce."
 
@@ -10612,7 +10612,7 @@ msgstr "Campement nomade"
 msgid "Non-binary"
 msgstr "Non-binaire"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:68 src/OpenGold.Rules.Srd5/src/character_rules.cpp:341
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:68 src/OpenGold.Rules.Srd5/src/character_rules.cpp:337
 msgid "Nonbinary"
 msgstr "Non-binaire"
 
@@ -10989,7 +10989,7 @@ msgstr "Attaque d’opportunité"
 msgid "Options"
 msgstr "Options"
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:332
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:328
 msgid "Orc"
 msgstr "Orc"
 
@@ -10997,11 +10997,11 @@ msgstr "Orc"
 msgid "Orc / Adrenaline Rush"
 msgstr "Orc / Poussée d’adrénaline"
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:663
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:659
 msgid "Orc / Adrenaline Rush: Bonus Action Dash and Temporary HP equal to proficiency bonus. Uses equal to proficiency bonus; all recover on a Short or Long Rest."
 msgstr "Orc / Poussée d’adrénaline : par une action bonus, effectuez l’action Foncer et gagnez autant de PV temporaires que votre bonus de maîtrise. Ce bonus détermine aussi le nombre d’utilisations. Vous les récupérez toutes après un repos court ou long."
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:332
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:328
 msgid "Orcs are strong, tireless folk who press on where others falter.\n\nRacial traits:\n- Adrenaline Rush: Dash as a Bonus Action and gain Temporary Hit Points, a few times between rests.\n- Relentless Endurance: drop to 1 Hit Point instead of 0, once per Long Rest."
 msgstr "Les orcs sont forts et infatigables. Ils poursuivent leur marche là où d’autres s’arrêtent.\n\nTraits raciaux :\n- Poussée d’adrénaline : par une action bonus, effectuez l’action Foncer et gagnez des points de vie temporaires. Utilisable plusieurs fois entre deux repos.\n- Acharnement : une fois par repos long, vous restez à 1 point de vie au lieu de tomber à 0."
 
@@ -11088,7 +11088,7 @@ msgstr "Autre main — {item}"
 msgid "Other items"
 msgstr "Autres objets"
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:679
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:675
 msgid "Other racial traits apply when the rules call for them."
 msgstr "Les autres traits d’espèce s’appliquent lorsque les règles le prévoient."
 
@@ -11986,11 +11986,11 @@ msgstr "Laser chargé"
 msgid "Purple Rocks"
 msgstr "Les rochers violets"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:130 src/OpenGold.Rules.Srd5/src/character_rules.cpp:362
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:130 src/OpenGold.Rules.Srd5/src/character_rules.cpp:358
 msgid "Pursues selfish ends through structure and rules."
 msgstr "S’appuie sur les lois et l’ordre établi pour servir ses propres intérêts."
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:136 src/OpenGold.Rules.Srd5/src/character_rules.cpp:363
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:136 src/OpenGold.Rules.Srd5/src/character_rules.cpp:359
 msgid "Pursues selfish ends without loyalty to order or freedom."
 msgstr "Ne sert que ses propres intérêts, sans attachement particulier à l’ordre ou à la liberté."
 
@@ -13414,7 +13414,7 @@ msgstr "Arme sacrée"
 msgid "Sacred Weapon (Radiant)"
 msgstr "Arme sacrée (Radiant)"
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:373 src/OpenGoldBox/level_up_view.cpp:418 src/OpenGoldBox/level_up_view.cpp:423
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:369 src/OpenGoldBox/level_up_view.cpp:418 src/OpenGoldBox/level_up_view.cpp:423
 msgid "Sage"
 msgstr "Sage"
 
@@ -13707,7 +13707,7 @@ msgstr "Sort de recherche"
 msgid "Seeking Spell rerolls the missed attack."
 msgstr "Sort de recherche relance le jet de l’attaque manquée."
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:132 src/OpenGold.Rules.Srd5/src/character_rules.cpp:356
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:132 src/OpenGold.Rules.Srd5/src/character_rules.cpp:352
 msgid "Seeks to help others, with flexibility about rules."
 msgstr "Cherche à aider les autres tout en gardant une certaine souplesse vis-à-vis des règles."
 
@@ -14281,7 +14281,7 @@ msgstr "Attaque sournoise : 2d6. Visée stable : utilisez une action bonus pour 
 msgid "Sneak Attack: 2d6. Steady Aim: Bonus Action; next attack roll has Advantage, Speed becomes 0.\nThief: Fast Hands uses a wand, potion or other magic item as a Bonus Action."
 msgstr "Attaque sournoise : 2d6. Visée stable : utilisez une action bonus pour obtenir l’avantage à votre prochain jet d’attaque. Votre vitesse tombe à 0.\nVoleur : Mains lestes vous permet d’utiliser une baguette, une potion ou un autre objet magique par une action bonus."
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:648
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:644
 msgid "Sneak Attack: once per turn, extra weapon damage is added automatically to the first eligible hit; the combat log shows the dice."
 msgstr "Attaque sournoise : une fois par tour, les dégâts supplémentaires sont ajoutés automatiquement au premier coup qui remplit les conditions. Le journal de combat indique les dés."
 
@@ -14317,7 +14317,7 @@ msgstr "Vendu pour {platinum} pièces d’acier."
 msgid "Sold for {price} platinum."
 msgstr "Vendu pour {price} pièces de platine."
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:375
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:371
 msgid "Soldier"
 msgstr "Soldat"
 
@@ -14438,7 +14438,7 @@ msgstr "Source"
 msgid "Source: Cure Wounds and Cleric spellcasting, Wisdom score {score}. Healing: 2d8 + Wisdom modifier ({modifier})."
 msgstr "Source: Soins et lancement de sorts de Clerc, score de Sagesse {score}. Soins : 2d8 + modificateur de Sagesse ({modifier})."
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:675
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:671
 msgid "Source: Dwarf / Dwarven Resilience. Resistance to Poison damage (half, rounded down)."
 msgstr "Source : Nain / Résistance naine. Résistance aux dégâts de poison (moitié, arrondi vers le bas)."
 
@@ -14447,7 +14447,7 @@ msgstr "Source : Nain / Résistance naine. Résistance aux dégâts de poison (m
 msgid "Source: Fire Bolt and Wizard spellcasting, Intelligence score {score}. Attack: Intelligence modifier +{bonus} proficiency = {attack}. Magic Missile has no ability modifier to damage."
 msgstr "Source : Trait de feu et incantation de magicien, Intelligence {score}. Attaque : modificateur d’Intelligence + bonus de maîtrise de {bonus} = {attack}. Les dégâts de Projectile magique ne reçoivent aucun modificateur de caractéristique."
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:658
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:654
 msgid "Source: Goliath / Speed trait. Speed is 35 feet (5 feet above the default)."
 msgstr "Source : trait Vitesse des Goliaths. Vitesse : 35 pieds (5 pieds au-dessus de la normale)."
 
@@ -14548,17 +14548,17 @@ msgstr "Objet équipé : {item}. Force requise : {required}. Force actuelle : {s
 msgid "Source: worn {item}. {note}"
 msgstr "Source : objet porté {item}. {note}"
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:680
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:676
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: {background} background, selected ability increases."
 msgstr "Source : historique {background}, augmentations de caractéristiques choisies."
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:638
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:634
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: {class} Hit Die and Constitution score {score}. Starting HP: maximum d{die} + Constitution modifier ({modifier})."
 msgstr "Dé de vie de la classe {class} et Constitution de {score}. PV de départ : maximum du d{die} + modificateur de Constitution ({modifier})."
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:634
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:630
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: {class} class, level 1. Saving-throw training adds +2 proficiency to {first} and {second}."
 msgstr "Classe : {class}, niveau 1. Votre maîtrise des jets de sauvegarde vous donne un bonus de +2 en {first} et en {second}."
@@ -15559,7 +15559,7 @@ msgstr "Vous avez entièrement dévié l’attaque. Dépensez 1 point de focalis
 msgid "The attack passes through an illusory double."
 msgstr "L’attaque passe par un double illusoire."
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:692
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:688
 msgid "The background also gives two skills and an Origin feat."
 msgstr "Votre historique vous accorde aussi deux compétences et un don d’origine."
 
@@ -16433,11 +16433,11 @@ msgstr "Vague tonnante (Initié à la magie)"
 msgid "Thunderwave (level 2 slot)"
 msgstr "Vague tonnante (emplacement de niveau 2)"
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:334
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:330
 msgid "Tiefling"
 msgstr "Tieffelin"
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:334
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:330
 msgid "Tieflings carry the mark of the Lower Planes in their blood and bearing.\n\nRacial traits:\n- Fiendish Legacy: Abyssal, Chthonic or Infernal, each with a resistance and its own magic."
 msgstr "Les tieffelins portent la marque des plans inférieurs jusque dans leur sang et leur allure.\n\nTraits raciaux :\n- Héritage fiélon : abyssal, chthonien ou infernal. Chacun confère une résistance et une magie qui lui sont propres."
 
@@ -17196,11 +17196,11 @@ msgstr "Château de Valjevo, étage supérieur de la tour"
 msgid "Value"
 msgstr "Valeur"
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:138 src/OpenGold.Rules.Srd5/src/character_rules.cpp:357
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:138 src/OpenGold.Rules.Srd5/src/character_rules.cpp:353
 msgid "Values kindness and individual freedom."
 msgstr "Privilégie la bonté et la liberté individuelle."
 
-#: src/OpenGold.Rules.Original/src/character_rules.cpp:140 src/OpenGold.Rules.Srd5/src/character_rules.cpp:361
+#: src/OpenGold.Rules.Original/src/character_rules.cpp:140 src/OpenGold.Rules.Srd5/src/character_rules.cpp:357
 msgid "Values personal freedom and independence."
 msgstr "Privilégie la liberté personnelle et l’indépendance."
 
@@ -18568,7 +18568,7 @@ msgstr "zombies, zombies juju"
 msgid "{abilities} of {score} or more"
 msgstr "{abilities} de {score} ou plus"
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:686 src/OpenGoldBox/character_text.h:57
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:682 src/OpenGoldBox/character_text.h:57
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{ability} +{bonus}"
 msgstr "{ability} +{bonus}"
@@ -18733,7 +18733,7 @@ msgstr "{attacks} à partir du niveau {level}"
 msgid "{average} and the Constitution modifier, 1 at least"
 msgstr "{average} et le modificateur de Constitution, 1 au moins"
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:586 src/OpenGoldBox/level_up_view.cpp:418 src/OpenGoldBox/level_up_view.cpp:423
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:582 src/OpenGoldBox/level_up_view.cpp:418 src/OpenGoldBox/level_up_view.cpp:423
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{background} background"
 msgstr "Historique : {background}"
@@ -19021,7 +19021,7 @@ msgstr "{dice}, divisé par {classes}"
 msgid "{dice}, the better of two rolls"
 msgstr "{dice}, le meilleur de deux jets"
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:694
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:690
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{die} (maximum d{die}) {modifier} (Constitution) + {racial} (racial bonus) = {hp} HP"
 msgstr "{die} (maximum d{die}) {modifier} (Constitution) + {racial} (bonus racial) = {hp} PV"

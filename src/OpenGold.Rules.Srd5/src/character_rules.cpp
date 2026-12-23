@@ -234,29 +234,25 @@ class CreatorRules final : public CharacterRules
         {
             return {};
         }
-        if (klass != wizard)
-        {
-            // These classes prepare from the class list, or learn only Magic
-            // Initiate's spells; the selection never changes the options.
-            auto base = draft;
-            base.spells = SpellChoices{};
-            return without_other_picks(
-                detail::spell_choice_options(evaluate(base, NameRequirement::optional),
-                                             SpellChoiceContext::advancement),
-                draft);
-        }
         auto base = draft;
         base.spells = SpellChoices{};
-        auto sheet = evaluate(base, NameRequirement::optional);
-        auto options = detail::spell_choice_options(sheet, SpellChoiceContext::advancement);
+        auto options = detail::spell_choice_options(evaluate(base, NameRequirement::optional),
+                                                    SpellChoiceContext::advancement);
+        // The class's starting cantrips are asked for apart (cantrip_options).
         std::erase_if(options.learning,
                       [](const auto &g)
                       {
                           return g.id.starts_with("cantrips:");
                       });
-        const auto selected = evaluate(draft, NameRequirement::optional);
-        options.preparation =
-            detail::spell_choice_options(selected, SpellChoiceContext::advancement).preparation;
+        // The other classes prepare from the class list, or learn only Magic
+        // Initiate's spells; the selection never changes the options. A Wizard
+        // prepares from the book it chooses.
+        if (klass == wizard)
+        {
+            const auto selected = evaluate(draft, NameRequirement::optional);
+            options.preparation =
+                detail::spell_choice_options(selected, SpellChoiceContext::advancement).preparation;
+        }
         return without_other_picks(std::move(options), draft);
     }
 
