@@ -3111,20 +3111,19 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         }
         else if (arg(0) >= 128)
         {
-            if (script_member_slot(static_cast<unsigned>(arg(0) & 127)) != selected_character_)
-            {
-                throw EclError("Selected character store mismatch");
-            }
-            // A script that blanks a companion's name and status before
-            // storing the record sends the companion away (Dirten stays at
-            // the cleansed Temple of Bane, ECL1:24 0xACC3).
+            // The low seven bits name the member as they do alone. The high one
+            // sends that member away once the script has blanked the current
+            // one's name and status (EclLoadCharacter): Dirten stays at the
+            // cleansed Temple of Bane, ECL1:24 0xACC3.
+            const auto named = script_member_slot(static_cast<unsigned>(arg(0) & 127));
             if (dismissed_companion())
             {
-                campaign_->remove(campaign_->state().slots[selected_character_.index]);
+                campaign_->remove(campaign_->state().slots[named.index]);
             }
             else
             {
                 read_character();
+                selected_character_ = named;
             }
             reply = character_reply(selected_character_);
         }
