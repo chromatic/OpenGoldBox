@@ -1,5 +1,3539 @@
-// Placeholder for the catalog test of every SRD 5 item.
+// Every item a character can hold under the SRD 5 rules, and what it does once
+// readied, worn, thrown, drunk, read or used. The catalog comes from the rules
+// and from the installed games' own files, so an item without a case here fails
+// by name; what each item should do comes from SRD 5.2.1 (tests/fixtures) and
+// from the decisions in docs/SRD-CONTENT-REFERENCE.md (MAGIC-1 to MAGIC-7,
+// GEAR-1, SECRET-1).
+#include "area_loading.h"
+#include "armor.h"
+#include "combat_fixture.h"
+#include "installed_games.h"
+#include "magic_items.h"
+#include "opengold/authored_items.h"
+#include "opengold/campaign_party.h"
+#include "opengold/creature_catalog.h"
+#include "opengold/item_conversion.h"
+#include "opengold/item_key.h"
+#include "opengold/original_content.h"
+#include "opengold/random_treasure.h"
+#include "opengold/scroll_key.h"
+#include "opengold/shop_data.h"
+#include "opengold/srd5.h"
+#include "test_support.h"
+#include "thrown_gear.h"
+#include "weapons.h"
+#include "worn_items.h"
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cstddef>
+#include <cstdint>
+#include <exception>
+#include <filesystem>
+#include <fstream>
+#include <functional>
+#include <iostream>
+#include <iterator>
+#include <map>
+#include <memory>
+#include <optional>
+#include <set>
+#include <span>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <tuple>
+#include <utility>
+#include <vector>
+
+using namespace opengold;
+using namespace opengold::rules;
+namespace catalog = opengold::srd5::detail;
+
+namespace
+{
+using opengold::test::check;
+using opengold::test::logged;
+
+const auto source_folder = std::filesystem::path(OPENGOLD_SOURCE_DIR);
+
+constexpr EntityId hero_id = 1, foe_id = 2, other_id = 3;
+constexpr std::uint64_t carried_id = 7; // The first carried item's inventory ID.
+constexpr int board_width = 64, board_height = 6;
+constexpr int proficiency = 2; // At levels 1 to 4.
+
+std::string read(const std::filesystem::path &path)
+{
+    std::ifstream in(path, std::ios::binary);
+    check(bool(in), "A test's source file is missing");
+    return {std::istreambuf_iterator<char>(in), {}};
+}
+
+// The shipped rules with creatures whose attacks and saves have one outcome.
+std::unique_ptr<RulesModule> rules()
+{
+    std::string text = read(source_folder / "data/rules/srd-5.2.1/combat.rules") + "\n";
+    const auto creature = [&text](const std::string &name, int armor_class, int hit_points = 1000)
+    {
+        text += "creature " + name + " " + std::to_string(armor_class) + " " +
+                std::to_string(hit_points) + " 0 30 5 1 4 0 0 0 0 0 0 0 0 0 0 1 0\n";
+    };
+    // Every attack but a natural 1 hits the dummy, and only a natural 20 hits
+    // the armored one. The frail one fails every save and the stout one makes
+    // every save.
+    for (const auto *name : {"dummy", "frail", "stout", "corpse"})
+    {
+        creature(name, 1);
+    }
+    creature("armored", 40);
+    creature("mortal", 1, 1);
+    creature("giant-snake", 1, 5);
+    creature("keen", 1);
+    creature("unaware", 1);
+    text += "saves frail -10 -10 -10 -10 -10 -10\n"
+            "saves stout 30 30 30 30 30 30\n"
+            "type corpse undead\n"
+            "perception keen 10\n"
+            "perception unaware 0\n";
+    for (const std::string type : {"bludgeoning", "piercing", "slashing", "fire"})
+    {
+        creature("proof-" + type, 1);
+        text += "affinity proof-" + type + " ward immunity " + type + "\n";
+    }
+    return srd5::parse_content(text);
+}
+
+const RulesModule &shared_rules()
+{
+    static const auto module = rules();
+    return *module;
+}
+
+// --- Characters ---------------------------------------------------------------
+
+AbilityRoll roll_of(int score)
+{
+    return score == 15 ? AbilityRoll{{6, 5, 4, 1}, 3} : AbilityRoll{{4, 4, 2, 1}, 3};
+}
+
+CharacterDraft drafted(const std::string &character_class, int strength = 15, int dexterity = 15)
+{
+    CharacterDraft d;
+    d.race = "human";
+    d.gender = "female";
+    d.character_class = character_class;
+    d.background = character_class == "cleric"   ? "acolyte"
+                   : character_class == "wizard" ? "sage"
+                   : strength < dexterity        ? "criminal"
+                                                 : "soldier";
+    d.alignment = "neutral_good";
+    d.name = "Hero";
+    d.rolled = true;
+    d.rolls.fill(roll_of(15));
+    d.rolls[0] = roll_of(strength);
+    d.rolls[1] = roll_of(dexterity);
+    return d;
+}
+
+Character raised(const CharacterDraft &draft, int level = 1)
+{
+    Character character(*srd5::character_rules(), draft, {});
+    VitalState life;
+    while (character.sheet().level < level)
+    {
+        check(character.advance(shared_rules(), life), "An ordinary level-up");
+    }
+    return character;
+}
+
+// Fighters, who are trained with every weapon and armor: one stronger than she
+// is quick, one the reverse, whose lesser score is below 13.
+const Character &strong()
+{
+    static const auto character = raised(drafted("fighter", 15, 10));
+    return character;
+}
+
+const Character &nimble()
+{
+    static const auto character = raised(drafted("fighter", 10, 15));
+    return character;
+}
+
+const Character &veteran()
+{
+    static const auto character = raised(drafted("fighter"), 5);
+    return character;
+}
+
+const Character &wizard()
+{
+    static const auto character = raised(drafted("wizard"));
+    return character;
+}
+
+const Character &cleric()
+{
+    static const auto character = raised(drafted("cleric"));
+    return character;
+}
+
+int modifier(const Character &character, Ability ability)
+{
+    return character.sheet().modifiers[ability];
+}
+
+// --- Fights -------------------------------------------------------------------
+
+struct Carried
+{
+    std::string definition;
+    unsigned quantity{1};
+};
+
+Participant member(EntityId id, const Character &character, Cell cell,
+                   const std::vector<std::string> &readied,
+                   const std::vector<Carried> &carried = {}, Side side = Side::party)
+{
+    Participant p{id,
+                  "campaign-character",
+                  "Hero" + std::to_string(id),
+                  side,
+                  cell,
+                  shared_rules().character_profile(character.sheet(), readied).data};
+    std::uint64_t item = carried_id;
+    for (const auto &[definition, quantity] : carried)
+    {
+        p.inventory.push_back({item++, definition, quantity});
+    }
+    return p;
+}
+
+Participant foe(const std::string &definition, Cell cell, EntityId id = foe_id)
+{
+    return {id, definition, id == foe_id ? "Foe" : "Other", Side::opposition, cell};
+}
+
+bool submit(CombatSession &c, std::string_view verb, EntityId target = 0)
+{
+    for (const auto &command : c.legal_commands())
+    {
+        if (command.verb == verb && (!target || command.target == target))
+        {
+            return c.submit(command);
+        }
+    }
+    return false;
+}
+
+bool offered(const CombatSession &c, std::string_view verb, EntityId target = 0)
+{
+    const auto commands = c.legal_commands();
+    return std::any_of(commands.begin(), commands.end(),
+                       [&](const auto &command)
+                       {
+                           return command.verb == verb && (!target || command.target == target);
+                       });
+}
+
+void turn_of(CombatSession &c, EntityId id)
+{
+    for (unsigned turns = 0; c.snapshot().actor != id; ++turns)
+    {
+        check(turns < 12 && submit(c, "end"), "Reach the wanted turn");
+    }
+}
+
+void next_turn_of(CombatSession &c, EntityId id)
+{
+    turn_of(c, id);
+    check(submit(c, "end"), "End its turn");
+    turn_of(c, id);
+}
+
+// A fight at the start of the hero's first turn.
+std::unique_ptr<CombatSession> begin(std::vector<Participant> participants, std::uint64_t seed = 5)
+{
+    std::vector<Terrain> terrain(static_cast<std::size_t>(board_width) * board_height);
+    auto c = shared_rules().create(
+        {{board_width, board_height, std::move(terrain)}, std::move(participants)}, seed);
+    test::keep_initiative(*c);
+    turn_of(*c, hero_id);
+    return c;
+}
+
+CombatantView unit(const CombatSession &c, EntityId id)
+{
+    for (const auto &combatant : c.snapshot().combatants)
+    {
+        if (combatant.id == id)
+        {
+            return combatant;
+        }
+    }
+    throw std::runtime_error("No such combatant");
+}
+
+int lost(const CombatSession &c, EntityId id)
+{
+    const auto u = unit(c, id);
+    return u.max_hit_points - u.hit_points;
+}
+
+bool shows(const CombatSession &c, EntityId id, std::string_view status)
+{
+    return unit(c, id).status.find(status) != std::string::npos;
+}
+
+// What is left of a carried item: charges, doses or a scroll's spells.
+unsigned uses_left(const CombatSession &c, EntityId id, std::uint64_t item = carried_id)
+{
+    for (const auto &[found, left] : unit(c, id).item_uses_left)
+    {
+        if (found == item)
+        {
+            return left;
+        }
+    }
+    throw test::CheckFailure("The fight does not report the item");
+}
+
+void aim_and_cast(CombatSession &c, std::string_view verb, Cell cell)
+{
+    check(submit(c, verb), "Begin " + std::string(verb));
+    for (const auto &command : c.legal_commands())
+    {
+        if (command.verb == "area_move" && command.destination == cell)
+        {
+            check(c.submit(command), "Aim " + std::string(verb));
+            break;
+        }
+    }
+    check(submit(c, "area_cast"), "Finish " + std::string(verb));
+}
+
+struct Roll
+{
+    int natural{}, bonus{}, against{};
+};
+
+// The last d20 the log shows on a line that begins with `start`.
+Roll last_roll(const CombatSession &c, const std::string &start)
+{
+    const auto log = c.snapshot().log();
+    for (auto line = log.rbegin(); line != log.rend(); ++line)
+    {
+        const auto at = line->find("d20 ");
+        if (line->starts_with(start) && at != std::string::npos)
+        {
+            std::istringstream in(line->substr(at + 4));
+            Roll roll;
+            std::string plus, versus, kind;
+            in >> roll.natural >> plus;
+            check(bool(in >> roll.bonus >> versus >> kind >> roll.against), "Read " + *line);
+            return roll;
+        }
+    }
+    throw test::CheckFailure("No roll logged for " + start);
+}
+
+struct Strike
+{
+    Roll attack;
+    int damage{};
+};
+
+Strike strike(CombatSession &c, std::string_view verb, EntityId target = foe_id)
+{
+    const auto attacker = unit(c, c.snapshot().actor).name;
+    const int before = unit(c, target).hit_points;
+    check(submit(c, verb, target), "Attack with " + std::string(verb));
+    return {last_roll(c, attacker + " -> "), before - unit(c, target).hit_points};
+}
+
+// The least and the most of what a die roll gave.
+struct Spread
+{
+    int least{1000}, most{-1}, total{}, count{};
+
+    void add(int value)
+    {
+        total += value;
+        ++count;
+        least = std::min(least, value);
+        most = std::max(most, value);
+    }
+
+    // Within the dice's bounds, and wide enough to be those dice.
+    [[nodiscard]] bool fits(int dice, int sides, int bonus) const
+    {
+        const int low = dice + bonus, high = dice * sides + bonus;
+        return least >= low && most <= high && 2 * (most - least) >= high - low;
+    }
+
+    // Within the dice's bounds, with a total within four standard deviations of
+    // theirs: many dice seldom come near their bounds.
+    [[nodiscard]] bool averages(int dice, int sides, int bonus) const
+    {
+        const double expected = count * (dice * (sides + 1) / 2.0 + bonus);
+        const double variance = count * dice * (sides * sides - 1) / 12.0;
+        return least >= dice + bonus && most <= dice * sides + bonus &&
+               (total - expected) * (total - expected) <= 16 * variance;
+    }
+};
+
+// --- The catalog ----------------------------------------------------------------
+
+// The definition keys whose behavior a case below has checked. The conversion
+// checks accept only these from the original games' items.
+std::set<std::string> &proven()
+{
+    static std::set<std::string> keys;
+    return keys;
+}
+
+using Case = std::function<void()>;
+
+std::string joined(const std::vector<std::string> &names)
+{
+    std::string text;
+    for (const auto &name : names)
+    {
+        text += (text.empty() ? "" : ", ") + name;
+    }
+    return text;
+}
+
+// Runs every entry's case; an entry without a case, or a case without an entry,
+// fails by name.
+void run_cases(const std::string &what, const std::vector<std::string> &entries,
+               const std::map<std::string, Case> &cases)
+{
+    std::vector<std::string> missing, stale;
+    for (const auto &entry : entries)
+    {
+        if (!cases.contains(entry))
+        {
+            missing.push_back(entry);
+        }
+    }
+    for (const auto &[name, item_case] : cases)
+    {
+        if (std::find(entries.begin(), entries.end(), name) == entries.end())
+        {
+            stale.push_back(name);
+        }
+    }
+    check(missing.empty(), what + " without a case: " + joined(missing));
+    check(stale.empty(), what + " no longer in the rules: " + joined(stale));
+    for (const auto &entry : entries)
+    {
+        try
+        {
+            cases.at(entry)();
+        }
+        catch (const std::exception &e)
+        {
+            throw test::CheckFailure(what + ", " + entry + ": " + e.what());
+        }
+        proven().insert(entry);
+    }
+}
+
+template <class Items> std::vector<std::string> keys_of(const Items &items)
+{
+    std::vector<std::string> keys;
+    for (const auto &item : items)
+    {
+        keys.emplace_back(item.key);
+    }
+    return keys;
+}
+
+// The rows of an independent SRD table under tests/fixtures.
+std::vector<std::istringstream> table_rows(const std::string &file)
+{
+    std::istringstream in(read(source_folder / "tests/fixtures" / file));
+    std::vector<std::istringstream> rows;
+    std::string row;
+    while (std::getline(in, row))
+    {
+        if (!row.empty() && row.front() != '#')
+        {
+            rows.emplace_back(row);
+        }
+    }
+    return rows;
+}
+
+// --- Weapons --------------------------------------------------------------------
+
+// A row of SRD 5.2.1's weapon table (p. 91).
+struct ExpectedWeapon
+{
+    std::string key, damage, type, properties, ammunition, mastery;
+    bool martial{}, ranged{};
+    int normal{}, longest{}, versatile{};
+    unsigned quarter_pounds{};
+
+    [[nodiscard]] bool has(std::string_view property) const
+    {
+        return ("," + properties + ",").find("," + std::string(property) + ",") !=
+               std::string::npos;
+    }
+
+    // "2d6"; the Blowgun's fixed 1 is one die of one side.
+    [[nodiscard]] int dice() const
+    {
+        return damage.front() - '0';
+    }
+
+    [[nodiscard]] int sides() const
+    {
+        return damage == "1" ? 1 : std::stoi(damage.substr(2));
+    }
+
+    [[nodiscard]] Ability ability(const Character &wielder) const
+    {
+        if (has("finesse"))
+        {
+            return modifier(wielder, Ability::dexterity) > modifier(wielder, Ability::strength)
+                       ? Ability::dexterity
+                       : Ability::strength;
+        }
+        return ranged ? Ability::dexterity : Ability::strength;
+    }
+
+    // What the ability adds to damage; nothing to the Blowgun's fixed 1.
+    [[nodiscard]] int damage_modifier(const Character &wielder) const
+    {
+        return damage == "1" ? 0 : modifier(wielder, ability(wielder));
+    }
+
+    // A fight's verb for attacking with it in hand, and a square to attack.
+    [[nodiscard]] std::string_view verb() const
+    {
+        return ranged ? "ranged" : "melee";
+    }
+
+    [[nodiscard]] Cell target() const
+    {
+        return ranged ? Cell{4, 1} : Cell{2, 1};
+    }
+
+    // The fighter who wields it better, and without a Heavy weapon's penalty.
+    [[nodiscard]] const Character &wielder() const
+    {
+        return ranged || has("finesse") ? nimble() : strong();
+    }
+};
+
+const std::vector<ExpectedWeapon> &expected_weapons()
+{
+    static const auto weapons = []
+    {
+        std::vector<ExpectedWeapon> rows;
+        for (auto &fields : table_rows("weapons-srd-5.2.1.tsv"))
+        {
+            ExpectedWeapon e;
+            check(bool(fields >> e.key >> e.martial >> e.ranged >> e.damage >> e.type >>
+                       e.properties >> e.normal >> e.longest >> e.versatile >> e.ammunition >>
+                       e.mastery >> e.quarter_pounds),
+                  "A whole row of the weapon table");
+            rows.push_back(std::move(e));
+        }
+        return rows;
+    }();
+    return weapons;
+}
+
+std::string capitalized(std::string word)
+{
+    word.front() = static_cast<char>(word.front() - 'a' + 'A');
+    return word;
+}
+
+std::unique_ptr<CombatSession> armed_fight(const Character &wielder,
+                                           const std::vector<std::string> &readied,
+                                           const std::string &enemy, Cell cell,
+                                           std::uint64_t seed = 5)
+{
+    return begin({member(hero_id, wielder, {1, 1}, readied), foe(enemy, cell)}, seed);
+}
+
+// Its hands, weight, training, attack bonus, damage dice and type, and a Heavy
+// weapon's Disadvantage, as the rules state them.
+void weapon_numbers(const ExpectedWeapon &e)
+{
+    const auto &module = shared_rules();
+    const auto info = module.equipment_info(e.key);
+    const unsigned hands = e.has("two-handed") ? 2 : 1;
+    check(info.slot == EquipmentSlot::weapon && info.hands == hands && info.ranged == e.ranged,
+          e.key + " is a weapon for " + std::to_string(hands) + " hands");
+    check(info.weight_hundredths == e.quarter_pounds * 25, e.key + "'s weight");
+    check(module.can_use_item(strong().sheet(), e.key) &&
+              module.can_use_item(wizard().sheet(), e.key) == !e.martial,
+          e.key + ": a Fighter is trained with it, a Wizard only if it is Simple");
+    const std::array<std::string, 1> gear{e.key};
+    for (const auto *character : {&strong(), &nimble(), &wizard()})
+    {
+        const bool trained = character != &wizard() || !e.martial;
+        const auto ability = e.ability(*character);
+        const auto view = module.weapon_attack(character->sheet(), gear, 15);
+        check(view.has_value(), e.key + " can attack");
+        check(view->trained == trained &&
+                  view->attack_bonus == modifier(*character, ability) + (trained ? proficiency : 0),
+              e.key + "'s attack bonus");
+        check(view->damage_type == capitalized(e.type) &&
+                  view->damage_bonus == (e.damage == "1" ? 1 : e.damage_modifier(*character)) &&
+                  (e.damage == "1" || (view->dice == e.dice() && view->sides == e.sides())) &&
+                  view->two_handed_sides == e.versatile,
+              e.key + "'s damage");
+        const auto score =
+            character->sheet().scores[e.ranged ? Ability::dexterity : Ability::strength];
+        check(view->disadvantage == (e.has("heavy") && score < 13),
+              e.key + " gives Disadvantage only if Heavy, with a score below 13");
+    }
+    check(test::throws(
+              [&]
+              {
+                  (void)module.character_profile(strong().sheet(),
+                                                 std::array<std::string, 2>{e.key, "shield"});
+              }) == e.has("two-handed"),
+          e.key + " leaves a hand for a shield only if it is not Two-Handed");
+}
+
+// Its hits deal its own dice and type of damage; both hands use a Versatile
+// weapon's larger die.
+void weapon_hits(const ExpectedWeapon &e)
+{
+    const auto &wielder = e.wielder();
+    const int bonus = e.damage_modifier(wielder);
+    const auto fought = [&](const std::vector<std::string> &readied, int sides)
+    {
+        Spread damage;
+        for (std::uint64_t seed = 1; seed <= 24; ++seed)
+        {
+            const auto blow =
+                strike(*armed_fight(wielder, readied, "dummy", e.target(), seed), e.verb());
+            check(blow.attack.bonus == modifier(wielder, e.ability(wielder)) + proficiency,
+                  e.key + "'s bonus on an attack roll");
+            if (blow.attack.natural == 1)
+            {
+                check(blow.damage == 0, e.key + " misses on a natural 1");
+            }
+            else if (blow.attack.natural < 20)
+            {
+                damage.add(blow.damage);
+            }
+        }
+        check(damage.fits(e.dice(), sides, bonus), e.key + " deals " +
+                                                       std::to_string(damage.least) + " to " +
+                                                       std::to_string(damage.most));
+    };
+    fought({e.key}, e.versatile ? e.versatile : e.sides());
+    if (!e.has("two-handed"))
+    {
+        fought({e.key, "shield"}, e.sides());
+    }
+    for (const std::string type : {"bludgeoning", "piercing", "slashing"})
+    {
+        bool hit = false;
+        for (std::uint64_t seed = 1; seed <= 4; ++seed)
+        {
+            const auto blow =
+                strike(*armed_fight(wielder, {e.key}, "proof-" + type, e.target(), seed), e.verb());
+            hit = hit || blow.attack.natural > 1;
+            check((blow.damage > 0) == (blow.attack.natural > 1 && type != e.type),
+                  e.key + " deals no " + type + " damage unless that is its type");
+        }
+        check(hit, e.key + " hits a creature proof against " + type);
+    }
+}
+
+// How far it reaches: a melee weapon to the next square (MELEE-1), a thrown or
+// ranged one to its long range, with Disadvantage beyond its normal range.
+void weapon_reach(const ExpectedWeapon &e)
+{
+    const auto &wielder = e.wielder();
+    constexpr int farthest = 5 * (board_width - 2);
+    const auto at = [](int feet)
+    {
+        return Cell{1 + feet / 5, 1};
+    };
+    check(offered(*armed_fight(wielder, {e.key}, "dummy", at(5)), "melee"),
+          e.key + "'s wielder attacks the next square");
+    check(!offered(*armed_fight(wielder, {e.key}, "dummy", at(10)), "melee"),
+          e.key + "'s wielder strikes nobody ten feet away");
+    check(offered(*armed_fight(wielder, {e.key}, "dummy", at(10)), "ranged") == (e.longest > 0),
+          e.key + " attacks from afar only if thrown or ranged");
+    if (!e.longest)
+    {
+        return;
+    }
+    for (const int feet : {e.normal, e.normal + 5, e.longest})
+    {
+        if (feet <= farthest)
+        {
+            auto c = armed_fight(wielder, {e.key}, "dummy", at(feet));
+            check(submit(*c, "ranged", foe_id) && logged(*c, "(disadvantage)") == (feet > e.normal),
+                  e.key + " has Disadvantage beyond its normal range alone");
+        }
+    }
+    if (e.longest + 5 <= farthest)
+    {
+        check(!offered(*armed_fight(wielder, {e.key}, "dummy", at(e.longest + 5)), "ranged"),
+              e.key + " reaches no farther than its long range");
+    }
+}
+
+// Light: a second one in the other hand makes one more attack, as a Bonus Action
+// whose damage leaves out the ability modifier. Loading: one shot, however many
+// attacks the wielder has.
+void weapon_handling(const ExpectedWeapon &e)
+{
+    if (!e.has("two-handed") && !e.ranged)
+    {
+        auto c = armed_fight(e.wielder(), {e.key, "club"}, "dummy", {2, 1});
+        check(!offered(*c, "light_melee") && submit(*c, "melee", foe_id), "Attack first");
+        check(offered(*c, "light_melee") == e.has("light"),
+              e.key + " allows an extra attack with the other hand only if Light");
+        if (e.has("light"))
+        {
+            Spread damage;
+            for (std::uint64_t seed = 1; seed <= 24; ++seed)
+            {
+                auto pair = armed_fight(e.wielder(), {e.key, e.key}, "dummy", {2, 1}, seed);
+                (void)strike(*pair, "melee");
+                const auto second = strike(*pair, "light_melee");
+                check(!unit(*pair, hero_id).bonus_action, "The extra attack is a Bonus Action");
+                if (second.attack.natural > 1 && second.attack.natural < 20)
+                {
+                    damage.add(second.damage);
+                }
+            }
+            check(damage.fits(e.dice(), e.sides(), 0),
+                  e.key + "'s extra attack deals its die alone");
+        }
+    }
+    if (e.ranged)
+    {
+        auto c = armed_fight(veteran(), {e.key}, "dummy", {4, 1});
+        check(submit(*c, "ranged", foe_id), "The first of two attacks");
+        check(offered(*c, "ranged") == !e.has("loading"),
+              e.key + " makes a second attack in a turn unless it has Loading");
+    }
+}
+
+// A Fighter who has, or has not, mastered the weapon.
+Character master_of(const ExpectedWeapon &e, bool mastered = true)
+{
+    auto draft = e.wielder().creation_data();
+    std::vector<std::string> kinds;
+    if (mastered)
+    {
+        kinds.push_back(e.key);
+    }
+    for (const std::string other : {"club", "dagger", "mace", "spear"})
+    {
+        if (kinds.size() < 3 && other != e.key)
+        {
+            kinds.push_back(other);
+        }
+    }
+    draft.training["class:fighter:weapon_mastery"] = kinds;
+    return raised(draft);
+}
+
+// A hit's effect to choose: the fight right after a hit, or a miss, that offers
+// the weapon's mastery.
+std::unique_ptr<CombatSession> mastery_offered(const ExpectedWeapon &e, const Character &wielder,
+                                               const std::string &enemy)
+{
+    for (std::uint64_t seed = 1; seed <= 40; ++seed)
+    {
+        auto c = begin({member(hero_id, wielder, {1, 1}, {e.key}), foe(enemy, e.target()),
+                        foe("dummy", {e.target().x, 2}, other_id)},
+                       seed);
+        const auto blow = strike(*c, e.verb());
+        const bool applies = e.mastery == "graze"
+                                 ? blow.attack.natural > 1 && blow.attack.natural < 20
+                                 : blow.attack.natural > 1;
+        if (applies)
+        {
+            return c;
+        }
+    }
+    throw test::CheckFailure("No attack with " + e.key + " gave its mastery a chance");
+}
+
+// What each mastery property does (SRD 5.2.1 p. 90), for a wielder who has
+// mastered the kind of weapon, and for no other.
+void weapon_mastery(const ExpectedWeapon &e)
+{
+    if (e.ammunition == "firearm_bullet")
+    {
+        check(test::throws(
+                  [&]
+                  {
+                      (void)master_of(e);
+                  }),
+              "Nobody masters a " + e.key);
+        return;
+    }
+    const auto master = master_of(e), novice = master_of(e, false);
+    const std::string enemy = e.mastery == "graze" ? "armored" : "frail";
+    const int ability = modifier(master, e.ability(master));
+    auto plain = mastery_offered(e, novice, enemy);
+    check(!offered(*plain, "effect_use"), e.key + " gives its mastery only to its master");
+    auto c = mastery_offered(e, master, enemy);
+    if (e.mastery == "sap")
+    {
+        for (auto *fight : {plain.get(), c.get()})
+        {
+            turn_of(*fight, foe_id);
+            check(submit(*fight, "melee", hero_id) &&
+                      logged(*fight, "(disadvantage)") == (fight == c.get()),
+                  e.key + " gives the target's next attack Disadvantage");
+        }
+    }
+    else if (e.mastery == "vex")
+    {
+        for (auto *fight : {plain.get(), c.get()})
+        {
+            next_turn_of(*fight, hero_id);
+            check(submit(*fight, e.verb(), foe_id) &&
+                      logged(*fight, "(advantage)") == (fight == c.get()),
+                  e.key + " gives the wielder's next attack on the target Advantage");
+        }
+    }
+    else if (e.mastery == "nick")
+    {
+        for (const auto *wielder : {&novice, &master})
+        {
+            auto pair = armed_fight(*wielder, {e.key, e.key}, "dummy", {2, 1});
+            check(submit(*pair, "melee", foe_id) &&
+                      offered(*pair, "nick_melee") == (wielder == &master),
+                  e.key + " offers the extra attack within the Attack action");
+            if (wielder == &master)
+            {
+                check(submit(*pair, "nick_melee", foe_id) && unit(*pair, hero_id).bonus_action,
+                      e.key + "'s extra attack leaves the Bonus Action");
+            }
+        }
+    }
+    else
+    {
+        const auto before = unit(*c, foe_id);
+        check(submit(*c, "effect_use"), e.key + " offers " + e.mastery);
+        if (e.mastery == "slow")
+        {
+            check(unit(*c, foe_id).movement_feet == before.movement_feet - 10 ||
+                      (turn_of(*c, foe_id),
+                       unit(*c, foe_id).movement_feet == before.movement_feet - 10),
+                  e.key + " takes 10 feet from the target's Speed");
+        }
+        else if (e.mastery == "topple")
+        {
+            check(unit(*c, foe_id).prone &&
+                      last_roll(*c, "Foe Constitution save").against == 8 + ability + proficiency,
+                  e.key + " knocks down a target that fails its Constitution save");
+            auto stands = mastery_offered(e, master, "stout");
+            check(submit(*stands, "effect_use") && !unit(*stands, foe_id).prone,
+                  "A target that makes the save stands");
+        }
+        else if (e.mastery == "push")
+        {
+            const auto distance = [&before](Cell cell)
+            {
+                return std::max(std::abs(cell.x - before.cell.x), std::abs(cell.y - before.cell.y));
+            };
+            std::optional<Command> farthest;
+            for (const auto &command : c->legal_commands())
+            {
+                if (command.verb == "effect_push" &&
+                    (!farthest || distance(command.destination) > distance(farthest->destination)))
+                {
+                    farthest = command;
+                }
+            }
+            check(farthest && c->submit(*farthest) && distance(unit(*c, foe_id).cell) == 2,
+                  e.key + " pushes the target as far as 10 feet");
+        }
+        else if (e.mastery == "cleave")
+        {
+            check(submit(*c, "effect_attack", other_id) &&
+                      lost(*c, other_id) <= 2 * e.dice() * e.sides() &&
+                      last_roll(*c, "Hero1 -> Other").bonus == ability + proficiency &&
+                      (lost(*c, other_id) > 0) == (last_roll(*c, "Hero1 -> Other").natural != 1),
+                  e.key + " strikes a second creature with its die alone");
+        }
+        else if (e.mastery == "graze")
+        {
+            check(before.hit_points == before.max_hit_points && lost(*c, foe_id) == ability,
+                  e.key + " deals the ability modifier on a miss");
+        }
+        else
+        {
+            check(false, "No case for the mastery " + e.mastery);
+        }
+    }
+}
+
+void weapon_case(const ExpectedWeapon &e)
+{
+    weapon_numbers(e);
+    weapon_hits(e);
+    weapon_reach(e);
+    weapon_handling(e);
+    weapon_mastery(e);
+}
+
+// GEAR-1: a Torch is a Simple Melee weapon whose hit deals 1 Fire damage.
+void torch_case()
+{
+    const auto &module = shared_rules();
+    const auto info = module.equipment_info("torch");
+    check(info.slot == EquipmentSlot::weapon && info.hands == 1 && info.weight_hundredths == 100 &&
+              module.can_use_item(wizard().sheet(), "torch"),
+          "A Torch is a Simple weapon of one pound for one hand");
+    for (const std::string enemy : {"dummy", "proof-fire"})
+    {
+        for (std::uint64_t seed = 1; seed <= 12; ++seed)
+        {
+            const auto blow =
+                strike(*armed_fight(strong(), {"torch"}, enemy, {2, 1}, seed), "melee");
+            check(blow.attack.bonus == modifier(strong(), Ability::strength) + proficiency &&
+                      blow.damage == (blow.attack.natural > 1 && enemy == "dummy" ? 1 : 0),
+                  "A Torch's hit deals 1 Fire damage");
+        }
+    }
+}
+
+// The plain wand is the original's empty wand type: held, it does nothing, and
+// its holder strikes unarmed.
+void plain_wand_case()
+{
+    check(shared_rules().equipment_info("wand").hands == 1, "A wand is held in one hand");
+    for (std::uint64_t seed = 1; seed <= 12; ++seed)
+    {
+        const auto held = strike(*armed_fight(strong(), {"wand"}, "dummy", {2, 1}, seed), "melee");
+        const auto bare = strike(*armed_fight(strong(), {}, "dummy", {2, 1}, seed), "melee");
+        check(held.attack.natural == bare.attack.natural && held.damage == bare.damage &&
+                  held.attack.bonus == bare.attack.bonus,
+              "A plain wand's holder strikes as with bare hands");
+    }
+    const auto c = armed_fight(strong(), {"wand"}, "dummy", {4, 1});
+    for (const auto &command : c->legal_commands())
+    {
+        check(!command.verb.ends_with("_item"), "A plain wand casts nothing");
+    }
+}
+
+void weapons()
+{
+    std::map<std::string, Case> cases{{"torch", torch_case}, {"wand", plain_wand_case}};
+    for (const auto &e : expected_weapons())
+    {
+        cases[e.key] = [&e]
+        {
+            weapon_case(e);
+        };
+    }
+    run_cases("Weapons", keys_of(catalog::weapons), cases);
+}
+
+// --- Armor ----------------------------------------------------------------------
+
+// A row of SRD 5.2.1's armor table (p. 92).
+struct ExpectedArmor
+{
+    std::string key, category;
+    int base{}, strength{};
+    bool stealth_disadvantage{};
+    unsigned pounds{};
+
+    [[nodiscard]] int armor_class(const Character &wearer) const
+    {
+        const int dexterity = modifier(wearer, Ability::dexterity);
+        return category == "shield"   ? 10 + dexterity + base
+               : category == "light"  ? base + dexterity
+               : category == "medium" ? base + std::min(dexterity, 2)
+                                      : base;
+    }
+};
+
+const std::vector<ExpectedArmor> &expected_armor()
+{
+    static const auto armor = []
+    {
+        std::vector<ExpectedArmor> rows;
+        for (auto &fields : table_rows("armor-srd-5.2.1.tsv"))
+        {
+            ExpectedArmor e;
+            check(bool(fields >> e.key >> e.category >> e.base >> e.strength >>
+                       e.stealth_disadvantage >> e.pounds),
+                  "A whole row of the armor table");
+            rows.push_back(std::move(e));
+        }
+        return rows;
+    }();
+    return armor;
+}
+
+int armor_class_with(const Character &wearer, const std::vector<std::string> &gear)
+{
+    const auto profile = shared_rules().character_profile(wearer.sheet(), gear);
+    const auto fight = begin({member(hero_id, wearer, {1, 1}, gear), foe("dummy", {8, 1})});
+    check(unit(*fight, hero_id).armor_class == profile.armor_class,
+          "A fight has the sheet's Armor Class");
+    return profile.armor_class;
+}
+
+void armor_case(const ExpectedArmor &e)
+{
+    const auto &module = shared_rules();
+    const bool shield = e.category == "shield";
+    const auto info = module.equipment_info(e.key);
+    check(info.slot == (shield ? EquipmentSlot::shield : EquipmentSlot::armor) &&
+              info.hands == (shield ? 1U : 0U) && info.weight_hundredths == e.pounds * 100,
+          e.key + "'s place and weight");
+    const std::vector<std::string> worn{e.key};
+    static const auto clumsy = []
+    {
+        auto draft = drafted("fighter", 15, 10);
+        draft.rolls[1] = {{1, 1, 1, 1}, 3};
+        return raised(draft);
+    }();
+    check(modifier(clumsy, Ability::dexterity) < 0 && modifier(nimble(), Ability::dexterity) > 2,
+          "Dexterity modifiers below 0 and above a Medium armor's 2");
+    for (const auto *wearer : {&strong(), &nimble(), &clumsy})
+    {
+        check(armor_class_with(*wearer, worn) == e.armor_class(*wearer), e.key + "'s Armor Class");
+        if (!shield)
+        {
+            check(armor_class_with(*wearer, {e.key, "shield"}) == e.armor_class(*wearer) + 2,
+                  "A shield adds 2 to " + e.key);
+        }
+        const bool heavy_for_it = wearer->sheet().scores[Ability::strength] < e.strength;
+        check(module.suits(wearer->sheet(), e.key) == !heavy_for_it &&
+                  module.character_profile(wearer->sheet(), worn).movement_feet ==
+                      (heavy_for_it ? 20 : 30),
+              e.key + " slows a wearer weaker than it asks by 10 feet");
+        const auto stealth =
+            module.ability_check(wearer->sheet(), worn, Ability::dexterity, "stealth");
+        check(stealth.disadvantage == e.stealth_disadvantage, e.key + "'s effect on Stealth");
+    }
+    // Fighters train with all, Clerics with Light and Medium armor and Shields,
+    // Wizards with none. Untrained armor hampers attacks and stops spells.
+    check(module.can_use_item(cleric().sheet(), e.key) == (e.category != "heavy") &&
+              !module.can_use_item(wizard().sheet(), e.key),
+          "Who is trained with " + e.key);
+    const auto untrained = module.character_profile(wizard().sheet(), worn);
+    check(untrained.strength_dexterity_disadvantage == !shield, "Untrained " + e.key);
+    auto c = armed_fight(wizard(), worn, "dummy", {4, 1});
+    check(offered(*c, "magic_missile") == shield, "Untrained armor stops spells: " + e.key);
+}
+
+void armor()
+{
+    std::map<std::string, Case> cases;
+    for (const auto &e : expected_armor())
+    {
+        cases[e.key] = [&e]
+        {
+            armor_case(e);
+        };
+    }
+    run_cases("Armor", keys_of(catalog::armors), cases);
+}
+
+// --- Enchanted items (MAGIC-1) ----------------------------------------------------
+
+// A bonus or penalty counts on the attack rolls and the damage of every kind of
+// weapon, and on the Armor Class of every kind of armor.
+void enchantments()
+{
+    const auto &module = shared_rules();
+    for (const int bonus : {-3, -2, -1, 1, 2, 3, 4, 5})
+    {
+        for (const auto &e : expected_weapons())
+        {
+            const auto key = item_key(e.key, bonus);
+            const auto &sheet = e.wielder().sheet();
+            const auto plain =
+                module.weapon_attack(sheet, std::array<std::string, 1>{e.key}, 15).value();
+            const auto magic = module.weapon_attack(sheet, std::array{key}, 15).value();
+            check(magic.attack_bonus == plain.attack_bonus + bonus &&
+                      magic.damage_bonus == plain.damage_bonus + bonus &&
+                      magic.dice == plain.dice && magic.sides == plain.sides &&
+                      magic.two_handed_sides == plain.two_handed_sides &&
+                      magic.damage_type == plain.damage_type && magic.trained,
+                  key + " adds its bonus to attack and damage");
+            check(module.equipment_info(key).slot == EquipmentSlot::weapon,
+                  key + " is held as a plain one is");
+        }
+        for (const auto &e : expected_armor())
+        {
+            const auto key = item_key(e.key, bonus);
+            check(armor_class_with(nimble(), {key}) == e.armor_class(nimble()) + bonus,
+                  key + " adds its bonus to Armor Class");
+        }
+    }
+    for (const auto &e : expected_weapons())
+    {
+        for (const int bonus : {-2, 3})
+        {
+            for (std::uint64_t seed = 1; seed <= 3; ++seed)
+            {
+                const auto fought = [&](const std::string &key)
+                {
+                    return strike(*armed_fight(e.wielder(), {key}, "dummy", e.target(), seed),
+                                  e.verb());
+                };
+                const auto plain = fought(e.key), magic = fought(item_key(e.key, bonus));
+                check(magic.attack.natural == plain.attack.natural &&
+                          magic.attack.bonus == plain.attack.bonus + bonus &&
+                          magic.damage == (plain.damage ? std::max(0, plain.damage + bonus) : 0),
+                      item_key(e.key, bonus) + " counts its bonus in a fight");
+            }
+        }
+    }
+}
+
+por::Equipment original_item(unsigned type, std::array<std::uint8_t, 3> effects = {}, int bonus = 0,
+                             bool cursed = false)
+{
+    por::Equipment item;
+    item.stored.type = static_cast<std::uint8_t>(type);
+    item.stored.magic_bonus = static_cast<std::int8_t>(bonus);
+    item.stored.effect_codes = effects;
+    item.stored.cursed_raw = cursed ? 1 : 0;
+    item.stored.stack_size = 1;
+    return item;
+}
+
+// A campaign of one member or more, whose first carries the item under test.
+class Camp
+{
+  public:
+    explicit Camp(const Character &first) : party(rules()), id(party.add_pc(first))
+    {
+    }
+
+    std::uint64_t collect(const por::Equipment &item)
+    {
+        check(party.award_loot({}, {item}, "test:item:" + std::to_string(++rewards_)),
+              "Collect the item");
+        return party.member(id).character.inventory().items().back().id;
+    }
+
+    [[nodiscard]] bool holds(std::uint64_t item) const
+    {
+        return party.member(id).character.inventory().find(item).has_value();
+    }
+
+    [[nodiscard]] bool readied(std::uint64_t item) const
+    {
+        const auto &worn = party.member(id).equipped;
+        return std::find(worn.begin(), worn.end(), item) != worn.end();
+    }
+
+    [[nodiscard]] std::string definition(std::uint64_t item) const
+    {
+        return party.member(id).character.inventory().find(item)->get().definition_id;
+    }
+
+    // Puts the party's members in a column beside a foe, at the first one's turn.
+    std::unique_ptr<CombatSession> fight(const std::string &enemy = "dummy", std::uint64_t seed = 5)
+    {
+        auto participants = party.participants();
+        for (std::size_t n = 0; n < participants.size(); ++n)
+        {
+            participants[n].cell = {1, 1 + static_cast<int>(n)};
+        }
+        participants.push_back(foe(enemy, {2, 1}, 98));
+        party.begin_combat();
+        auto c = party.rule_module().create(
+            {{board_width, board_height,
+              std::vector<Terrain>(static_cast<std::size_t>(board_width) * board_height)},
+             std::move(participants),
+             party.state().next_combat_scope},
+            seed);
+        test::keep_initiative(*c);
+        turn_of(*c, id);
+        return c;
+    }
+
+    void finish(const CombatSession &c)
+    {
+        party.apply_combat(c.snapshot());
+        party.end_combat();
+    }
+
+    CampaignParty party;
+    MemberId id;
+
+  private:
+    unsigned rewards_{};
+};
+
+// A cursed item stays on until Remove Curse, and is then lost.
+void cursed_item(const por::Equipment &item, const std::string &definition)
+{
+    Camp camp(strong());
+    const auto cursed = camp.collect(item);
+    check(camp.definition(cursed) == definition, "The item converts to " + definition);
+    camp.party.equip(camp.id, cursed);
+    check(camp.readied(cursed) && test::throws(
+                                      [&]
+                                      {
+                                          camp.party.unequip(camp.id, cursed);
+                                      }),
+          definition + " cannot be put away");
+    check(camp.party.temple_service_helps(camp.id, TempleService::remove_curse),
+          "Remove Curse helps against " + definition);
+    camp.party.temple_service(camp.id, TempleService::remove_curse, 0);
+    check(!camp.readied(cursed) && !camp.holds(cursed),
+          "Remove Curse takes " + definition + " away");
+}
+
+// --- Powers -------------------------------------------------------------------------
+
+// The Flame Tongue: a Bonus Action lights it, and a hit then deals 2d6 more Fire.
+void flame_tongue_power()
+{
+    Spread fire;
+    for (std::uint64_t seed = 1; seed <= 60; ++seed)
+    {
+        const auto second_turn = [seed](bool lit)
+        {
+            auto c = armed_fight(strong(), {"longsword+2:flame_tongue"}, "dummy", {2, 1}, seed);
+            check(!lit || (submit(*c, "ignite_flame_tongue") && !unit(*c, hero_id).bonus_action),
+                  "A Bonus Action lights the blade");
+            next_turn_of(*c, hero_id);
+            return strike(*c, "melee");
+        };
+        const auto cold = second_turn(false), lit = second_turn(true);
+        check(cold.attack.bonus == modifier(strong(), Ability::strength) + proficiency + 2,
+              "A Flame Tongue keeps its enchantment");
+        if (cold.attack.natural > 1 && cold.attack.natural < 20)
+        {
+            fire.add(lit.damage - cold.damage);
+        }
+    }
+    check(fire.fits(2, 6, 0), "A lit Flame Tongue deals 2d6 more damage");
+}
+
+// The original's "+1, +3 vs Undead": two more against the Undead alone.
+void bane_undead_power()
+{
+    for (const auto &[enemy, bonus] : {std::pair{"dummy", 1}, {"corpse", 3}})
+    {
+        for (std::uint64_t seed = 1; seed <= 6; ++seed)
+        {
+            const auto plain =
+                strike(*armed_fight(strong(), {"greatsword"}, enemy, {2, 1}, seed), "melee");
+            const auto bane = strike(
+                *armed_fight(strong(), {"greatsword+1:undead"}, enemy, {2, 1}, seed), "melee");
+            check(bane.attack.bonus == plain.attack.bonus + bonus &&
+                      bane.damage == (plain.damage ? plain.damage + bonus : 0),
+                  "A bane of the Undead against a " + std::string(enemy));
+        }
+    }
+}
+
+// A cursed weapon, suit of armor and shield bind alike.
+void cursed_power()
+{
+    cursed_item(original_item(36, {}, -2, true), "longsword-2:cursed");
+    cursed_item(original_item(58, {}, -1, true), "plate-1:cursed");
+    cursed_item(original_item(59, {}, -1, true), "shield-1:cursed");
+}
+
+// The Javelin of Lightning (MAGIC-3): 4d6 to each creature in the line, half on
+// a DC 13 Dexterity save, and 4d6 on its hit; then a javelin until a Long Rest.
+void lightning_power()
+{
+    Spread line;
+    for (std::uint64_t seed = 1; seed <= 40; ++seed)
+    {
+        const auto thrown = [seed](const std::string &between)
+        {
+            auto c = begin({member(hero_id, strong(), {1, 1}, {}, {{"javelin:lightning"}}),
+                            foe("dummy", {6, 1}), foe(between, {3, 1}, other_id)},
+                           seed);
+            check(submit(*c, "javelin_lightning", foe_id), "Throw the bolt");
+            return c;
+        };
+        const auto full = thrown("frail"), half = thrown("stout");
+        line.add(lost(*full, other_id));
+        check(last_roll(*full, "Other Dexterity save").against == 13 &&
+                  lost(*half, other_id) == lost(*full, other_id) / 2,
+              "The bolt's save is DC 13 for half damage");
+        const auto hit = last_roll(*full, "Hero1 -> Foe");
+        const int strength = modifier(strong(), Ability::strength);
+        check(hit.bonus == strength + proficiency, "The bolt's throw has a javelin's bonus");
+        if (hit.natural > 1 && hit.natural < 20)
+        {
+            check(lost(*full, foe_id) >= 5 + strength && lost(*full, foe_id) <= 30 + strength,
+                  "Its hit deals 1d6 and 4d6");
+        }
+    }
+    check(line.fits(4, 6, 0), "The bolt deals 4d6");
+
+    Camp camp(strong());
+    (void)camp.collect(original_item(21, {1, 83, 0}));
+    for (const bool ready : {true, false})
+    {
+        auto c = camp.fight();
+        check(offered(*c, "javelin_lightning") == ready, "One bolt until a Long Rest");
+        check(!ready || submit(*c, "javelin_lightning", 98), "Throw the bolt");
+        camp.finish(*c);
+    }
+    check(camp.party.rest(RestKind::long_rest) && offered(*camp.fight(), "javelin_lightning"),
+          "A Long Rest gives the bolt back");
+}
+
+// The hero holding a wand of three charges against a foe and another beside it.
+std::unique_ptr<CombatSession> wand_fight(const std::string &wand, const std::string &enemy,
+                                          std::uint64_t seed, unsigned charges = 3)
+{
+    auto c = begin({member(hero_id, strong(), {1, 1}, {wand}, {{wand, charges}}),
+                    foe(enemy, {6, 1}), foe("stout", {7, 1}, other_id)},
+                   seed);
+    return c;
+}
+
+// Magic Missile's three darts, 1d4 + 1 Force each, never miss.
+void magic_missiles_case()
+{
+    Spread damage;
+    for (std::uint64_t seed = 1; seed <= 40; ++seed)
+    {
+        auto c = wand_fight("wand:magic_missiles", "dummy", seed);
+        for (int dart = 0; dart < 3; ++dart)
+        {
+            check(submit(*c, "magic_missile_item", foe_id), "Aim a dart");
+        }
+        damage.add(lost(*c, foe_id));
+        check(uses_left(*c, hero_id) == 2 && !unit(*c, hero_id).action &&
+                  !offered(*c, "magic_missile_item"),
+              "The wand spends a charge and the action");
+    }
+    check(damage.least >= 6 && damage.most <= 15 && damage.most - damage.least >= 5,
+          "Three darts deal 1d4 + 1 each");
+}
+
+// Eight dice of d6, half on a Dexterity save against DC 15.
+void eight_dice(const std::string &item, bool held, std::string_view verb, Cell outside)
+{
+    Spread damage;
+    for (std::uint64_t seed = 1; seed <= 40; ++seed)
+    {
+        auto c =
+            begin({member(hero_id, strong(), {1, 1},
+                          held ? std::vector<std::string>{item} : std::vector<std::string>{},
+                          {{item, 3}}),
+                   foe("frail", {6, 1}), foe("stout", {7, 1}, other_id), foe("frail", outside, 4)},
+                  seed);
+        aim_and_cast(*c, verb, {6, 1});
+        const int full = lost(*c, foe_id);
+        damage.add(full);
+        check(lost(*c, other_id) == full / 2 && lost(*c, 4) == 0 &&
+                  last_roll(*c, "Foe Dexterity save").against == 15,
+              item + ": a DC 15 Dexterity save halves it, and only in its area");
+        check(uses_left(*c, hero_id) == 2 && !unit(*c, hero_id).action,
+              item + " spends one use and the action");
+    }
+    check(damage.least >= 8 && damage.most <= 48 && damage.most - damage.least >= 15,
+          item + " deals 8d6");
+}
+
+void lightning_bolts_case()
+{
+    eight_dice("wand:lightning_bolts", true, "lightning_bolt_item", {6, 3});
+}
+
+void paralysis_case()
+{
+    for (const std::string enemy : {"frail", "stout"})
+    {
+        auto c = wand_fight("wand:paralysis", enemy, 5);
+        check(submit(*c, "wand_of_paralysis_item", foe_id) &&
+                  last_roll(*c, "Foe Constitution save").against == 15 &&
+                  shows(*c, foe_id, "Paralyzed") == (enemy == "frail"),
+              "The wand paralyzes a creature that fails a DC 15 Constitution save");
+        check(uses_left(*c, hero_id) == 2, "The wand spends a charge");
+    }
+}
+
+// MAGIC-7: the knight's sword serves the Good and burns others for 15, the
+// castle's swords serve the Evil and burn others for 5; a burned hand is empty.
+void bound_sword(std::uint8_t argument, int bonus, const std::string &definition,
+                 const std::string &served, const std::string &refused, int burn)
+{
+    const std::array<std::string, 3> alignments{served, refused, "neutral"};
+    for (const auto &alignment : alignments)
+    {
+        auto draft = strong().creation_data();
+        draft.alignment = alignment;
+        Camp camp(raised(draft));
+        const auto sword = camp.collect(original_item(36, {0, argument, 0x84}, bonus));
+        check(camp.definition(sword) == definition, "The sword is a " + definition);
+        const int health = camp.party.member(camp.id).vitals.hit_points;
+        const auto burned = camp.party.equip(camp.id, sword);
+        const bool serves = alignment == served;
+        check(camp.readied(sword) == serves && burned.has_value() == !serves && camp.holds(sword),
+              definition + " for a wielder who is " + alignment);
+        const int taken = health - camp.party.member(camp.id).vitals.hit_points;
+        check(serves ? taken == 0 : burned->damage == burn && taken == std::min(health, burn),
+              definition + " burns a wielder it does not serve");
+    }
+}
+
+void powers()
+{
+    std::vector<std::string> names;
+    for (const auto name : rules::detail::item_power_names)
+    {
+        if (!name.empty())
+        {
+            names.emplace_back(name);
+        }
+    }
+    run_cases("Item powers", names,
+              {{"flame_tongue", flame_tongue_power},
+               {"undead", bane_undead_power},
+               {"cursed", cursed_power},
+               {"lightning", lightning_power},
+               {"magic_missiles", magic_missiles_case},
+               {"lightning_bolts", lightning_bolts_case},
+               {"paralysis", paralysis_case},
+               {"good",
+                []
+                {
+                    bound_sword(240, 2, "longsword+2:good", "lawful_good", "neutral_evil", 15);
+                }},
+               {"evil", []
+                {
+                    bound_sword(82, 3, "longsword+3:evil", "chaotic_evil", "neutral_good", 5);
+                }}});
+}
+
+// --- Charged and used items (MAGIC-3) -------------------------------------------------
+
+// The state a wounded character begins a fight in.
+Participant wounded(Participant who, int hit_points)
+{
+    const auto fight = begin({who, foe("dummy", {40, 5}, 99)});
+    auto state = unit(*fight, who.id).persistent;
+    state.hit_points = hit_points;
+    who.state = std::move(state);
+    return who;
+}
+
+// A healing potion: a Bonus Action, for its dice and bonus, from the pack.
+void healing_potion(const std::string &potion, int dice)
+{
+    Spread healed;
+    for (std::uint64_t seed = 1; seed <= 60; ++seed)
+    {
+        auto c = begin({wounded(member(hero_id, veteran(), {1, 1}, {}, {{potion, 2}}), 1),
+                        foe("dummy", {8, 1})},
+                       seed);
+        check(submit(*c, potion + "_item", hero_id), "Drink " + potion);
+        healed.add(unit(*c, hero_id).hit_points - 1);
+        check(uses_left(*c, hero_id) == 1 && !unit(*c, hero_id).bonus_action &&
+                  unit(*c, hero_id).action,
+              potion + " takes a Bonus Action and one dose");
+    }
+    check(healed.fits(dice, 4, dice),
+          potion + " heals " + std::to_string(dice) + "d4 + " + std::to_string(dice));
+}
+
+// A minute of Haste's +2 Armor Class, doubled Speed and one more action.
+void potion_of_speed_case()
+{
+    auto c = begin({member(hero_id, strong(), {1, 1}, {"longsword"}, {{"potion_of_speed"}}),
+                    foe("dummy", {2, 1})});
+    const auto before = unit(*c, hero_id);
+    check(submit(*c, "potion_of_speed_item", hero_id) && uses_left(*c, hero_id) == 0,
+          "Drink the potion");
+    for (int round = 1; round <= 10; ++round)
+    {
+        next_turn_of(*c, hero_id);
+        const auto now = unit(*c, hero_id);
+        const bool fast = round < 10;
+        check(now.armor_class == before.armor_class + (fast ? 2 : 0) &&
+                  now.movement_feet == before.movement_feet * (fast ? 2 : 1),
+              "The potion works for ten rounds");
+        check(submit(*c, "melee", foe_id) && offered(*c, "dash") == fast,
+              "A hasted drinker has an action left, a slowed one none");
+    }
+}
+
+// Strength 21 for an hour, drunk in camp or in a fight.
+void potion_of_giant_strength_case()
+{
+    const int gain = 5 - modifier(strong(), Ability::strength);
+    Camp camp(strong());
+    const auto potion = camp.collect(original_item(84, {1, 82, 0}, 1));
+    const auto bonus = [&camp]
+    {
+        auto c = camp.fight();
+        const auto blow = strike(*c, "melee", 98);
+        camp.finish(*c);
+        return blow.attack.bonus;
+    };
+    const int usual = bonus();
+    camp.party.drink_potion(camp.id, potion);
+    check(!camp.holds(potion) && bonus() == usual + gain, "The drinker's Strength is 21");
+    camp.party.advance_time(std::chrono::minutes{57});
+    check(bonus() == usual + gain, "The Strength lasts nearly an hour");
+    camp.party.advance_time(std::chrono::minutes{4});
+    check(bonus() == usual, "An hour later it is gone");
+
+    auto c =
+        begin({member(hero_id, strong(), {1, 1}, {"longsword"}, {{"potion_of_giant_strength"}}),
+               foe("dummy", {2, 1})});
+    check(submit(*c, "potion_of_giant_strength_item", hero_id) &&
+              strike(*c, "melee").attack.bonus ==
+                  modifier(strong(), Ability::strength) + proficiency + gain,
+          "Drunk in a fight it counts at once");
+}
+
+// The user and allies within 10 feet are Invisible for 2d4 minutes.
+void dust_case()
+{
+    Spread minutes;
+    for (std::uint64_t seed = 1; seed <= 20; ++seed)
+    {
+        Camp camp(strong());
+        (void)camp.collect(original_item(70, {1, 86, 0}, 1));
+        auto fight = camp.fight("dummy", seed);
+        check(submit(*fight, "dust_of_disappearance_item"), "Throw the dust");
+        camp.finish(*fight);
+        const auto hidden = [&camp]
+        {
+            const auto effects = camp.party.status_effects(camp.id);
+            return std::any_of(effects.begin(), effects.end(),
+                               [](const auto &effect)
+                               {
+                                   return effect.name.source == "Invisible";
+                               });
+        };
+        int lasted = 0;
+        for (; hidden() && lasted < 20; ++lasted)
+        {
+            camp.party.advance_time(std::chrono::minutes{1});
+        }
+        minutes.add(lasted);
+    }
+    // Up to a minute of it can pass in the fight.
+    check(minutes.least >= 1 && minutes.most <= 8 && minutes.most - minutes.least >= 3,
+          "The dust lasts 2d4 minutes");
+    auto c = begin({member(hero_id, strong(), {3, 3}, {}, {{"dust_of_disappearance"}}),
+                    member(4, strong(), {5, 3}, {}), member(5, strong(), {6, 3}, {}),
+                    foe("dummy", {3, 2})});
+    check(submit(*c, "dust_of_disappearance_item") && !unit(*c, hero_id).action &&
+              uses_left(*c, hero_id) == 0,
+          "The dust takes the action and is used up");
+    check(shows(*c, hero_id, "Invisible") && shows(*c, 4, "Invisible") &&
+              !shows(*c, 5, "Invisible") && !shows(*c, foe_id, "Invisible"),
+          "The dust hides its user and allies within 10 feet");
+    turn_of(*c, foe_id);
+    check(submit(*c, "melee", hero_id) && logged(*c, "(disadvantage)"),
+          "Attacks on the Invisible have Disadvantage");
+}
+
+// Read in camp: Constitution and its Hit Points rise by 2 and the book is spent.
+void manual_case()
+{
+    Camp camp(strong());
+    const auto book = camp.collect(original_item(70, {1, 90, 0}, 1));
+    const auto before = camp.party.member(camp.id).character.sheet();
+    camp.party.read_manual(camp.id, book);
+    const auto &after = camp.party.member(camp.id).character.sheet();
+    check(after.scores[Ability::constitution] == before.scores[Ability::constitution] + 2 &&
+              after.modifiers[Ability::constitution] ==
+                  before.modifiers[Ability::constitution] + 1 &&
+              after.hit_points == before.hit_points + before.level && !camp.holds(book),
+          "The Manual raises Constitution by 2, once");
+}
+
+// SECRET-1: three charges, spent from the pack; a spent wand stays, and a Long
+// Rest gives back 1d3. What it points out needs an original map
+// (rogue_shop_tests.cpp).
+void wand_of_secrets_case()
+{
+    Camp camp(strong());
+    auto record = original_item(authored_item::wand_of_secrets);
+    record.stored.stack_size = 3;
+    const auto wand = camp.collect(record);
+    const auto charges = [&]
+    {
+        return wand_charges(camp.party.member(camp.id), wand);
+    };
+    for (const unsigned left : {2U, 1U, 0U})
+    {
+        camp.party.use_wand_of_secrets(camp.id, wand);
+        check(charges() == left, "Each use spends a charge");
+    }
+    check(camp.holds(wand) && test::throws(
+                                  [&]
+                                  {
+                                      camp.party.use_wand_of_secrets(camp.id, wand);
+                                  }),
+          "A spent wand stays and does nothing");
+    std::set<unsigned> regained;
+    for (unsigned rest = 0; rest < 30; ++rest)
+    {
+        camp.party.advance_time(std::chrono::hours{16}); // One Long Rest a day.
+        check(camp.party.rest(RestKind::long_rest).has_value(), "Take a Long Rest");
+        regained.insert(charges());
+        while (charges())
+        {
+            camp.party.use_wand_of_secrets(camp.id, wand);
+        }
+    }
+    check(regained == std::set<unsigned>{1, 2, 3}, "A Long Rest gives back 1d3 charges");
+}
+
+void magic_items()
+{
+    run_cases("Magic items", keys_of(catalog::magic_items),
+              {{"wand:magic_missiles", magic_missiles_case},
+               {"wand:lightning_bolts", lightning_bolts_case},
+               {"wand:paralysis", paralysis_case},
+               {"potion_of_healing",
+                []
+                {
+                    healing_potion("potion_of_healing", 2);
+                }},
+               {"potion_of_greater_healing",
+                []
+                {
+                    healing_potion("potion_of_greater_healing", 4);
+                }},
+               {"potion_of_speed", potion_of_speed_case},
+               {"potion_of_giant_strength", potion_of_giant_strength_case},
+               {"dust_of_disappearance", dust_case},
+               {"necklace_of_missiles",
+                []
+                {
+                    eight_dice("necklace_of_missiles", false, "fireball_item", {13, 1});
+                }},
+               {"manual_of_bodily_health", manual_case},
+               {"wand_of_secrets", wand_of_secrets_case}});
+}
+
+// --- Worn items (MAGIC-5, SECRET-1) ---------------------------------------------------
+
+struct WornNumbers
+{
+    int armor_class{}, saves{}, attack{}, speed{};
+
+    bool operator==(const WornNumbers &) const = default;
+};
+
+WornNumbers worn_numbers(const std::vector<std::string> &gear, const Character &wearer = strong())
+{
+    const auto profile = shared_rules().character_profile(wearer.sheet(), gear);
+    for (unsigned index = 0; index < 6; ++index)
+    {
+        const auto ability = static_cast<Ability>(index);
+        // Strength 19 is better at Strength saves too.
+        const bool ogre = ability == Ability::strength &&
+                          std::ranges::find(gear, "gauntlets_of_ogre_power") != gear.end();
+        check(*shared_rules().saving_throw_bonus(wearer.sheet(), gear, ability) ==
+                  *shared_rules().saving_throw_bonus(wearer.sheet(), {}, ability) +
+                      profile.item_save_bonus + (ogre ? 4 - modifier(wearer, ability) : 0),
+              "What " + joined(gear) + " adds to saves counts on every ability's");
+    }
+    return {armor_class_with(wearer, gear), profile.item_save_bonus, profile.melee_attack_bonus,
+            profile.movement_feet};
+}
+
+WornNumbers changed(WornNumbers numbers, int armor_class, int saves, int attack = 0)
+{
+    numbers.armor_class += armor_class;
+    numbers.saves += saves;
+    numbers.attack += attack;
+    return numbers;
+}
+
+bool refused(const std::vector<std::string> &gear)
+{
+    return test::throws(
+        [&]
+        {
+            (void)shared_rules().character_profile(strong().sheet(), gear);
+        });
+}
+
+void ring_of_protection_case()
+{
+    const auto bare = worn_numbers({});
+    for (int bonus = 1; bonus <= 3; ++bonus)
+    {
+        check(worn_numbers({item_key("ring_of_protection", bonus)}) == changed(bare, bonus, bonus),
+              "A Ring of Protection adds its bonus to Armor Class and saves");
+    }
+    check(worn_numbers({"ring_of_protection+1", "ring_of_protection+3"}) == changed(bare, 3, 3),
+          "Only the better Ring of Protection counts");
+    check(refused({"ring_of_protection+1", "ring_of_protection+2", "ring_of_protection+3"}),
+          "Nobody wears a third ring");
+}
+
+// A Fireball (DC 15) from a foe's Necklace of Missiles at the hero.
+std::pair<Roll, int> fireball_on(const std::vector<std::string> &worn, std::uint64_t seed)
+{
+    auto c = begin(
+        {member(hero_id, veteran(), {7, 1}, worn),
+         member(foe_id, strong(), {1, 1}, {}, {{"necklace_of_missiles", 1}}, Side::opposition)},
+        seed);
+    turn_of(*c, foe_id);
+    aim_and_cast(*c, "fireball_item", {7, 1});
+    return {last_roll(*c, "Hero1 Dexterity save"), lost(*c, hero_id)};
+}
+
+// Ordinary fire does nothing to the wearer; magical fire deals 2 less a die, at
+// least 1 a die, and saves against it gain 4.
+void ring_of_fire_resistance_case()
+{
+    const std::vector<std::string> ring{"ring_of_fire_resistance"};
+    check(worn_numbers(ring) == worn_numbers({}), "The ring changes no number of the sheet");
+    int compared = 0;
+    for (std::uint64_t seed = 1; seed <= 30; ++seed)
+    {
+        const auto [bare_save, bare_damage] = fireball_on({}, seed);
+        const auto [ring_save, ring_damage] = fireball_on(ring, seed);
+        check(ring_save.natural == bare_save.natural && ring_save.bonus == bare_save.bonus + 4,
+              "The ring adds 4 to a save against fire");
+        const bool both_fail = ring_save.natural + ring_save.bonus < 15;
+        if (both_fail && bare_damage < unit(*begin({member(hero_id, veteran(), {1, 1}, {}),
+                                                    foe("dummy", {8, 1})}),
+                                            hero_id)
+                                           .max_hit_points)
+        {
+            ++compared;
+            check(ring_damage == std::max(8, bare_damage - 16),
+                  "Eight dice of magical fire deal 16 less, at least 8");
+        }
+    }
+    check(compared > 0, "Some Fireballs fail both saves");
+    for (const bool worn : {false, true})
+    {
+        bool hit = false;
+        for (std::uint64_t seed = 1; seed <= 12; ++seed)
+        {
+            auto c = begin({member(hero_id, strong(), {1, 1}, {"torch"}),
+                            member(foe_id, strong(), {2, 1},
+                                   worn ? ring : std::vector<std::string>{}, {}, Side::opposition)},
+                           seed);
+            const auto blow = strike(*c, "melee");
+            const bool struck = blow.attack.natural == 20 ||
+                                (blow.attack.natural > 1 &&
+                                 blow.attack.natural + blow.attack.bonus >= blow.attack.against);
+            hit = hit || struck;
+            check(blow.damage == (struck && !worn ? 1 : 0),
+                  "A Torch cannot burn the ring's wearer");
+        }
+        check(hit, "Some Torch hits");
+    }
+}
+
+// MAGIC-5: worn for show; no fall in the game needs it.
+void ring_of_feather_falling_case()
+{
+    check(worn_numbers({"ring_of_feather_falling"}) == worn_numbers({}) &&
+              shared_rules().equipment_info("ring_of_feather_falling").slot == EquipmentSlot::worn,
+          "A Ring of Feather Falling can be worn and changes nothing");
+}
+
+// The original's Bracers AC 6 improve Armor Class by 4, AC 4 by 6, AC 3 by 7.
+void bracers_case()
+{
+    const auto bare = worn_numbers({}, nimble());
+    for (const int bonus : {4, 6, 7, 8})
+    {
+        const auto bracers = item_key("bracers", bonus);
+        check(worn_numbers({bracers}, nimble()) == changed(bare, bonus, 0) &&
+                  worn_numbers({bracers, "shield"}, nimble()) == changed(bare, bonus + 2, 0) &&
+                  worn_numbers({bracers, "plate"}, strong()).armor_class ==
+                      std::max(18, 10 + bonus + modifier(strong(), Ability::dexterity)),
+              bracers + " set Armor Class unless armor is better");
+    }
+    check(refused({"bracers+4", "bracers+6"}), "Nobody wears two pairs of bracers");
+}
+
+// +2 Armor Class, and each fight's first attack roll against the wearer misses.
+void cloak_of_displacement_case()
+{
+    check(worn_numbers({"cloak_of_displacement"}) == changed(worn_numbers({}), 2, 0),
+          "The cloak adds 2 to Armor Class");
+    unsigned first_would_hit = 0, second_hits = 0;
+    for (std::uint64_t seed = 1; seed <= 40; ++seed)
+    {
+        auto c = armed_fight(veteran(), {"cloak_of_displacement"}, "dummy", {2, 1}, seed);
+        turn_of(*c, foe_id);
+        const auto first = strike(*c, "melee", hero_id);
+        const bool would_hit = first.attack.natural > 1 &&
+                               first.attack.natural + first.attack.bonus >= first.attack.against;
+        check(first.damage == 0, "The first attack on the wearer misses");
+        first_would_hit += would_hit ? 1 : 0;
+        next_turn_of(*c, foe_id);
+        second_hits += strike(*c, "melee", hero_id).damage > 0 ? 1 : 0;
+    }
+    check(first_would_hit > 0 && second_hits > 0, "The cloak spoils the first attack alone");
+    check(refused({"cloak_of_displacement", "cloak_of_elvenkind"}), "Nobody wears two cloaks");
+}
+
+// Strength 19, unless the wearer's is higher.
+void gauntlets_case()
+{
+    for (const auto *wearer : {&strong(), &nimble()})
+    {
+        const int gain = 4 - modifier(*wearer, Ability::strength);
+        check(gain > 0 && worn_numbers({"longsword", "gauntlets_of_ogre_power"}, *wearer) ==
+                              changed(worn_numbers({"longsword"}, *wearer), 0, 0, gain),
+              "The gauntlets make Strength 19");
+        const auto plain = strike(*armed_fight(*wearer, {"longsword"}, "dummy", {2, 1}), "melee");
+        const auto ogre =
+            strike(*armed_fight(*wearer, {"longsword", "gauntlets_of_ogre_power"}, "dummy", {2, 1}),
+                   "melee");
+        check(plain.damage > 0 && ogre.damage == plain.damage + gain,
+              "The gauntlets' Strength adds to damage");
+    }
+}
+
+void necklace_case()
+{
+    check(worn_numbers({"necklace-5:cursed"}) == changed(worn_numbers({}), -5, -5),
+          "The Cursed Necklace takes 5 from Armor Class and saves");
+    cursed_item(original_item(76, {}, -5, true), "necklace-5:cursed");
+}
+
+// Advantage on Dexterity (Stealth) checks, and on no other.
+void elven_stealth(const std::string &item)
+{
+    const auto &module = shared_rules();
+    const std::vector<std::string> gear{item};
+    const auto sheet = strong().sheet();
+    check(!module.ability_check(sheet, {}, Ability::dexterity, "stealth").advantage &&
+              module.ability_check(sheet, gear, Ability::dexterity, "stealth").advantage &&
+              !module.ability_check(sheet, gear, Ability::dexterity, "acrobatics").advantage &&
+              !module.ability_check(sheet, gear, Ability::wisdom, "perception").advantage,
+          item + " gives Advantage on Stealth checks alone");
+    check(worn_numbers(gear) == worn_numbers({}), item + " changes no other number");
+}
+
+bool move_to(CombatSession &c, Cell cell)
+{
+    for (const auto &command : c.legal_commands())
+    {
+        if (command.verb == "move" && command.destination == cell)
+        {
+            return c.submit(command);
+        }
+    }
+    return false;
+}
+
+// The hero hides behind a wall and steps out into the view of a creature;
+// none when the hero fails to hide.
+std::unique_ptr<CombatSession> stepped_out(const std::string &worn, const std::string &watcher,
+                                           std::uint64_t seed)
+{
+    std::vector<Terrain> terrain(static_cast<std::size_t>(board_width) * board_height);
+    for (int y = 0; y + 1 < board_height; ++y)
+    {
+        terrain[static_cast<std::size_t>(y * board_width + 5)] = Terrain::obstacle;
+    }
+    auto c =
+        shared_rules().create({{board_width, board_height, std::move(terrain)},
+                               {member(hero_id, nimble(), {4, 4}, {worn}), foe(watcher, {9, 3})}},
+                              seed);
+    test::keep_initiative(*c);
+    turn_of(*c, hero_id);
+    check(submit(*c, "hide") && logged(*c, "(advantage)"), "The wearer hides with Advantage");
+    if (!unit(*c, hero_id).hidden)
+    {
+        return nullptr;
+    }
+    check(move_to(*c, {4, 5}) && move_to(*c, {5, 5}) && move_to(*c, {6, 5}), "Step into view");
+    return c;
+}
+
+// The cloak also takes 5 from a watcher's Passive Perception and gives its
+// search Disadvantage; the boots do neither.
+void elvenkind_hides()
+{
+    int unnoticed = 0, searched = 0;
+    for (std::uint64_t seed = 1; seed <= 40; ++seed)
+    {
+        const auto boots = stepped_out("boots_of_elvenkind", "keen", seed);
+        const auto cloak = stepped_out("cloak_of_elvenkind", "keen", seed);
+        if (boots && cloak)
+        {
+            // The same dice hide both; only a wearer of the boots can be the one seen.
+            const bool seen = !unit(*boots, hero_id).hidden;
+            const bool cloak_seen = !unit(*cloak, hero_id).hidden;
+            check(seen || !cloak_seen, "The cloak is no easier to notice than the boots");
+            unnoticed += seen && !cloak_seen ? 1 : 0;
+        }
+        for (const std::string worn : {"boots_of_elvenkind", "cloak_of_elvenkind"})
+        {
+            const auto c = stepped_out(worn, "unaware", seed);
+            if (!c || !unit(*c, hero_id).hidden)
+            {
+                continue;
+            }
+            turn_of(*c, foe_id);
+            check(submit(*c, "search"), "The creature searches");
+            const bool twice = logged(*c, "rolls again against a Cloak of Elvenkind");
+            check(twice == (worn == "cloak_of_elvenkind"),
+                  "A search for the cloak's wearer has Disadvantage");
+            searched += twice ? 1 : 0;
+        }
+    }
+    check(unnoticed > 0 && searched > 0, "The cloak hides its wearer better");
+}
+
+void boots_of_elvenkind_case()
+{
+    elven_stealth("boots_of_elvenkind");
+    check(!refused({"boots_of_elvenkind", "cloak_of_elvenkind"}) &&
+              refused({"boots_of_elvenkind", "boots_of_elvenkind"}),
+          "One pair of boots, beside a cloak");
+}
+
+void cloak_of_elvenkind_case()
+{
+    elven_stealth("cloak_of_elvenkind");
+    elvenkind_hides();
+}
+
+void worn_items()
+{
+    for (const auto &item : catalog::worn_items)
+    {
+        const auto info = shared_rules().equipment_info(item.key);
+        check(info.slot == EquipmentSlot::worn && info.hands == 0,
+              std::string(item.key) + " is worn and needs no hand");
+    }
+    run_cases("Worn items", keys_of(catalog::worn_items),
+              {{"ring_of_protection", ring_of_protection_case},
+               {"ring_of_fire_resistance", ring_of_fire_resistance_case},
+               {"ring_of_feather_falling", ring_of_feather_falling_case},
+               {"bracers", bracers_case},
+               {"cloak_of_displacement", cloak_of_displacement_case},
+               {"gauntlets_of_ogre_power", gauntlets_case},
+               {"necklace", necklace_case},
+               {"boots_of_elvenkind", boots_of_elvenkind_case},
+               {"cloak_of_elvenkind", cloak_of_elvenkind_case}});
+}
+
+// --- Thrown gear (GEAR-1) ---------------------------------------------------------------
+
+// The hero throws a flask at a creature, which saves with Dexterity against DC 8
+// + Dexterity + Proficiency, or has it take effect in full.
+std::unique_ptr<CombatSession> flask_thrown(const std::string &flask, const std::string &enemy,
+                                            std::uint64_t seed)
+{
+    auto c = begin({member(hero_id, nimble(), {1, 1}, {}, {{flask, 2}, {"torch"}}),
+                    foe(enemy, {2, 1}), foe("dummy", {6, 1}, other_id)},
+                   seed);
+    const auto verb = "throw_" + flask;
+    check(offered(*c, verb, foe_id) && !offered(*c, verb, other_id),
+          flask + " can be thrown 20 feet and no farther");
+    check(submit(*c, verb, foe_id) && !unit(*c, hero_id).action &&
+              last_roll(*c, "Foe Dexterity save").against ==
+                  8 + modifier(nimble(), Ability::dexterity) + proficiency,
+          flask + " takes the attack and calls for a Dexterity save");
+    const auto left = unit(*c, hero_id).thrown_gear_left;
+    check(std::find(left.begin(), left.end(), std::pair{flask, 1U}) != left.end(),
+          flask + " is used up");
+    return c;
+}
+
+void acid_case()
+{
+    Spread damage;
+    for (std::uint64_t seed = 1; seed <= 40; ++seed)
+    {
+        damage.add(lost(*flask_thrown("acid", "frail", seed), foe_id));
+        check(lost(*flask_thrown("acid", "stout", seed), foe_id) == 0, "A save avoids the Acid");
+    }
+    check(damage.fits(2, 6, 0), "Acid deals 2d6");
+}
+
+void alchemists_fire_case()
+{
+    Spread damage;
+    for (std::uint64_t seed = 1; seed <= 24; ++seed)
+    {
+        auto c = flask_thrown("alchemists_fire", "frail", seed);
+        damage.add(lost(*c, foe_id));
+        check(unit(*c, foe_id).burning, "Alchemist's Fire sets the target burning");
+        const int before = lost(*c, foe_id);
+        turn_of(*c, foe_id);
+        const int burned = lost(*c, foe_id) - before;
+        check(burned >= 1 && burned <= 4 && submit(*c, "extinguish") && !unit(*c, foe_id).burning &&
+                  unit(*c, foe_id).prone,
+              "It burns 1d4 at the start of its turn until it drops Prone to put it out");
+        auto saved = flask_thrown("alchemists_fire", "stout", seed);
+        check(lost(*saved, foe_id) == 0 && !unit(*saved, foe_id).burning, "A save avoids the fire");
+    }
+    check(damage.fits(1, 4, 0), "Alchemist's Fire deals 1d4");
+}
+
+void oil_case()
+{
+    bool burned = false;
+    for (std::uint64_t seed = 1; seed <= 6; ++seed)
+    {
+        for (const std::string enemy : {"frail", "stout"})
+        {
+            auto c = flask_thrown("oil", enemy, seed);
+            const bool oiled = enemy == "frail";
+            check(lost(*c, foe_id) == 0 && unit(*c, foe_id).oiled == oiled,
+                  "Oil covers a target that fails its save");
+            for (const int extra : {5, 0})
+            {
+                next_turn_of(*c, hero_id);
+                const auto blow = strike(*c, "torch");
+                const bool hit = blow.attack.natural > 1;
+                burned = burned || (hit && oiled && extra);
+                check(blow.damage == (hit ? 1 + (oiled ? extra : 0) : 0) || !hit,
+                      "Oil adds 5 to the next Fire damage alone");
+                if (!hit)
+                {
+                    break;
+                }
+            }
+        }
+    }
+    check(burned, "Some Torch burns the oil");
+}
+
+void thrown_gear()
+{
+    for (const auto &item : catalog::thrown_gear_items)
+    {
+        const auto info = shared_rules().equipment_info(item.key);
+        check(info.slot == EquipmentSlot::carried && info.weight_hundredths == 100,
+              std::string(item.key) + " is a pound of carried gear");
+    }
+    run_cases("Thrown gear", keys_of(catalog::thrown_gear_items),
+              {{"acid", acid_case}, {"alchemists_fire", alchemists_fire_case}, {"oil", oil_case}});
+}
+
+// --- Carried gear the conversion makes ------------------------------------------------
+
+const Character &rogue(int level)
+{
+    static std::map<int, Character> made;
+    const auto found = made.find(level);
+    return found != made.end()
+               ? found->second
+               : made.emplace(level, raised(drafted("rogue", 10, 15), level)).first->second;
+}
+
+// The Rogue beside an enemy her ally threatens, so Sneak Attack applies.
+std::unique_ptr<CombatSession> ambush(int level, const std::string &carried,
+                                      const std::string &enemy, std::uint64_t seed)
+{
+    std::vector<Carried> pack;
+    if (!carried.empty())
+    {
+        pack.push_back({carried, 2});
+    }
+    return begin({member(hero_id, rogue(level), {1, 1}, {"dagger"}, pack),
+                  foe(enemy, {2, 1}),
+                  {other_id, "dummy", "Ally", Side::party, {3, 1}}},
+                 seed);
+}
+
+// Cunning Strike's Poison (Rogue 5) needs the kit, and does not use it up.
+void poisoners_kit_case()
+{
+    check(!offered(*ambush(5, "", "frail", 1), "melee_poison") &&
+              !offered(*ambush(4, "poisoners_kit", "frail", 1), "melee_poison"),
+          "Poison takes a Rogue of level 5 and the kit");
+    bool poisoned = false;
+    for (std::uint64_t seed = 1; seed <= 6; ++seed)
+    {
+        for (const std::string enemy : {"frail", "stout"})
+        {
+            auto c = ambush(5, "poisoners_kit", enemy, seed);
+            check(submit(*c, "melee_poison", foe_id), "A Rogue with the kit poisons");
+            const bool hit = lost(*c, foe_id) > 0;
+            poisoned = poisoned || hit;
+            check(shows(*c, foe_id, "Poisoned") == (hit && enemy == "frail"),
+                  "The target is Poisoned unless it makes its Constitution save");
+            check(!hit || last_roll(*c, "Foe Constitution save").against ==
+                              8 + modifier(rogue(5), Ability::dexterity) + 3,
+                  "The save's DC is 8 + Dexterity + Proficiency");
+            next_turn_of(*c, hero_id);
+            check(offered(*c, "melee_poison"), "The kit stays");
+        }
+    }
+    check(poisoned, "Some attack hits");
+}
+
+// A Bonus Action coats the weapon; its next hit adds 1d4 Poison damage.
+void basic_poison_case()
+{
+    check(!offered(*ambush(1, "", "dummy", 1), "coat_weapon"), "No coat without a vial");
+    Spread poison;
+    for (std::uint64_t seed = 1; seed <= 40; ++seed)
+    {
+        auto c = ambush(1, "basic_poison", "dummy", seed);
+        check(submit(*c, "coat_weapon") && !unit(*c, hero_id).bonus_action &&
+                  uses_left(*c, hero_id) == 1,
+              "Coating takes a Bonus Action and a vial");
+        const auto blow = strike(*c, "melee");
+        const auto log = c->snapshot().log();
+        const auto line = std::find_if(log.begin(), log.end(),
+                                       [](const auto &text)
+                                       {
+                                           return text.find("Poison damage from Basic Poison") !=
+                                                  std::string::npos;
+                                       });
+        check((line != log.end()) == (blow.damage > 0), "The next hit adds the poison");
+        if (line != log.end())
+        {
+            const auto digit = line->find_first_of("0123456789");
+            poison.add(std::stoi(line->substr(digit)));
+        }
+    }
+    check(poison.fits(1, 4, 0), "Basic Poison deals 1d4");
+}
+
+// A Rogue's attempts at a DC 15 lock with an item in the pack.
+std::vector<DoorAttempt> lock_attempts(Camp &camp, unsigned count)
+{
+    std::vector<DoorAttempt> attempts;
+    for (unsigned n = 0; n < count; ++n)
+    {
+        for (const auto &attempt : camp.party.try_door(DoorMethod::pick, 15))
+        {
+            attempts.push_back(attempt);
+        }
+    }
+    return attempts;
+}
+
+// LOCK-1: twice as many faces of the d20 pick a lock; the tools stay.
+void thieves_tools_case()
+{
+    Camp bare(rogue(1)), equipped(rogue(1));
+    const auto tools = equipped.collect(original_item(authored_item::thieves_tools));
+    const auto winning_faces = [](const DoorAttempt &attempt)
+    {
+        const int bonus = attempt.roll.total - attempt.roll.die;
+        return std::clamp(21 - (attempt.difficulty - bonus), 0, 20);
+    };
+    const auto plain = lock_attempts(bare, 1).at(0), with = lock_attempts(equipped, 1).at(0);
+    check(!plain.thieves_tools && plain.difficulty == 15 && with.thieves_tools &&
+              winning_faces(with) == std::min(20, 2 * winning_faces(plain)) &&
+              equipped.holds(tools),
+          "Thieves' Tools double the faces that pick a lock");
+}
+
+// SECRET-1: Advantage on the check, and each Pick uses up a set.
+void magic_lock_picks_case()
+{
+    Camp camp(rogue(1));
+    const auto picks = camp.collect(original_item(authored_item::magic_lock_picks));
+    const std::array<std::string, 1> gear{"magic_lock_picks"};
+    check(shared_rules()
+                  .ability_check(rogue(1).sheet(), gear, Ability::dexterity, "sleight_of_hand")
+                  .advantage &&
+              !shared_rules()
+                   .ability_check(rogue(1).sheet(), gear, Ability::dexterity, "acrobatics")
+                   .advantage,
+          "The picks give Advantage on Sleight of Hand alone");
+    check(lock_attempts(camp, 1).at(0).magic_lock_picks && !camp.holds(picks) &&
+              !lock_attempts(camp, 1).at(0).magic_lock_picks,
+          "One Pick uses up a set");
+}
+
+// SECRET-1: +1 to checks, Initiative and saves from the pack; a second adds
+// nothing.
+void stone_of_good_luck_case()
+{
+    Camp camp(strong());
+    const auto numbers = [&camp]
+    {
+        return std::array<int, 4>{
+            *camp.party.saving_throw_bonus(camp.id, Ability::wisdom),
+            camp.party.ability_check(camp.id, Ability::strength, "athletics").total,
+            srd5::initiative_bonus(camp.party.profile(camp.id)),
+            camp.party.profile(camp.id).armor_class};
+    };
+    const auto before = numbers();
+    for (int stone = 0; stone < 2; ++stone)
+    {
+        (void)camp.collect(original_item(authored_item::stone_of_good_luck));
+        check(numbers() ==
+                  std::array<int, 4>{before[0] + 1, before[1] + 1, before[2] + 1, before[3]},
+              "A carried Stone of Good Luck adds 1 to checks and saves, once");
+    }
+}
+
+// --- Scrolls and Magic Ink (MAGIC-6) --------------------------------------------------
+
+// The original's 56 spells by number (spellNames in its gdconsts.pas) and the
+// SRD 5.2.1 spell, or stand-in, the user chose for each (MAGIC-6), at the level
+// it is cast. A magic-user's scroll holds 9 to 21, 29 to 35 and 45 to 55, a
+// cleric's the others.
+struct ScrollCase
+{
+    std::string_view spell;
+    int level;
+};
+
+constexpr std::array<ScrollCase, 56> scroll_cases{{{"bless", 1},
+                                                   {"bane", 1},
+                                                   {"cure_wounds", 1},
+                                                   {"inflict_wounds", 1},
+                                                   {"detect_magic", 1},
+                                                   {"protection_from_evil_and_good", 1},
+                                                   {"protection_from_evil_and_good", 1},
+                                                   {"protection_from_energy", 3},
+                                                   {"burning_hands", 1},
+                                                   {"charm_person", 1},
+                                                   {"detect_magic", 1},
+                                                   {"enlarge_reduce", 2},
+                                                   {"enlarge_reduce", 2},
+                                                   {"friends", 1},
+                                                   {"magic_missile", 1},
+                                                   {"protection_from_evil_and_good", 1},
+                                                   {"protection_from_evil_and_good", 1},
+                                                   {"read_magic", 1},
+                                                   {"shield", 1},
+                                                   {"shocking_grasp", 1},
+                                                   {"sleep", 1},
+                                                   {"find_traps", 2},
+                                                   {"hold_person", 2},
+                                                   {"protection_from_energy", 3},
+                                                   {"silence", 2},
+                                                   {"protection_from_poison", 2},
+                                                   {"snake_charm", 2},
+                                                   {"spiritual_weapon", 2},
+                                                   {"see_invisibility", 2},
+                                                   {"invisibility", 2},
+                                                   {"knock", 2},
+                                                   {"mirror_image", 2},
+                                                   {"ray_of_enfeeblement", 2},
+                                                   {"stinking_cloud", 3},
+                                                   {"enhance_ability", 2},
+                                                   {"animate_dead", 3},
+                                                   {"lesser_restoration", 2},
+                                                   {"blindness", 2},
+                                                   {"lesser_restoration", 2},
+                                                   {"contagion", 5},
+                                                   {"dispel_magic", 3},
+                                                   {"bless", 1},
+                                                   {"remove_curse", 3},
+                                                   {"bestow_curse", 3},
+                                                   {"blink", 3},
+                                                   {"dispel_magic", 3},
+                                                   {"fireball", 3},
+                                                   {"haste", 3},
+                                                   {"hold_person", 2},
+                                                   {"invisibility@3", 3},
+                                                   {"lightning_bolt", 3},
+                                                   {"magic_circle", 3},
+                                                   {"magic_circle", 3},
+                                                   {"protection_from_normal_missiles", 3},
+                                                   {"slow", 3},
+                                                   {"greater_restoration", 5}}};
+
+bool divine(std::size_t number)
+{
+    return number <= 8 || (number >= 22 && number <= 28) || (number >= 36 && number <= 44) ||
+           number == 56;
+}
+
+std::string scroll_key(const std::string &spells, bool from_cleric)
+{
+    return (from_cleric ? "scroll:divine:" : "scroll:arcane:") + spells;
+}
+
+// Who a scroll's spell is read on, in reading_fight()'s places.
+enum class Reads
+{
+    self,
+    enemy,
+    area
+};
+
+// A spell read in a fight: its command, the damage it deals (no dice: none), the
+// save the enemy makes, and what its target then shows or the log then says.
+struct FightReading
+{
+    std::string verb;
+    Reads target{};
+    std::string save, shown, said;
+    int dice{}, sides{}, bonus{};
+};
+
+const std::map<std::string, FightReading> &fight_readings()
+{
+    static const std::map<std::string, FightReading> readings{
+        {"bless", {"bless_scroll", Reads::self, "", "", "Hero1 gains Bless"}},
+        {"bane", {"bane_scroll", Reads::enemy, "Charisma", "", "Foe is weakened by Bane"}},
+        {"inflict_wounds",
+         {"inflict_wounds_scroll", Reads::enemy, "Constitution", "", "Necrotic damage", 2, 10}},
+        {"protection_from_evil_and_good",
+         {"protection_from_evil_and_good_scroll", Reads::self, "", "",
+          "Hero1 gains Protection from Evil and Good"}},
+        // The reader chooses the damage type: the original's Resist Fire and
+        // Resist Cold both leave it open.
+        {"protection_from_energy",
+         {"protection_from_energy_fire_scroll", Reads::self, "", "Protection from Energy",
+          "Hero1 gains Resistance to Fire damage"}},
+        {"burning_hands",
+         {"burning_hands_scroll", Reads::area, "Dexterity", "", "Fire damage", 3, 6}},
+        {"charm_person", {"charm_person_scroll", Reads::enemy, "Wisdom", "Charmed", ""}},
+        {"enlarge_reduce", {"reduce_scroll", Reads::enemy, "Constitution", "Reduced", ""}},
+        {"magic_missile", {"magic_missile_scroll", Reads::enemy, "", "", "force damage", 3, 4, 3}},
+        {"shocking_grasp",
+         {"shocking_grasp_scroll", Reads::enemy, "", "", "cannot make Opportunity Attacks", 1, 8}},
+        {"sleep", {"sleep_scroll", Reads::area, "Wisdom", "Incapacitated", ""}},
+        {"hold_person", {"hold_person_scroll", Reads::enemy, "Wisdom", "Paralyzed", ""}},
+        {"silence", {"silence_scroll", Reads::area, "", "", "Hero1 casts Silence"}},
+        {"protection_from_poison",
+         {"protection_from_poison_scroll", Reads::self, "", "",
+          "Hero1 gains Protection from Poison"}},
+        {"spiritual_weapon",
+         {"spiritual_weapon_scroll", Reads::enemy, "", "", "Hero1 -> Foe", 1, 8,
+          modifier(cleric(), Ability::wisdom)}},
+        {"see_invisibility",
+         {"see_invisibility_scroll", Reads::self, "", "", "Hero1 gains See Invisibility"}},
+        {"invisibility", {"invisibility_scroll", Reads::self, "", "Invisible", ""}},
+        {"invisibility@3", {"invisibility_scroll_3", Reads::self, "", "Invisible", ""}},
+        {"mirror_image", {"mirror_image_scroll", Reads::self, "", "Mirror Image", ""}},
+        {"ray_of_enfeeblement",
+         {"ray_of_enfeeblement_scroll", Reads::enemy, "Constitution", "Enfeebled", ""}},
+        {"stinking_cloud",
+         {"stinking_cloud_scroll", Reads::area, "", "", "Hero1 casts Stinking Cloud"}},
+        {"enhance_ability",
+         {"enhance_ability_scroll", Reads::self, "", "Enhance Ability (Strength)", ""}},
+        {"blindness", {"blindness_scroll", Reads::enemy, "Constitution", "Blinded", ""}},
+        {"contagion",
+         {"contagion_strength_scroll", Reads::enemy, "Constitution", "Poisoned (Contagion)",
+          "Necrotic damage", 11, 8}},
+        {"dispel_magic", {"dispel_magic_scroll", Reads::area, "", "", "Hero1 casts Dispel Magic"}},
+        {"bestow_curse", {"bestow_curse_wisdom_scroll", Reads::enemy, "Wisdom", "Cursed", ""}},
+        {"blink", {"blink_scroll", Reads::self, "", "Blink", ""}},
+        {"fireball", {"fireball_scroll", Reads::area, "Dexterity", "", "Fire damage", 8, 6}},
+        {"haste", {"haste_scroll", Reads::self, "", "Haste", ""}},
+        {"lightning_bolt",
+         {"lightning_bolt_scroll", Reads::area, "Dexterity", "", "Lightning damage", 8, 6}},
+        {"magic_circle",
+         {"magic_circle_undead_scroll", Reads::area, "", "",
+          "Hero1 begins a Magic Circle against Undead"}},
+        {"protection_from_normal_missiles",
+         {"protection_from_normal_missiles_scroll", Reads::self, "",
+          "Protection From Normal Missiles", ""}},
+        {"slow", {"slow_scroll", Reads::area, "Wisdom", "Slow", ""}}};
+    return readings;
+}
+
+// The reader with a scroll, next to an enemy.
+std::unique_ptr<CombatSession> reading_fight(const Character &reader, const std::string &scroll,
+                                             const std::string &enemy, std::uint64_t seed = 5)
+{
+    return begin({member(hero_id, reader, {1, 1}, {}, {{scroll}}), foe(enemy, {2, 1})}, seed);
+}
+
+// Reads a spell, aiming each of its missiles and choosing its creatures alike.
+void read_spell(CombatSession &c, const std::string &verb, Reads target)
+{
+    if (target == Reads::area)
+    {
+        aim_and_cast(c, verb, {2, 1});
+        return;
+    }
+    const auto chosen = target == Reads::self ? hero_id : foe_id;
+    check(submit(c, verb, chosen), "Read " + verb);
+    while (submit(c, "spell_cast") || submit(c, verb, chosen))
+    {
+    }
+}
+
+// The SRD's scroll DC: 13 for a spell of level 1 or 2, 15 for 3 or 4, 17 for 5.
+int scroll_difficulty(int level)
+{
+    return level <= 2 ? 13 : level <= 4 ? 15 : 17;
+}
+
+// Read in a fight, a scroll's spell has its effect at the scroll's DC, takes the
+// action and is gone from the scroll.
+void read_in_a_fight(const std::string &scroll, const Character &reader, int level,
+                     const FightReading &e)
+{
+    Spread damage;
+    for (std::uint64_t seed = 1; seed <= (e.dice ? 30U : 2U); ++seed)
+    {
+        auto c = reading_fight(reader, scroll, "frail", seed);
+        read_spell(*c, e.verb, e.target);
+        // Spiritual Weapon alone is cast with a Bonus Action.
+        const auto reading = unit(*c, hero_id);
+        const bool bonus_action = e.verb == "spiritual_weapon_scroll";
+        check(uses_left(*c, hero_id) == 0 && !offered(*c, e.verb) &&
+                  reading.action == bonus_action && reading.bonus_action != bonus_action,
+              scroll + " is erased by the action that reads it");
+        const bool attack = logged(*c, "Hero1 -> Foe");
+        const auto roll = attack ? last_roll(*c, "Hero1 -> Foe") : Roll{};
+        const bool plain = !attack || (roll.natural > 1 && roll.natural < 20);
+        check(!attack || roll.bonus == scroll_difficulty(level) - 8,
+              scroll + "'s attack bonus is its DC less 8");
+        check(!plain || e.said.empty() || logged(*c, e.said), scroll + " says " + e.said);
+        check(e.shown.empty() || shows(*c, e.target == Reads::self ? hero_id : foe_id, e.shown),
+              scroll + " leaves its target " + e.shown);
+        check(e.save.empty() ||
+                  last_roll(*c, "Foe " + e.save + " save").against == scroll_difficulty(level),
+              scroll + "'s save has the scroll's DC");
+        check(e.dice || lost(*c, foe_id) == 0, scroll + " deals no damage");
+        if (plain)
+        {
+            damage.add(lost(*c, foe_id));
+        }
+        if (!e.save.empty() && !e.dice)
+        {
+            auto resisted = reading_fight(reader, scroll, "stout", seed);
+            read_spell(*resisted, e.verb, e.target);
+            check(!shows(*resisted, foe_id, e.shown.empty() ? "Bane" : e.shown),
+                  "A save avoids " + scroll);
+        }
+    }
+    check(!e.dice || damage.averages(e.dice, e.sides, e.bonus),
+          scroll + " deals " + std::to_string(damage.least) + " to " + std::to_string(damage.most));
+    check(!offered(*reading_fight(veteran(), scroll, "frail"), e.verb) &&
+              !offered(*reading_fight(&reader == &wizard() ? cleric() : wizard(), scroll, "frail"),
+                       e.verb),
+          "Neither a Fighter nor the other kind of caster reads " + scroll);
+    check(!offered(*reading_fight(reader, scroll + ":unidentified", "frail"), e.verb),
+          scroll + " must be identified first");
+}
+
+// Cures, read where there is something to cure.
+void cure_wounds_scroll()
+{
+    Spread healed;
+    auto patient = wounded(member(hero_id, veteran(), {1, 2}, {}), 1);
+    patient.id = other_id;
+    for (std::uint64_t seed = 1; seed <= 30; ++seed)
+    {
+        auto c = begin({member(hero_id, cleric(), {1, 1}, {}, {{"scroll:divine:cure_wounds"}}),
+                        patient, foe("dummy", {40, 5})},
+                       seed);
+        const int before = unit(*c, other_id).hit_points;
+        check(submit(*c, "cure_wounds_scroll", other_id), "Read Cure Wounds");
+        healed.add(unit(*c, other_id).hit_points - before);
+        check(uses_left(*c, hero_id) == 0, "Cure Wounds is erased");
+    }
+    check(healed.fits(2, 8, modifier(cleric(), Ability::wisdom)), "Cure Wounds heals 2d8");
+}
+
+// A scroll that harms an ally and then ends the harm, each spell erased as it is
+// read.
+void cure_after_harm(const std::string &spells, const std::string &harm, const std::string &cure,
+                     const std::string &harmed)
+{
+    const auto scroll = scroll_key(spells, true);
+    auto c = begin({member(hero_id, cleric(), {1, 1}, {}, {{scroll}}),
+                    {other_id, "frail", "Ally", Side::party, {2, 1}},
+                    foe("dummy", {40, 5})});
+    check(!offered(*c, cure), scroll + " cures nothing yet");
+    check(submit(*c, harm, other_id) && shows(*c, other_id, harmed) &&
+              uses_left(*c, hero_id) == 0b10,
+          scroll + " loses its first spell alone");
+    next_turn_of(*c, hero_id);
+    check(submit(*c, cure, other_id) && !shows(*c, other_id, harmed) && uses_left(*c, hero_id) == 0,
+          cure + " ends " + harmed);
+}
+
+void snake_charm_scroll()
+{
+    for (const std::string enemy : {"giant-snake", "frail"})
+    {
+        auto c = reading_fight(cleric(), "scroll:divine:snake_charm", enemy);
+        const bool snake = enemy == "giant-snake";
+        check(submit(*c, "snake_charm_scroll", hero_id) == snake &&
+                  logged(*c, "Foe is charmed by Snake Charm") == snake &&
+                  shows(*c, foe_id, "Incapacitated") == snake,
+              "Snake Charm holds a snake alone");
+    }
+}
+
+// Animate Dead is read on a slain humanoid's corpse, beside the reader.
+void animate_dead_scroll()
+{
+    for (std::uint64_t seed = 1; seed <= 12; ++seed)
+    {
+        auto c = begin({member(hero_id, cleric(), {1, 1}, {}, {{"scroll:divine:animate_dead"}}),
+                        member(other_id, strong(), {2, 2}, {"longsword"}), foe("mortal", {2, 1}),
+                        foe("dummy", {40, 5}, 98)},
+                       seed);
+        check(!offered(*c, "animate_dead_scroll"), "No corpse, no Animate Dead");
+        turn_of(*c, other_id);
+        check(submit(*c, "melee", foe_id), "Attack the mortal");
+        turn_of(*c, hero_id);
+        const bool dead = unit(*c, foe_id).hit_points == 0;
+        check(offered(*c, "animate_dead_scroll", foe_id) == dead,
+              "Animate Dead is read on a corpse");
+        if (dead)
+        {
+            check(submit(*c, "animate_dead_scroll", foe_id) && uses_left(*c, hero_id) == 0 &&
+                      shows(*c, hero_id, "Concentrating"),
+                  "Reading Animate Dead begins its rite and erases it");
+            return;
+        }
+    }
+    throw test::CheckFailure("The Fighter never slays the mortal");
+}
+
+// Enlarge is read on an ally, and one written at a higher level still enlarges.
+void enlarge_scroll()
+{
+    for (const auto &[level, verb] :
+         {std::pair<std::string, std::string>{"", "enlarge_scroll"}, {"@3", "enlarge_scroll_3"}})
+    {
+        auto c = reading_fight(wizard(), "scroll:arcane:enlarge_reduce" + level, "frail");
+        read_spell(*c, verb, Reads::self);
+        check(shows(*c, hero_id, "Enlarged") && uses_left(*c, hero_id) == 0,
+              "Enlarge" + level + " enlarges the reader");
+    }
+}
+
+// Read in camp: the scroll goes, and the spell's effect stands.
+void read_in_camp(std::uint8_t number, const std::string &spell,
+                  const std::function<bool(const Camp &)> &in_effect)
+{
+    Camp camp(divine(number) ? cleric() : wizard());
+    const auto scroll = camp.collect(original_item(divine(number) ? 62 : 61, {number, 0, 0}));
+    const auto actions = camp.party.scroll_actions(camp.id, scroll);
+    check(actions.size() == 1 && actions.front().id == "0:" + spell && !in_effect(camp),
+          spell + " can be read in camp");
+    camp.party.read_scroll(camp.id, scroll, camp.id, actions.front().id);
+    check(in_effect(camp) && !camp.holds(scroll), spell + " is read in camp and used up");
+}
+
+void read_magic_scroll()
+{
+    Camp camp(wizard());
+    auto unknown = original_item(61, {47, 0, 0});
+    unknown.stored.name_components = {0, 1, 2};
+    unknown.stored.hidden_name_words = 6;
+    const auto hidden = camp.collect(unknown);
+    const auto scroll = camp.collect(original_item(61, {18, 0, 0}));
+    const auto as_known = [&camp, hidden]
+    {
+        const auto &reader = camp.party.member(camp.id);
+        return rules_definition(reader, reader.character.inventory().find(hidden)->get());
+    };
+    check(as_known() == "scroll:arcane:fireball:unidentified" &&
+              camp.party.scroll_actions(camp.id, hidden).empty(),
+          "An unidentified scroll offers nothing");
+    camp.party.read_scroll(camp.id, scroll, camp.id, "0:read_magic");
+    check(as_known() == "scroll:arcane:fireball" && !camp.holds(scroll),
+          "Read Magic reveals the reader's scrolls");
+}
+
+// Neither is read, though a Wizard may copy it: Shield is a Reaction and Knock
+// opens doors, where the rules offer only a member's own spells.
+void unread_scroll(const std::string &spell)
+{
+    const auto scroll = "scroll:arcane:" + spell;
+    check(!offered(*reading_fight(wizard(), scroll, "frail"), spell + "_scroll") &&
+              shared_rules()
+                  .scroll_actions(wizard().sheet(), Camp(wizard()).party.member(1).vitals, scroll)
+                  .empty(),
+          spell + " is not read from a scroll");
+}
+
+// The case of each spell a scroll holds that a plain reading in a fight cannot
+// show.
+const std::map<std::string, Case> &special_readings()
+{
+    static const std::map<std::string, Case> cases{
+        {"cure_wounds", cure_wounds_scroll},
+        {"snake_charm", snake_charm_scroll},
+        {"animate_dead", animate_dead_scroll},
+        {"read_magic", read_magic_scroll},
+        {"lesser_restoration",
+         []
+         {
+             cure_after_harm("blindness,lesser_restoration", "blindness_scroll",
+                             "lesser_restoration_blinded_scroll", "Blinded");
+         }},
+        {"greater_restoration",
+         []
+         {
+             cure_after_harm("bestow_curse,greater_restoration", "bestow_curse_wisdom_scroll",
+                             "greater_restoration_curse_scroll", "Cursed");
+         }},
+        {"remove_curse",
+         []
+         {
+             cure_after_harm("bestow_curse,remove_curse", "bestow_curse_wisdom_scroll",
+                             "remove_curse_scroll", "Cursed");
+         }},
+        {"detect_magic",
+         []
+         {
+             for (const auto number : std::array<std::uint8_t, 2>{5, 11})
+             {
+                 read_in_camp(number, "detect_magic",
+                              [](const Camp &camp)
+                              {
+                                  return camp.party.detecting_magic();
+                              });
+             }
+         }},
+        {"find_traps",
+         []
+         {
+             read_in_camp(22, "find_traps",
+                          [](const Camp &camp)
+                          {
+                              return camp.party.finding_traps();
+                          });
+         }},
+        {"friends",
+         []
+         {
+             const int charisma = wizard().sheet().scores[Ability::charisma];
+             read_in_camp(14, "friends",
+                          [charisma](const Camp &camp)
+                          {
+                              const int raised = camp.party.reaction_charisma(camp.id) - charisma;
+                              return raised >= 2 && raised <= 8;
+                          });
+         }},
+        {"shield",
+         []
+         {
+             unread_scroll("shield");
+         }},
+        {"knock", []
+         {
+             unread_scroll("knock");
+         }}};
+    return cases;
+}
+
+// The original's spell numbers name every spell a scroll can hold; each becomes
+// the spell of scroll_cases, and does what that spell does when read.
+void scrolls()
+{
+    std::vector<std::string> spells;
+    std::map<std::string, Case> cases;
+    for (unsigned number = 1; number < 256; ++number)
+    {
+        const auto code = static_cast<std::uint8_t>(number);
+        const auto converted = equipment_conversion(original_item(61, {code, 0, 0}));
+        const auto parsed = parse_scroll_key(converted);
+        check(parsed.has_value() == (number <= scroll_cases.size()),
+              "Spell " + std::to_string(number) + " is on a scroll only up to 56");
+        if (!parsed)
+        {
+            continue;
+        }
+        const auto &expected = scroll_cases[number - 1];
+        const std::string spell(expected.spell);
+        check(converted == scroll_key(spell, false) &&
+                  equipment_conversion(original_item(62, {code, 0, 0})) == scroll_key(spell, true),
+              "Spell " + std::to_string(number) + " becomes " + spell);
+        spells.push_back(spell);
+        if (const auto special = special_readings().find(spell);
+            special != special_readings().end())
+        {
+            cases.insert(*special);
+        }
+        else if (const auto reading = fight_readings().find(spell);
+                 reading != fight_readings().end())
+        {
+            cases.emplace(spell,
+                          [&expected, &e = reading->second, number]
+                          {
+                              read_in_a_fight(
+                                  scroll_key(std::string(expected.spell), divine(number)),
+                                  divine(number) ? cleric() : wizard(), expected.level, e);
+                          });
+        }
+    }
+    run_cases("Scroll spells", spells, cases);
+    enlarge_scroll();
+}
+
+// --- Magic Ink --------------------------------------------------------------------
+
+// A bottle copies a level-3 spell into a Wizard's spellbook if its level is 3 or
+// more: six hours, the bottle and the scroll's spell.
+void magic_ink_case(unsigned level)
+{
+    static const auto scholar = raised(drafted("wizard"), 5);
+    Camp camp(scholar);
+    std::uint64_t scroll{};
+    for (const auto number : std::array<std::uint8_t, 5>{47, 48, 51, 55, 45})
+    {
+        scroll = camp.collect(original_item(61, {number, 0, 0}));
+        if (!camp.party.copyable_spells(camp.id, scroll).empty())
+        {
+            break;
+        }
+    }
+    check(camp.party.copyable_spells(camp.id, scroll).size() == 1,
+          "A level-3 spell the Wizard lacks");
+    const auto bottle = camp.collect(original_item(authored_item::magic_ink + level - 1));
+    check(rules::magic_ink_level(camp.definition(bottle)) == level, "The bottle's level");
+    const auto before = camp.party.state().time_minutes;
+    const auto copy = [&]
+    {
+        camp.party.copy_scroll_spell(camp.id, scroll, 0);
+    };
+    if (level < 3)
+    {
+        check(test::throws(copy) && camp.holds(bottle) && camp.holds(scroll),
+              "Ink of a lower level does not serve");
+        return;
+    }
+    copy();
+    check(!camp.holds(bottle) && !camp.holds(scroll) &&
+              camp.party.state().time_minutes == before + 360,
+          "Copying takes the ink, the scroll and two hours a level");
+}
+
+// --- The gear the conversion alone names ------------------------------------------------
+
+// The definition of an original item the rules do nothing with.
+constexpr std::string_view unsupported = "por:unsupported:";
+
+// Whether a case above has checked a definition: the item, and the power its key
+// adds.
+bool covered(const std::string &key)
+{
+    if (proven().contains(key))
+    {
+        return true;
+    }
+    const auto parsed = parse_item_key(key);
+    const auto power =
+        std::string(rules::detail::item_power_names.at(static_cast<std::size_t>(parsed.power)));
+    return proven().contains(std::string(parsed.base)) &&
+           (power.empty() || proven().contains(power));
+}
+
+// Every definition the original records can become: each item type, with each
+// power and mark. A definition no case above covers must have one here.
+void other_gear()
+{
+    std::map<std::string, Case> cases{{"poisoners_kit", poisoners_kit_case},
+                                      {"basic_poison", basic_poison_case},
+                                      {"thieves_tools", thieves_tools_case},
+                                      {"magic_lock_picks", magic_lock_picks_case},
+                                      {"stone_of_good_luck", stone_of_good_luck_case}};
+    for (unsigned level = 1; level <= 9; ++level)
+    {
+        cases.emplace(level == 1 ? "magic_ink" : "magic_ink:" + std::to_string(level),
+                      [level]
+                      {
+                          magic_ink_case(level);
+                      });
+    }
+    std::set<std::string> gear;
+    for (unsigned type = 0; type < 256; ++type)
+    {
+        for (unsigned power = 0; power < 256; ++power)
+        {
+            for (const auto mark : std::array<std::uint8_t, 3>{0, 0x80, 0x84})
+            {
+                for (const auto charges : std::array<std::uint8_t, 2>{0, 1})
+                {
+                    const auto key = equipment_conversion(
+                        original_item(type, {charges, static_cast<std::uint8_t>(power), mark}));
+                    if (!key.starts_with(unsupported) && !parse_scroll_key(key) && !covered(key))
+                    {
+                        gear.insert(key);
+                    }
+                }
+            }
+        }
+    }
+    run_cases("Converted items", {gear.begin(), gear.end()}, cases);
+}
+
+// --- The original games' items ----------------------------------------------------------
+
+// What an original item should become, by its type and the power it holds
+// (record byte 61; 0 for none). Types are named by the games' own word lists
+// (nameParts and itemNames in their gdconsts.pas): Pool of Radiance, Curse of the
+// Azure Bonds and Gateway to the Savage Frontier share one numbering, the other
+// games a second.
+struct ItemRow
+{
+    unsigned type, power;
+    std::string_view key;
+};
+
+// Goods, ammunition (AMMO-UNLIMITED), clothes, keys, maps and quest items: the
+// rules do nothing with them on purpose (docs/CAMPAIGN-GUIDE.md, the shops' stock
+// with no conversion).
+constexpr std::string_view trade = "";
+// Magic of the original that no SRD definition in the game stands for, so its
+// owner cannot use it.
+constexpr std::string_view unmade = "?";
+constexpr std::string_view scroll_row = "scroll";
+
+// Types 1 to 59 of Pool's numbering without a power. SRD 5.2.1 lacks most of the
+// polearms, the composite bows and Banded Mail; which weapon or armor stands for
+// each is the project's choice, recorded only in item_conversion.cpp.
+constexpr std::array<std::string_view, 60> pool_types{trade,
+                                                      "battleaxe",
+                                                      "handaxe",
+                                                      "glaive",
+                                                      "halberd",
+                                                      "glaive",
+                                                      "quarterstaff",
+                                                      "club",
+                                                      "dagger",
+                                                      "dart",
+                                                      "glaive",
+                                                      "glaive",
+                                                      "flail",
+                                                      "pike",
+                                                      "glaive",
+                                                      "glaive",
+                                                      "glaive",
+                                                      "glaive",
+                                                      "halberd",
+                                                      "halberd",
+                                                      "warhammer",
+                                                      "javelin",
+                                                      "quarterstaff",
+                                                      "mace",
+                                                      "morningstar",
+                                                      "pike",
+                                                      "war_pick",
+                                                      "pike",
+                                                      trade,
+                                                      "pike",
+                                                      "scimitar",
+                                                      "spear",
+                                                      "pike",
+                                                      "quarterstaff",
+                                                      "longsword",
+                                                      "longsword",
+                                                      "longsword",
+                                                      "shortsword",
+                                                      "greatsword",
+                                                      "trident",
+                                                      "glaive",
+                                                      "longbow",
+                                                      "shortbow",
+                                                      "longbow",
+                                                      "shortbow",
+                                                      "longbow",
+                                                      "light_crossbow",
+                                                      "sling",
+                                                      trade,
+                                                      trade,
+                                                      "leather",
+                                                      "padded",
+                                                      "studded_leather",
+                                                      "ring_mail",
+                                                      "scale_mail",
+                                                      "chain_mail",
+                                                      "splint",
+                                                      "splint",
+                                                      "plate",
+                                                      "shield"};
+
+// Types 1 to 37 of the later numbering, whose names need no stand-ins but the
+// composite and fine bows'.
+constexpr std::array<std::string_view, 38> later_types{
+    trade,       "battleaxe",  "handaxe",    "club",           "dagger",     "dart",
+    "warhammer", "javelin",    "mace",       "morningstar",    "war_pick",   "pike",
+    trade,       "scimitar",   "spear",      "quarterstaff",   "longsword",  "longsword",
+    "longsword", "shortsword", "greatsword", "trident",        "longbow",    "shortbow",
+    "longbow",   "shortbow",   "longbow",    "light_crossbow", "sling",      unmade,
+    trade,       "leather",    "ring_mail",  "scale_mail",     "chain_mail", "splint",
+    "plate",     "shield"};
+
+// Read alike in all three games of Pool's numbering.
+constexpr std::array shared_rows{
+    ItemRow{61, 0, scroll_row},
+    ItemRow{62, 0, scroll_row},
+    ItemRow{71, 0, trade}, // Mirrors and holy symbols.
+    ItemRow{73, 0, trade}, // Arrows.
+    ItemRow{77, 0, "bracers"},
+    ItemRow{78, 51, "wand:lightning_bolts"},
+    ItemRow{85, 0, trade}, // Holy water.
+    ItemRow{86, 0, "oil"},
+    ItemRow{87, 0, trade}, // Giants' boulders.
+    ItemRow{89, 0, trade},
+    ItemRow{92, 89, "cloak_of_displacement"},
+    ItemRow{93, 0, "ring_of_protection"},
+    ItemRow{98, 0, trade}, // A manticore's spine.
+};
+
+constexpr std::array pool_rows{
+    ItemRow{21, 83, "javelin:lightning"},
+    ItemRow{36, 22, "longsword:flame_tongue"},
+    ItemRow{36, 82, "longsword:evil"},
+    ItemRow{36, 240, "longsword:good"},
+    ItemRow{38, 3, "greatsword:undead"},
+    ItemRow{63, 38, "gauntlets_of_ogre_power"},
+    ItemRow{67, 89, "cloak_of_displacement"},
+    ItemRow{68, 0, trade}, // Clothes, jewelry, art and other treasure.
+    ItemRow{69, 0, trade},
+    ItemRow{69, 61, "ring_of_fire_resistance"},
+    ItemRow{70, 0, trade},
+    ItemRow{70, 3, "potion_of_greater_healing"},
+    ItemRow{70, 80, "potion_of_speed"},
+    ItemRow{70, 82, "potion_of_giant_strength"},
+    ItemRow{70, 85, "potion_of_healing"},
+    ItemRow{70, 86, "dust_of_disappearance"},
+    ItemRow{70, 87, "necklace_of_missiles"},
+    ItemRow{70, 90, "manual_of_bodily_health"},
+    ItemRow{71, 3, "potion_of_greater_healing"},
+    ItemRow{71, 80, "potion_of_speed"},
+    ItemRow{71, 83, "javelin:lightning"},
+    ItemRow{71, 85, "potion_of_healing"},
+    ItemRow{72, 0, trade},
+    ItemRow{74, 0, trade},
+    ItemRow{75, 0, trade}, // A key.
+    ItemRow{76, 0, "necklace"},
+    ItemRow{78, 84, "wand:paralysis"},
+    ItemRow{79, 88, "wand:magic_missiles"},
+    ItemRow{82, 0, trade}, // The Efreeti Bottle: its script opens it.
+    ItemRow{84, 82, "potion_of_giant_strength"},
+    ItemRow{90, 0, "ring_of_feather_falling"},
+    ItemRow{91, 0, trade}, // A pass.
+};
+
+// Curse of the Azure Bonds and Gateway, whose powers are numbered anew.
+constexpr std::array curse_rows{
+    ItemRow{21, 51, "javelin:lightning"},
+    ItemRow{36, 6, "longsword:flame_tongue"},
+    ItemRow{36, 75, "longsword"}, // Bane of dragons, frost brand and berserker:
+    ItemRow{36, 76, "longsword"}, // only their enchantment is converted.
+    ItemRow{36, 77, "longsword"},
+    ItemRow{60, 95, unmade}, // Protection scrolls.
+    ItemRow{60, 96, unmade},
+    ItemRow{63, 0, unmade}, // Gauntlets of Dexterity, Fumbling and Thievery.
+    ItemRow{64, 0, unmade}, // Hats, girdles, robes and cloaks.
+    ItemRow{65, 0, unmade},
+    ItemRow{65, 6, unmade},
+    ItemRow{66, 0, unmade},
+    ItemRow{66, 74, unmade},
+    ItemRow{67, 0, unmade},
+    ItemRow{69, 0, "ring_of_protection"},
+    ItemRow{69, 56, unmade}, // Invisibility.
+    ItemRow{70, 0, trade},   // An ore; and the ioun stones, by their number.
+    ItemRow{70, 1, unmade},
+    ItemRow{70, 2, unmade},
+    ItemRow{70, 3, unmade},
+    ItemRow{70, 5, unmade},
+    ItemRow{70, 47, "necklace_of_missiles"},
+    ItemRow{70, 63, "dust_of_disappearance"},
+    ItemRow{70, 64, "necklace_of_missiles"},
+    ItemRow{71, 3, "potion_of_healing"},
+    ItemRow{71, 57, "potion_of_speed"},
+    ItemRow{71, 97, unmade}, // Invisibility.
+    ItemRow{71, 99, "potion_of_greater_healing"},
+    ItemRow{78, 61, "wand:paralysis"},
+    ItemRow{79, 15, "wand:magic_missiles"},
+    ItemRow{79, 47, unmade}, // Fireballs, Ice Storm and Defoliation.
+    ItemRow{79, 87, unmade},
+    ItemRow{79, 98, unmade},
+    ItemRow{79, 65, "wand:magic_missiles"},
+    ItemRow{84, 0, trade}, // Random treasure's potion without a power.
+    ItemRow{84, 59, "potion_of_giant_strength"},
+    ItemRow{94, 0, unmade}, // Drow and elfin arms, and a Staff Sling.
+    ItemRow{95, 0, unmade},
+    ItemRow{96, 0, unmade},
+    ItemRow{97, 0, unmade},
+    ItemRow{99, 0, unmade}, // Wizardry.
+    ItemRow{100, 0, unmade},
+    ItemRow{101, 0, unmade},
+};
+
+constexpr std::array later_rows{
+    ItemRow{7, 51, "javelin:lightning"},
+    ItemRow{7, 60, "javelin:lightning"},
+    ItemRow{8, 117, "mace"},        // Disruption, and banes of giants and reptiles:
+    ItemRow{15, 2, "quarterstaff"}, // the weapon beneath the power.
+    ItemRow{18, 75, "longsword"},
+    ItemRow{18, 77, "longsword"},
+    ItemRow{18, 115, "longsword"},
+    ItemRow{20, 75, "greatsword"},
+    ItemRow{20, 77, "greatsword"},
+    ItemRow{36, 61, "plate"},
+    ItemRow{37, 72, "shield"},
+    ItemRow{38, 95, unmade}, // A protection scroll.
+    ItemRow{39, 0, scroll_row},
+    ItemRow{40, 0, scroll_row},
+    ItemRow{41, 0, trade}, // Helm, belt, robe, cloak, boots and ring.
+    ItemRow{42, 0, trade},
+    ItemRow{43, 0, trade},
+    ItemRow{44, 0, trade},
+    ItemRow{45, 0, trade},
+    ItemRow{46, 0, trade},
+    ItemRow{47, 0, trade}, // Gems and papers.
+    ItemRow{41, 10, unmade},
+    ItemRow{42, 3, unmade}, // Giant Strength.
+    ItemRow{42, 5, unmade},
+    ItemRow{45, 9, unmade}, // Speed.
+    ItemRow{45, 74, unmade},
+    ItemRow{46, 6, unmade},
+    ItemRow{46, 10, unmade},
+    ItemRow{46, 36, unmade},
+    ItemRow{46, 37, unmade},
+    ItemRow{46, 45, unmade},
+    ItemRow{46, 56, unmade},
+    ItemRow{46, 61, "ring_of_fire_resistance"},
+    ItemRow{47, 5, unmade},
+    ItemRow{47, 10, unmade},
+    ItemRow{47, 57, "potion_of_speed"},
+    ItemRow{47, 62, "potion_of_healing"},
+    ItemRow{47, 63, unmade}, // Youth.
+    ItemRow{47, 64, "necklace_of_missiles"},
+    ItemRow{47, 76, unmade},
+    ItemRow{47, 78, "stone_of_good_luck"},
+    ItemRow{47, 96, unmade},
+    ItemRow{47, 97, unmade}, // Invisibility.
+    ItemRow{47, 99, "potion_of_greater_healing"},
+    ItemRow{47, 116, unmade},
+    ItemRow{48, 3, "potion_of_healing"},
+    ItemRow{48, 72, unmade}, // A mirror against gazes.
+    ItemRow{48, 99, "potion_of_greater_healing"},
+    ItemRow{50, 0, "bracers"},
+    ItemRow{51, 47, unmade},
+    ItemRow{51, 51, "wand:lightning_bolts"},
+    ItemRow{51, 61, "wand:paralysis"},
+    ItemRow{51, 65, "wand:magic_missiles"},
+    ItemRow{51, 87, unmade},
+    ItemRow{51, 92, unmade},
+    ItemRow{51, 113, unmade},
+    ItemRow{52, 47, unmade},
+    ItemRow{52, 51, "wand:lightning_bolts"},
+    ItemRow{52, 65, "wand:magic_missiles"},
+    ItemRow{52, 87, unmade},
+    ItemRow{53, 59, "potion_of_giant_strength"},
+    ItemRow{54, 0, trade}, // A canary and boulders.
+    ItemRow{55, 0, trade},
+    ItemRow{56, 0, trade},
+    ItemRow{57, 0, trade},
+    ItemRow{58, 89, "cloak_of_displacement"},
+    ItemRow{59, 0, "ring_of_protection"},
+    ItemRow{60, 117, unmade},
+    ItemRow{61, 0, unmade}, // Elfin and drow arms.
+    ItemRow{62, 0, unmade},
+    ItemRow{63, 0, unmade},
+    ItemRow{65, 0, unmade},
+    ItemRow{66, 0, unmade},
+    ItemRow{67, 0, unmade}, // The Krynn games' hoopak, plate and dragonlance.
+    ItemRow{67, 7, unmade},
+    ItemRow{68, 0, unmade},
+    ItemRow{69, 114, unmade},
+    ItemRow{70, 0, "flail"},
+    ItemRow{71, 0, "halberd"},
+    ItemRow{72, 0, "gauntlets_of_ogre_power"},
+    ItemRow{73, 115, unmade},
+    ItemRow{74, 0, unmade},
+    ItemRow{75, 0, unmade}, // A cloak and a belt of protection.
+    ItemRow{77, 0, unmade},
+    ItemRow{87, 0, unmade}, // Treasures' firepot.
+    ItemRow{92, 1, unmade}, // A Staff of Striking.
+};
+
+// KNOWN FAULTS (today's behavior, not what should be). equipment_conversion()
+// takes no game and reads every record by Pool's numbers, so these become
+// another item, or nothing though the rules have the item. Correcting them
+// changes the definitions saved with every carried item. A row that comes right
+// fails here until it is taken off its list.
+struct WrongToday
+{
+    GoldBoxGame game;
+    unsigned type, power;
+};
+
+constexpr std::array wrong_today{
+    WrongToday{GoldBoxGame::pool_of_radiance, 69, 0}, // A plain ring resists fire.
+    WrongToday{GoldBoxGame::curse_of_the_azure_bonds, 21, 51},
+    WrongToday{GoldBoxGame::curse_of_the_azure_bonds, 63, 0},
+    WrongToday{GoldBoxGame::curse_of_the_azure_bonds, 69, 56},
+    WrongToday{GoldBoxGame::curse_of_the_azure_bonds, 70, 63},
+    WrongToday{GoldBoxGame::curse_of_the_azure_bonds, 70, 64},
+    WrongToday{GoldBoxGame::curse_of_the_azure_bonds, 71, 3},
+    WrongToday{GoldBoxGame::curse_of_the_azure_bonds, 71, 57},
+    WrongToday{GoldBoxGame::curse_of_the_azure_bonds, 71, 99},
+    WrongToday{GoldBoxGame::curse_of_the_azure_bonds, 78, 61},
+    WrongToday{GoldBoxGame::curse_of_the_azure_bonds, 79, 65},
+    WrongToday{GoldBoxGame::curse_of_the_azure_bonds, 79, 15},
+    WrongToday{GoldBoxGame::curse_of_the_azure_bonds, 79, 87},
+    WrongToday{GoldBoxGame::curse_of_the_azure_bonds, 84, 59},
+    WrongToday{GoldBoxGame::gateway_to_the_savage_frontier, 21, 51},
+    WrongToday{GoldBoxGame::gateway_to_the_savage_frontier, 63, 0},
+    WrongToday{GoldBoxGame::gateway_to_the_savage_frontier, 69, 0},
+    WrongToday{GoldBoxGame::gateway_to_the_savage_frontier, 70, 47},
+    WrongToday{GoldBoxGame::gateway_to_the_savage_frontier, 71, 3},
+    WrongToday{GoldBoxGame::gateway_to_the_savage_frontier, 71, 57},
+    WrongToday{GoldBoxGame::gateway_to_the_savage_frontier, 71, 99},
+    WrongToday{GoldBoxGame::gateway_to_the_savage_frontier, 79, 15},
+    WrongToday{GoldBoxGame::gateway_to_the_savage_frontier, 79, 87},
+};
+
+// In the later numbering, only these types become the right item...
+constexpr std::array<unsigned, 3> later_types_right{1, 2, 72};
+// ...and these, which should become nothing, become something.
+constexpr std::array later_nothings_wrong{
+    ItemRow{12, 0, "flail"},
+    ItemRow{30, 0, "scimitar"},
+    ItemRow{29, 0, "pike"},
+    ItemRow{41, 0, "longbow"},
+    ItemRow{41, 10, "longbow"},
+    ItemRow{42, 0, "shortbow"},
+    ItemRow{42, 3, "shortbow"},
+    ItemRow{42, 5, "shortbow"},
+    ItemRow{43, 0, "longbow"},
+    ItemRow{44, 0, "shortbow"},
+    ItemRow{45, 0, "longbow"},
+    ItemRow{45, 9, "longbow"},
+    ItemRow{45, 74, "longbow"},
+    ItemRow{46, 0, "light_crossbow"},
+    ItemRow{46, 6, "light_crossbow"},
+    ItemRow{46, 10, "light_crossbow"},
+    ItemRow{46, 36, "light_crossbow"},
+    ItemRow{46, 37, "light_crossbow"},
+    ItemRow{46, 45, "light_crossbow"},
+    ItemRow{46, 56, "light_crossbow"},
+    ItemRow{47, 0, "sling"},
+    ItemRow{47, 5, "sling"},
+    ItemRow{47, 76, "sling"},
+    ItemRow{47, 116, "sling"},
+    ItemRow{51, 87, "necklace_of_missiles"},
+    ItemRow{52, 87, "necklace_of_missiles"},
+    ItemRow{54, 0, "scale_mail"},
+    ItemRow{55, 0, "chain_mail"},
+    ItemRow{56, 0, "splint"},
+    ItemRow{57, 0, "splint"},
+    ItemRow{63, 0, "gauntlets_of_ogre_power"},
+    ItemRow{69, 114, "ring_of_fire_resistance"},
+    ItemRow{77, 0, "bracers"},
+    ItemRow{92, 1, "cloak_of_displacement"},
+};
+
+bool shares_pool_numbers(GoldBoxGame game)
+{
+    return game == GoldBoxGame::pool_of_radiance || game == GoldBoxGame::curse_of_the_azure_bonds ||
+           game == GoldBoxGame::gateway_to_the_savage_frontier;
+}
+
+struct Found
+{
+    GoldBoxGame game;
+    por::Equipment item;
+    std::string place;
+
+    // The power it holds: a scroll's bytes are its spells instead.
+    [[nodiscard]] unsigned power() const
+    {
+        const auto &codes = item.stored.effect_codes;
+        const unsigned type = item.stored.type;
+        const bool scroll =
+            shares_pool_numbers(game) ? type == 61 || type == 62 : type == 39 || type == 40;
+        return !scroll && (codes[0] || codes[1] || codes[2]) ? codes[1] : 0U;
+    }
+
+    // Treasures of the Savage Frontier marks its papers, maps and quest items,
+    // which its scripts read, with byte 62.
+    [[nodiscard]] bool scripted() const
+    {
+        const unsigned mark = item.stored.effect_codes[2];
+        return game == GoldBoxGame::treasures_of_the_savage_frontier && item.stored.type >= 45 &&
+               item.stored.type <= 47 && mark >= 0x0E && mark <= 0x11;
+    }
+
+    [[nodiscard]] std::string name() const
+    {
+        return std::string(game_folder(game)) + " item type " + std::to_string(item.stored.type) +
+               " power " + std::to_string(power()) + " (" + place + ")";
+    }
+};
+
+std::optional<std::string_view> row_key(std::span<const ItemRow> rows, unsigned type,
+                                        unsigned power)
+{
+    const auto row = std::find_if(rows.begin(), rows.end(),
+                                  [&](const ItemRow &candidate)
+                                  {
+                                      return candidate.type == type && candidate.power == power;
+                                  });
+    return row == rows.end() ? std::nullopt : std::optional(row->key);
+}
+
+// What the item should become; none for an item the tables lack.
+std::optional<std::string_view> expected_item(const Found &found)
+{
+    const unsigned type = found.item.stored.type, power = found.power();
+    if (found.scripted())
+    {
+        return trade;
+    }
+    if (!shares_pool_numbers(found.game))
+    {
+        return !power && type && type < later_types.size() ? later_types.at(type)
+                                                           : row_key(later_rows, type, power);
+    }
+    if (!power && type && type < pool_types.size())
+    {
+        return pool_types.at(type);
+    }
+    const auto own = found.game == GoldBoxGame::pool_of_radiance ? row_key(pool_rows, type, power)
+                                                                 : row_key(curse_rows, type, power);
+    return own ? own : row_key(shared_rows, type, power);
+}
+
+// Its whole definition: the row's item with the record's own enchantment and
+// curse, or a scroll's spells by the numbers of scroll_cases.
+std::string expected_definition(const Found &found, std::string_view row)
+{
+    const auto &raw = found.item.stored;
+    const auto nothing = std::string(unsupported) + std::to_string(raw.type);
+    if (row == trade || row == unmade)
+    {
+        return nothing;
+    }
+    if (row == scroll_row)
+    {
+        std::string spells;
+        for (const unsigned number : raw.effect_codes)
+        {
+            // Curse's and Gateway's fourth- and fifth-level spells: today a
+            // scroll loses them (docs/FEATS-GUIDE.md, a number above 56).
+            check(number <= scroll_cases.size() || (number >= 66 && number <= 76) ||
+                      (number >= 81 && number <= 89) || (number >= 91 && number <= 94) ||
+                      !shares_pool_numbers(found.game),
+                  found.name() + " holds an unlisted spell " + std::to_string(number));
+            if (number && number <= scroll_cases.size())
+            {
+                spells += (spells.empty() ? "" : ",") + std::string(scroll_cases[number - 1].spell);
+            }
+        }
+        return spells.empty() ? nothing : scroll_key(spells, raw.type == 62);
+    }
+    auto parsed = parse_item_key(row);
+    // Gateway names a bane of the Undead by its words alone.
+    constexpr std::uint8_t undead_word = 253;
+    if (std::find(raw.name_components.begin(), raw.name_components.end(), undead_word) !=
+        raw.name_components.end())
+    {
+        parsed.power = ItemPower::bane_undead;
+    }
+    const bool enchanted =
+        !row.starts_with("wand:") && row != "javelin:lightning" &&
+        (row == "bracers" || row == "ring_of_protection" || row == "necklace" ||
+         shared_rules().equipment_info(parsed.base).slot == EquipmentSlot::weapon ||
+         shared_rules().equipment_info(parsed.base).slot == EquipmentSlot::armor ||
+         shared_rules().equipment_info(parsed.base).slot == EquipmentSlot::shield);
+    return item_key(parsed.base, enchanted ? raw.magic_bonus : 0,
+                    enchanted && raw.cursed_raw ? ItemPower::cursed : parsed.power);
+}
+
+bool known_wrong(const Found &found, std::string_view row)
+{
+    const unsigned type = found.item.stored.type, power = found.power();
+    // Curse's cursed bracers lose their curse, and come off.
+    if (found.game == GoldBoxGame::curse_of_the_azure_bonds && row == "bracers" &&
+        found.item.stored.cursed_raw)
+    {
+        return true;
+    }
+    if (shares_pool_numbers(found.game))
+    {
+        return std::any_of(wrong_today.begin(), wrong_today.end(),
+                           [&](const WrongToday &wrong)
+                           {
+                               return wrong.game == found.game && wrong.type == type &&
+                                      wrong.power == power;
+                           });
+    }
+    if (row == trade || row == unmade)
+    {
+        return !found.scripted() && row_key(later_nothings_wrong, type, power).has_value();
+    }
+    return std::find(later_types_right.begin(), later_types_right.end(), type) ==
+           later_types_right.end();
+}
+
+// Every item of an installed game: its item lists and definitions, what its
+// monsters and characters carry, and what its random treasure makes.
+std::vector<Found> installed_items(GoldBoxGame game, const std::filesystem::path &folder)
+{
+    std::vector<Found> items;
+    const auto naming = por::detail::read_item_naming(folder, game);
+    const por::detail::AreaFiles files(folder, naming.templates, naming.words, game);
+    for (const auto &entry : std::filesystem::directory_iterator(folder))
+    {
+        const auto file = entry.path().filename().string();
+        if (file.starts_with("ITEM") && file.ends_with(".DAX") && file != "ITEM0.DAX")
+        {
+            for (const auto &[record, list] : files.item_lists(file))
+            {
+                for (const auto &item : list)
+                {
+                    items.push_back({game, item, file + " " + std::to_string(record)});
+                }
+            }
+        }
+    }
+    // Secret of the Silver Blades and the games before it have no list of
+    // definitions.
+    if (!shares_pool_numbers(game) && game != GoldBoxGame::secret_of_the_silver_blades)
+    {
+        for (const auto &[number, item] : load_item_definitions(folder, game))
+        {
+            items.push_back({game, item, "definition " + std::to_string(number)});
+        }
+    }
+    check(!items.empty(), std::string(game_folder(game)) + " has items");
+    const auto creatures = por::CreatureCatalog::load(folder, game);
+    for (const auto &[id, creature] : creatures.all())
+    {
+        for (const auto &item : creature.equipment)
+        {
+            items.push_back({game, item, "a creature's gear"});
+        }
+    }
+    return items;
+}
+
+// What Pool's shops sell, from the installed lists their records name, and the
+// gear OpenGoldBox adds to them.
+std::vector<Found> shop_items(const std::filesystem::path &folder)
+{
+    constexpr auto pool = GoldBoxGame::pool_of_radiance;
+    std::map<std::string, std::map<unsigned, std::vector<por::Equipment>>> lists;
+    std::vector<Found> items;
+    for (const auto &shop : load_shop_data(source_folder / "data/shops").shops)
+    {
+        for (const auto &offering : shop.offerings)
+        {
+            if (offering.archive.empty())
+            {
+                const auto item = original_item(offering.item_type);
+                check(covered(equipment_conversion(item)),
+                      "Shop gear " + std::to_string(offering.item_type) + " has a case");
+                continue;
+            }
+            if (folder.empty())
+            {
+                continue;
+            }
+            if (!lists.contains(offering.archive))
+            {
+                const auto naming = por::detail::read_item_naming(folder, pool);
+                const por::detail::AreaFiles files(folder, naming.templates, naming.words, pool);
+                lists[offering.archive] = files.item_lists(offering.archive);
+            }
+            auto item = lists.at(offering.archive).at(offering.record).at(offering.index);
+            check(item.stored.type == offering.item_type, "A shop's record names its item");
+            item.stored.magic_bonus += offering.magic_bonus;
+            items.push_back({pool, item, "a shop's stock"});
+        }
+    }
+    return items;
+}
+
+// The known faults some item showed: its game, type and power.
+using WrongSeen = std::set<std::tuple<GoldBoxGame, unsigned, unsigned>>;
+
+// Each item becomes the one the tables name, which a case above has proved, or
+// nothing where they say so; the known faults stay as they are listed.
+void converted_items(const std::vector<Found> &items, WrongSeen &wrong_seen)
+{
+    std::set<std::string> unlisted, faults, mended, unproven;
+    for (const auto &found : items)
+    {
+        const auto row = expected_item(found);
+        if (!row)
+        {
+            unlisted.insert(found.name());
+            continue;
+        }
+        const auto expected = expected_definition(found, *row);
+        const auto made = equipment_conversion(found.item);
+        if (known_wrong(found, *row))
+        {
+            wrong_seen.insert({found.game, found.item.stored.type, found.power()});
+            if (!shares_pool_numbers(found.game) && (row == trade || row == unmade))
+            {
+                const auto today =
+                    row_key(later_nothings_wrong, found.item.stored.type, found.power());
+                check(parse_item_key(made).base == *today, found.name() + " becomes " + made);
+            }
+            // A scroll of the later games is mended once it is a scroll at all.
+            if (row == scroll_row ? parse_scroll_key(made).has_value() : made == expected)
+            {
+                mended.insert(found.name());
+            }
+            continue;
+        }
+        if (made != expected)
+        {
+            faults.insert(found.name() + " becomes " + made + ", not " + expected);
+            continue;
+        }
+        if (const auto scroll = parse_scroll_key(made))
+        {
+            for (const auto &spell : scroll->spells)
+            {
+                const auto name =
+                    std::string(spell.id) + (spell.level ? "@" + std::to_string(spell.level) : "");
+                if (!proven().contains(name))
+                {
+                    unproven.insert(name);
+                }
+            }
+        }
+        else if (!made.starts_with(unsupported) && !covered(made))
+        {
+            unproven.insert(made);
+        }
+    }
+    check(unlisted.empty(),
+          "Original items no table lists: " + joined({unlisted.begin(), unlisted.end()}));
+    check(faults.empty(),
+          "Original items converted wrongly: " + joined({faults.begin(), faults.end()}));
+    check(mended.empty(),
+          "Take the mended items off the known faults: " + joined({mended.begin(), mended.end()}));
+    check(unproven.empty(),
+          "Converted items without a case: " + joined({unproven.begin(), unproven.end()}));
+}
+
+// Many rolls of each game's random treasure. Pool of Radiance's is made with
+// Curse's table (docs/FEATS-GUIDE.md, Random treasure), so Curse's rows judge it.
+std::vector<Found> random_items()
+{
+    std::vector<Found> items;
+    std::uint32_t state = 1;
+    const auto roll = [&state](unsigned sides)
+    {
+        state = state * 1664525U + 1013904223U;
+        return (state >> 16) % sides + 1;
+    };
+    for (const auto game :
+         {GoldBoxGame::pool_of_radiance, GoldBoxGame::curse_of_the_azure_bonds,
+          GoldBoxGame::gateway_to_the_savage_frontier, GoldBoxGame::secret_of_the_silver_blades,
+          GoldBoxGame::champions_of_krynn})
+    {
+        std::set<unsigned> rolled;
+        for (int hoard = 0; hoard < 400; ++hoard)
+        {
+            for (auto &record : por::random_treasure_items(10, roll, game, true))
+            {
+                rolled.insert(record.type);
+                por::Equipment item;
+                item.stored = std::move(record);
+                items.push_back(
+                    {game == GoldBoxGame::pool_of_radiance ? GoldBoxGame::curse_of_the_azure_bonds
+                                                           : game,
+                     std::move(item), std::string(game_folder(game)) + " random treasure"});
+            }
+        }
+        for (const auto type : por::random_treasure_types(game))
+        {
+            check(rolled.contains(type), "Random treasure rolls type " + std::to_string(type));
+        }
+    }
+    return items;
+}
+
+// Every game the SRD rules can play.
+void original_items()
+{
+    constexpr std::array games{GoldBoxGame::pool_of_radiance,
+                               GoldBoxGame::curse_of_the_azure_bonds,
+                               GoldBoxGame::gateway_to_the_savage_frontier,
+                               GoldBoxGame::secret_of_the_silver_blades,
+                               GoldBoxGame::champions_of_krynn,
+                               GoldBoxGame::death_knights_of_krynn,
+                               GoldBoxGame::pools_of_darkness,
+                               GoldBoxGame::treasures_of_the_savage_frontier};
+    WrongSeen wrong_seen;
+    std::string absent;
+    for (const auto game : games)
+    {
+        const auto folder = test::installed_game_folder(game);
+        if (folder.empty())
+        {
+            absent += " " + std::string(game_folder(game));
+            continue;
+        }
+        converted_items(installed_items(game, folder), wrong_seen);
+    }
+    converted_items(random_items(), wrong_seen);
+    converted_items(shop_items(test::installed_game_folder(GoldBoxGame::pool_of_radiance)),
+                    wrong_seen);
+    if (!absent.empty())
+    {
+        std::cout << "Not installed, so their items were not read:" << absent << '\n';
+        return;
+    }
+    const auto seen = [&wrong_seen](GoldBoxGame game, unsigned type, unsigned power)
+    {
+        return wrong_seen.contains({game, type, power});
+    };
+    for (const auto &wrong : wrong_today)
+    {
+        check(seen(wrong.game, wrong.type, wrong.power),
+              "A known fault no item has: type " + std::to_string(wrong.type));
+    }
+    for (const auto &wrong : later_nothings_wrong)
+    {
+        check(std::any_of(games.begin(), games.end(),
+                          [&](GoldBoxGame game)
+                          {
+                              return !shares_pool_numbers(game) &&
+                                     seen(game, wrong.type, wrong.power);
+                          }),
+              "A known fault no item has: type " + std::to_string(wrong.type));
+    }
+}
+
+} // namespace
+
 int main()
 {
-    return 1;
+    try
+    {
+        weapons();
+        armor();
+        enchantments();
+        powers();
+        magic_items();
+        worn_items();
+        thrown_gear();
+        scrolls();
+        other_gear();
+        original_items();
+        std::cout << "SRD item catalog tests passed\n";
+        return 0;
+    }
+    catch (const std::exception &e)
+    {
+        std::cerr << e.what() << '\n';
+        return 1;
+    }
 }
