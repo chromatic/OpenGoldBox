@@ -4577,6 +4577,13 @@ void Session::cast_strength_spell(Fighter &caster, int number, int level,
                          : native_frost    ? 113
                                            : effect::strengthened;
         const bool stronger = stronger_than(base, exceptional, n.strength, n.exceptional_strength);
+        // After Pool of Radiance, Enlarge lays nothing on one it would not
+        // make stronger (magic.pas, SpellEnlarge; spellfx.c, spell_enlarge).
+        if (number == enlarge && game != GoldBoxGame::pool_of_radiance && !stronger)
+        {
+            log({"{name} is unaffected.", {{"name", target.name}}});
+            continue;
+        }
         const int lasting = number == giant_strength ? 40 + roll(4) * 10 : minutes;
         if (add_with_message(target, {code, lasting, strength_code(base, exceptional), false},
                              false, false, 0, level, &known))
