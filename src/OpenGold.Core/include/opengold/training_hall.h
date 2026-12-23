@@ -75,10 +75,16 @@ original_mask_classes(unsigned class_mask, GoldBoxGame game = GoldBoxGame::pool_
 
 // What the original's training costs (chargen.pas, TrainingMenu): 1,000
 // gold, and nothing in Secret of the Silver Blades and Pools of Darkness,
-// whose TrainingMenu takes no money. Treasures of the Savage Frontier asks
-// 200 platinum for each class trained, one a visit: 1,000 gold's worth.
-[[nodiscard]] constexpr std::uint32_t original_training_fee(GoldBoxGame game) noexcept
+// whose TrainingMenu takes no money. Treasures of the Savage Frontier trains
+// every class that is ready and asks 200 platinum, 1,000 gold's worth, for
+// each of them.
+[[nodiscard]] constexpr std::uint32_t original_training_fee(GoldBoxGame game,
+                                                            std::uint32_t classes = 1) noexcept
 {
+    if (game == GoldBoxGame::treasures_of_the_savage_frontier)
+    {
+        return 1000 * classes;
+    }
     return game == GoldBoxGame::secret_of_the_silver_blades ||
                    game == GoldBoxGame::pools_of_darkness ||
                    game == GoldBoxGame::champions_of_krynn ||

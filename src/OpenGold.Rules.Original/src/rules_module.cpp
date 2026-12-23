@@ -112,7 +112,7 @@ std::optional<int> class_experience(const CharacterSheet &sheet, ClassSlot slot,
 }
 
 // The classes the character would train in at a hall with this much
-// experience. Curse, Gateway and Treasures train one a visit: the ready class whose next
+// experience. Curse and Gateway train one a visit: the ready class whose next
 // level needs the most experience (their TrainingMenu, which read every class
 // at the last one's level; each is read at its own here, docs/CAMPAIGN-GUIDE.md, Bugs).
 std::vector<ClassSlot> ready_classes(const CharacterSheet &sheet, unsigned experience)
@@ -157,8 +157,8 @@ std::vector<ClassSlot> ready_classes(const CharacterSheet &sheet, unsigned exper
 
 // Each class the character has levels in and why it gains none now, for its
 // sheet: the tests ready_classes makes, one class at a time, so a class reads
-// "ready" here exactly when a hall could train it. Curse, Gateway and
-// Treasures train one ready class a visit; the others stay ready.
+// "ready" here exactly when a hall could train it. Curse and Gateway
+// train one ready class a visit; the others stay ready.
 std::vector<AdvancementRow> advancement_rows(const CharacterSheet &sheet, unsigned experience)
 {
     const auto &numbers = original_numbers(sheet);

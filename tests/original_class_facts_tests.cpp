@@ -209,10 +209,12 @@ void game_rules()
               !humans_change_class(Game::champions_of_krynn),
           "Humans change class from Curse on, never in Pool or on Krynn");
     check(trains_one_class_a_visit(Game::curse_of_the_azure_bonds) &&
-              trains_one_class_a_visit(Game::treasures_of_the_savage_frontier) &&
+              trains_one_class_a_visit(Game::gateway_to_the_savage_frontier) &&
+              !trains_one_class_a_visit(Game::treasures_of_the_savage_frontier) &&
               !trains_one_class_a_visit(Game::pool_of_radiance) &&
               !trains_one_class_a_visit(Game::secret_of_the_silver_blades),
-          "Curse, Gateway and Treasures train one class a visit");
+          "Curse and Gateway train one class a visit; Treasures, like Secret, every ready class "
+          "(its TrainingMenu keeps the whole trainableClassMask)");
     check(!armor_bars_human_magic(Game::pool_of_radiance) &&
               armor_bars_human_magic(Game::curse_of_the_azure_bonds) &&
               armor_bars_human_magic(Game::pools_of_darkness) &&

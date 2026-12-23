@@ -3300,6 +3300,33 @@ void treasures_characters_start_with_their_experience()
     }
     check(party.member(id).character.sheet().original->class_levels[2] == 11,
           "A Treasures fighter stops at level 11");
+
+    // Every class that is ready trains at one visit, 200 platinum for each
+    // (chargen.pas, TrainingMenu: trainingCost). Without the money for both
+    // the hall trains neither.
+    rules::CharacterDraft two_classes;
+    two_classes.race = "half_elf";
+    two_classes.gender = "male";
+    two_classes.character_class = "fighter_thief";
+    two_classes.alignment = "neutral_good";
+    two_classes.name = "Pip";
+    RandomState random{5};
+    creation->roll_in_place(two_classes, random);
+    CampaignParty small(original::rules_module(content), creation);
+    const auto both = small.add_pc(Character(*creation, two_classes, {}));
+    small.award_experience(40'000, "test:treasures-pair");
+    const auto levels_before = small.member(both).character.sheet().original->class_levels;
+    small.add_coins(Coin::platinum, 200);
+    check(small.hall_training(both, TrainingHall::every_class).denial == TrainingDenial::gold,
+          "200 platinum does not train a fighter/thief ready in both classes");
+    small.add_coins(Coin::platinum, 200);
+    check(small.hall_training(both, TrainingHall::every_class).fee == 2'000,
+          "Two classes cost 400 platinum, 2,000 gold's worth");
+    small.train_at_hall_level(both, TrainingHall::every_class, {});
+    const auto levels_after = small.member(both).character.sheet().original->class_levels;
+    check(levels_after[2] == levels_before[2] + 1 && levels_after[6] == levels_before[6] + 1 &&
+              small.state().wealth[4] == 0,
+          "A Treasures fighter/thief trains both classes at one visit");
 }
 
 // Treasures' magic-user chooses its spells of levels 1 to 3 at creation, a

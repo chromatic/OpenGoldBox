@@ -625,6 +625,8 @@ class CampaignParty
     {
         TrainingDenial denial{TrainingDenial::none};
         std::vector<std::string> classes;
+        // What the hall asks for that training, in gold.
+        std::uint32_t fee{};
     };
 
     [[nodiscard]] HallTraining hall_training(MemberId id, TrainingHall hall) const;

@@ -3578,9 +3578,15 @@ CampaignParty::HallTraining CampaignParty::hall_training(MemberId id, unsigned c
                 offer.classes.push_back(std::move(klass));
             }
         }
+        offer.fee = original_training_fee(original::game_of(rules_->identity()),
+                                          static_cast<std::uint32_t>(offer.classes.size()));
         if (offer.classes.empty())
         {
             offer.denial = TrainingDenial::experience;
+        }
+        else if (gold_value(state_.wealth, coin_rates()) < offer.fee)
+        {
+            offer.denial = TrainingDenial::gold;
         }
     }
     return offer;
@@ -3596,7 +3602,8 @@ void CampaignParty::train_at_hall_level(MemberId id, unsigned class_mask,
                                         std::vector<std::string> spells)
 {
     editable();
-    if (const auto offer = hall_training(id, class_mask); offer.denial != TrainingDenial::none)
+    const auto offer = hall_training(id, class_mask);
+    if (offer.denial != TrainingDenial::none)
     {
         throw std::runtime_error("The hall cannot train this member now");
     }
@@ -3607,10 +3614,7 @@ void CampaignParty::train_at_hall_level(MemberId id, unsigned class_mask,
         choice.training["hall"].emplace_back(klass);
     }
     choice.spells = std::move(spells);
-    const auto purse =
-        pay_gold(state_.wealth, original_training_fee(original::game_of(rules_->identity())),
-                 coin_rates())
-            .purse;
+    const auto purse = pay_gold(state_.wealth, offer.fee, coin_rates()).purse;
     advance(id, choice);
     state_.wealth = purse;
     reconcile_wealth(state_);
