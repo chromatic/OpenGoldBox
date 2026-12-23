@@ -268,7 +268,7 @@ struct TreasuresRow
         ai_priority;
 };
 
-constexpr std::array<TreasuresRow, 45> treasures_changes{{
+constexpr std::array<TreasuresRow, 50> treasures_changes{{
     {1, 6, 0, 6, 0, 0, 2, 1},     // Bless
     {2, 6, 0, 6, 0, 0, 1, 1},     // Curse
     {3, 0, 0, 0, 0, 0, 2, 0},     // Cure Light Wounds
@@ -295,6 +295,11 @@ constexpr std::array<TreasuresRow, 45> treasures_changes{{
     {48, 6, 0, 3, 1, 0, 2, 5},    // Haste
     {51, 4, 4, 0, 0, 2, 1, 7},    // Lightning Bolt
     {55, 9, 4, 3, 1, 0, 1, 4},    // Slow
+    {59, 0, 0, 0, 0, 0, 2, 2},    // Potion of Giant Strength
+    {60, 10, 0, 0, 0, 2, 1, 7},   // Javelin of Lightning
+    {61, 6, 0, 0, 0, 1, 1, 6},    // Wand of Paralyzation
+    {62, 0, 0, 0, 0, 0, 2, 0},    // Potion of Healing
+    {65, 12, 0, 0, 0, 0, 1, 5},   // Wand of Magic Missiles
     {158, 0, 0, 0, 0, 0, 2, 0},   // Cure Serious Wounds
     {166, 0, 0, 0, 0, 0, 1, 3},   // Cause Serious Wounds
     {169, 3, 0, 0, 10, 0, 2, 1},  // Protection from Evil, 10' Radius
@@ -314,6 +319,16 @@ constexpr std::array<TreasuresRow, 45> treasures_changes{{
     {200, 3, 0, 0, 3, 1, 1, 4},   // Bestow Curse
     {236, 0, 0, 0, 0, 0, 2, 2},   // Heal
     {313, 0, 4, 0, 0, 0, 2, 0},   // Stone to Flesh
+}};
+
+// The rows Secret's and Champions' tables change from the earlier games' and
+// share with no later one (their gdconsts.pas).
+constexpr std::array<TreasuresRow, 1> secret_changes{{
+    {60, 9, 0, 0, 0, 2, 1, 7}, // Javelin of Lightning
+}};
+constexpr std::array<TreasuresRow, 2> champions_changes{{
+    {195, 0, 0, 0, 1, 0, 2, 1},  // Protection from Dragon Breath
+    {196, 0, 0, 0, 10, 0, 2, 1}, // Resist Paralysis
 }};
 
 // Curse's spells that its characters can know, in its table's order: Pool of
@@ -763,6 +778,35 @@ const Spell *spell(int number) noexcept
 
 namespace
 {
+// The row a game's table changes, or nothing when it keeps the earlier one.
+template <const auto &Changes> const Spell *changed_spell(int number) noexcept
+{
+    static const auto changed = []
+    {
+        std::array<NumberedSpell, Changes.size()> rows{};
+        for (std::size_t n = 0; n < rows.size(); ++n)
+        {
+            const auto &change = Changes[n];
+            auto row = *spell(change.number);
+            row.range_fixed = change.range_fixed;
+            row.range_per_level = change.range_per_level;
+            row.minutes_fixed = change.minutes_fixed;
+            row.minutes_per_level = change.minutes_per_level;
+            if (change.number == 42)
+            {
+                row.camp_target = 4;
+            }
+            row.save_result = change.save_result;
+            row.when = change.when;
+            row.ai_priority = change.ai_priority;
+            rows[n] = {change.number, row};
+        }
+        return rows;
+    }();
+    const auto found = std::ranges::find(changed, number, &NumberedSpell::number);
+    return found == changed.end() ? nullptr : &found->spell;
+}
+
 const Spell *title_spell(int number, GoldBoxGame game) noexcept
 {
     if (number == 290 && (game == GoldBoxGame::pools_of_darkness ||
@@ -905,9 +949,12 @@ const Spell *title_spell(int number, GoldBoxGame game) noexcept
         }
         return nullptr;
     }
-    // These kit rows have the same overrides as the VGA campaigns (spelltab.c).
-    // Use the canonical numbers here, as in treasures_changes.
-    static constexpr std::array kit_shared_rows{10, 47, 55, 183, 186, 187, 194, 200, 236};
+    // These rows of the earlier games' tables are already the VGA campaigns'
+    // (their gdconsts.pas; the kit's spelltab.c). Use the canonical numbers
+    // here, as in treasures_changes.
+    static constexpr std::array kit_shared_rows{10, 47, 55, 183, 186, 187, 188, 194, 200, 236};
+    static constexpr std::array secret_shared_rows{10, 47, 55, 183, 186, 187, 188, 194};
+    static constexpr std::array champions_shared_rows{10};
     if (game == GoldBoxGame::secret_of_the_silver_blades ||
         game == GoldBoxGame::champions_of_krynn || game == GoldBoxGame::unlimited_adventures)
     {
@@ -933,38 +980,29 @@ const Spell *title_spell(int number, GoldBoxGame game) noexcept
             return &slow_poison;
         }
     }
-    if (vga_engine(game) || (game == GoldBoxGame::unlimited_adventures &&
-                             std::ranges::find(kit_shared_rows, number) != kit_shared_rows.end()))
+    const auto shares = [number](const auto &rows)
     {
-        static const auto changed = []
-        {
-            std::array<NumberedSpell, treasures_changes.size()> rows{};
-            for (std::size_t n = 0; n < rows.size(); ++n)
-            {
-                const auto &change = treasures_changes[n];
-                auto row = *spell(change.number);
-                row.range_fixed = change.range_fixed;
-                row.range_per_level = change.range_per_level;
-                row.minutes_fixed = change.minutes_fixed;
-                row.minutes_per_level = change.minutes_per_level;
-                if (change.number == 42)
-                {
-                    row.camp_target = 4;
-                }
-                row.save_result = change.save_result;
-                row.when = change.when;
-                row.ai_priority = change.ai_priority;
-                rows[n] = {change.number, row};
-            }
-            return rows;
-        }();
-        for (const auto &entry : changed)
-        {
-            if (entry.number == number)
-            {
-                return &entry.spell;
-            }
-        }
+        return std::ranges::find(rows, number) != rows.end();
+    };
+    const Spell *own = nullptr;
+    if (vga_engine(game) ||
+        (game == GoldBoxGame::unlimited_adventures && shares(kit_shared_rows)) ||
+        (game == GoldBoxGame::secret_of_the_silver_blades && shares(secret_shared_rows)) ||
+        (game == GoldBoxGame::champions_of_krynn && shares(champions_shared_rows)))
+    {
+        own = changed_spell<treasures_changes>(number);
+    }
+    else if (game == GoldBoxGame::secret_of_the_silver_blades)
+    {
+        own = changed_spell<secret_changes>(number);
+    }
+    else if (game == GoldBoxGame::champions_of_krynn)
+    {
+        own = changed_spell<champions_changes>(number);
+    }
+    if (own)
+    {
+        return own;
     }
     if (number == 312 && darkness_table(game))
     {
