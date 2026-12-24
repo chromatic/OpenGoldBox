@@ -67,6 +67,7 @@ class CombatView : public godot::Control
     // failure: the settings come from the caller, as a detached view cannot
     // reach the lifecycle's.
     void prepare_combat(const settings::Settings &settings);
+    void remember_starting_rank_order();
     // The Combat art setting changed: the creatures follow it at once (#274).
     void refresh_art();
     void refresh_units();
@@ -140,6 +141,7 @@ class CombatView : public godot::Control
     std::vector<opengold::CombatArt> campaign_art_;
     std::map<opengold::rules::EntityId, std::string> missing_art_;
     std::optional<opengold::CampaignEncounter> encounter_;
+    std::array<int, 8> starting_rank_order_{};
     std::vector<presentation::ReadableItem> readable_items_;
     std::vector<godot::Ref<godot::ImageTexture>> terrain_art_;
 

@@ -3,6 +3,8 @@
 // from the rules in src/OpenGold.Core/src/encounter_formation.cpp.
 #include "opengold/encounter_formation.h"
 #include "test_support.h"
+#include <algorithm>
+#include <array>
 #include <iostream>
 #include <vector>
 
@@ -178,6 +180,56 @@ void monsters_are_dealt_to_their_sides()
     check(dealt.enemies[1]->y == dealt.enemies[4]->y,
           "A band's first rank is as long as an even share's");
 }
+
+// A reorder in exploration changes which members occupy the starting
+// slots. Every member including hirelings must stay in its own rank while
+// the roster follows the new battlefield positions.
+void starting_ranks_follow_the_battlefield()
+{
+    const std::array<int, 8> reordered{3, 0, 5, 1, 2, 4, 6, 7};
+    for (const std::size_t count : {6u, 8u})
+    {
+        for (const auto facing :
+             {MapDirection::north, MapDirection::east, MapDirection::south, MapDirection::west})
+        {
+            const auto formation = encounter_formation(open_field(), facing, 1, count, 2);
+            const auto order = starting_rank_order(formation.party, facing);
+            const auto split = count / 2;
+            const bool vertical = facing == MapDirection::east || facing == MapDirection::west;
+            std::vector<int> shown;
+            for (const auto slot : order)
+            {
+                check(formation.party[slot].has_value(), "Every member has a starting square");
+                check((slot < split) == (shown.size() < split),
+                      "Members stay in their original rank");
+                shown.push_back(reordered[slot]);
+            }
+            const auto column_or_row = [&](std::size_t slot)
+            {
+                const auto cell = *formation.party[slot];
+                return vertical ? cell.y : cell.x;
+            };
+            for (std::size_t row = 1; row < count; ++row)
+            {
+                if (row != split)
+                {
+                    check(column_or_row(order[row - 1]) <= column_or_row(order[row]),
+                          "The roster follows the battlefield within each rank");
+                }
+            }
+            std::ranges::sort(shown);
+            for (std::size_t slot = 0; slot < count; ++slot)
+            {
+                check(shown[slot] == static_cast<int>(slot), "Every reordered member appears once");
+            }
+        }
+    }
+    auto positions = cells({{1, 1}, {2, 2}, {3, 3}, {1, 4}});
+    positions.front().reset();
+    check(starting_rank_order(positions, MapDirection::north) ==
+              std::vector<std::size_t>{1, 0, 3, 2},
+          "An unplaced member falls at the end of its own rank");
+}
 } // namespace
 
 int main()
@@ -190,6 +242,7 @@ int main()
         crowded_band_spills_behind_then_beside();
         full_squares_and_walls();
         monsters_are_dealt_to_their_sides();
+        starting_ranks_follow_the_battlefield();
         std::cout << "Encounter formation: original placement checks passed\n";
         return 0;
     }

@@ -200,8 +200,16 @@ func combat_conditions(combat: Control) -> void:
         return
     var poisoned := rows.get_node("Cards/Member%d/PartyHP%d" % [off_turn, off_turn]) as RichTextLabel
     var card := poisoned.get_parent() as Button
-    (rows.get_node("Cards/Member%d" % (off_turn - 1)) as Button).grab_focus()
-    await send_key(root, KEY_TAB)
+    var visible_cards := rows.get_node("Cards").get_children().filter(
+        func(node: Node) -> bool: return node is Button and node.visible)
+    visible_cards.sort_custom(func(a: Button, b: Button) -> bool: return a.position.y < b.position.y)
+    var previous := visible_cards.find(card) - 1
+    if previous >= 0:
+        visible_cards[previous].grab_focus()
+        await send_key(root, KEY_TAB)
+    else:
+        card.grab_focus()
+        await settle()
     if not card.has_focus() or not rows.get_global_rect().encloses(poisoned.get_global_rect()):
         findings.append("The off-turn condition must be visible on its focusable card")
     var until := Time.get_ticks_msec() + 20000

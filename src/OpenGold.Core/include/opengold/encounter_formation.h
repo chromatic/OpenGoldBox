@@ -46,5 +46,10 @@ struct EncounterFormation
                                                      MapDirection facing, unsigned distance,
                                                      std::size_t party_size,
                                                      std::size_t enemy_count);
+// The original party order determines rank membership. For display within
+// each rank, read starting squares left to right for north/south, and top to
+// bottom for east/west. Unplaced members follow those on the field.
+[[nodiscard]] std::vector<std::size_t>
+starting_rank_order(std::span<const std::optional<rules::Cell>> party, MapDirection facing);
 } // namespace opengold::por
 #endif

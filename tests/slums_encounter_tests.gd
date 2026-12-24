@@ -215,6 +215,24 @@ func check_combat_art() -> void:
     art.select(0); art.item_selected.emit(0); await settle()
     require(combat.enemy_sprite_widths().all(func(w): return w == 128), "New combat art comes back at once")
 
+func check_starting_ranks() -> void:
+    var combat: Control = current_scene.get_node("CampaignCombat")
+    combat.set_process(false)
+    var roster: ScrollContainer = combat.get_node("PartyRowsBounds")
+    var cards := roster.get_node("Cards").get_children().filter(func(node: Node) -> bool:
+        return node is Button and node.visible)
+    var split := ceili(cards.size() / 2.0)
+    require(cards.size() == 6, "The north-facing encounter starts with six characters")
+    for rank in [cards.slice(0, split), cards.slice(split)]:
+        rank.sort_custom(func(a: Button, b: Button) -> bool: return a.position.y < b.position.y)
+        var previous := Vector2i(-1, -1)
+        for card: Button in rank:
+            card.pressed.emit()
+            var square: Vector2i = combat.selected_character_cell()
+            require(square.x > previous.x or (square.x == previous.x and square.y >= previous.y),
+                "The roster follows the north-facing battlefield rank left to right: %s before %s" % [previous, square])
+            previous = square
+
 func check_combat_record() -> void:
     var combat: Control = current_scene.get_node("CampaignCombat")
     combat.set_process(false)
@@ -282,6 +300,7 @@ func run_checks() -> void:
         if in_combat(): break
         await settle(1)
     require(in_combat(), "The fight opens by itself after the close-up")
+    check_starting_ranks()
     await check_combat_record()
     await check_combat_art()
     await lose_the_fight()

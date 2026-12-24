@@ -148,22 +148,27 @@ func _measure() -> void:
     var display := get_node_or_null("/root/DisplayLayout")
     var large_text: bool = display != null and display.percent > 125
     var total := 0.0
-    var members := _rows.filter(func(entry: Dictionary) -> bool: return not entry.is_empty()).size()
-    var front_count := ceili(members / 2.0)
-    _front_rank.visible = members > 0
-    _rear_rank.visible = members > front_count
-    var placed := 0
+    var order: Array[int] = []
     for slot in _buttons.size():
+        if slot < _rows.size() and not _rows[slot].is_empty():
+            order.append(slot)
+        else:
+            _buttons[slot].hide()
+    order.sort_custom(func(first: int, second: int) -> bool:
+        return _rows[first].get("rank_order", first) < _rows[second].get("rank_order", second))
+    var front_count := ceili(order.size() / 2.0)
+    _front_rank.visible = not order.is_empty()
+    _rear_rank.visible = order.size() > front_count
+    for placed in order.size():
+        var slot := order[placed]
         var button := _buttons[slot]
-        if slot >= _rows.size() or _rows[slot].is_empty():
-            button.hide()
-            continue
+        button.focus_previous = button.get_path_to(_buttons[order[placed - 1]]) if placed > 0 else NodePath()
+        button.focus_next = button.get_path_to(_buttons[order[placed + 1]]) if placed + 1 < order.size() else NodePath()
         var heading := _front_rank if placed == 0 else _rear_rank if placed == front_count else null
         if heading:
             heading.position = Vector2(5, total)
             heading.size = Vector2(cards.size.x - 5, heading.get_minimum_size().y)
             total += heading.size.y + 4
-        placed += 1
         var entry: Dictionary = _rows[slot]
         var hp := button.get_child(0) as RichTextLabel
         var title := button.get_node("Name") as Label

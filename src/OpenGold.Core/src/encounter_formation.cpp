@@ -2,8 +2,10 @@
 #include "combat_geometry.h"
 #include <algorithm>
 #include <array>
+#include <numeric>
 #include <set>
 #include <stdexcept>
+#include <tuple>
 
 // The rules below were read from the Gold Box engine as Simeon Pilgrim's Curse
 // of the Azure Bonds reimplementation (coab) documents it; Pool of Radiance's
@@ -311,5 +313,30 @@ EncounterFormation encounter_formation(const DungeonBattlefield &field, MapDirec
 {
     const std::vector<rules::Footprint> squares(enemy_count);
     return encounter_formation(field, facing, distance, party_size, squares);
+}
+
+std::vector<std::size_t> starting_rank_order(std::span<const std::optional<rules::Cell>> party,
+                                             MapDirection facing)
+{
+    const bool vertical = facing == MapDirection::east || facing == MapDirection::west;
+    std::vector<std::size_t> order(party.size());
+    std::iota(order.begin(), order.end(), std::size_t{0});
+    const auto position = [&](std::size_t index)
+    {
+        const auto &cell = party[index];
+        if (!cell)
+        {
+            return std::tuple{true, 0, 0};
+        }
+        return vertical ? std::tuple{false, cell->y, cell->x} : std::tuple{false, cell->x, cell->y};
+    };
+    const auto by_position = [&](std::size_t first, std::size_t second)
+    {
+        return position(first) < position(second);
+    };
+    const auto rear = order.begin() + static_cast<std::ptrdiff_t>((order.size() + 1) / 2);
+    std::stable_sort(order.begin(), rear, by_position);
+    std::stable_sort(rear, order.end(), by_position);
+    return order;
 }
 } // namespace opengold::por

@@ -5,6 +5,7 @@
 #include "opengold/original_content.h"
 #include "opengold/original.h"
 #include "opengold/diagnostic_log.h"
+#include "opengold/encounter_formation.h"
 #include "opengold/path_text.h"
 #include "initiative_controls.h"
 #include "optional_effect_controls.h"
@@ -775,7 +776,38 @@ void CombatView::prepare_combat(const settings::Settings &settings)
         next->training(settings::flag("--conditions") ? 3 : 42, settings::flag("--conditions"));
     }
     demo_ = std::move(next);
+    remember_starting_rank_order();
     sync_art(settings);
+}
+
+void CombatView::remember_starting_rank_order()
+{
+    if (!campaign_ || !demo_->has_combat())
+    {
+        return;
+    }
+    const auto &units = demo_.snapshot().combatants;
+    const auto &slots = campaign_->state().slots;
+    std::vector<std::size_t> filled;
+    std::vector<std::optional<Cell>> starting_cells;
+    for (std::size_t slot = 0; slot < slots.size(); ++slot)
+    {
+        if (!slots[slot])
+        {
+            continue;
+        }
+        filled.push_back(slot);
+        const auto unit = std::ranges::find(units, slots[slot], &rules::CombatantView::id);
+        starting_cells.push_back(unit != units.end() && unit->cell.x >= 0 && unit->cell.y >= 0
+                                     ? std::optional{unit->cell}
+                                     : std::nullopt);
+    }
+    const auto facing = encounter_ ? encounter_->facing : por::MapDirection::north;
+    const auto order = por::starting_rank_order(starting_cells, facing);
+    for (std::size_t index = 0; index < order.size(); ++index)
+    {
+        starting_rank_order_[filled[order[index]]] = static_cast<int>(index);
+    }
 }
 
 void CombatView::_notification(int what)
@@ -4548,6 +4580,7 @@ void CombatView::draw_view()
                                         : found->max_hit_points;
                 const auto &sheet = member.character.sheet();
                 entry["selected"] = id == selected_;
+                entry["rank_order"] = starting_rank_order_[slot];
                 if (id == snapshot.actor && snapshot.outcome == Outcome::ongoing)
                 {
                     entry["acting"] =
