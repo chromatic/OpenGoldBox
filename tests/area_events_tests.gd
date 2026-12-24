@@ -392,6 +392,7 @@ func finish_fight() -> String:
 		var quick := InputEventKey.new()
 		quick.keycode = KEY_Q
 		quick.pressed = true
+		quick.shift_pressed = true
 		root.push_input(quick)
 		for name in ["Decline", "Continue"]:
 			var button: Button = combat.get_node_or_null(name)

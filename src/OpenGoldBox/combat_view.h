@@ -271,7 +271,8 @@ class CombatView : public godot::Control
     void take_control();
     void toggle_quick_magic();
     [[nodiscard]] bool quick_turn(const opengold::rules::Snapshot &state) const;
-    bool quick_key(godot::Key key);
+    bool quick_key(godot::Key key, bool shift);
+    void set_member_quick(opengold::rules::EntityId id);
     bool ready_{}, checking_{}, capture_{}, captured_{}, check_slums_{}, checked_input_{};
     bool party_check_{}, defeat_check_{}, expedition_check_{};
     unsigned check_steps_{}, completion_frames_{};

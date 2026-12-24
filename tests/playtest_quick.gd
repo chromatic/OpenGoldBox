@@ -1,7 +1,7 @@
 extends SceneTree
 
 # Play-test of Quick combat on the campaign combat screen: a member hands its
-# turn to the computer with Quick, Q puts the whole party on Quick, M switches
+# turn to the computer with Quick, Shift+Q puts the whole party on Quick, M switches
 # Quick magic and Space takes the party back. Screenshots each state. Run with
 # a window and the original files, through tools/playtest.py quick.
 var out := ""
@@ -30,10 +30,10 @@ func prompt() -> String:
 func turn() -> String:
     return combat().get_node("StatusStack/Turn").text.get_slice("\n", 0)
 
-func key(code: Key) -> void:
+func key(code: Key, shift := false) -> void:
     for down in [true, false]:
         var event := InputEventKey.new()
-        event.keycode = code; event.pressed = down
+        event.keycode = code; event.pressed = down; event.shift_pressed = shift
         root.push_input(event)
     await settle(3)
 
@@ -75,11 +75,11 @@ func run() -> void:
     if await manual_turn():
         await capture("quick-3-next-member")
         report.append("  next manual turn: " + turn() + "; Quick magic shown: %s" % shown("QuickMagic"))
-        await key(KEY_Q)
+        await key(KEY_Q, true)
         await key(KEY_M)
         await settle(4)
         await capture("quick-4-whole-party-magic-on")
-        report.append("  after Q and M: " + turn())
+        report.append("  after Shift+Q and M: " + turn())
         # A spellcaster's turn under Quick, with Quick magic on.
         for i in range(3000):
             await settle(1)

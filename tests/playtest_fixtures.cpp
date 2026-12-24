@@ -1,6 +1,7 @@
 // Writes combat saves for the play-test of targeted and aimed actions
 // (tests/playtest_actions.gd), and checks each scenario offers the action it
 // exercises. See docs/PROJECT-REFERENCE.md.
+#include "opengold/campaign_encounter.h"
 #include "opengold/campaign_party.h"
 #include "opengold/character.h"
 #include "opengold/srd5.h"
@@ -271,6 +272,11 @@ int main()
         // The same with a party ally, to click on before acting.
         write(*module, directory, "gear-ally",
               battle(*module, fighter(), {{2, "healer", "Ally", Side::party, {1, 3}}, troll_beside},
+                     sword_and_shield, pack),
+              "torch");
+        write(*module, directory, "quick-party",
+              battle(*module, fighter(),
+                     {{first_ally_id, "healer", "Ally", Side::party, {1, 3}}, troll_beside},
                      sword_and_shield, pack),
               "torch");
         auto tall_troll = troll_near;

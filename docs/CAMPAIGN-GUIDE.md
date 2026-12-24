@@ -2073,7 +2073,8 @@ None of these work with Ctrl held.
 | Space | Use the chosen action: at once for one without a target (Rage, Wild Shape), otherwise on the selected creature. |
 | Z | Switch between the first and second spell slot. |
 | Enter | Continue past the encounter text; otherwise end the turn. |
-| Q | Put the whole party on Quick (the computer fights for it). |
+| Q | Put the selected member on Quick. |
+| Shift+Q | Put the whole party on Quick (the computer fights for it). |
 | M | Turn Quick magic on or off: whether members on Quick cast spells. |
 | V | View: open the selected member's character sheet, to read only, as the **View** button does. The fight waits; Escape or Close returns to it. |
 | Space, while the computer fights for a member | Take back control of the party. |

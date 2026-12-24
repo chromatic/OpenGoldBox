@@ -86,7 +86,8 @@ On the **Buck Rogers solar map**, **M** toggles Move mode when **Fly at once** i
 | Space | Use the chosen action, immediately for an untargeted action or on the selected creature for a targeted one. |
 | Z | Switch between spell slots 1 and 2. |
 | Enter | Continue past encounter text or end the acting character's turn. A focused command button or list takes precedence. |
-| Q | Put the whole party on **Quick** so the computer plays its turns. |
+| Q | Put the selected member on **Quick** so the computer plays their turns. |
+| Shift+Q | Put the whole party on **Quick**. |
 | M | Toggle spellcasting for party members on Quick. |
 | Space during a computer-controlled party turn | Take back control of the party. |
 | V | Pause the fight to read the selected member's sheet. Esc closes it. |

@@ -3139,7 +3139,8 @@ cast spells (read from the original manual and cluebook; no text copied).
 OpenGoldBox follows it, with the layout the user approved on 2026-10-09:
 
 - On a member's turn, **Quick** (beside Flee) hands it to the computer at once.
-  Q puts the whole party on Quick.
+  Q puts the selected member on Quick. Shift+Q puts the whole party on Quick
+  (updated in #1146).
 - While the computer plays a member, its action controls are hidden, **Take
   control** stands where End turn does and the prompt says so; Take control
   or Space returns every member to the player. The highlight follows the

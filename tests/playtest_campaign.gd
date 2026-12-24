@@ -83,10 +83,10 @@ func capture(name: String) -> void:
     image.save_jpg(out.path_join(file), 0.75)
     say("  [" + file + "]")
 
-func key(code: Key) -> void:
+func key(code: Key, shift := false) -> void:
     for down in [true, false]:
         var event := InputEventKey.new()
-        event.keycode = code; event.pressed = down
+        event.keycode = code; event.pressed = down; event.shift_pressed = shift
         root.push_input(event)
     await settle()
 
@@ -270,7 +270,7 @@ func hunt() -> void:
             await approach()
         if has_combat() and end.is_visible_in_tree() and not end.disabled:
             await key(KEY_ENTER)
-    if has_combat() and not defeated(): await key(KEY_Q)
+    if has_combat() and not defeated(): await key(KEY_Q, true)
 
 # Plays one fight on Quick. Returns false when it was lost or never ended.
 func play_fight() -> bool:
@@ -294,7 +294,7 @@ func play_fight() -> bool:
                 held_back += 1
                 await key(KEY_ENTER)
                 continue
-            await key(KEY_Q)
+            await key(KEY_Q, true)
             quick_pressed = true
             # The party's casters use their spells, as a player would have them.
             var want_magic := retry % 12 < 6

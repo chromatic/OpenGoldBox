@@ -565,23 +565,34 @@ bool CombatView::quick_magic() const
     return campaign_ ? campaign_->state().quick_magic : quick_magic_;
 }
 
-// The active party member goes under computer control (Quick) until the
-// player takes control or the fight ends (unless Keep Quick is on).
+void CombatView::set_member_quick(EntityId id)
+{
+    const auto &combatants = demo_.snapshot().combatants;
+    const auto member = std::ranges::find(combatants, id, &CombatantView::id);
+    if (member == combatants.end() || member->side != rules::Side::party || member->dead ||
+        member->fled)
+    {
+        return;
+    }
+    if (campaign_ &&
+        std::ranges::find(campaign_->state().slots, id) != campaign_->state().slots.end())
+    {
+        campaign_->set_quick(id);
+    }
+    else if (!campaign_ || member->player_controls_ally)
+    {
+        quick_.insert(id);
+    }
+}
+
+// The on-screen Quick button applies to the acting member.
 void CombatView::quick()
 {
     if (!demo_ || !demo_->has_combat())
     {
         return;
     }
-    const auto actor = demo_.snapshot().actor;
-    if (campaign_ && !opengold::is_ally(actor))
-    {
-        campaign_->set_quick(actor);
-    }
-    else
-    {
-        quick_.insert(actor);
-    }
+    set_member_quick(demo_.snapshot().actor);
     error_.clear();
     refresh();
 }
@@ -619,9 +630,9 @@ bool CombatView::quick_turn(const Snapshot &state) const
     return state.outcome == Outcome::ongoing && !flee_mode_ && is_quick(state.actor);
 }
 
-// Q puts the whole party on Quick, M switches Quick magic, and Space while
-// the computer plays a member takes the party back, as the original's keys.
-bool CombatView::quick_key(Key key)
+// Q applies to the selected member. Shift+Q, M and Space provide party-wide
+// Quick, Quick magic and Take control respectively.
+bool CombatView::quick_key(Key key, bool shift)
 {
     const auto &state = demo_.snapshot();
     if (state.outcome != Outcome::ongoing)
@@ -630,21 +641,16 @@ bool CombatView::quick_key(Key key)
     }
     if (key == Key::KEY_Q)
     {
-        for (const auto &a : state.combatants)
+        if (shift)
         {
-            if (a.side == rules::Side::party && !a.dead && !a.fled)
+            for (const auto &member : state.combatants)
             {
-                if (campaign_ &&
-                    std::find(campaign_->state().slots.begin(), campaign_->state().slots.end(),
-                              a.id) != campaign_->state().slots.end())
-                {
-                    campaign_->set_quick(a.id);
-                }
-                else if (!campaign_ || a.player_controls_ally)
-                {
-                    quick_.insert(a.id);
-                }
+                set_member_quick(member.id);
             }
+        }
+        else
+        {
+            set_member_quick(selected_ ? selected_ : state.actor);
         }
         error_.clear();
         refresh();
@@ -3064,7 +3070,8 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
             get_viewport()->set_input_as_handled();
             return;
         }
-        if (quick_key(key->get_keycode()))
+        if (!key->is_alt_pressed() && !key->is_meta_pressed() &&
+            quick_key(key->get_keycode(), key->is_shift_pressed()))
         {
             get_viewport()->set_input_as_handled();
             return;
@@ -4394,8 +4401,8 @@ void CombatView::refresh()
     required_node<Label>(*this, "%Footer")
         .set_text(i18n::text(
             campaign_
-                ? N_("Arrows/Numpad: move | Shift+arrow: diagonal | A: action | Space: use | Z: slot | Enter: end | Q: party Quick | M: Quick magic | V: view member")
-                : N_("Arrows/Numpad: move | Shift+arrow: diagonal | A: action | Space: use | Z: slot | Enter: end | Q: party Quick | M: Quick magic")));
+                ? N_("Arrows/Numpad: move | Shift+arrow: diagonal | A: action | Space: use | Z: slot | Enter: end | Q: member Quick | Shift+Q: party Quick | M: Quick magic | V: view member")
+                : N_("Arrows/Numpad: move | Shift+arrow: diagonal | A: action | Space: use | Z: slot | Enter: end | Q: member Quick | Shift+Q: party Quick | M: Quick magic")));
     if (player && s.free_movement)
     {
         required_node<Label>(*this, "%Footer")

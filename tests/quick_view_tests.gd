@@ -2,8 +2,8 @@ extends SceneTree
 
 # Quick combat in the combat window (QUICK-1): Quick hands the member whose turn
 # it is to the computer, M switches Quick magic, Space takes the party back and
-# Q puts the whole party on Quick. Loads the "gear-ally" save from
-# opengold_playtest_fixtures (the Hero, an Ally and a troll).
+# Q sets Quick for the selected member and Shift+Q for the party. The
+# "quick-party" save uses the ally ID range so the UI can report its control.
 var fixtures := ""
 var path := ""
 var original: Variant = null
@@ -26,9 +26,13 @@ func require(ok: bool, message: String) -> void:
 func settle() -> void:
     for frame in range(8): await process_frame
 
-func key(code: Key) -> void:
+func key(code: Key, shift := false) -> void:
     for down in [true, false]:
-        var event := InputEventKey.new(); event.keycode = code; event.pressed = down; root.push_input(event)
+        var event := InputEventKey.new()
+        event.keycode = code
+        event.pressed = down
+        event.shift_pressed = shift
+        root.push_input(event)
     await settle()
 
 func shown(name: String) -> bool:
@@ -51,7 +55,8 @@ func run_checks() -> void:
         change_scene_to_file("res://scenes/combat_demo.tscn"); await settle()
         TranslationServer.set_locale(locale)
         current_scene.set_process(false)
-        await load_fixture("gear-ally")
+        await load_fixture("quick-party")
+        require(current_scene.ally_controls().size() == 1, "The second party combatant is present")
         var computer := tr("{name} fights under computer control (Quick). Space or Take control: play the party yourself.").format({"name": "Hero"})
         require(shown("Quick") and not shown("TakeControl") and not shown("QuickMagic"),
             "A member's turn offers Quick: " + locale)
@@ -66,7 +71,11 @@ func run_checks() -> void:
         require(not shown("TakeControl") and shown("Quick") and not shown("QuickMagic") and prompt() != computer,
             "Space takes the party back on the member's own turn: " + locale)
         await key(KEY_Q)
-        require(prompt() == computer and shown("TakeControl"), "Q puts the whole party on Quick")
+        require(prompt() == computer and shown("TakeControl") and
+            not current_scene.ally_controls()[0]["quick"], "Q puts only the selected member on Quick")
+        await key(KEY_Q, true)
+        require(shown("TakeControl") and current_scene.ally_controls()[0]["quick"],
+            "Shift+Q puts the entire party on Quick")
         var log: String = current_scene.get_node("%Log").get_parsed_text()
         current_scene.set_process(true)
         for frame in range(240):
@@ -75,5 +84,6 @@ func run_checks() -> void:
         current_scene.set_process(false)
         require(current_scene.get_node("%Log").get_parsed_text() != log, "The computer plays the member on Quick")
         current_scene.get_node("%TakeControl").pressed.emit(); await settle()
-        require(not shown("TakeControl"), "Take control returns the party")
+        require(not shown("TakeControl") and not current_scene.ally_controls()[0]["quick"],
+            "Take control returns the party")
     cleanup(); print("Quick combat controls passed"); quit()
