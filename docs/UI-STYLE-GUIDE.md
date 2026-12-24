@@ -212,6 +212,11 @@ Every color below is defined in [`opengold.tres`](../src/OpenGoldBox/godot/theme
 
 Check contrast over the actual background, including the busiest artwork. Use a solid backing where text loses definition. Pair color with a sign, label, icon or shape. Reserve muted text for secondary information. A disabled action can be muted while its explanation stays readable.
 
+The exploration minimap uses seven dedicated landmark accents. Shops use green,
+temples violet, civic sites blue, inns amber, taverns rose, training halls
+yellow, and travel sites cyan. Each category has a letter in its map tile and
+in the key. Walls, doors and the party marker keep their existing colors.
+
 #### Surfaces
 
 | Color | Theme name | Used for |

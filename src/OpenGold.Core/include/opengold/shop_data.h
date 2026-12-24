@@ -62,6 +62,7 @@ struct ShopSite
     std::optional<HiddenEntrance> entrance;
     std::string shopkeeper; // the name the shop shows over the portrait
     std::string type;       // "Arms & Armor", as the manager names it
+    std::string name;       // display name of this location
 };
 
 // Everything data/shops describes, which the Shop & Temple Manager edits.

@@ -193,17 +193,20 @@ ShopData load_shop_data(const std::filesystem::path &directory)
         const auto file = read_file(directory / (id + ".json"));
         const auto &kind = field<std::string>(location, "kind");
         const auto portrait = game_portrait(field<std::string>(file, "portrait"));
+        const auto name =
+            location.find("name") ? field<std::string>(location, "name") : std::string{};
         if (kind == "temple")
         {
-            data.temples.push_back(
-                {archive, record, markers(location), temple_offerings(file), portrait});
+            data.temples.push_back({archive, record, markers(location), temple_offerings(file),
+                                    portrait, name.empty() ? "Temple" : name});
         }
         else if (kind == "shop")
         {
+            const auto &type = field<std::string>(file, "type");
             data.shops.push_back({id, archive, record, markers(location), portrait,
                                   shop_offerings(file), entrance(location),
-                                  field<std::string>(file, "shopkeeper"),
-                                  field<std::string>(file, "type")});
+                                  field<std::string>(file, "shopkeeper"), type,
+                                  name.empty() ? type : name});
         }
         else
         {

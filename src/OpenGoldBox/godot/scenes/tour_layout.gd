@@ -75,7 +75,8 @@ func _fit_upper_area() -> void:
     # it off-screen. Otherwise an enlarged passage cannot reclaim its space.
     var bottom := get_viewport_rect().end.y - get_theme_constant("margin_bottom")
     var column_height := minf(column.size.y, bottom - column.get_global_rect().position.y)
-    var available := column_height - dialogue.get_combined_minimum_size().y
+    var dialogue_minimum := dialogue.get_combined_minimum_size().y
+    var available := column_height - dialogue_minimum
     var count := 0
     for child: Control in column.get_children():
         if child.visible:
@@ -83,6 +84,11 @@ func _fit_upper_area() -> void:
             if child != dialogue and child != upper:
                 available -= child.get_combined_minimum_size().y
     available -= maxi(0, count - 1) * column.get_theme_constant("separation")
+    if _reading:
+        # The minimap key can raise the upper panel's intrinsic minimum
+        # when text is enlarged. Reserve that height before fitting a passage.
+        dialogue.limit_reading_height(floorf(available + dialogue_minimum - upper.get_minimum_size().y))
+        available += dialogue_minimum - dialogue.get_combined_minimum_size().y
     upper.custom_minimum_size.y = floorf(maxf(0, minf(available, column_height * 0.57)))
 
 

@@ -14,7 +14,7 @@ const EXPLORATION_INPUT = preload("exploration_test_input.gd")
 #   in the first shop, Sell and Drop must each give up an item after asking;
 # - a temple must list its record's services and prices, offer each to the
 #   members it helps and no one else, take the price once paid, and cure;
-# - an inn must charge its platinum once a night, and its first night must
+# - an inn must charge the quoted gold once a night, and its first night must
 #   restore the party.
 # Exploring and in a shop the party's cards stand two to a row, in four rows
 # with room for six characters and two NPCs, each with its name, race and
@@ -32,6 +32,8 @@ var bugs := {}
 var context := ""
 var trail := []
 var records := []
+var location_names := {}
+var checked_landmark_reload := false
 var hp_pattern := RegEx.new()
 var gold_pattern := RegEx.new()
 var buyer_pattern := RegEx.new()
@@ -167,6 +169,9 @@ func load_fixture(file: String, saved_as := "") -> bool:
 	var out := FileAccess.open(path, FileAccess.WRITE)
 	out.store_buffer(bytes)
 	out.close()
+	return await load_slot(slot)
+
+func load_slot(slot: String) -> bool:
 	change_scene_to_file("res://scenes/character_creation.tscn")
 	await settle(8)
 	await press("Party")
@@ -208,19 +213,69 @@ func record_at(kind: String, x: int, y: int) -> Dictionary:
 
 func load_records() -> void:
 	var folder := "res://data/shops"
+	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("locations.json")))
+	for place in manifest["locations"]:
+		location_names[place["id"]] = place["name"]
 	for file in DirAccess.get_files_at(folder):
 		if file.ends_with(".json") and file != "locations.json":
 			records.append(JSON.parse_string(FileAccess.get_file_as_string(folder.path_join(file))))
 
+func check_landmark(x: int, y: int, category: int, name: String, owner := "") -> void:
+	var view: Dictionary = town().tour_visuals()
+	var marks: Dictionary = view.get("landmarks", {})
+	var columns: int = view.get("columns", 16)
+	var marker: Dictionary = marks.get(y * columns + x, {})
+	var frame: Control = town().get_node("%MapBounds")
+	var unit := minf(frame.size.x / columns, frame.size.y / int(view.get("rows", 16)))
+	var tooltip: String = frame.call("_get_tooltip", (Vector2(x, y) + Vector2.ONE * 0.5) * unit)
+	if marker.get("category", -1) != category or tooltip.is_empty() or tooltip != marker.get("tooltip", ""):
+		bug("a visited location is missing its minimap category or hover label", str(Vector2i(x, y)) + " " + str(marker))
+	if not name.is_empty() and not tooltip.begins_with(name + " ("):
+		bug("the minimap hover uses the wrong location name", tooltip)
+	if not owner.is_empty() and not tooltip.ends_with("\n" + owner):
+		bug("the minimap hover omits the known proprietor", tooltip)
+	var legend: Control = town().get_node("%MinimapLegend")
+	if not legend.is_visible_in_tree() or legend.get_child_count() != 7:
+		bug("the minimap legend does not show its seven categories", str(legend.get_child_count()))
+
+func check_landmark_survives_reload(x: int, y: int, record: Dictionary) -> void:
+	const SLOT := "Landmark discovery"
+	await press("CampaignTown/%Menu")
+	await press("GameMenu/Menu/Save")
+	var dialog: Window = node("SaveSlots")
+	if not dialog.visible:
+		bug("Save is unavailable after discovering a landmark", str(Vector2i(x, y)))
+		return
+	dialog.get_node("Name").text = SLOT
+	await press("SaveSlots/Action")
+	if not FileAccess.file_exists(slot_path(SLOT)):
+		bug("the landmark save was not written", SLOT)
+		return
+	if await load_slot(SLOT):
+		check_landmark(x, y, 0, location_names[record["id"]], record["shopkeeper"])
+
 # --- Shops ------------------------------------------------------------------
 
-# Over the portrait, the shopkeeper's name and the shop's type; the stock in
+func check_shop_fits_small_window() -> void:
+	var previous_size := root.size
+	root.size = Vector2i(1120, 800)
+	await settle()
+	var window := root.get_visible_rect()
+	for key in ["MapBounds", "MinimapLegend", "ShopFilter", "Continue"]:
+		var control: Control = town().get_node("%" + key)
+		var bounds := control.get_global_rect()
+		if not control.is_visible_in_tree() or not window.encloses(bounds):
+			bug("a shop control is clipped in the smallest window", key + " " + str(bounds))
+	root.size = previous_size
+	await settle()
+
+# Over the portrait, the shop's name and its proprietor; the stock in
 # three columns; and each item's hover: its name, a weapon's roll to hit AC 13
 # and damage or armor's Armor Class for the buyer, then price and weight.
 func check_shop_layout(record: Dictionary, stock: Array) -> void:
 	var heading: String = town().get_node("%Title").text
-	if not record.is_empty() and heading != record["shopkeeper"] + " - " + record["type"]:
-		bug("a shop's heading is not its shopkeeper and type", "'" + heading + "'")
+	if not record.is_empty() and heading != location_names[record["id"]] + " (" + record["shopkeeper"] + ")":
+		bug("a shop's heading omits its established name or proprietor", "'" + heading + "'")
 	var coordinates: String = town().get_node("%Coordinates").text
 	if not coordinates.begins_with(heading + " "):
 		bug("the minimap readout does not name the shop", "'" + coordinates + "'")
@@ -311,6 +366,8 @@ func check_shop(x: int, y: int, party: String) -> void:
 	if record.is_empty():
 		bug("a shop door has no shop record", "(" + str(x) + "," + str(y) + ") sells the original list of " + str(stock.size()))
 	else:
+		check_landmark(x, y, 0, location_names[record["id"]], record["shopkeeper"])
+		await check_shop_fits_small_window()
 		# The fixtures' parties play SRD rules, which have no ammunition: the
 		# shop leaves out the arrows and quarrels in the shipped stock records.
 		var expected := []
@@ -360,6 +417,9 @@ func check_shop(x: int, y: int, party: String) -> void:
 	var outside := party_place()
 	if outside[0] != door_side[0] or outside[1] != OPPOSITE.get(door_side[1], ""):
 		bug("leaving the shop does not put the party outside its door facing away", str(door_side) + " -> " + str(outside))
+	if not checked_landmark_reload and not record.is_empty():
+		checked_landmark_reload = true
+		await check_landmark_survives_reload(x, y, record)
 
 # What the party purse cannot pay for is listed in yellow, unless the chosen
 # member cannot use it (dark red), and the news says what yellow means.
@@ -748,6 +808,7 @@ func check_temple(x: int, y: int, party: String) -> void:
 	if record.is_empty():
 		bug("a temple door has no temple record", "(" + str(x) + "," + str(y) + ")")
 	else:
+		check_landmark(x, y, 1, location_names[record["id"]])
 		for offering in record["offerings"]:
 			if offering["offered"]: expected.append(offering["name"] + " (" + str(int(offering["price_gp"])) + " gp)")
 		var plain: Array = listed.map(func(c): return c.replace(",", ""))
@@ -847,6 +908,7 @@ func check_inn(x: int, y: int, party: String) -> void:
 	if not await enter_inn():
 		bug("the inn does not quote its price", "(" + str(x) + "," + str(y) + ") dialogue '" + dialogue() + "'")
 		return
+	check_landmark(x, y, 3, "")
 	# A party with 9 gp keeps its purse and receives no rest.
 	if party == "poor":
 		var wounded := member_hp()

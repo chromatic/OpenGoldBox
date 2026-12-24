@@ -27,6 +27,7 @@
 #include "inventory_label.h"
 #include "opengold/campaign_party.h"
 #include "opengold/magic_item_catalog.h"
+#include "opengold/minimap_landmarks.h"
 #include "opengold/npc_portraits.h"
 #include "opengold/srd5.h"
 #include "opengold/scroll_key.h"
@@ -3409,15 +3410,19 @@ void RolfTourView::refresh()
     // and the shop's type stand over the portrait.
     const auto *shop = dax() ? opengold::phlan_shop_serving(s, dax()->shops()) : nullptr;
     const auto shop_name =
-        shop ? i18n::format(N_("{shopkeeper} - {type}"),
-                            {{"shopkeeper", String::utf8(shop->shopkeeper.c_str())},
-                             {"type", i18n::text(shop->type)}})
+        shop ? i18n::format(N_("{shop} ({shopkeeper})"),
+                            {{"shop", i18n::text(shop->name.empty() ? shop->type : shop->name)},
+                             {"shopkeeper", String::utf8(shop->shopkeeper.c_str())}})
         : s.phase == TourPhase::shopping ? i18n::text(N_("Shop"))
                                          : String();
     auto &location = required_node<Label>(*this, "%Location");
     location.set_text(shop_name);
     location.set_visible(false);
     const bool map_hidden = map_withheld();
+    required_node<Control>(*this, "%MinimapLegend")
+        .set_visible(loaded && !map_hidden && campaign_ && dax() &&
+                     game == opengold::GoldBoxGame::pool_of_radiance &&
+                     (s.area_id == 0 || s.area_id == 8 || s.area_id == 11));
     auto &map_title = required_node<Label>(*this, "%MapTitle");
     map_title.set_text(map_hidden ? i18n::text(N_("No map here")) : String());
     map_title.set_visible(map_hidden);
@@ -4064,6 +4069,36 @@ Dictionary RolfTourView::tour_visuals()
             }
             cells[index] = flags;
         }
+    }
+    if (campaign_ && campaign && campaign->game() == opengold::GoldBoxGame::pool_of_radiance)
+    {
+        Dictionary places;
+        const auto landmarks = opengold::minimap_landmarks(state.area_id, *map, state.visited,
+                                                           campaign->shops(), campaign->temples());
+        static constexpr std::array categories{N_("Shops"), N_("Temples"), N_("Civic"),
+                                               N_("Inns"),  N_("Taverns"), N_("Training"),
+                                               N_("Travel")};
+        for (std::size_t tile = 0; tile < landmarks.size(); ++tile)
+        {
+            if (const auto &place = landmarks[tile])
+            {
+                const auto category = static_cast<int>(place->category);
+                const auto kind = i18n::text(categories[category]);
+                Dictionary mark;
+                mark["category"] = category;
+                mark["entrance"] = place->entrance;
+                mark["tooltip"] =
+                    place->proprietor.empty()
+                        ? i18n::format(N_("{name} ({category})"),
+                                       {{"name", i18n::text(place->name)}, {"category", kind}})
+                        : i18n::format(N_("{name} ({category})\n{proprietor}"),
+                                       {{"name", i18n::text(place->name)},
+                                        {"category", kind},
+                                        {"proprietor", String::utf8(place->proprietor.c_str())}});
+                places[static_cast<int>(tile)] = mark;
+            }
+        }
+        data["landmarks"] = places;
     }
     data["cells"] = cells;
     data["columns"] = map->width;

@@ -11,6 +11,7 @@ const CHOICE_MARGIN := 24.0
 var _reading := false
 var _shopping := false
 var _choosing := false
+var _reading_height_limit := INF
 
 @onready var _dialogue: RichTextLabel = %Dialogue
 @onready var _choices: ItemList = %Choices
@@ -73,6 +74,13 @@ func read_passage(reading: bool) -> void:
     _fit_modal.call_deferred()
 
 
+func limit_reading_height(limit: float) -> void:
+    if not is_equal_approx(_reading_height_limit, limit):
+        _reading_height_limit = limit
+        if _reading:
+            _fit_height()
+
+
 func _fit_height() -> void:
     var preferred := shop_height if _shopping else height
     if _reading and not (_shopping or _choosing):
@@ -85,7 +93,8 @@ func _fit_height() -> void:
         var text_height := font.get_multiline_string_size(current, HORIZONTAL_ALIGNMENT_LEFT,
             maxf(1, _dialogue.size.x), text_size, -1,
             TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE).y
-        preferred = maxf(preferred, minf(surrounding + text_height + 4, get_viewport_rect().size.y * 0.55))
+        var ceiling := minf(get_viewport_rect().size.y * 0.55, _reading_height_limit)
+        preferred = maxf(preferred, minf(surrounding + text_height + 4, ceiling))
     custom_minimum_size.y = ceilf(preferred)
 
 

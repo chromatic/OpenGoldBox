@@ -30,6 +30,7 @@ struct TempleSite
     std::vector<std::pair<unsigned, unsigned>> markers;
     std::vector<TempleOffering> offerings;
     std::string portrait;
+    std::string name;
 };
 
 struct TempleServiceInfo

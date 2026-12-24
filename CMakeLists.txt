@@ -231,6 +231,7 @@ add_library(opengold_core STATIC
     src/OpenGold.Core/src/shop_data.cpp
     src/OpenGold.Core/src/shop_sale.cpp
     src/OpenGold.Core/src/loot_knapsack.cpp
+    src/OpenGold.Core/src/minimap_landmarks.cpp
     src/OpenGold.Core/src/encounter_data.cpp
     src/OpenGold.Core/src/json_document.cpp
     src/OpenGold.Core/src/creature_art.cpp src/OpenGold.Core/src/monster_bundle.cpp
@@ -1330,6 +1331,10 @@ if(OPENGOLD_BUILD_TESTS)
     target_link_libraries(opengold_loot_tests PRIVATE opengold_core opengold_rules_srd5)
     target_compile_definitions(opengold_loot_tests PRIVATE OPENGOLD_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
     add_test(NAME opengold_loot_tests COMMAND opengold_loot_tests)
+    add_executable(opengold_minimap_landmark_tests tests/minimap_landmark_tests.cpp)
+    target_link_libraries(opengold_minimap_landmark_tests PRIVATE opengold_core)
+    target_compile_definitions(opengold_minimap_landmark_tests PRIVATE OPENGOLD_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+    add_test(NAME opengold_minimap_landmark_tests COMMAND opengold_minimap_landmark_tests)
     add_executable(opengold_multiclass_tests tests/multiclass_tests.cpp)
     target_link_libraries(opengold_multiclass_tests PRIVATE opengold_rules_srd5 opengold_core)
     target_compile_definitions(opengold_multiclass_tests PRIVATE OPENGOLD_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
