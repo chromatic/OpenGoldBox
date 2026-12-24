@@ -14,6 +14,7 @@
 [ext_resource type="Script" path="res://scenes/fuel_gauge.gd" id="11_fuel_gauge"]
 
 [ext_resource type="Script" path="res://scenes/tour_dialogue_history.gd" id="13_history"]
+[ext_resource type="Script" path="res://scenes/loot_items.gd" id="14_loot_items"]
 
 [node name="RolfTour" type="RolfTourView"]
 texture_filter = 1
@@ -634,6 +635,46 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"ItemListText17"
 
+[node name="LootItems" type="Tree" parent="Layout/Page/Body/Main/DialogueBounds/DialogueRows/DialogueBottom"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"PartyInventoryTree"
+columns = 3
+hide_root = true
+select_mode = 1
+script = ExtResource("14_loot_items")
+
+[node name="LootOptions" type="HBoxContainer" parent="Layout/Page/Body/Main/DialogueBounds/DialogueRows/DialogueBottom"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"HBoxContainerGap10"
+
+[node name="LootEligibleOnly" type="CheckBox" parent="Layout/Page/Body/Main/DialogueBounds/DialogueRows/DialogueBottom/LootOptions"]
+unique_name_in_owner = true
+layout_mode = 2
+accessibility_name = "Only give class-restricted loot to characters who can use it"
+size_flags_vertical = 0
+
+[node name="Policy" type="VBoxContainer" parent="Layout/Page/Body/Main/DialogueBounds/DialogueRows/DialogueBottom/LootOptions"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Restrict" type="Label" parent="Layout/Page/Body/Main/DialogueBounds/DialogueRows/DialogueBottom/LootOptions/Policy"]
+layout_mode = 2
+text = "Only give class-restricted loot to characters who can use it"
+autowrap_mode = 3
+
+[node name="Help" type="Label" parent="Layout/Page/Body/Main/DialogueBounds/DialogueRows/DialogueBottom/LootOptions/Policy"]
+layout_mode = 2
+theme_type_variation = &"LabelMuted"
+text = "If no eligible character can carry an item, it stays here."
+autowrap_mode = 3
+
 [node name="Actions" type="HBoxContainer" parent="Layout/Page/Body/Main/DialogueBounds/DialogueRows/DialogueBottom"]
 layout_mode = 2
 size_flags_vertical = 8
@@ -671,6 +712,13 @@ visible = false
 custom_minimum_size = Vector2(120, 40)
 layout_mode = 2
 text = "Appraise"
+
+[node name="TakeAll" type="Button" parent="Layout/Page/Body/Main/DialogueBounds/DialogueRows/DialogueBottom/Actions"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+tooltip_text = "Maximizes the total estimated sale value the party can carry."
+text = "Take All"
 
 [node name="LeaveShop" type="Button" parent="Layout/Page/Body/Main/DialogueBounds/DialogueRows/DialogueBottom/Actions"]
 unique_name_in_owner = true

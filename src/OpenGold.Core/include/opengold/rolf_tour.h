@@ -216,6 +216,9 @@ class RolfTourSession final : private TourHost
     // At a treasure: the selected member takes the pile's `item`. False, with
     // the reason in the diagnostic, when the member can carry no more.
     bool take_treasure(std::uint64_t ticket, std::size_t item);
+    [[nodiscard]] bool collecting_combat_loot() const noexcept;
+    [[nodiscard]] LootAppraisal appraise_treasure(std::size_t item) const;
+    std::size_t take_all_treasure(std::uint64_t ticket, bool eligible_only);
     // Leaves what is still in the pile behind for good; the script goes on.
     bool leave_treasure(std::uint64_t ticket);
     // The Buck Rogers games' solar map, the body the rocket orbits and the

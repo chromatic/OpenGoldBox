@@ -186,6 +186,52 @@ bool TreasureService::leave_treasure(TownServiceHost &host, std::uint64_t ticket
     return true;
 }
 
+std::size_t TreasureService::take_all(TownServiceHost &host, std::uint64_t ticket,
+                                      const SaleMarket &market, bool eligible_only)
+{
+    auto *campaign = host.campaign();
+    if (!campaign || !post_combat_loot() || host.screen().phase != TourPhase::treasure || !ticket ||
+        ticket != host.screen().continue_ticket || treasure_pile_.empty())
+    {
+        return 0;
+    }
+    const auto before = host.held_items();
+    auto taken = campaign->take_all_loot(treasure_pile_, market, eligible_only);
+    if (taken.empty())
+    {
+        return 0;
+    }
+    std::ranges::sort(taken);
+    for (auto it = taken.rbegin(); it != taken.rend(); ++it)
+    {
+        treasure_pile_.erase(treasure_pile_.begin() + static_cast<std::ptrdiff_t>(*it));
+    }
+    host.screen().gear_changes.clear();
+    host.screen().diagnostic.clear();
+    host.screen().continue_ticket = host.new_ticket();
+    ++host.screen().revision;
+    host.equip_gained(before);
+    host.log_player("collects " + std::to_string(taken.size()) + " items from the treasure");
+    return taken.size();
+}
+
+bool RolfTourSession::collecting_combat_loot() const noexcept
+{
+    return campaign_ && snapshot_.phase == TourPhase::treasure &&
+           treasure_service_.post_combat_loot();
+}
+
+LootAppraisal RolfTourSession::appraise_treasure(std::size_t item) const
+{
+    return campaign_ ? campaign_->appraise_loot(treasure_pile().at(item), {.town = town_stock()})
+                     : LootAppraisal{};
+}
+
+std::size_t RolfTourSession::take_all_treasure(std::uint64_t ticket, bool eligible_only)
+{
+    return treasure_service_.take_all(*this, ticket, {.town = town_stock()}, eligible_only);
+}
+
 namespace
 {
 // A creature's gear by MONnITM place. With an export, an original item the

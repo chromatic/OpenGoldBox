@@ -551,13 +551,17 @@ func treasure(items: Array, at: int) -> int:
     await note_screen()
     while at < items.size() and items[at].t == "take":
         await key(KEY_1 + int(items[at].slot))
-        var list: ItemList = town().get_node("%Choices")
-        list.select(int(items[at].item))
+        var table: Tree = town().get_node("%LootItems")
+        if table.is_visible_in_tree():
+            table.call("select_row", int(items[at].item))
+        else:
+            var list: ItemList = town().get_node("%Choices")
+            list.select(int(items[at].item))
         await press("CampaignTown/%Continue")
         at += 1
     if at < items.size() and items[at].t == "leave_treasure": at += 1
     await press("CampaignTown/%LeaveShop")
-    if (town().get_node("%Choices") as ItemList).item_count > 0:
+    if town().get_node("%LeaveShop").text == "Leave it behind":
         await press("CampaignTown/%LeaveShop")
     return at
 

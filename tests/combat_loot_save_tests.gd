@@ -60,13 +60,19 @@ func run_checks() -> void:
                     break
         await settle()
     require(leave.is_visible_in_tree() and not in_combat(), "The party reaches its post-battle loot")
-    var loot := town().get_node("%Choices") as ItemList
-    require(loot.item_count > 0, "A defeated orc leaves equipment")
+    var loot: Tree = town().get_node("%LootItems")
+    require(loot.call("item_count") > 0, "A defeated orc leaves equipment")
+    require(loot.columns == 3 and loot.get_column_title(1) == "Estimated Sale Value" and
+            loot.get_column_title(2) == "Usable by", "The loot table has the approved columns")
+    var strict: CheckBox = town().get_node("%LootEligibleOnly")
+    require(not strict.button_pressed and leave.text == "Finish Looting", "The class restriction starts unchecked")
     await save_at_loot(BEFORE)
-    var total := loot.item_count
-    loot.select(0)
+    var total: int = loot.call("item_count")
+    await press("CampaignTown/%LeaveShop")
+    require(leave.is_visible_in_tree() and leave.text == "Leave it behind", "Finish Looting warns about remaining items")
+    loot.call("select_row", 0)
     await press("CampaignTown/%Continue")
-    require(loot.item_count == total - 1, "The party collected an item")
+    require(loot.call("item_count") == total - 1, "The party collected an item")
     await save_at_loot(AFTER)
     change_scene_to_file("res://scenes/character_creation.tscn")
     await settle()
@@ -74,8 +80,19 @@ func run_checks() -> void:
     await load_fixture_slot(AFTER)
     if not town().visible:
         await press("PartyPanel/ActionRow2/Explore")
-    loot = town().get_node("%Choices")
-    require(not in_combat() and loot.item_count == total - 1, "Reloading restores exactly the remaining loot")
+    loot = town().get_node("%LootItems")
+    require(not in_combat() and loot.call("item_count") == total - 1, "Reloading restores exactly the remaining loot")
+    change_scene_to_file("res://scenes/character_creation.tscn")
+    await settle()
+    await press("Party")
+    await load_fixture_slot(BEFORE)
+    if not town().visible:
+        await press("PartyPanel/ActionRow2/Explore")
+    loot = town().get_node("%LootItems")
+    require(loot.call("item_count") == total, "The original post-combat pile reloads")
+    await press("CampaignTown/%TakeAll")
+    require(loot.call("item_count") < total and town().get_node("%LeaveShop").is_visible_in_tree(),
+            "Take All collects items and leaves the loot screen open")
     restore_files()
     print("Loot save UI passed")
     quit(0)

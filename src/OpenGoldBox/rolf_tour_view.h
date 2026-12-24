@@ -296,6 +296,7 @@ class RolfTourView : public godot::Control
     void play_music(unsigned piece);
     unsigned rendered_sprite_id_{999};
     std::uint64_t displayed_ticket_{};
+    opengold::MemberId displayed_loot_leader_{};
     // The shop's filter, ShopFilter's index (All by default), and the stock
     // index of each item the shop lists under it.
     std::int64_t shop_filter_{3};
@@ -541,6 +542,8 @@ class RolfTourView : public godot::Control
     // At a treasure: the selected member takes the pile's `item` (-1: none
     // highlighted).
     void take_treasure(std::int64_t item);
+    void take_all_treasure();
+    void show_loot_items(bool retain_selection);
     // At a treasure: the selected member casts its Detect Magic, which marks
     // the pile's magic items.
     void detect_treasure_magic();

@@ -645,6 +645,8 @@ void RolfTourView::prepare_view()
         .connect("pressed", presentation::guarded(this, &RolfTourView::appraise_at_shop));
     required_node<Button>(*this, "%DetectMagic")
         .connect("pressed", presentation::guarded(this, &RolfTourView::detect_treasure_magic));
+    required_node<Button>(*this, "%TakeAll")
+        .connect("pressed", presentation::guarded(this, &RolfTourView::take_all_treasure));
     connect_solar_map();
     auto &menu = required_node<Button>(*this, "%Menu");
     menu.connect("pressed", presentation::guarded(this, &RolfTourView::request_menu));
@@ -910,7 +912,12 @@ void RolfTourView::next()
     }
     else if (s.phase == TourPhase::treasure)
     {
-        take_treasure(selected.is_empty() ? -1 : selected[0]);
+        const auto item =
+            dax_session().collecting_combat_loot()
+                ? static_cast<std::int64_t>(
+                      required_node<Control>(*this, "%LootItems").call("selected_index"))
+                : (selected.is_empty() ? -1 : selected[0]);
+        take_treasure(item);
     }
     else if (s.phase == TourPhase::awaiting_input)
     {
@@ -1278,6 +1285,33 @@ void RolfTourView::take_treasure(std::int64_t item)
     }
 }
 
+void RolfTourView::take_all_treasure()
+{
+    if (!dax() || !dax()->collecting_combat_loot())
+    {
+        return;
+    }
+    const auto ticket = session_->snapshot().continue_ticket;
+    const auto strict = required_node<Button>(*this, "%LootEligibleOnly").is_pressed();
+    const auto count = dax()->take_all_treasure(ticket, strict);
+    if (count)
+    {
+        treasure_leave_warned_ = false;
+        const auto collected = i18n::plural("Collected {count} item.", "Collected {count} items.",
+                                            static_cast<int>(count));
+        const auto left = dax()->treasure_pile().size();
+        const auto remaining =
+            i18n::plural("{count} item remains.", "{count} items remain.", static_cast<int>(left));
+        treasure_notice_ = left ? collected + String(" ") + remaining : collected;
+    }
+    else
+    {
+        treasure_leave_warned_ = false;
+        treasure_notice_ = i18n::text(N_("No loot fits the available packs."));
+    }
+    refresh();
+}
+
 bool RolfTourView::can_open_crew_menu(CrewMenuPage page) const
 {
     return dax() && dax()->can_open_buck_rogers_gear() &&
@@ -1374,6 +1408,39 @@ String shop_amount(const opengold::CampaignParty &party, std::uint64_t amount)
                         {{"amount", amount}});
 }
 } // namespace
+
+void RolfTourView::show_loot_items(bool retain_selection)
+{
+    Array entries;
+    const auto &pile = dax_session().treasure_pile();
+    const bool sensing = campaign_->detecting_magic();
+    for (std::size_t i = 0; i < pile.size(); ++i)
+    {
+        const auto &item = pile[i];
+        const auto estimate = dax_session().appraise_treasure(i);
+        String users = i18n::text(N_("Any party member"));
+        if (!estimate.known)
+        {
+            users = i18n::text(N_("Unknown"));
+        }
+        else if (estimate.restricted)
+        {
+            PackedStringArray names;
+            for (const auto id : estimate.eligible)
+            {
+                names.push_back(member_name(id));
+            }
+            users = names.is_empty() ? i18n::text(N_("No party member")) : String(", ").join(names);
+        }
+        Array row;
+        row.push_back((sensing && opengold::por::is_magic(item.stored) ? String("* ") : String()) +
+                      i18n::text(item.label()));
+        row.push_back(shop_amount(*campaign_, estimate.value));
+        row.push_back(users);
+        entries.push_back(row);
+    }
+    required_node<Control>(*this, "%LootItems").call("show_items", entries, retain_selection);
+}
 
 opengold::MemberId RolfTourView::inventory_holder() const
 {
@@ -3330,6 +3397,8 @@ void RolfTourView::refresh()
     }
     const bool faulted = !loaded || s.phase == TourPhase::faulted;
     const bool treasure = loaded && s.phase == TourPhase::treasure;
+    const bool combat_loot = treasure && dax() && dax()->collecting_combat_loot();
+    const bool loot_available = combat_loot && !dax()->treasure_pile().empty();
     // A treasure's pile is listed and chosen from as a shop's stock is.
     const bool shopping = loaded && (s.phase == TourPhase::shopping || treasure);
     const bool answer = loaded && s.phase == TourPhase::awaiting_input;
@@ -3436,7 +3505,8 @@ void RolfTourView::refresh()
             : event_dialogue(resource + "/dialogue", s, game,
                              campaign_ ? campaign_->coin_rates() : opengold::srd_coin_rates);
     required_node<Button>(*this, "%Continue")
-        .set_disabled(fight_waits_on_picture_ || (!waiting && !shopping && !answer));
+        .set_disabled(fight_waits_on_picture_ || (!waiting && !shopping && !answer) ||
+                      (combat_loot && !loot_available));
     required_node<Button>(*this, "%Continue")
         .set_text(i18n::text(treasure   ? N_("Take [Enter]")
                              : shopping ? N_("Buy [Enter]")
@@ -3467,6 +3537,15 @@ void RolfTourView::refresh()
     // Pressed while Search mode is on, whether the button or S turned it on.
     required_node<Button>(*this, "%Search").set_pressed_no_signal(s.searching);
     required_node<Button>(*this, "%LeaveShop").set_visible(shopping);
+    required_node<Control>(*this, "%LootItems").set_visible(combat_loot);
+    required_node<Control>(*this, "%LootOptions").set_visible(loot_available);
+    auto &take_all = required_node<Button>(*this, "%TakeAll");
+    take_all.set_visible(combat_loot);
+    take_all.set_disabled(!loot_available);
+    if (!combat_loot)
+    {
+        required_node<Button>(*this, "%LootEligibleOnly").set_pressed_no_signal(false);
+    }
     required_node<Button>(*this, "%DetectMagic")
         .set_visible(treasure && campaign_ && campaign_->selected() &&
                      !dax_session().treasure_pile().empty() &&
@@ -3474,6 +3553,7 @@ void RolfTourView::refresh()
     required_node<Button>(*this, "%LeaveShop")
         .set_text(i18n::text(!treasure                ? N_("Leave shop")
                              : treasure_leave_warned_ ? N_("Leave it behind")
+                             : combat_loot            ? N_("Finish Looting")
                                                       : N_("Leave")));
     required_node<LineEdit>(*this, "%Answer").set_visible(answer);
     required_node<LineEdit>(*this, "%Answer")
@@ -3481,8 +3561,25 @@ void RolfTourView::refresh()
                         : s.number_input ? 6
                                          : 40);
     auto *choices = &required_node<ItemList>(*this, "%Choices");
-    choices->set_visible(shopping || multiple);
+    choices->set_visible((shopping && !combat_loot) || multiple);
     fit_choice_columns();
+    if (combat_loot &&
+        (displayed_ticket_ != s.continue_ticket || displayed_loot_leader_ != campaign_->leader()))
+    {
+        show_loot_items(displayed_ticket_ == s.continue_ticket);
+        displayed_loot_leader_ = campaign_->leader();
+        if (displayed_ticket_ != s.continue_ticket)
+        {
+            if (loot_available)
+            {
+                required_node<Control>(*this, "%LootItems").grab_focus();
+            }
+            else
+            {
+                required_node<Button>(*this, "%LeaveShop").grab_focus();
+            }
+        }
+    }
     // A shop's filter shows in a shop, and lists everything again in the next.
     const bool in_shop = shopping && !treasure;
     // The campaign's native shop can appraise gems and jewelry.
@@ -3498,7 +3595,11 @@ void RolfTourView::refresh()
     if (displayed_ticket_ != s.continue_ticket)
     {
         choices->clear();
-        if (treasure)
+        if (combat_loot)
+        {
+            // The treasure table owns loot selection in this state.
+        }
+        else if (treasure)
         {
             // Detect Magic marks the magic items, as the original's lists did.
             const bool sensing = campaign_ && campaign_->detecting_magic();
@@ -3562,7 +3663,7 @@ void RolfTourView::refresh()
         {
             choices->select(0);
         }
-        if (shopping || multiple)
+        if ((shopping && !combat_loot) || multiple)
         {
             choices->grab_focus();
         }

@@ -45,6 +45,12 @@ function(write_third_party_notices output extra_notices)
         "${godot_cpp_license}\n"
         "French game terminology\n\n${french_terminology}\n"
         "================================================================================\n"
+        "Take All optimization reference\n\n"
+        "The loot planner uses the multiple-knapsack formulation and branch-and-bound\n"
+        "approach described by David Pisinger in An Exact Algorithm for Large Multiple\n"
+        "Knapsack Problems (1999), https://doi.org/10.1016/S0377-2217(98)00120-9.\n"
+        "OpenGoldBox uses its own implementation and a fractional pooled-capacity bound.\n\n"
+        "================================================================================\n"
         "DejaVu fonts\n\n"
         "${font_license}\n"
         "${extra_notices}")

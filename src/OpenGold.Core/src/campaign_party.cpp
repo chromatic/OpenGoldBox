@@ -8,6 +8,7 @@
 #include "opengold/dice.h"
 #include "opengold/ecl_party_host.h"
 #include "opengold/item_key.h"
+#include "opengold/loot_knapsack.h"
 #include "opengold/scroll_key.h"
 #include "opengold/magic_item_catalog.h"
 #include "opengold/original_combat.h"
@@ -2446,6 +2447,12 @@ void CampaignParty::purchase(MemberId id, const por::Equipment &item, std::uint6
 void CampaignParty::take_item(MemberId id, const por::Equipment &item, ItemAcquisition acquisition)
 {
     editable();
+    take_into(state_, id, item, acquisition);
+}
+
+void CampaignParty::take_into(PartyState &state, MemberId id, const por::Equipment &item,
+                              ItemAcquisition acquisition) const
+{
     const auto game = original::game_of(rules_->identity());
     const bool original_pack = rules_->plays_original_records() && !is_buck_rogers(game);
     if (!item.bundle_scrolls.empty() &&
@@ -2460,7 +2467,7 @@ void CampaignParty::take_item(MemberId id, const por::Equipment &item, ItemAcqui
     }
     const bool auto_join = original_pack && acquisition == ItemAcquisition::shop_or_loot &&
                            item.stored.stack_size && shop_joins_stacks(game);
-    auto &member = edit(id);
+    auto &member = member_in(state, id);
     if (original_pack && acquisition != ItemAcquisition::native_import &&
         member.character.inventory().items().size() >= pack_records)
     {
@@ -2483,11 +2490,11 @@ void CampaignParty::take_item(MemberId id, const por::Equipment &item, ItemAcqui
         (game == GoldBoxGame::dark_queen_of_krynn || game == GoldBoxGame::unlimited_adventures))
     {
         unsigned scrolls = item.stored.stack_size;
-        for (const auto owner : state_.slots)
+        for (const auto owner : state.slots)
         {
             if (owner)
             {
-                for (const auto &[key, source] : this->member(owner).item_sources)
+                for (const auto &[key, source] : member_in(state, owner).item_sources)
                 {
                     if (source.stored.type == 0x49)
                     {
@@ -2504,7 +2511,7 @@ void CampaignParty::take_item(MemberId id, const por::Equipment &item, ItemAcqui
     const auto weight = entry_weight(*rules_, item_definition(*rules_, item, this->game()),
                                      carried_quantity(*rules_, item, this->game()), &item);
     if (acquisition != ItemAcquisition::native_import &&
-        std::uint64_t{carried_weight(id)} + weight > carrying_capacity(id) * 100u)
+        std::uint64_t{carried_weight(member)} + weight > carrying_capacity(id) * 100u)
     {
         throw std::runtime_error("Too heavy to carry");
     }
@@ -2525,7 +2532,11 @@ void CampaignParty::take_item(MemberId id, const por::Equipment &item, ItemAcqui
 
 unsigned CampaignParty::carried_weight(MemberId id) const
 {
-    const auto &m = member(id);
+    return carried_weight(member(id));
+}
+
+unsigned CampaignParty::carried_weight(const PartyMember &m) const
+{
     std::uint64_t total = 0, readied = 0;
     bool bag = false;
     const bool pool = rules_->plays_original_records() &&
@@ -2799,17 +2810,136 @@ unsigned CampaignParty::sale_offer(MemberId id, std::uint64_t item, const SaleMa
     {
         return 0;
     }
+    return quote_sale(id, source->second, carried->get().quantity, market);
+}
+
+unsigned CampaignParty::quote_sale(MemberId id, const por::Equipment &item, unsigned quantity,
+                                   const SaleMarket &market) const
+{
     const auto charisma_modifier = [&](MemberId who)
     {
-        return member(who).character.sheet().modifiers[rules::Ability::charisma];
+        return who ? member(who).character.sheet().modifiers[rules::Ability::charisma] : 0;
     };
     const auto speaker = leader();
     const int bargainer = speaker ? std::max(charisma_modifier(id), charisma_modifier(speaker))
                                   : charisma_modifier(id);
-    return shop_offer(source->second, carried->get().quantity, bargainer, market,
-                      // The original rules' offers stay as they were, by Pool's numbers.
+    return shop_offer(item, quantity, bargainer, market,
                       rules_->plays_original_records() ? GoldBoxGame::pool_of_radiance : game(),
                       coin_rates(), shop_rates().price_coin);
+}
+
+LootAppraisal CampaignParty::appraise_loot(const por::Equipment &item,
+                                           const SaleMarket &market) const
+{
+    LootAppraisal appraisal{
+        .value = quote_sale(leader(), item, carried_quantity(*rules_, item, game()), market),
+        .known = item.identified()};
+    for (const auto id : state_.slots)
+    {
+        if (id && !member(id).vitals.dead)
+        {
+            if (!appraisal.known || can_use(id, item))
+            {
+                appraisal.eligible.push_back(id);
+            }
+            else
+            {
+                appraisal.restricted = true;
+            }
+        }
+    }
+    return appraisal;
+}
+
+std::vector<std::size_t> CampaignParty::take_all_loot(std::span<const por::Equipment> items,
+                                                      const SaleMarket &market, bool eligible_only)
+{
+    editable();
+    std::vector<MemberId> ids;
+    std::vector<LootCarrier> carriers;
+    const bool native_pack =
+        rules_->plays_original_records() && !is_buck_rogers(original::game_of(rules_->identity()));
+    for (const auto id : state_.slots)
+    {
+        if (!id || member(id).vitals.dead)
+        {
+            continue;
+        }
+        ids.push_back(id);
+        const auto held = carried_weight(id);
+        const auto maximum = carrying_capacity(id) * 100u;
+        const auto records = member(id).character.inventory().items().size();
+        carriers.push_back(
+            {maximum - std::min(maximum, held),
+             native_pack ? pack_records -
+                               static_cast<unsigned>(std::min<std::size_t>(records, pack_records))
+                         : std::numeric_limits<unsigned>::max()});
+    }
+    std::vector<LootCandidate> candidates;
+    candidates.reserve(items.size());
+    for (const auto &item : items)
+    {
+        const auto appraisal = appraise_loot(item, market);
+        const auto quantity = carried_quantity(*rules_, item, game());
+        const auto weight =
+            entry_weight(*rules_, item_definition(*rules_, item, game()), quantity, &item);
+        std::uint8_t mask = 0;
+        for (std::size_t i = 0; i < ids.size(); ++i)
+        {
+            if (std::ranges::find(appraisal.eligible, ids[i]) != appraisal.eligible.end())
+            {
+                mask |= static_cast<std::uint8_t>(1U << i);
+            }
+        }
+        candidates.push_back({weight, appraisal.value, mask, appraisal.restricted});
+    }
+
+    auto packed = state_;
+    // Native stack merges can free a pack record or change the running weight.
+    // Try those placements in a copy with the ordinary pickup rules.
+    std::vector<std::pair<MemberId, PartyMember>> undo;
+    const LootPacking packing{.place =
+                                  [&](LootPlacement placement)
+                              {
+                                  const auto id = ids[placement.carrier];
+                                  undo.emplace_back(id, member_in(packed, id));
+                                  try
+                                  {
+                                      take_into(packed, id, items[placement.item],
+                                                ItemAcquisition::shop_or_loot);
+                                  }
+                                  catch (const std::runtime_error &)
+                                  {
+                                      undo.pop_back();
+                                      return false;
+                                  }
+                                  return true;
+                              },
+                              .undo =
+                                  [&]
+                              {
+                                  auto &previous = undo.back();
+                                  member_in(packed, previous.first) = std::move(previous.second);
+                                  undo.pop_back();
+                              }};
+    const auto stacking = native_pack && shop_joins_stacks(game()) &&
+                          std::ranges::any_of(items,
+                                              [](const por::Equipment &item)
+                                              {
+                                                  return item.stored.stack_size != 0;
+                                              });
+    const auto assignments =
+        assign_loot(candidates, carriers, eligible_only, stacking ? &packing : nullptr);
+    std::vector<std::size_t> taken;
+    taken.reserve(assignments.size());
+    for (const auto &placement : assignments)
+    {
+        take_into(packed, ids[placement.carrier], items[placement.item],
+                  ItemAcquisition::shop_or_loot);
+        taken.push_back(placement.item);
+    }
+    state_ = std::move(packed);
+    return taken;
 }
 
 unsigned CampaignParty::sell(MemberId id, std::uint64_t item, const SaleMarket &market)

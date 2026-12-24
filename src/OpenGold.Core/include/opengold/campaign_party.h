@@ -289,6 +289,14 @@ struct CampCasting
     }
 };
 
+struct LootAppraisal
+{
+    unsigned value{};
+    bool known{};
+    bool restricted{};
+    std::vector<MemberId> eligible;
+};
+
 // One shared campaign value store. Sessions share this owner, never separate PCs.
 // While combat owns mutable vitals, roster/equipment/script mutations are barred.
 class CampaignParty
@@ -501,6 +509,12 @@ class CampaignParty
     // it would take the member past its carrying capacity.
     void take_item(MemberId id, const por::Equipment &item,
                    ItemAcquisition acquisition = ItemAcquisition::separate);
+    [[nodiscard]] LootAppraisal appraise_loot(const por::Equipment &item,
+                                              const SaleMarket &market) const;
+    // The indices actually assigned. Existing inventory and selection remain in place.
+    [[nodiscard]] std::vector<std::size_t> take_all_loot(std::span<const por::Equipment> items,
+                                                         const SaleMarket &market,
+                                                         bool eligible_only);
     // What the member carries weighs, in hundredths of a pound: each item at
     // the rules' weight, or at its original record's (ten coins to the pound)
     // when the rules give none. Coins weigh nothing.
@@ -1037,6 +1051,11 @@ class CampaignParty
     [[nodiscard]] GearInPlace gear_in_place(const PartyMember &m, const por::Equipment &item) const;
     [[nodiscard]] GearInPlace gear_in_place(const PartyMember &m, std::string key) const;
     std::optional<rules::HazardAttackResult> refuse_bound_weapon(MemberId id, std::uint64_t item);
+    void take_into(PartyState &state, MemberId id, const por::Equipment &item,
+                   ItemAcquisition acquisition) const;
+    [[nodiscard]] unsigned carried_weight(const PartyMember &holder) const;
+    [[nodiscard]] unsigned quote_sale(MemberId seller, const por::Equipment &item,
+                                      unsigned quantity, const SaleMarket &market) const;
     std::unique_ptr<rules::RulesModule> rules_;
     std::shared_ptr<const rules::CharacterRules> creation_;
     std::optional<GoldBoxGame> game_;
