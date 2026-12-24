@@ -221,8 +221,9 @@ func check_shop_layout(record: Dictionary, stock: Array) -> void:
 	var heading: String = town().get_node("%Title").text
 	if not record.is_empty() and heading != record["shopkeeper"] + " - " + record["type"]:
 		bug("a shop's heading is not its shopkeeper and type", "'" + heading + "'")
-	if town().get_node("%Title").text != heading:
-		bug("the exploration heading does not update when the party enters a shop", "'" + town().get_node("%Title").text + "'")
+	var coordinates: String = town().get_node("%Coordinates").text
+	if not coordinates.begins_with(heading + " "):
+		bug("the minimap readout does not name the shop", "'" + coordinates + "'")
 	var list: ItemList = town().get_node("%Choices")
 	if list.max_columns != 3 or (stock.size() > 2 and
 			list.get_item_rect(2).position.y != list.get_item_rect(0).position.y):
@@ -353,8 +354,8 @@ func check_shop(x: int, y: int, party: String) -> void:
 		if not await press("CampaignTown/%Continue"): await choose("")
 	if not exploring():
 		bug("leaving the shop does not return to the street", "dialogue '" + dialogue() + "'")
-	if town().get_node("%Title").text != "New Phlan":
-		bug("the exploration heading does not restore the map name after a shop", town().get_node("%Title").text)
+	if not town().get_node("%Coordinates").text.begins_with("New Phlan "):
+		bug("the minimap readout does not restore the map name after a shop", town().get_node("%Coordinates").text)
 	# Back outside the door the party came in by, facing away from it.
 	var outside := party_place()
 	if outside[0] != door_side[0] or outside[1] != OPPOSITE.get(door_side[1], ""):

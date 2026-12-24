@@ -47,10 +47,10 @@ func require(condition: bool, message: String) -> void:
 func check_game_title_fallback(town: Control, title: String) -> void:
 	require(not town.get_node("%Location").visible and not town.get_node("%MapTitle").visible,
 		"The exploration view and map leave the location to the main heading")
-	require((town.get_node("%Title") as Label).text == title,
-		"The exploration header names the selected game: " + title)
-	require((town.get_node("%Speaker") as Label).text == title,
-		"The dialogue title names the selected game: " + title)
+	require((town.get_node("%Coordinates") as Label).text.begins_with(title),
+		"The minimap readout names the selected game: " + title)
+	require((town.get_node("%Speaker") as Label).text != title,
+		"The dialogue does not repeat the name of the selected game: " + title)
 
 func settle() -> void:
 	for frame in range(8): await process_frame
@@ -984,12 +984,12 @@ func check_ua() -> void:
 	await answer_town(town, "Rest")
 	var rested: String = town.find_child("Dialogue", true, false).get_parsed_text()
 	require(rested.contains("The party rests."), "The party rests in the hall: " + rested)
-	require(town.get_node("%Coordinates").text.begins_with("Location 2, 2 "), "The party stands on the design's start")
+	require(town.get_node("%Coordinates").text.begins_with("THE TEST HALL 2, 2 "), "The party stands on the design's start")
 	var forward: Button = town.get_node("%Forward")
 	require(not forward.disabled, "The party may step once the words end")
 	forward.pressed.emit()
 	await settle()
-	require(town.get_node("%Coordinates").text.begins_with("Location 3, 2 "), "A step takes the party east: " + town.get_node("%Coordinates").text)
+	require(town.get_node("%Coordinates").text.begins_with("THE TEST HALL 3, 2 "), "A step takes the party east: " + town.get_node("%Coordinates").text)
 	# Opening the cure for a healthy party member must leave the weekly charge
 	# available until the player confirms. Exercise the actual Cast controls.
 	town.get_node("%Cast").pressed.emit()
@@ -1114,7 +1114,7 @@ func check_ua() -> void:
 	require(current_scene != null and current_scene.name == "CharacterCreation", "Continue opens the design's game")
 	await press("PartyPanel/ActionRow2/Explore")
 	town = current_scene.get_node("CampaignTown")
-	require(town.get_node("%Coordinates").text.begins_with("Location 3, 2 "),
+	require(town.get_node("%Coordinates").text.begins_with("THE TEST HALL 3, 2 "),
 		"The loaded party stands where it was saved: " + town.get_node("%Coordinates").text)
 	require(not town.get_node("%Continue").visible, "No event runs again on loading")
 	require((town.tour_visuals()["wall_image"] as Image).get_data() == north_view, "It faces as it did")

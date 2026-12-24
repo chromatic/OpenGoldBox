@@ -704,14 +704,12 @@ void RolfTourView::check_district_labels(const TourSnapshot &s)
     const String district = place_name(application_settings(*this).chosen_game(), session_.get());
     const bool location_visible = required_node<Label>(*this, "%Location").is_visible();
     const String speaker = required_node<Label>(*this, "%Speaker").get_text();
-    const bool speaker_shows_district =
-        s.tour_finished && s.phase != TourPhase::shopping && s.phase != TourPhase::treasure;
-    const String title = required_node<Label>(*this, "%Title").get_text();
-    if (location_visible || (speaker_shows_district && speaker != district) || title != district)
+    const auto coordinates = required_node<Label>(*this, "%Coordinates").get_text();
+    if (location_visible || (s.tour_finished && speaker == district) ||
+        !coordinates.begins_with(district))
     {
-        throw std::runtime_error("Exploration heading does not name area " +
-                                 std::to_string(s.area_id) + ": " +
-                                 (title + String(" | ") + speaker).utf8().get_data());
+        throw std::runtime_error("The minimap does not name area " + std::to_string(s.area_id) +
+                                 ": " + (coordinates + String(" | ") + speaker).utf8().get_data());
     }
     if (s.area_id == 20)
     {

@@ -65,14 +65,14 @@ func run_checks() -> void:
 	require(town() != null and town().visible, "The save loads onto the exploration screen")
 	await settle()
 	var title := "Buck Rogers: Matrix Cubed"
-	require((town().get_node("%Title") as Label).text == title,
-		"Matrix's ground-view header names Matrix Cubed")
+	require((town().get_node("%Coordinates") as Label).text.begins_with(title + " "),
+		"Matrix's minimap readout names Matrix Cubed")
 	var map_label: Label = town().get_node("%MapTitle")
 	require(not town().get_node("%Location").visible
 		and (not map_label.visible or map_label.text == "No map here"),
 		"Matrix's ground view removes duplicate headings while keeping a withheld map notice")
-	require((town().get_node("%Speaker") as Label).text == title,
-		"Matrix names its campaign in the dialogue speaker")
+	require((town().get_node("%Speaker") as Label).text != title,
+		"Matrix does not repeat the campaign name as a dialogue speaker")
 	require(await press(town().get_node("%Forward")), "The forward key is available before the encounter")
 	for attempt in range(40):
 		if fighting(): break

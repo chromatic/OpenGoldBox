@@ -98,9 +98,9 @@ func explore_fixture() -> void:
     require_at("New Phlan", "0, 4", "East")
 
 func require_at(district: String, coordinates: String, direction: String) -> void:
-    require(label("Title") == district,
-        "The exploration heading names the current district: " + label("Title"))
-    require(label("Coordinates").begins_with("Location " + coordinates + " " + direction),
+    if town().get_node("%Speaker").is_visible_in_tree():
+        require(label("Speaker") != district, "The dialogue does not repeat the current district")
+    require(label("Coordinates").begins_with(district + " " + coordinates + " " + direction),
         "The party stands at (" + coordinates + "): " + label("Coordinates"))
 
 func run_checks() -> void:

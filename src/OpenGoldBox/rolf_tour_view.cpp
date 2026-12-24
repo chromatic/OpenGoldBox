@@ -3371,17 +3371,20 @@ void RolfTourView::refresh()
     auto &map_title = required_node<Label>(*this, "%MapTitle");
     map_title.set_text(map_hidden ? i18n::text(N_("No map here")) : String());
     map_title.set_visible(map_hidden);
-    required_node<Label>(*this, "%Title").set_text(shop_name.is_empty() ? district : shop_name);
+    const auto place = shop_name.is_empty() ? district : shop_name;
+    required_node<Label>(*this, "%Title").set_text(place);
     auto coordinates =
-        i18n::format(N_("Location {x}, {y} {direction}"),
-                     {{"x", s.pose.x},
+        i18n::format(N_("{place} {x}, {y} {direction}"),
+                     {{"place", place},
+                      {"x", s.pose.x},
                       {"y", s.pose.y},
                       {"direction", i18n::text(direction_name[index(s.pose.facing)])}});
     if (opengold::is_buck_rogers(game) && s.overland && !s.solar_map)
     {
         coordinates = i18n::format(
-            N_("Location {x}, {y} {direction}"),
-            {{"x", s.overland_x},
+            N_("{place} {x}, {y} {direction}"),
+            {{"place", place},
+             {"x", s.overland_x},
              {"y", s.overland_y},
              {"direction", i18n::text(wilderness_direction_name[s.overland_direction % 8])}});
     }
@@ -3390,9 +3393,9 @@ void RolfTourView::refresh()
     if (map_hidden && game != opengold::GoldBoxGame::secret_of_the_silver_blades &&
         !opengold::is_buck_rogers(game))
     {
-        coordinates =
-            i18n::format(N_("Facing {direction}"),
-                         {{"direction", i18n::text(direction_name[index(s.pose.facing)])}});
+        coordinates = i18n::format(
+            N_("{place}, facing {direction}"),
+            {{"place", place}, {"direction", i18n::text(direction_name[index(s.pose.facing)])}});
     }
     if (s.searching)
     {
@@ -3417,7 +3420,7 @@ void RolfTourView::refresh()
     required_node<Label>(*this, "%Speaker")
         .set_text(faulted           ? i18n::text(N_("Unable to continue"))
                   : shopping        ? i18n::text(N_("Shop / select an item"))
-                  : s.tour_finished ? district
+                  : s.tour_finished ? String()
                                     : i18n::text(N_("Rolf  /  Council guide")));
     if (treasure && campaign_ && campaign_->selected())
     {
@@ -3757,6 +3760,8 @@ void RolfTourView::refresh()
             .set_text(funds.is_empty() ? identity : identity + String("\n") + funds);
     }
     show_solar_map(s, reading);
+    auto &speaker = required_node<Label>(*this, "%Speaker");
+    speaker.set_visible(!speaker.get_text().is_empty());
     dialogue_box.call("read_passage", reading);
     show_party_rows();
     required_node<Control>(*this, "TourVisuals").queue_redraw();

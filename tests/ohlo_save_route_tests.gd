@@ -56,18 +56,18 @@ func save_as(slot: String, copy: String) -> void:
 func explore() -> void:
     await press("PartyPanel/ActionRow2/Explore")
     require(town().visible, "Explore shows the saved district")
-    require(label("Title") == "Slums" and label("Speaker") == "Slums",
-        "The loaded campaign is in the Slums: " + label("Title"))
-    if not label("Coordinates").begins_with("Location "):
+    require(label("Coordinates").begins_with("Slums") and label("Speaker") != "Slums",
+        "The minimap names the Slums without a second dialogue header: " + label("Coordinates"))
+    if label("Coordinates").begins_with("Slums, facing "):
         await show_hidden_position()
-    require(label("Coordinates").begins_with("Location 14, 10 "),
+    require(label("Coordinates").begins_with("Slums 14, 10 "),
         "The loaded party stands at Ohlo's door: " + label("Coordinates"))
 
 # Ohlo's door is in the old Rope Guild, whose script keeps the party lost
 # (ECL2:20 0xad55 sets 49FBh): as in the original only the facing shows and
 # the area map is empty, until Options' Always show the position is on.
 func show_hidden_position() -> void:
-    require(label("Coordinates").begins_with("Facing ") and label("MapTitle").ends_with("No map here"),
+    require(label("Coordinates").begins_with("Slums, facing ") and label("MapTitle").ends_with("No map here"),
         "The Rope Guild hides the party's coordinates and the area map: " + label("Coordinates"))
     await press("CampaignTown/%Menu")
     await press("GameMenu/Menu/Options")
