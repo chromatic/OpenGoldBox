@@ -3,6 +3,7 @@
 #include "game_rules.h"
 #include "opengold/original_combat.h"
 #include "opengold/original_content.h"
+#include "opengold/original_game.h"
 #include "opengold/original.h"
 #include "opengold/diagnostic_log.h"
 #include "opengold/encounter_formation.h"
@@ -775,6 +776,8 @@ void CombatView::prepare_combat(const settings::Settings &settings)
     }
     auto next = std::make_unique<CombatDemo>(
         fight_rules(settings, campaign_ ? game_rules_of(*campaign_) : GameRules{}));
+    block_downed_monsters_ = settings::downed_monsters_block();
+    next->block_downed_monsters(block_downed_monsters_);
     const bool demo_mode = settings::flag("--combat-demo");
     if (demo_mode)
     {
@@ -1333,7 +1336,9 @@ void CombatView::sync_art(const settings::Settings &settings, bool preserve_effe
     if (!preserve_effects)
     {
         known_dead_.clear();
+        known_downed_.clear();
         skull_seconds_.clear();
+        downed_seconds_.clear();
         action_seconds_.clear();
         missile_flights_.clear();
         spell_casts_.clear();
@@ -1731,6 +1736,8 @@ void CombatView::restore_original(std::string_view checkpoint, opengold::origina
 {
     auto original =
         std::make_unique<CombatDemo>(opengold::original::rules_module(std::move(content)));
+    block_downed_monsters_ = settings::downed_monsters_block();
+    original->block_downed_monsters(block_downed_monsters_);
     original->restore_combat(checkpoint);
     demo_ = std::move(original);
     sync_art(application_settings(*this));
@@ -2180,12 +2187,15 @@ void CombatView::move_selected(Cell direction)
         }
         return;
     }
-    const auto enemy = std::find_if(state.combatants.begin(), state.combatants.end(),
-                                    [&](const auto &a)
-                                    {
-                                        return a.side != selected->side && !a.dead &&
-                                               rules::covers(a.cell, a.footprint, destination);
-                                    });
+    const auto enemy =
+        std::find_if(state.combatants.begin(), state.combatants.end(),
+                     [&](const auto &a)
+                     {
+                         const bool passable_body =
+                             !block_downed_monsters_ && !a.conscious && a.hit_points <= 0;
+                         return a.side != selected->side && !a.dead && !passable_body &&
+                                rules::covers(a.cell, a.footprint, destination);
+                     });
     if (enemy != state.combatants.end())
     {
         const auto attack = std::find_if(offered.begin(), offered.end(),
@@ -2218,7 +2228,8 @@ void CombatView::move_selected(Cell direction)
     else if (std::any_of(state.combatants.begin(), state.combatants.end(),
                          [&](const auto &a)
                          {
-                             return !a.dead && rules::covers(a.cell, a.footprint, destination);
+                             return !a.dead && !hide_downed_monster(state, a) &&
+                                    rules::covers(a.cell, a.footprint, destination);
                          }))
     {
         explain("That square is occupied.");
@@ -3709,6 +3720,7 @@ void CombatView::update_hover(const Vector2 &pointer)
                              {
                                  return !actor.dead && !actor.fled && !actor.surrendered &&
                                         !actor.banished && actor.status != "waiting" &&
+                                        !hide_downed_monster(state, actor) &&
                                         rules::covers(actor.cell, actor.footprint, cell);
                              });
     if (found == state.combatants.end())
@@ -3778,6 +3790,14 @@ String combat_log_text(const Message &message)
 }
 } // namespace
 
+bool CombatView::hide_downed_monster(const Snapshot &state, const CombatantView &actor) const
+{
+    return state.identity.module == opengold::original::identity().module &&
+           opengold::original::game_of(state.identity) == GoldBoxGame::pool_of_radiance &&
+           !block_downed_monsters_ && actor.side == rules::Side::opposition && !actor.conscious &&
+           actor.hit_points <= 0;
+}
+
 void CombatView::refresh()
 {
     preview_cell_.reset();
@@ -3793,15 +3813,19 @@ void CombatView::refresh()
     {
         for (const auto &actor : s.combatants)
         {
-            const auto [entry, first_seen] = known_dead_.emplace(actor.id, actor.dead);
-            if (!first_seen)
+            const bool hidden = hide_downed_monster(s, actor);
+            const auto [downed, new_actor] = known_downed_.emplace(actor.id, hidden);
+            if (!new_actor && hidden && !downed->second)
             {
-                if (actor.dead && !entry->second)
-                {
-                    skull_seconds_[actor.id] = 1.0;
-                }
-                entry->second = actor.dead;
+                downed_seconds_[actor.id] = 0.3;
             }
+            downed->second = hidden;
+            const auto [entry, first_seen] = known_dead_.emplace(actor.id, actor.dead);
+            if (!first_seen && actor.dead && !entry->second && !hidden)
+            {
+                skull_seconds_[actor.id] = 1.0;
+            }
+            entry->second = actor.dead;
         }
     }
     show_continue_question();
@@ -4990,6 +5014,14 @@ Dictionary CombatView::battlefield_visuals()
         {
             continue;
         }
+        if (hide_downed_monster(s, actor))
+        {
+            if (downed_seconds_.contains(actor.id))
+            {
+                add_squares(actor, "downed_monster");
+            }
+            continue;
+        }
         Dictionary entry;
         entry["cell"] = Vector2i(actor.cell.x, actor.cell.y);
         entry["footprint"] = Vector2i(actor.footprint.width, actor.footprint.height);
@@ -5082,18 +5114,21 @@ void CombatView::_process(double delta)
             }
             required_node<Control>(*this, "BattlefieldScroll/Canvas").queue_redraw();
         }
-        for (auto it = skull_seconds_.begin(); it != skull_seconds_.end();)
+        for (auto *seconds : {&skull_seconds_, &downed_seconds_})
         {
-            it->second -= delta;
-            if (it->second <= 0)
+            for (auto it = seconds->begin(); it != seconds->end();)
             {
-                it = skull_seconds_.erase(it);
+                it->second -= delta;
+                if (it->second <= 0)
+                {
+                    it = seconds->erase(it);
+                }
+                else
+                {
+                    ++it;
+                }
+                required_node<Control>(*this, "BattlefieldScroll/Canvas").queue_redraw();
             }
-            else
-            {
-                ++it;
-            }
-            required_node<Control>(*this, "BattlefieldScroll/Canvas").queue_redraw();
         }
         for (auto &flight : missile_flights_)
         {

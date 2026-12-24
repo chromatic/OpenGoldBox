@@ -182,6 +182,8 @@ bool save_skip_unidentified_magic(bool skip);
 // otherwise a fight's end returns every member to the player.
 bool keep_quick();
 bool save_keep_quick(bool keep);
+bool downed_monsters_block();
+bool save_downed_monsters_block(bool block);
 // [combat] combat_speed: the original's game speed, 0 (fastest, no pause) to
 // 9 (slowest), how long a fight waits after each action of a creature the
 // computer plays; 1, the default, is the original's own default.

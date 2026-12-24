@@ -266,6 +266,8 @@ void GameMenuView::open_options()
     show_unidentified_magic(settings::auto_equip());
     required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/KeepQuick")
         .select(settings::keep_quick() ? 0 : 1);
+    required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/DownedMonstersBlock")
+        .select(settings::downed_monsters_block() ? 0 : 1);
     required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/AlwaysShowPosition")
         .select(settings::always_show_position() ? 0 : 1);
     const auto game = application_settings(*this).chosen_game();
@@ -394,6 +396,8 @@ void GameMenuView::build_options()
                     &GameMenuView::unidentified_magic_selected},
           std::pair{"Options/Gameplay/Scroll/Page/Choices/KeepQuick",
                     &GameMenuView::keep_quick_selected},
+          std::pair{"Options/Gameplay/Scroll/Page/Choices/DownedMonstersBlock",
+                    &GameMenuView::downed_monsters_block_selected},
           std::pair{"Options/Gameplay/Scroll/Page/Choices/AlwaysShowPosition",
                     &GameMenuView::always_show_position_selected},
           std::pair{"Options/Gameplay/Scroll/Page/Choices/OriginalShops",
@@ -748,6 +752,11 @@ void GameMenuView::unidentified_magic_selected(std::int64_t index)
 void GameMenuView::keep_quick_selected(std::int64_t index)
 {
     settings::save_keep_quick(index == 0);
+}
+
+void GameMenuView::downed_monsters_block_selected(std::int64_t index)
+{
+    settings::save_downed_monsters_block(index == 0);
 }
 
 void GameMenuView::combat_speed_changed(double value)

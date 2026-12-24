@@ -294,6 +294,25 @@ autowrap_mode = 3
 theme_type_variation = &"LabelMuted"
 text = "Off: when a fight ends, every character on Quick is back under your control."
 
+[node name="DownedMonstersBlockLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+custom_minimum_size = Vector2(220, 0)
+size_flags_horizontal = 0
+autowrap_mode = 3
+text = "Downed monsters block movement"
+
+[node name="DownedMonstersBlock" type="OptionButton" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+custom_minimum_size = Vector2(180, 40)
+size_flags_horizontal = 0
+
+[node name="DownedMonstersBlockNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 3
+theme_type_variation = &"LabelMuted"
+text = "Off: a monster's square flashes red when it goes down, then the square is free. On: its body blocks movement until it dies or gets up. Applies to new battles."
+
 [node name="CombatSpeedLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
 custom_minimum_size = Vector2(220, 0)

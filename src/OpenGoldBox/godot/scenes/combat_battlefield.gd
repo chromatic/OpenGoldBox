@@ -109,6 +109,7 @@ func _draw() -> void:
             var color_name: String = {
                 "target": "combat_target_overlay",
                 "target_focus": "combat_target_focus_overlay",
+                "downed_monster": "combat_downed_monster_overlay",
                 "silence": "combat_silence_overlay",
                 "moonbeam": "combat_moonbeam_overlay",
                 "circle": "combat_circle_overlay",
@@ -118,7 +119,7 @@ func _draw() -> void:
                 "area": "combat_area_overlay",
                 "effect_focus": "combat_effect_focus_overlay",
             }.get(kind, "combat_target_overlay")
-            draw_rect(rect if kind in ["silence", "moonbeam", "obscured", "circle", "spirits",
+            draw_rect(rect if kind in ["downed_monster", "silence", "moonbeam", "obscured", "circle", "spirits",
                     "wall"] \
                 else _cell_rect(cell, tile, inset), _palette(color_name))
     var font := get_theme_default_font()

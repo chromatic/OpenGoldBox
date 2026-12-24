@@ -168,8 +168,16 @@ detail::MovementGrid Session::movement_grid(const Actor &mover) const
         // last one could otherwise leave a fight no one can end). Halfling
         // Nimbleness passes through a larger enemy as through an ally: never
         // stopping there.
-        if (other.life.dead || downed_riser(other) || other.source.id == mover.source.id ||
-            absent(other))
+        if (other.life.dead || other.source.id == mover.source.id || absent(other))
+        {
+            continue;
+        }
+        if (downed_monsters_block() && other.source.side == Side::opposition && other.life.hp == 0)
+        {
+            occupants.push_back({other.source.cell, true, false, false, footprint(other)});
+            continue;
+        }
+        if (downed_riser(other))
         {
             continue;
         }

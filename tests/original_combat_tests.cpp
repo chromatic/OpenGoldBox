@@ -3225,6 +3225,39 @@ void a_troll_rises_again()
           "Downed by a sword, it rises again whole");
 }
 
+void downed_monster_movement_option(GoldBoxGame game)
+{
+    auto attacker = monster({2, 1, 1, 34}, {}, {});
+    attacker.movement = 12;
+    const auto fight = strike_until(
+        attacker, creature(30),
+        [](const rules::CombatSession &session)
+        {
+            return logged(session, "{name} is dying.") != 0;
+        },
+        53, game);
+    auto &session = *fight.session;
+    if (const auto after_hit = session.snapshot();
+        view_of(after_hit, "Attacker").id == after_hit.actor &&
+        view_of(after_hit, "Attacker").movement_feet == 0)
+    {
+        check(session.submit(order(session, "end")), "End the attacker's spent turn");
+    }
+    until_turn_of(session, "Attacker");
+    const auto state = session.snapshot();
+    const auto &target = view_of(state, "Target");
+    const auto &hero = view_of(state, "Attacker");
+    check(target.status == "dying" && !target.dead, "The monster is down and alive");
+    const auto can_reach_target = [&]
+    {
+        const auto reach = session.movement_reach(hero.id);
+        return std::ranges::find(reach, target.cell) != reach.end();
+    };
+    check(can_reach_target(), "A downed monster can be crossed with blocking bodies off");
+    session.block_downed_monsters(true);
+    check(!can_reach_target(), "A downed monster blocks the square when the option is on");
+}
+
 // One that fights while down stands again with 6 less its wounds, and falls
 // dead 1d4+1 rounds later (effhndlr.pas, 95 and 99).
 void fighting_on_while_down()
@@ -14259,6 +14292,8 @@ int main()
         strikers_come_from_the_gear();
         defenses_weigh_the_weapon();
         a_troll_rises_again();
+        downed_monster_movement_option(GoldBoxGame::pool_of_radiance);
+        downed_monster_movement_option(GoldBoxGame::curse_of_the_azure_bonds);
         fighting_on_while_down();
         displacement_turns_the_first_attack();
         some_cannot_be_targeted();

@@ -333,6 +333,7 @@ struct CombatDemo::Impl
     unsigned encounters_{};
     std::string reward_id_;
     bool keep_quick_{};
+    bool block_downed_monsters_{};
     bool ask_to_continue_{};
     // The player let this fight's win stand (answer_continue).
     bool continue_declined_{};
@@ -407,6 +408,7 @@ void CombatDemo::install_combat(std::unique_ptr<CombatSession> next, std::string
     {
         throw std::runtime_error("Rules module returned no combat session");
     }
+    next->block_downed_monsters(impl_->block_downed_monsters_);
     if (diagnostic_log_enabled())
     {
         log_fight_start(next->snapshot(), impl_->module_->identity());
@@ -957,6 +959,7 @@ void CombatDemo::training(std::uint64_t seed, bool conditions)
            {2, 4}},
           {10, "bandit", "Bandit", Side::opposition, conditions ? Cell{3, 4} : Cell{9, 4}}}},
         seed);
+    next->block_downed_monsters(impl_->block_downed_monsters_);
     impl_->combat_ = std::move(next);
     impl_->vm_.reset();
     impl_->creatures_.reset();
@@ -1305,6 +1308,7 @@ void CombatDemo::restore_combat(std::string_view checkpoint)
         throw std::runtime_error("Cannot replace a campaign combat with a training checkpoint");
     }
     auto restored = impl_->module_->restore(checkpoint);
+    restored->block_downed_monsters(impl_->block_downed_monsters_);
     impl_->combat_ = std::move(restored);
 }
 
@@ -1320,6 +1324,15 @@ unsigned CombatDemo::script_variable(EclAddress address) const
 void CombatDemo::keep_quick(bool keep) noexcept
 {
     impl_->keep_quick_ = keep;
+}
+
+void CombatDemo::block_downed_monsters(bool block) noexcept
+{
+    impl_->block_downed_monsters_ = block;
+    if (impl_->combat_)
+    {
+        impl_->combat_->block_downed_monsters(block);
+    }
 }
 
 void CombatDemo::ask_to_continue(bool ask) noexcept

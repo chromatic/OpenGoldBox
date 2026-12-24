@@ -22,6 +22,12 @@ Encounter corridor()
 void run()
 {
     auto module = srd5::load(pack());
+    {
+        auto session = hero_first(*module, corridor());
+        session->block_downed_monsters(true);
+        check(!session->submit({session->snapshot().revision, 1, 0, "move", {3, 1}}),
+              "The blocking-body option also closes the SRD movement route");
+    }
     for (bool reverse : {false, true})
     {
         for (bool difficult : {false, true})

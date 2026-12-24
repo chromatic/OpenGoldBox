@@ -299,6 +299,7 @@ func run_checks() -> void:
 	check_gateway_options(gameplay)
 	check_vaults(gameplay)
 	await check_speed_and_position(gameplay)
+	check_downed_monster_option(gameplay)
 	await check_options_layout(options)
 	options.get_node("Options/Close").pressed.emit()
 	await settle()
@@ -737,6 +738,18 @@ func check_speed_and_position(gameplay: Control) -> void:
 	shown.select(1)
 	shown.item_selected.emit(1)
 	await settle()
+
+func check_downed_monster_option(gameplay: Control) -> void:
+	var setting: OptionButton = gameplay.get_node("Choices/DownedMonstersBlock")
+	require(setting.item_count == 2 and setting.selected == 1,
+		"Downed monsters block movement is Off by default")
+	for choice in [0, 1]:
+		setting.select(choice)
+		setting.item_selected.emit(choice)
+		var config := ConfigFile.new()
+		config.load(OS.get_environment("OPENGOLD_SETTINGS_FILE"))
+		require(config.get_value("combat", "downed_monsters_block", "") ==
+			("on" if choice == 0 else "off"), "Downed monster option is saved")
 
 # Secret's mines (docs/CAMPAIGN-GUIDE.md): Off by default, as the original's
 # mines turn dangerous again after the mayor's thanks; On is saved under

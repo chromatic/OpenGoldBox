@@ -636,6 +636,7 @@ OpenGoldPalette/colors/combat_area = Color(0.5490196078431373, 0.8, 0.3490196078
 OpenGoldPalette/colors/combat_unconscious = Color(0.6509803921568628, 0.6509803921568628, 0.6509803921568628, 1)
 OpenGoldPalette/colors/combat_target_overlay = Color(0.4, 0.8, 0.7490196078431373, 0.23)
 OpenGoldPalette/colors/combat_target_focus_overlay = Color(0.4, 0.8, 0.7490196078431373, 0.6)
+OpenGoldPalette/colors/combat_downed_monster_overlay = Color(0.87, 0.17, 0.21, 0.72)
 OpenGoldPalette/colors/combat_effect_focus_overlay = Color(0.4, 0.8, 0.7490196078431373, 0.65)
 OpenGoldPalette/colors/combat_silence_overlay = Color(0.45098039215686275, 0.5019607843137255, 0.8509803921568627, 0.25)
 OpenGoldPalette/colors/combat_circle_overlay = Color(0.6, 0.75, 1.0, 0.25)

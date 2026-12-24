@@ -39,6 +39,7 @@ class CombatDemo
     // When a campaign fight ends every member is back under the player's
     // control, unless the Options screen keeps Quick for the next fight.
     void keep_quick(bool keep) noexcept;
+    void block_downed_monsters(bool block) noexcept;
     // Whether a won fight that offers to go on (Snapshot::battle_may_continue,
     // the original's "Continue Battle") waits for the player's answer before
     // it ends; off, such a win ends the fight at once.

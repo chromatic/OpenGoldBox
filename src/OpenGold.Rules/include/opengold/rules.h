@@ -1464,6 +1464,17 @@ class CombatSession
 
     [[nodiscard]] virtual std::string save() const = 0;
 
+    // A battlefield preference applied by the application to new and restored fights.
+    void block_downed_monsters(bool block) noexcept
+    {
+        block_downed_monsters_ = block;
+    }
+
+    [[nodiscard]] bool downed_monsters_block() const noexcept
+    {
+        return block_downed_monsters_;
+    }
+
     // What an area spell or item power (by the module's number for it, as a
     // cast, use or aim command's item names it) the caster would cast at
     // `aim` would likely do, as the caster can know it; nothing for a spell
@@ -1486,6 +1497,9 @@ class CombatSession
     CombatSession(CombatSession &&) = default;
     CombatSession &operator=(const CombatSession &) = default;
     CombatSession &operator=(CombatSession &&) = default;
+
+  private:
+    bool block_downed_monsters_{};
 };
 
 // The concerns of a rules module, one abstract interface each; RulesModule

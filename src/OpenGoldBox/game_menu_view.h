@@ -75,6 +75,7 @@ class GameMenuView : public godot::Control
     void auto_equip_selected(std::int64_t index);
     void unidentified_magic_selected(std::int64_t index);
     void keep_quick_selected(std::int64_t index);
+    void downed_monsters_block_selected(std::int64_t index);
     void combat_speed_changed(double value);
     void always_show_position_selected(std::int64_t index);
     // How long this game's steps take, and its steps in Search mode

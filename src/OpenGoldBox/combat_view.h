@@ -202,10 +202,15 @@ class CombatView : public godot::Control
     // A party member's art for each thing it can have in hand.
     std::map<std::pair<opengold::rules::EntityId, std::string>, SpriteArt> in_hand_art_;
     [[nodiscard]] const SpriteArt *combatant_art(const opengold::rules::CombatantView &a) const;
+    [[nodiscard]] bool hide_downed_monster(const opengold::rules::Snapshot &state,
+                                           const opengold::rules::CombatantView &actor) const;
     godot::Ref<godot::ImageTexture> skull_art_;
     std::map<opengold::rules::EntityId, bool> known_dead_;
+    std::map<opengold::rules::EntityId, bool> known_downed_;
     std::map<opengold::rules::EntityId, double> skull_seconds_;
+    std::map<opengold::rules::EntityId, double> downed_seconds_;
     std::map<opengold::rules::EntityId, double> action_seconds_;
+    bool block_downed_monsters_{};
 
     // A shot on its way, in combat squares. Its rules are already settled: a
     // hit ends on the target, a miss sails past it.

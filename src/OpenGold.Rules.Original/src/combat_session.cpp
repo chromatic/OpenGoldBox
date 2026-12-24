@@ -7466,7 +7466,10 @@ bool Session::cell_free(const Fighter &f) const
                             if (other.id == f.id || other.condition == Condition::dead ||
                                 other.condition == Condition::fled ||
                                 other.condition == Condition::surrendered ||
-                                other.condition == Condition::gone)
+                                other.condition == Condition::gone ||
+                                (!downed_monsters_block() &&
+                                 game_ == GoldBoxGame::pool_of_radiance &&
+                                 other.side == Side::opposition && other.downed()))
                             {
                                 return false;
                             }
@@ -8555,6 +8558,18 @@ rules::MovementGrid Session::grid_for(const Fighter &mover) const
             f.condition == Condition::stoned)
         {
             continue;
+        }
+        if (f.side == Side::opposition && f.downed())
+        {
+            if (downed_monsters_block())
+            {
+                occupants.push_back({f.cell, true, false, false, f.footprint});
+                continue;
+            }
+            if (game_ == GoldBoxGame::pool_of_radiance)
+            {
+                continue;
+            }
         }
         occupants.push_back({f.cell, f.side != mover.side, !f.able(), f.downed(), f.footprint});
     }

@@ -838,6 +838,16 @@ bool save_keep_quick(bool keep)
     return save("combat", "keep_quick", keep ? "on" : "off");
 }
 
+bool downed_monsters_block()
+{
+    return read("combat", "downed_monsters_block").to_lower() == "on";
+}
+
+bool save_downed_monsters_block(bool block)
+{
+    return save("combat", "downed_monsters_block", block ? "on" : "off");
+}
+
 int combat_speed()
 {
     Ref<ConfigFile> config;

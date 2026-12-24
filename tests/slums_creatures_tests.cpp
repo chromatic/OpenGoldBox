@@ -255,6 +255,9 @@ void troll_held_down()
     auto c = troll_fight(*module, "slasher", "slasher");
     const auto [first, second] = heroes(*c);
     check(submit(*c, "melee", first, 1) && submit(*c, "end", first), "A hero fells the Troll");
+    c->block_downed_monsters(true);
+    check(!move_to(*c, second, {1, 1}), "The option keeps a downed Troll's square blocked");
+    c->block_downed_monsters(false);
     check(move_to(*c, second, {1, 1}), "A hero stands on the downed Troll");
     const auto checkpoint = c->save();
     check(module->restore(checkpoint)->save() == checkpoint,
