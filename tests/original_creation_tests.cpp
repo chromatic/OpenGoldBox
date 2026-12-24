@@ -1,6 +1,7 @@
 #include "opengold/dice.h"
 #include "opengold/campaign_save.h"
 #include "opengold/campaign_session.h"
+#include "opengold/combat_demo.h"
 #include "tour_access.h"
 #include "opengold/character_creator.h"
 #include "opengold/character_pool.h"
@@ -5643,6 +5644,75 @@ void girdle_hit_points()
     verify({0, 0, 0, 0, 1}, 4, 2);
 }
 
+void readied_weapons_survive_entering_combat()
+{
+    constexpr std::uint8_t sword_type = 36, dagger_type = 8;
+    std::vector<por::ItemTemplate> types(256);
+    for (const auto type : {sword_type, dagger_type})
+    {
+        types[type].class_restrictions = 0xFF;
+        types[type].hands = 1;
+        types[type].small_medium_damage = {1, 4, 0};
+        types[type].large_damage = {1, 4, 0};
+    }
+    por::CharacterRecord kobold;
+    kobold.name = "Kobold";
+    kobold.max_hit_points = 10;
+    kobold.base_thac0 = 20;
+    kobold.base_armor_class = 7;
+    kobold.base_movement = 1;
+    kobold.base_attacks[0] = {2, {1, 4, 0}};
+    original::Content content{{}, types};
+    content.bestiary.emplace("MON2CHA.DAX:0", original::combatant_from_record(kobold, {}));
+    const std::shared_ptr<const rules::CharacterRules> creation = original::character_rules();
+    const auto party = std::make_shared<CampaignParty>(original::rules_module(content), creation);
+    const auto dwarf = member_with(*party, creation, "fighter", "Brok", "dwarf");
+    const auto half_elf =
+        member_with(*party, creation, "cleric_fighter_magic_user", "Tanis", "half_elf");
+    const auto fighter_thief = member_with(*party, creation, "fighter_thief", "Barak", "dwarf");
+    const auto sword = original_item(types, sword_type, 60);
+    const auto dagger = original_item(types, dagger_type, 10);
+    const std::array members{dwarf, half_elf, fighter_thief};
+    const std::array weapons{sword, dagger, sword};
+    std::array<std::uint64_t, members.size()> readied{};
+    for (std::size_t i = 0; i < members.size(); ++i)
+    {
+        // Give each member an unready backup to distinguish the equipped weapon.
+        (void)carried(*party, members[i], weapons[i].stored.type == sword_type ? dagger : sword);
+        readied[i] = carried(*party, members[i], weapons[i]);
+        party->equip(members[i], readied[i], rules::EquipmentOperation::equip);
+    }
+    const auto save = encode_campaign(*party, nullptr, "ready-gear");
+    const auto verify_start = [&](const std::shared_ptr<CampaignParty> &ready_party)
+    {
+        CampaignEncounter encounter;
+        encounter.field.geometry = {12, 8, std::vector<rules::Terrain>(96, rules::Terrain::open)};
+        encounter.enemies.push_back(
+            {1000, "MON2CHA.DAX:0", "Kobold", rules::Side::opposition, {8, 1}});
+        CombatDemo fight(original::rules_module(content));
+        fight.campaign_party(ready_party);
+        fight.encounter(std::move(encounter), 5);
+        const auto state = fight.combat().snapshot();
+        for (std::size_t i = 0; i < members.size(); ++i)
+        {
+            check(ready_party->member(members[i]).equipped == std::vector{readied[i]},
+                  "Exactly the intended weapon is equipped when combat begins");
+            const auto combatant =
+                std::ranges::find(state.combatants, members[i], &rules::CombatantView::id);
+            check(combatant != state.combatants.end() &&
+                      combatant->weapon_in_hand == por::original_item_key(weapons[i].stored) &&
+                      !combatant->weapon_in_hand_name.empty(),
+                  "The battlefield reports the equipped weapon at the start of combat");
+        }
+    };
+    verify_start(party);
+    const auto restored =
+        std::make_shared<CampaignParty>(original::rules_module(content), creation);
+    restored->restore(
+        decode_campaign(save, *creation, restored->rule_module(), "ready-gear", nullptr).party);
+    verify_start(restored);
+}
+
 // Readying mid-fight (viewchar.pas, ToggleReadyItem; charhlp.pas,
 // RecalcStats): a party member puts its sword away and readies its bow,
 // which its hands did not leave room for, and shoots; the fight keeps it
@@ -7801,6 +7871,7 @@ int main(int argc, char **argv)
         pool_restoration_scroll_gives_a_level_back();
         ages_change_after_creation();
         girdle_hit_points();
+        readied_weapons_survive_entering_combat();
         items_are_readied_mid_fight();
         a_black_pudding_eats_armor();
         time_passes_between_rests();
