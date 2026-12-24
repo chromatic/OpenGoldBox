@@ -318,7 +318,7 @@ void RolfTourView::show_solar_map(const TourSnapshot &s, bool reading)
     pad_center.set_flat(!solar);
     pad_center.set_text(solar ? String::utf8("○") : String());
     required_node<Control>(*this, "Layout/Page/Body/Side/Turns").hide();
-    required_node<Node>(*this, "Layout").call("set_interrupted", reading);
+    required_node<Node>(*this, "Layout").call("set_interrupted", reading, solar);
     for (const char *name : {"%Party", "%ToolsScroll"})
     {
         required_node<Control>(*this, name).set_visible(!solar);
@@ -343,13 +343,6 @@ void RolfTourView::show_solar_map(const TourSnapshot &s, bool reading)
             button.set_tooltip_text(i18n::text(direction.name));
             button.set_disabled(!completed);
         }
-        required_node<Label>(*this, "%Footer")
-            .set_text(i18n::text(
-                wilderness
-                    ? N_("Arrows: cardinal directions   •   Numpad: all eight directions   •   C: camp   •   V: view member")
-                : dax() && !dax()->can_look()
-                    ? N_("Arrows or numpad: move / turn   •   C: camp   •   V: view member")
-                    : N_("Arrows or numpad: move / turn   •   L: look   •   S: search   •   M: cast   •   V: view member")));
         return;
     }
     const auto &session = dax_session();

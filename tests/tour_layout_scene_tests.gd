@@ -71,7 +71,9 @@ func run_checks() -> void:
                 return fail("The view is not 5:6 or the map not square at %s: %s %s" % [dimensions, view, map])
             if absf(map.size.x - (scene.get_node("%MapBounds").get_parent() as Control).size.x) > 1.0:
                 return fail("The map is not as wide as its column at %s" % dimensions)
-            for name in ["Title", "Menu", "Footer", "Continue", "Forward", "Right", "Inventory", "PartyList", "MapBounds"]:
+            if (scene.get_node("%Footer") as Control).is_visible_in_tree():
+                return fail("Ground exploration must not show the keyboard legend at %s" % dimensions)
+            for name in ["Title", "Menu", "Continue", "Forward", "Right", "Inventory", "PartyList", "MapBounds"]:
                 if not window.encloses(rect(scene, name)):
                     return fail("%s leaves the window at %s (shopping %s)" % [name, dimensions, shopping])
         await check_ranks(scene)

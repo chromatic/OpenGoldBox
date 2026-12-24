@@ -676,9 +676,9 @@ text = "Replay tour"
 
 [node name="Footer" type="Label" parent="Layout/Page"]
 unique_name_in_owner = true
+visible = false
 layout_mode = 2
 theme_type_variation = &"LabelMutedText14"
-text = "Arrow keys: move / turn   •   L: look   •   S: search   •   M: cast   •   V: view member"
 autowrap_mode = 3
 
 [node name="InventoryPanel" parent="." instance=ExtResource("8_inventory_panel")]

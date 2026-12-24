@@ -743,7 +743,7 @@ msgstr "Aparece una manada de animales espirituales."
 msgid "A party holds 3 rangers at most."
 msgstr "Un grupo admite 3 exploradores como máximo."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:9615
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:9630
 msgid "A party member has no original-rules profile: "
 msgstr "Un miembro del grupo no tiene perfil de las reglas originales: "
 
@@ -1711,25 +1711,13 @@ msgstr "Brazos"
 msgid "Arms & Armor"
 msgstr "Armas y armaduras"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:681
-msgid "Arrow keys: move / turn   •   L: look   •   S: search   •   M: cast   •   V: view member"
-msgstr "Flechas: avanzar / girar   •   L: mirar   •   S: buscar   •   M: lanzar   •   V: ver miembro"
-
 #: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:409
 msgid "Arrow: party & facing\nGold: doors   Teal: visited"
 msgstr "Flecha: grupo y orientación\nDorado: puertas   Turquesa: visitado"
 
-#: src/OpenGoldBox/rolf_tour_solar_map.cpp:417
+#: src/OpenGoldBox/rolf_tour_solar_map.cpp:410
 msgid "Arrows and numpad: fly   •   R: rocket   •   C: change   •   Escape: menu"
 msgstr "Flechas y teclado numérico: volar   •   R: cohete   •   C: cambiar   •   Escape: menú"
-
-#: src/OpenGoldBox/rolf_tour_solar_map.cpp:351
-msgid "Arrows or numpad: move / turn   •   C: camp   •   V: view member"
-msgstr "Flechas o teclado numérico: avanzar o girar   •   C: acampar   •   V: ver miembro"
-
-#: src/OpenGoldBox/rolf_tour_solar_map.cpp:352
-msgid "Arrows or numpad: move / turn   •   L: look   •   S: search   •   M: cast   •   V: view member"
-msgstr "Flechas o teclado numérico: avanzar o girar   •   L: mirar   •   S: buscar   •   M: lanzar   •   V: ver miembro"
 
 #: src/OpenGoldBox/combat_view.cpp:1005
 msgid "Arrows/Numpad: move | Shift+arrow: diagonal | A: action | Space: use | Z: slot | Enter: end"
@@ -1742,10 +1730,6 @@ msgstr "Flechas/teclado numérico: mover | Mayús+flecha: diagonal | A: acción 
 #: src/OpenGoldBox/combat_view.cpp:4404
 msgid "Arrows/Numpad: move | Shift+arrow: diagonal | A: action | Space: use | Z: slot | Enter: end | Q: member Quick | Shift+Q: party Quick | M: Quick magic | V: view member"
 msgstr "Flechas/teclado numérico: mover | Mayús+flecha: diagonal | A: acción | Espacio: usar | Z: nivel del espacio | Intro: fin del turno | Q: miembro en automático | Mayús+Q: grupo en automático | M: magia automática | V: ver miembro"
-
-#: src/OpenGoldBox/rolf_tour_solar_map.cpp:349
-msgid "Arrows: cardinal directions   •   Numpad: all eight directions   •   C: camp   •   V: view member"
-msgstr "Flechas: puntos cardinales   •   Teclado numérico: ocho direcciones   •   C: acampar   •   V: ver miembro"
 
 #: src/OpenGoldBox/combat_view.cpp:4417
 msgid "Arrows: choose | Space: use | Escape: skip"
@@ -1815,7 +1799,7 @@ msgstr "Adherido"
 msgid "Attack"
 msgstr "Atacar"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:9356 src/OpenGoldBox/ally_attack_controls.cpp:15
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:9371 src/OpenGoldBox/ally_attack_controls.cpp:15
 msgid "Attack Ally"
 msgstr "Atacar a un aliado"
 
@@ -4297,7 +4281,7 @@ msgstr "Continuar [Enter]"
 msgid "Continue battle"
 msgstr "Continuar la batalla"
 
-#: src/OpenGoldBox/rolf_tour_solar_map.cpp:431 src/OpenGoldBox/ship_combat_view.cpp:55
+#: src/OpenGoldBox/rolf_tour_solar_map.cpp:424 src/OpenGoldBox/ship_combat_view.cpp:55
 msgid "Controls"
 msgstr "Controles"
 
@@ -4609,7 +4593,7 @@ msgstr "Suerte del Oscuro usada"
 msgid "Dark One's Own Luck: a failed save or ability check you could still pass gains 1d10, as many times as your Charisma modifier (at least once) per Long Rest."
 msgstr "Suerte del Oscuro: una salvación o prueba de característica fallida que aún podrías superar gana 1d10, tantas veces como tu modificador de Carisma (al menos una) por descanso largo."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:9695
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:9710
 msgid "Dark Queen effect "
 msgstr "Efecto de Dark Queen "
 
@@ -4647,7 +4631,7 @@ msgstr "Correr"
 msgid "Davik Release"
 msgstr "Orden de liberación de Davik"
 
-#: src/OpenGoldBox/rolf_tour_solar_map.cpp:385
+#: src/OpenGoldBox/rolf_tour_solar_map.cpp:378
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Day {day}, month {month}, year {year}   {hour}:{minute}"
 msgstr "Día {day}, mes {month}, año {year}   {hour}:{minute}"
@@ -5127,7 +5111,7 @@ msgstr "Donar"
 msgid "Done"
 msgstr "Hecho"
 
-#: src/OpenGoldBox/rolf_tour_solar_map.cpp:407
+#: src/OpenGoldBox/rolf_tour_solar_map.cpp:400
 msgid "Done [M]"
 msgstr "Hecho [M]"
 
@@ -5653,11 +5637,11 @@ msgstr "Esquiva sin nadie al timón"
 msgid "Empty!"
 msgstr "¡Vacío!"
 
-#: src/OpenGoldBox/rolf_tour_solar_map.cpp:362
+#: src/OpenGoldBox/rolf_tour_solar_map.cpp:355
 msgid "En route"
 msgstr "En ruta"
 
-#: src/OpenGoldBox/rolf_tour_solar_map.cpp:450
+#: src/OpenGoldBox/rolf_tour_solar_map.cpp:443
 msgid "En route."
 msgstr "En ruta."
 
@@ -5706,7 +5690,7 @@ msgstr "Debilitado (Rayo debilitador)"
 msgid "Engineer"
 msgstr "Ingeniero"
 
-#: src/OpenGoldBox/rolf_tour_solar_map.cpp:432 src/OpenGoldBox/ship_combat_view.cpp:56
+#: src/OpenGoldBox/rolf_tour_solar_map.cpp:425 src/OpenGoldBox/ship_combat_view.cpp:56
 msgid "Engines"
 msgstr "Motores"
 
@@ -6495,7 +6479,7 @@ msgstr "Paso ligero"
 msgid "Flesh to Stone"
 msgstr "Carne a piedra"
 
-#: src/OpenGoldBox/rolf_tour_solar_map.cpp:411
+#: src/OpenGoldBox/rolf_tour_solar_map.cpp:404
 msgid "Flight paused"
 msgstr "Vuelo en pausa"
 
@@ -6519,7 +6503,7 @@ msgstr "Ráfaga de golpes: golpe aturdidor"
 msgid "Flurry of Blows: Topple"
 msgstr "Ráfaga de golpes: derribar"
 
-#: src/OpenGoldBox/rolf_tour_solar_map.cpp:412
+#: src/OpenGoldBox/rolf_tour_solar_map.cpp:405
 msgid "Fly  /  arrow keys, numpad for diagonals"
 msgstr "Volar  /  flechas, teclado numérico para diagonales"
 
@@ -6831,7 +6815,7 @@ msgstr "Escalofrío de la escarcha"
 msgid "Frost's Chill: Speed reduced by 10 feet."
 msgstr "Escalofrío de la escarcha: Velocidad reducida en 10 pies."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:376 src/OpenGoldBox/rolf_tour_solar_map.cpp:432 src/OpenGoldBox/ship_combat_view.cpp:56
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:376 src/OpenGoldBox/rolf_tour_solar_map.cpp:425 src/OpenGoldBox/ship_combat_view.cpp:56
 msgid "Fuel"
 msgstr "Combustible"
 
@@ -7829,7 +7813,7 @@ msgstr "¿Cuántos créditos quieres tomar?"
 msgid "How much platinum do you donate?"
 msgstr "¿Cuánto platino donáis?"
 
-#: src/OpenGoldBox/rolf_tour_solar_map.cpp:431 src/OpenGoldBox/ship_combat_view.cpp:55
+#: src/OpenGoldBox/rolf_tour_solar_map.cpp:424 src/OpenGoldBox/ship_combat_view.cpp:55
 msgid "Hull"
 msgstr "Casco"
 
@@ -8281,7 +8265,7 @@ msgstr "Paquete no válido o juego incompatible."
 msgid "Invalid recorded hall petition"
 msgstr "Solicitud de entrenamiento registrada no válida"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:9487
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:9502
 msgid "Invalid scroll bundle"
 msgstr "Lote de pergaminos no válido"
 
@@ -9051,7 +9035,7 @@ msgstr "Drenar vida"
 msgid "Life Suspension Tech"
 msgstr "Técnica de animación suspendida"
 
-#: src/OpenGoldBox/rolf_tour_solar_map.cpp:432 src/OpenGoldBox/ship_combat_view.cpp:55
+#: src/OpenGoldBox/rolf_tour_solar_map.cpp:425 src/OpenGoldBox/ship_combat_view.cpp:55
 msgid "Life support"
 msgstr "Soporte vital"
 
@@ -9349,7 +9333,7 @@ msgstr "Luskan"
 msgid "L{level} slots: {count}"
 msgstr "Esp. N{level}: {count}"
 
-#: src/OpenGoldBox/rolf_tour_solar_map.cpp:418
+#: src/OpenGoldBox/rolf_tour_solar_map.cpp:411
 msgid "M: move   •   arrows and numpad: fly   •   R: rocket   •   C: change   •   Escape: menu"
 msgstr "M: mover   •   flechas y teclado numérico: volar   •   R: cohete   •   C: cambiar   •   Escape: menú"
 
@@ -10222,7 +10206,7 @@ msgstr "Mover el Santuario natural"
 msgid "Move Silently"
 msgstr "Moverse en silencio"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:518 src/OpenGoldBox/rolf_tour_solar_map.cpp:407
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:518 src/OpenGoldBox/rolf_tour_solar_map.cpp:400
 msgid "Move [M]"
 msgstr "Mover [M]"
 
@@ -10246,7 +10230,7 @@ msgstr "Mover el doble"
 msgid "Move the pillar of light"
 msgstr "Mover el pilar de luz"
 
-#: src/OpenGoldBox/rolf_tour_solar_map.cpp:413
+#: src/OpenGoldBox/rolf_tour_solar_map.cpp:406
 msgid "Move to fly the rocket"
 msgstr "Mover para volar el cohete"
 
@@ -10716,7 +10700,7 @@ msgstr "Nadie ha atacado en 15 asaltos, y el combate termina."
 msgid "No one in the party needs {spell}."
 msgstr "Nadie del grupo necesita {spell}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:9686 src/OpenGold.Rules.Original/src/rules_module.cpp:1239
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:9701 src/OpenGold.Rules.Original/src/rules_module.cpp:1239
 msgid "No original-rules record for "
 msgstr "No hay registro de las reglas originales para "
 
@@ -13448,7 +13432,7 @@ msgstr "Orden de túnicas"
 msgid "Robes"
 msgstr "Túnicas"
 
-#: src/OpenGoldBox/rolf_tour_solar_map.cpp:372
+#: src/OpenGoldBox/rolf_tour_solar_map.cpp:365
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Rocket ({x}, {y})   {heading}"
 msgstr "Cohete ({x}, {y})   {heading}"
@@ -14108,7 +14092,7 @@ msgstr "¿Vender {item} por {price} piezas de platino?"
 msgid "Sensor Operation"
 msgstr "Operar sensores"
 
-#: src/OpenGoldBox/godot/scenes/ship_combat.tscn:260 src/OpenGoldBox/rolf_tour_solar_map.cpp:431 src/OpenGoldBox/ship_combat_view.cpp:55
+#: src/OpenGoldBox/godot/scenes/ship_combat.tscn:260 src/OpenGoldBox/rolf_tour_solar_map.cpp:424 src/OpenGoldBox/ship_combat_view.cpp:55
 msgid "Sensors"
 msgstr "Sensores"
 
@@ -14545,7 +14529,7 @@ msgstr "Ataque furtivo: una vez por turno, el daño adicional se suma automátic
 msgid "Sokal Keep"
 msgstr "Fortaleza de Sokal"
 
-#: src/OpenGoldBox/rolf_tour_solar_map.cpp:363
+#: src/OpenGoldBox/rolf_tour_solar_map.cpp:356
 msgid "Solar map"
 msgstr "Mapa solar"
 
@@ -14557,7 +14541,7 @@ msgstr "Mapa solar. Si activas esta opción, un rastro de puntos marca las casil
 msgid "Solar map. On: the pad and the arrow keys fly the rocket at once. Off: Move first, then fly, and Done to stop, as in the original."
 msgstr "Mapa solar. Si activas esta opción, puedes pilotar el cohete directamente con los controles de dirección o las teclas de flecha. Si la desactivas, pulsa primero «Mover» y, para detenerte, «Hecho», como en el juego original."
 
-#: src/OpenGoldBox/rolf_tour_solar_map.cpp:365
+#: src/OpenGoldBox/rolf_tour_solar_map.cpp:358
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Solar system  /  {place}"
 msgstr "Sistema solar  /  {place}"
@@ -15746,7 +15730,7 @@ msgstr "La escuela de guerreros entrena a guerreros, bárbaros, paladines y expl
 msgid "The Forcecage holds {name}."
 msgstr "La Jaula de fuerza retiene a {name}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:9385
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:9400
 msgid "The Gods intervene!"
 msgstr "¡Los dioses intervienen!"
 
@@ -19700,7 +19684,7 @@ msgstr "{least} a {most}"
 msgid "{least} to {most}, rising with {abilities}"
 msgstr "{least} a {most}, según {abilities}"
 
-#: src/OpenGoldBox/rolf_tour_solar_map.cpp:382
+#: src/OpenGoldBox/rolf_tour_solar_map.cpp:375
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{left} / {full}"
 msgstr "{left} / {full}"
@@ -19880,7 +19864,7 @@ msgstr "Salvación de Sabiduría de {name}: d20 {roll} + {bonus} (Aura de protec
 msgid "{name} Wisdom save: d20 {roll} + {bonus} vs DC {dc} ({result})."
 msgstr "Salvación de Sabiduría de {name}: d20 {roll} + {bonus} contra CD {dc} ({result})."
 
-#: src/OpenGold.Rules.Original/src/area_forecast.cpp:1145 src/OpenGold.Rules.Original/src/combat_session.cpp:9278 src/OpenGold.Rules.Original/src/monster_ai.cpp:1325 src/OpenGold.Rules.Original/src/monster_ai.cpp:1568
+#: src/OpenGold.Rules.Original/src/area_forecast.cpp:1145 src/OpenGold.Rules.Original/src/combat_session.cpp:9293 src/OpenGold.Rules.Original/src/monster_ai.cpp:1325 src/OpenGold.Rules.Original/src/monster_ai.cpp:1568
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} aborts the spell."
 msgstr "{name} abandona el conjuro."
@@ -20675,7 +20659,7 @@ msgstr "{name} se adormece."
 msgid "{name} grows."
 msgstr "{name} crece."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:9318 src/OpenGold.Rules.Original/src/ground_combat.cpp:1345 src/OpenGold.Rules.Original/src/monster_ai.cpp:297
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:9333 src/OpenGold.Rules.Original/src/ground_combat.cpp:1345 src/OpenGold.Rules.Original/src/monster_ai.cpp:297
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} guards."
 msgstr "{name} se pone en guardia."
@@ -20885,7 +20869,7 @@ msgstr "{name} está en el nivel máximo."
 msgid "{name} is bandaged and stable."
 msgstr "{name} recibe un vendaje y se estabiliza."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:9337 src/OpenGold.Rules.Original/src/ground_combat.cpp:1074
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:9352 src/OpenGold.Rules.Original/src/ground_combat.cpp:1074
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is bandaged."
 msgstr "{name} recibe un vendaje."
@@ -21725,7 +21709,7 @@ msgstr "{name} mueve a {target} {feet} pies."
 msgid "{name} must obey {caster}'s Command: {option}."
 msgstr "{name} debe obedecer la orden imperiosa de {caster}: {option}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:9217
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:9232
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} oops!"
 msgstr "{name}: ¡uy!"
@@ -22825,7 +22809,7 @@ msgstr "{name} usa Metabolismo asombroso."
 msgid "{name} uses Wholeness of Body."
 msgstr "{name} usa Integridad corporal."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:9213 src/OpenGold.Rules.Original/src/monster_ai.cpp:731
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:9228 src/OpenGold.Rules.Original/src/monster_ai.cpp:731
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} uses an item."
 msgstr "{name} usa un objeto."
@@ -23380,7 +23364,7 @@ msgstr "{spell}: disparos por asignar: {left} de {maximum}. Objetivos elegidos: 
 msgid "{spell}: {place}"
 msgstr "{spell}: {place}"
 
-#: src/OpenGoldBox/rolf_tour_solar_map.cpp:440
+#: src/OpenGoldBox/rolf_tour_solar_map.cpp:433
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{system}: {now} of {whole}"
 msgstr "{system}: {now} de {whole}"

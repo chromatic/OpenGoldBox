@@ -9,6 +9,7 @@ extends MarginContainer
 # The member card the party's list keeps in view: the selected member's.
 var _shown_card: Control
 var _reading := false
+var _show_flight_keys := false
 
 
 func _ready() -> void:
@@ -50,11 +51,12 @@ func _fit_controls() -> void:
     var limit := get_viewport_rect().size.y * 0.30
     var wanted := commands.get_combined_minimum_size().y
     tools.custom_minimum_size.y = minf(limit, wanted) if compact else wanted
-    (get_node("%Footer") as Label).visible = not (_reading or compact)
+    (get_node("%Footer") as Label).visible = _show_flight_keys and not (_reading or compact)
 
 
-func set_interrupted(reading: bool) -> void:
+func set_interrupted(reading: bool, flying: bool) -> void:
     _reading = reading
+    _show_flight_keys = flying
     _fit_controls()
 
 
