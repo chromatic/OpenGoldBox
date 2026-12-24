@@ -1032,6 +1032,9 @@ func run() -> void:
 				bug("Return to Party is still visible during exploration", "")
 			if town().get_node("%Party").is_visible_in_tree():
 				bug("the selected-character summary is still visible in exploration", "")
+			var forward: Button = town().get_node("%Forward")
+			if not forward.is_visible_in_tree() or forward.disabled:
+				bug("the exploration movement controls are unavailable", str(forward.get_global_rect()))
 			await check_party_cards("while exploring")
 			await check_roster_drop()
 			await check_portrait_change()

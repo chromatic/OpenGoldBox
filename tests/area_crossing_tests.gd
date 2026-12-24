@@ -78,8 +78,8 @@ func step_forward() -> bool:
 
 func check_turn_around() -> void:
     var back: Button = town().get_node("%TurnAround")
-    require(not back.is_visible_in_tree() and not back.disabled, "Turning uses the keyboard in town")
-    EXPLORATION_INPUT.tap(root, KEY_KP_2)
+    require(back.is_visible_in_tree() and not back.disabled, "The town offers Turn Around on screen")
+    back.pressed.emit()
     await settle()
     require_at("New Phlan", "0, 4", "West")
     EXPLORATION_INPUT.tap(root, KEY_DOWN)

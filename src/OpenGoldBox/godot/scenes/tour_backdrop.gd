@@ -18,9 +18,10 @@ func _draw() -> void:
 	var palette := "OpenGoldPalette"
 	var metrics := "OpenGoldMetrics"
 	draw_rect(Rect2(Vector2.ZERO, size), get_theme_color("background", palette))
-	var header := _bounds("HeaderRule")
-	draw_line(header.position, header.end, get_theme_color("line", palette),
-		get_theme_constant("tour_header_line_width", metrics))
+	if get_parent().get_node("%HeaderRule").visible:
+		var header := _bounds("HeaderRule")
+		draw_line(header.position, header.end, get_theme_color("line", palette),
+			get_theme_constant("tour_header_line_width", metrics))
 	var dialogue := _bounds("DialogueBounds")
 	draw_rect(dialogue, get_theme_color("panel", palette))
 	draw_rect(dialogue, get_theme_color("line", palette), false)

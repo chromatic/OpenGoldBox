@@ -84,6 +84,8 @@ func _fit_controls() -> void:
 func set_interrupted(reading: bool, flying: bool) -> void:
     _reading = reading
     _show_flight_keys = flying
+    $Page/Header.visible = flying
+    $Page/HeaderRule.visible = flying
     _fit_controls()
 
 

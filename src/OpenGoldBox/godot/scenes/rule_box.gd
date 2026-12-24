@@ -68,6 +68,8 @@ func _place_children() -> void:
         if control.has_meta("aspect"):
             var aspect: float = control.get_meta("aspect")
             rect.size[cross] = length * aspect if vertical else length / aspect
+            if control.get_meta("center_shape", false):
+                rect.position[cross] = maxf(0.0, (size[cross] - rect.size[cross]) * 0.5)
         else:
             rect.size[cross] = size[cross]
         fit_child_in_rect(control, rect)

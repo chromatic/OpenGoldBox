@@ -317,7 +317,7 @@ void RolfTourView::show_solar_map(const TourSnapshot &s, bool reading)
     auto &pad_center = required_node<Button>(*this, "%PadCenter");
     pad_center.set_flat(!solar);
     pad_center.set_text(solar ? String::utf8("○") : String());
-    required_node<Control>(*this, "%Turns").hide();
+    required_node<Control>(*this, "%Turns").set_visible(!solar && !wilderness && !reading);
     required_node<Node>(*this, "Layout").call("set_interrupted", reading, solar);
     required_node<Control>(*this, "%ToolsScroll").set_visible(!solar);
     // The map is square; the 3D view five wide to six tall.

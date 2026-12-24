@@ -93,7 +93,16 @@ func run_checks() -> void:
                 return fail("The map is not as wide as its column at %s" % dimensions)
             if (scene.get_node("%Footer") as Control).is_visible_in_tree():
                 return fail("Ground exploration must not show the keyboard legend at %s" % dimensions)
-            var toolbar := scene.get_node("Layout/Page/Header/ExplorationActions")
+            var toolbar := scene.get_node("%ExplorationActions")
+            var turns := rect(scene, "Turns")
+            var action_row := rect(scene, "ExplorationActions")
+            var bottom_margin: int = scene.get_node("Layout").get_theme_constant("margin_bottom")
+            if (scene.get_node("%Title") as Control).is_visible_in_tree() \
+                    or turns.position.y < view.end.y - 1.0 or turns.end.y > action_row.position.y \
+                    or absf(action_row.get_center().x - view.get_center().x) > 1.0 \
+                    or absf(action_row.end.y - (window.end.y - bottom_margin)) > 1.0:
+                return fail("Exploration controls must sit above the bottom edge below the 3D view: %s %s %s in %s" %
+                    [view, turns, action_row, window])
             var preceding := Rect2()
             for action in ["Cast", "Search", "Look", "Camp", "Menu"]:
                 if (scene.get_node("%" + action) as Button).get_parent() != toolbar:
@@ -106,7 +115,7 @@ func run_checks() -> void:
                     return fail("Exploration action %s precedes %s or leaves the window %s at %s: %s" %
                         [action, preceding, window, dimensions, bounds])
                 preceding = bounds
-            for name in ["Title", "Menu", "Continue", "Forward", "Right", "Inventory", "PartyList", "MapBounds"]:
+            for name in ["Menu", "Continue", "Forward", "Right", "Inventory", "PartyList", "MapBounds"]:
                 if not window.encloses(rect(scene, name)):
                     return fail("%s leaves the window at %s (shopping %s)" % [name, dimensions, shopping])
         await check_ranks(scene)
@@ -143,7 +152,7 @@ func run_checks() -> void:
             var display := root.get_node("DisplayLayout")
             display.set_text_size(200)
             await settle()
-            var controls: Rect2 = scene.get_node("Layout/Page/Header/ExplorationActions").get_global_rect()
+            var controls: Rect2 = scene.get_node("%ExplorationActions").get_global_rect()
             for name in ["Cast", "Search", "Look", "Camp", "Menu"]:
                 if not scene.get_node("%" + name).is_visible_in_tree() or not controls.grow(1).encloses(rect(scene, name)) \
                         or not root.get_visible_rect().encloses(rect(scene, name)):
