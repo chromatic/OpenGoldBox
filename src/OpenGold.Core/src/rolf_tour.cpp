@@ -1584,6 +1584,24 @@ void RolfTourSession::advance(double seconds)
                 {
                     snapshot_.dialogue = rune_scroll_;
                 }
+                if (campaign_ && game() == GoldBoxGame::pool_of_radiance && current_area_ == 0 &&
+                    current_script_ == 0 && request.instruction)
+                {
+                    // New Phlan's inn names one platinum in its authored script
+                    // (ECL3:0). The transaction uses the same ruleset's rate.
+                    const auto address = request.instruction->address;
+                    if (address == 0xA15C || address == 0xA20D)
+                    {
+                        const auto rates = campaign_->coin_rates();
+                        const auto fee = rates.worth[static_cast<std::size_t>(Coin::platinum)] /
+                                         rates.worth[rates.price_coin];
+                        request.text =
+                            address == 0xA15C
+                                ? "A room costs the party " + std::to_string(fee) +
+                                      " gp. Do you want to stay?"
+                                : "The party needs " + std::to_string(fee) + " gp to stay here.";
+                    }
+                }
                 snapshot_.dialogue = join_script_text(std::move(snapshot_.dialogue), request.text);
                 if (snapshot_.dialogue.size() > 8192)
                 {

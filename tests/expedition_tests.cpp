@@ -3219,15 +3219,22 @@ void original_script_treasure_experience()
     }
 }
 
-// Accepts the inn's quote ("YES") or declines it, and names the payer.
-Answer inn_answer(bool stay, std::string payer)
+// Only the stay confirmation asks for an answer. The driver's other prompts
+// may still acknowledge the clerk's refusal or the end of a rest.
+Answer inn_answer(bool stay, unsigned fee, int &confirmations)
 {
-    return [stay, payer = std::move(payer)](const por::TourSnapshot &s)
+    return [stay, fee, &confirmations](const por::TourSnapshot &s)
     {
+        check(!s.choosing_member && s.dialogue.find("WHO WILL PAY") == std::string::npos,
+              "The inn charges the party without asking for a payer");
         for (std::size_t n = 0; n < s.choices.size(); ++n)
         {
-            if (s.choices[n] == (stay ? "YES" : "NO") || s.choices[n] == payer)
+            if (s.choices[n] == (stay ? "YES" : "NO"))
             {
+                check(s.dialogue.find(std::to_string(fee) + " gp") != std::string::npos &&
+                          s.dialogue.find("PLATINUM") == std::string::npos,
+                      "The inn quotes the correct whole-gold charge");
+                ++confirmations;
                 return n;
             }
         }
@@ -3246,7 +3253,7 @@ Purse party_purse(const CampaignParty &party)
 void original_inn(const std::filesystem::path &directory)
 {
     auto party = original_fighters(directory);
-    party->add_coins(Coin::platinum, 1);
+    party->set_wealth({0, 0, 0, 6, 0, 0, 0});
     auto town = por::RolfTourSession::load(directory, repository_encounters(), {}, game_monsters());
     town.campaign_party(party);
     settle(town, party);
@@ -3254,13 +3261,30 @@ void original_inn(const std::filesystem::path &directory)
     state.roster.front().vitals.hit_points = 1;
     party->restore(std::move(state));
     walk_to(town, party, 4, 11);
+    int confirmations = 0;
     const auto before = party->checkpoint();
-    step(town, party, 2, inn_answer(true, "Arden"));
+    step(town, party, 2, inn_answer(false, 5, confirmations));
+    check(confirmations == 1 && party->state().wealth == before.wealth &&
+              !town.snapshot().camp_offered,
+          "Declining the Original Rules inn leaves the purse and rest status alone");
+    step(town, party, 0);
+    party->set_wealth({0, 0, 0, 4, 0, 0, 0});
+    step(town, party, 2, inn_answer(true, 5, confirmations));
+    check(confirmations == 2 && party->purse_gold() == 4 && !town.snapshot().camp_offered &&
+              town.snapshot().dialogue == "The party needs 5 gp to stay here.",
+          "Original Rules inns refuse an unaffordable stay in gold terms");
+    step(town, party, 0);
+    party->set_wealth(before.wealth);
+    const PartySlot selected{1};
+    party->select(selected);
+    party->turn_to_stone(party->selected());
+    step(town, party, 2, inn_answer(true, 5, confirmations));
     auto paid = before.wealth;
-    coins(paid, Coin::platinum) -= 1;
-    check(town.snapshot().camp_offered && party->state().wealth == paid &&
+    coins(paid, Coin::gold) -= 5;
+    check(confirmations == 3 && town.snapshot().camp_offered && party->state().wealth == paid &&
+              party->state().selected_slot == selected &&
               party->state().time_minutes - before.time_minutes < 60,
-          "Under the original rules the inn's platinum opens the camp");
+          "Under the original rules the 5 gp inn stay opens the camp");
     for (const auto days : {3, 2})
     {
         const auto rested = party->checkpoint();
@@ -3273,7 +3297,7 @@ void original_inn(const std::filesystem::path &directory)
                       rested.roster.front().vitals.hit_points + days,
               "The inn's rest is never interrupted and heals a Hit Point a day");
     }
-    check(party->state().wealth == paid, "The inn's long stay costs one platinum");
+    check(party->state().wealth == paid, "The inn's long stay costs 5 gp");
 }
 
 // A party that flees earns nothing under the original rules, though it
@@ -3429,10 +3453,12 @@ void rest_at_inn(Expedition &trip)
         }
     };
 
+    int confirmations = 0;
     auto before = party->checkpoint();
     const auto start = party_purse(*party);
-    step(town, party, 2, inn_answer(false, ""));
-    check(town.snapshot().dialogue == "THEN YOU MUST LEAVE." && party_purse(*party) == start &&
+    step(town, party, 2, inn_answer(false, 10, confirmations));
+    check(confirmations == 1 && town.snapshot().dialogue == "THEN YOU MUST LEAVE." &&
+              party_purse(*party) == start &&
               party->state().roster[0].vitals == before.roster[0].vitals &&
               party->state().time_minutes - before.time_minutes == 1,
           "Declining the quote costs nothing and grants no rest, only the step's minute");
@@ -3443,8 +3469,8 @@ void rest_at_inn(Expedition &trip)
     party->set_wealth({0, 9, 0, 9, 0, 0, 0});
     before = party->checkpoint();
     const auto unpaid = party_purse(*party);
-    step(town, party, 2, inn_answer(true, "Cora"));
-    check(town.snapshot().dialogue == "YOU DON'T HAVE ENOUGH PLATINUM." &&
+    step(town, party, 2, inn_answer(true, 10, confirmations));
+    check(confirmations == 2 && town.snapshot().dialogue == "The party needs 10 gp to stay here." &&
               party_purse(*party) == unpaid && town.snapshot().payments.empty() &&
               party->state().time_minutes - before.time_minutes == 1,
           "An unaffordable stay is refused with the purse unchanged, only the step's minute "
@@ -3453,14 +3479,13 @@ void rest_at_inn(Expedition &trip)
 
     party->set_wealth(savings);
     before = party->checkpoint();
-    step(town, party, 2, inn_answer(true, "Arden"));
+    step(town, party, 2, inn_answer(true, 10, confirmations));
     auto expected = savings;
     expected[3] -= 10;
-    check(party_purse(*party) == expected,
-          "The party pays exactly ten gold for the platinum, once");
+    check(confirmations == 3 && party_purse(*party) == expected,
+          "The party pays the quoted 10 gp once");
     const auto &payments = town.snapshot().payments;
-    check(payments.size() == 1 && payments[0].payer == "Arden" &&
-              payments[0].coins.owed == Coins{0, 0, 0, 10, 0} &&
+    check(payments.size() == 1 && payments[0].coins.owed == Coins{0, 0, 0, 10, 0} &&
               payments[0].coins.paid == Coins{0, 0, 0, 10, 0} &&
               payments[0].coins.change == Coins{},
           "The exchange is reported to the player");
@@ -3475,7 +3500,7 @@ void rest_at_inn(Expedition &trip)
     leave_inn();
     // A second night within a day passes with no Long Rest's benefits (SRD 5.2.1).
     const auto rested = party->checkpoint();
-    step(town, party, 2, inn_answer(true, "Arden"));
+    step(town, party, 2, inn_answer(true, 10, confirmations));
     check(town.snapshot().dialogue.find("no one can benefit from another Long Rest") !=
                   std::string::npos &&
               party->state().time_minutes >= rested.time_minutes + 480 &&
@@ -8301,7 +8326,11 @@ void stay_at_inn(Expedition &trip)
 {
     auto &[party, town] = trip;
     walk_to(town, party, 4, 11);
-    step(town, party, 2, inn_answer(true, party->member(party->leader()).character.sheet().name));
+    int confirmations = 0;
+    const auto rates = party->coin_rates();
+    const auto fee = static_cast<unsigned>(rates.worth[4] / rates.worth[rates.price_coin]);
+    step(town, party, 2, inn_answer(true, fee, confirmations));
+    check(confirmations == 1, "The inn asks once whether to stay");
     keep_rest_choices(*party);
     if (earned_campaign)
     {

@@ -839,7 +839,7 @@ func use_service(service: String, party: String) -> void:
 # --- Inns -------------------------------------------------------------------
 
 func asks_to_stay() -> bool:
-	return choices().has("YES") and choices().has("NO") and dialogue().contains("PLATINUM")
+	return choices().has("YES") and choices().has("NO") and dialogue().contains("10 gp")
 
 func check_inn(x: int, y: int, party: String) -> void:
 	place = Vector2i(x, y)
@@ -847,12 +847,12 @@ func check_inn(x: int, y: int, party: String) -> void:
 	if not await enter_inn():
 		bug("the inn does not quote its price", "(" + str(x) + "," + str(y) + ") dialogue '" + dialogue() + "'")
 		return
-	# 9 gp is less than a platinum piece: refused, nothing taken, no rest.
+	# A party with 9 gp keeps its purse and receives no rest.
 	if party == "poor":
 		var wounded := member_hp()
 		await choose("YES")
 		await answer_until_street()
-		if not seen_text.contains("YOU DON'T HAVE ENOUGH PLATINUM.") or party_gold() != gold or member_hp() != wounded:
+		if not seen_text.contains("The party needs 10 gp to stay here.") or party_gold() != gold or member_hp() != wounded:
 			bug("the inn serves a party that cannot pay", "gold " + str(gold) + " -> " + str(party_gold()) + " '" + seen_text.strip_edges() + "'")
 		return
 	await choose("NO")
@@ -869,7 +869,7 @@ func check_inn(x: int, y: int, party: String) -> void:
 		if rested[name][0] != rested[name][1]:
 			bug("a night at the inn does not restore a member", name + ": " + str(rested[name]))
 	if party_gold() != gold - 10:
-		bug("the inn charges other than one platinum (10 gp)", str(gold) + " -> " + str(party_gold()))
+		bug("the inn charges a different amount than the quoted 10 gp", str(gold) + " -> " + str(party_gold()))
 	# A second night within a day: paid for, with no Long Rest.
 	var paid := party_gold()
 	if not await enter_inn():
@@ -878,7 +878,7 @@ func check_inn(x: int, y: int, party: String) -> void:
 	await choose("YES")
 	await answer_until_street()
 	if party_gold() != paid - 10:
-		bug("a second night at the inn charges other than one platinum", str(paid) + " -> " + str(party_gold()))
+		bug("a second night at the inn charges more or less than 10 gp", str(paid) + " -> " + str(party_gold()))
 	if not trail.any(func(t): return t.contains("Long Rest")) and not seen_text.contains("another Long Rest"):
 		bug("a second night does not say it gives no Long Rest", "'" + dialogue() + "'")
 	print(context, ": gold ", gold, " -> ", paid, " -> ", party_gold(), ", rested ", rested)
@@ -897,13 +897,15 @@ func enter_inn() -> bool:
 			await press("CampaignTown/%" + turn)
 	return await enter(asks_to_stay)
 
-# Answers what follows (the payer, the rest's notices) until the street.
+# Acknowledges rest notices until the street.
 var seen_text := ""
 
 func answer_until_street() -> void:
 	seen_text = ""
 	for prompt in range(40):
 		seen_text += dialogue() + "\n"
+		if dialogue().to_upper().contains("WHO WILL PAY") or choices().any(func(choice): return member_hp().has(choice)):
+			bug("the inn asks for a payer after the party accepted the charge", dialogue())
 		if exploring(): return
 		var rest_cancel: Button = town().get_node_or_null("RestTraining/Cancel")
 		if rest_cancel and rest_cancel.is_visible_in_tree():

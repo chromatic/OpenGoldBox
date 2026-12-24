@@ -3244,6 +3244,17 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         read_character();
         if (campaign_)
         {
+            // The inn uses a character record to access the shared purse.
+            // Skip its individual payer-status test and continue at the
+            // funds check (Pool of Radiance, ECL3:0).
+            if (game() == GoldBoxGame::pool_of_radiance && current_area_ == 0 &&
+                current_script_ == 0 && request.instruction->address == 0xA1B4)
+            {
+                selected_character_ = campaign_->state().selected_slot;
+                reply = character_reply(selected_character_);
+                reply.continue_at = 0xA1E5;
+                break;
+            }
             who_slots_.clear();
             snapshot_.choices.clear();
             for (unsigned slot = 0; slot < 8; ++slot)
@@ -4674,7 +4685,10 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         auto record = character_reply(selected_character_).writes;
         reply.writes.insert(reply.writes.begin(), record.begin(), record.end());
     }
-    reply.continue_at = vala_cage_detour(request);
+    if (!reply.continue_at)
+    {
+        reply.continue_at = vala_cage_detour(request);
+    }
     if (!machine_.resume_host(request.id, reply))
     {
         throw EclError("Town host reply rejected");
