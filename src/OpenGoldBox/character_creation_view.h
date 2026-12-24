@@ -13,6 +13,7 @@
 #include <godot_cpp/classes/control.hpp>
 #include <godot_cpp/classes/input_event.hpp>
 #include <godot_cpp/classes/image_texture.hpp>
+#include <godot_cpp/classes/window.hpp>
 #include <exception>
 #include <optional>
 #include <array>
@@ -417,6 +418,8 @@ class CharacterCreationView : public godot::Control
     // fight waits beneath it until it closes, as beneath the in-game menu.
     void connect_fight_sheet(godot::Object &combat);
     void view_fighter_sheet(std::int64_t slot);
+    void view_fighter_inventory(std::int64_t slot);
+    void pause_fight_for(godot::Window &window);
     void resume_fight_after_sheet();
     bool fight_processed_before_sheet_{};
     bool fight_input_before_sheet_{};

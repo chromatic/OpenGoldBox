@@ -86,8 +86,18 @@ func check_escape(opener: Control, label: String) -> void:
 		label + ": Escape gives the keyboard back to " + (str(opener.name) if opener else "nothing") +
 		", not " + str(root.gui_get_focus_owner()))
 
+func check_town_inventory() -> void:
+	if folder.begins_with("buck-rogers"): return # Gear uses its own campaign menu.
+	var panel: Control = town().get_node("InventoryPanel")
+	await tap(KEY_I)
+	require(panel.visible and panel.get_node("%Header").text.contains(member_name(selected_row())),
+		"I opens inventory for the selected member in exploration")
+	await tap(KEY_ESCAPE)
+	require(not panel.visible, "Escape closes inventory in exploration")
+
 func check_town() -> void:
 	var selected := selected_row()
+	await check_town_inventory()
 	selected.grab_focus(); await settle()
 	await tap(KEY_ENTER)
 	require(dialog().visible and shown_text().contains(member_name(selected)),
@@ -145,6 +155,7 @@ func check_selection() -> void:
 	await tap(KEY_ENTER)
 	require(dialog().visible and shown_text().contains(member_name(other)), "Enter again opens that member's sheet")
 	await check_escape(other, "The other member's sheet")
+	await check_town_inventory()
 
 # Enter plays the opening on, as a player's does: a window the opening opens
 # (a rest's spell choices) takes the key first.
@@ -199,6 +210,19 @@ func check_fight() -> void:
 	inventory.call("close")
 	await settle()
 	require(dialog().visible and not combat().is_processing(), "Closing Inventory returns to the record")
+	var expected_inventory := inventory.title
+	await check_escape(focus, "The fight's sheet")
+	await tap(KEY_I)
+	var quick_inventory: Window = combat().get_node_or_null("CombatInventory")
+	require(quick_inventory != null and quick_inventory.visible and not dialog().visible
+		and quick_inventory.title == expected_inventory and not quick_inventory.get_node("%Action").visible
+		and not combat().is_processing(), "I opens the selected member's read-only inventory directly")
+	await tap(KEY_ESCAPE)
+	require(not quick_inventory.visible and not dialog().visible and combat().is_processing() == processing,
+		"Escape closes the shortcut inventory and resumes the fight")
+	focus.grab_focus(); await settle()
+	await tap(KEY_V)
+	require(dialog().visible, "V reopens the selected member's record")
 	await capture("fight-sheet-1920x1080.png")
 	await resize(1120, 800, 200)
 	await capture("fight-sheet-resized-1120x800-200.png")

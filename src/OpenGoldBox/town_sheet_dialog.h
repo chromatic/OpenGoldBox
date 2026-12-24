@@ -58,6 +58,7 @@ class TownSheetDialog : public godot::Window
     // cannot be readied or put away, and its leader, portrait, strategy and
     // crew controls are hidden.
     void view_member(std::int64_t slot);
+    godot::Window *view_inventory(godot::Node &parent, std::int64_t slot);
     // Sizes the window and its controls to the campaign view.
     void fit(godot::Vector2 view_size);
     // Reads the portraits again, from another new art folder; an open
@@ -88,6 +89,7 @@ class TownSheetDialog : public godot::Window
     void open_crew_menu(bool trade_credits);
     OpenInventory open_inventory_;
     void open_inventory();
+    godot::Window &show_read_only_inventory(godot::Node &parent, opengold::MemberId member);
     std::function<void()> party_changed_;
     FailureReport report_;
     CombatIcon combat_icon_;

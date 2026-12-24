@@ -52,7 +52,7 @@
 | M | Open **Cast / Use** when available. |
 | V | View the selected member's character sheet. |
 | Enter or Space on a focused party row | Select that member. Activate the selected row again to open the sheet. |
-| I | Show the party's quest items in *The Dark Queen of Krynn* when available. |
+| I | Open the selected party member's inventory. Use the Quest Items button for the party's quest items in *The Dark Queen of Krynn*. |
 | Enter | Activate the current passage or service command, such as **Continue**, **Choose**, **Submit**, **Buy** or **Leave temple**. |
 | Tab or top-row 1–8 | In a shop or treasure screen, Tab cycles the buyer or recipient. A number selects that party member directly, starting at 1. |
 | Esc | Close Inventory or Cast. In Buck Rogers, cancel a credit amount or take the gear menu's **Back**, **No** or **Exit** choice. |
@@ -91,6 +91,7 @@ On the **Buck Rogers solar map**, **M** toggles Move mode when **Fly at once** i
 | M | Toggle spellcasting for party members on Quick. |
 | Space during a computer-controlled party turn | Take back control of the party. |
 | V | Pause the fight to read the selected member's sheet. Esc closes it. |
+| I | Pause the fight to inspect the selected member's inventory. Esc closes it. |
 | Enter or Space on a focused party card | Select that member and center the battlefield on them. |
 | Esc while moving | Finish free movement, or undo a normal move when **Undo move** is available. |
 

@@ -292,6 +292,7 @@ void CombatView::_bind_methods()
                          &CombatView::load_original_check);
     ClassDB::bind_method(D_METHOD("ally_controls"), &CombatView::ally_controls);
     ADD_SIGNAL(MethodInfo("sheet_requested", PropertyInfo(Variant::INT, "slot")));
+    ADD_SIGNAL(MethodInfo("inventory_requested", PropertyInfo(Variant::INT, "slot")));
 }
 
 void CombatView::play_effect(opengold::por::SoundPlayer &player, unsigned sound)
@@ -2924,13 +2925,18 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
         return;
     }
     const Ref<InputEventKey> key = event;
-    // V for the original's View, on any turn: the selected member's sheet.
+    // Inspect the selected member on any turn.
     if (key.is_valid() && key->is_pressed() && !key->is_echo() && !key->is_ctrl_pressed() &&
-        key->get_keycode() == Key::KEY_V && selected_member_slot())
+        (key->get_keycode() == Key::KEY_V || key->get_keycode() == Key::KEY_I))
     {
-        view_selected_member();
-        get_viewport()->set_input_as_handled();
-        return;
+        if (const auto slot = selected_member_slot())
+        {
+            emit_signal(key->get_keycode() == Key::KEY_I ? "inventory_requested"
+                                                         : "sheet_requested",
+                        static_cast<int>(*slot));
+            get_viewport()->set_input_as_handled();
+            return;
+        }
     }
     const bool activates_control = key.is_valid() && (key->get_keycode() == Key::KEY_ENTER ||
                                                       key->get_keycode() == Key::KEY_KP_ENTER ||

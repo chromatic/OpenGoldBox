@@ -2607,7 +2607,7 @@ void RolfTourView::respond_to_input(const Ref<InputEvent> &event)
         camp();
         break;
     case Key::KEY_I:
-        view_quest_items();
+        inventory();
         break;
     case Key::KEY_M:
         // M for the original's Magic menu; unavailable while the Cast button is.
