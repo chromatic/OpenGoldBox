@@ -8,7 +8,7 @@ const EXPLORATION_INPUT = preload("exploration_test_input.gd")
 # facing it: "<kind>-<x>-<y>[-<party>].ogs". The check loads it from Load
 # game, steps in as a player does and uses every service:
 # - a shop must list its data/shops record (names and prices) in alphabetical
-#   order down its columns, put the party back outside its door facing away on
+#   order across its rows, put the party back outside its door facing away on
 #   Leave, sell every item at its price to the buyer chosen, and refuse a party
 #   that cannot pay;
 #   in the first shop, Sell and Drop must each give up an item after asking;
@@ -105,16 +105,19 @@ func choices() -> Array:
 	for i in range(list.item_count): items.append(list.get_item_text(i))
 	return items
 
-# The list's items as the player reads them on the screen: down the first
-# column, then down the next.
-func read_down_the_columns() -> Array:
+# The on-screen reading order runs left to right, then down to the next row.
+func check_shop_reading_order(context: String) -> void:
 	var list: ItemList = town().get_node("%Choices")
 	var order := range(list.item_count)
 	order.sort_custom(func(a: int, b: int) -> bool:
 		var at_a := list.get_item_rect(a).position
 		var at_b := list.get_item_rect(b).position
-		return at_a.x < at_b.x or (at_a.x == at_b.x and at_a.y < at_b.y))
-	return order.map(func(i: int) -> String: return list.get_item_text(i))
+		return at_a.y < at_b.y or (at_a.y == at_b.y and at_a.x < at_b.x))
+	for i in range(1, order.size()):
+		var before := list.get_item_text(order[i - 1]).get_slice(" / ", 0)
+		var after := list.get_item_text(order[i]).get_slice(" / ", 0)
+		if before.naturalnocasecmp_to(after) > 0:
+			bug("shop stock is out of order across its rows", context + ": '" + before + "' before '" + after + "'")
 
 # Picks the choice that starts with `text` and continues; false if none does.
 func choose(text: String) -> bool:
@@ -326,11 +329,7 @@ func check_shop(x: int, y: int, party: String) -> void:
 				bug("a shop item differs from its record", record["id"] + ": no '" + want + "'")
 			else:
 				listed.remove_at(at)
-		var read := read_down_the_columns()
-		for i in range(1, read.size()):
-			var before: String = read[i - 1].split(" / ")[0]
-			if before.naturalnocasecmp_to(read[i].split(" / ")[0]) > 0:
-				bug("a shop does not list its stock alphabetically down its columns", record["id"] + ": '" + before + "' before '" + read[i] + "'")
+		check_shop_reading_order(record["id"])
 	var gold := party_gold()
 	check_shop_colors(stock, gold)
 	check_shop_layout(record, stock)
@@ -568,6 +567,7 @@ func check_filter(stock: Array) -> void:
 		filter.select(kind)
 		filter.item_selected.emit(kind)
 		await settle()
+		check_shop_reading_order(filter.get_item_text(kind))
 		listed += list.item_count
 		for i in range(list.item_count):
 			if kind < 2 and not list.get_item_custom_fg_color(i).is_equal_approx(Color(0.78, 0.22, 0.22)):
@@ -581,6 +581,7 @@ func check_filter(stock: Array) -> void:
 		filter.select(kind + 4)
 		filter.item_selected.emit(kind + 4)
 		await settle()
+		check_shop_reading_order(filter.get_item_text(kind + 4))
 		var expected: Array = usable[kind].duplicate()
 		expected.sort()
 		var actual := choices()
