@@ -1262,6 +1262,8 @@ std::vector<rules::Command> Session::ground_commands(const Fighter &actor) const
             add(readied(items[at]) ? "unready" : "ready");
             commands.back().item = static_cast<unsigned>(at);
             commands.back().label = item_name(items[at], item_words_);
+            // Ground records identify physical items by their list position.
+            commands.back().inventory_id = at + 1;
         }
     }
     add("delay");

@@ -1754,6 +1754,65 @@ void CombatView::view_party_slot(int slot)
     }
 }
 
+std::optional<rules::CombatantView> CombatView::inventory_state(rules::EntityId member) const
+{
+    if (!demo_ || !demo_->has_combat())
+    {
+        return std::nullopt;
+    }
+    const auto &state = demo_.snapshot();
+    const auto found = std::ranges::find(state.combatants, member, &rules::CombatantView::id);
+    return found == state.combatants.end() ? std::nullopt : std::optional{*found};
+}
+
+std::vector<Command> CombatView::inventory_commands(rules::EntityId member) const
+{
+    if (!demo_ || !demo_->has_combat() || member != demo_.snapshot().actor ||
+        quick_turn(demo_.snapshot()))
+    {
+        return {};
+    }
+    const auto &offered = demo_.legal_commands();
+    std::vector<Command> commands;
+    for (const auto &command : offered)
+    {
+        if (command.inventory_id && command.actor == member &&
+            std::ranges::none_of(commands,
+                                 [&](const auto &entry)
+                                 {
+                                     return entry.inventory_id == command.inventory_id &&
+                                            entry.item == command.item &&
+                                            entry.verb == command.verb;
+                                 }))
+        {
+            commands.push_back(command);
+        }
+    }
+    return commands;
+}
+
+void CombatView::use_inventory_command(const Command &command)
+{
+    const auto &offered = demo_.legal_commands();
+    const bool needs_target =
+        std::ranges::any_of(offered,
+                            [&](const auto &option)
+                            {
+                                return option.actor == command.actor &&
+                                       option.verb == command.verb &&
+                                       option.inventory_id == command.inventory_id &&
+                                       option.target && option.target != option.actor;
+                            });
+    if (needs_target)
+    {
+        select_mode(gs(command.verb));
+    }
+    else
+    {
+        act(command);
+    }
+}
+
 void CombatView::select_mode(const String &verb)
 {
     error_.clear();

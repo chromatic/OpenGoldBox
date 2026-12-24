@@ -225,7 +225,7 @@ func check_fight() -> void:
 			"The combat record puts inventory in its dialog")
 	await press("TownSheet/Inventory")
 	var inventory: Window = dialog().get_node("CombatInventory")
-	require(inventory.visible and not inventory.get_node("%Action").visible and not combat().is_processing(),
+	require(inventory.visible and not combat().is_processing(),
 		"Combat Inventory opens for inspection with the fight paused")
 	inventory.call("close")
 	await settle()
@@ -235,8 +235,8 @@ func check_fight() -> void:
 	await tap(KEY_I)
 	var quick_inventory: Window = combat().get_node_or_null("CombatInventory")
 	require(quick_inventory != null and quick_inventory.visible and not dialog().visible
-		and quick_inventory.title == expected_inventory and not quick_inventory.get_node("%Action").visible
-		and not combat().is_processing(), "I opens the selected member's read-only inventory directly")
+		and quick_inventory.title == expected_inventory
+		and not combat().is_processing(), "I opens the selected member's inventory directly")
 	await tap(KEY_ESCAPE)
 	require(not quick_inventory.visible and not dialog().visible and combat().is_processing() == processing,
 		"Escape closes the shortcut inventory and resumes the fight")

@@ -54,6 +54,15 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Equip selected"
 
+[node name="Use" type="Button" parent="Margin/Rows/Header/Buttons"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+text = "Use"
+
+[node name="UseMenu" type="PopupMenu" parent="Margin/Rows/Header/Buttons/Use"]
+unique_name_in_owner = true
+
 [node name="Close" type="Button" parent="Margin/Rows/Header/Buttons"]
 unique_name_in_owner = true
 layout_mode = 2

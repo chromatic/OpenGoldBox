@@ -112,5 +112,23 @@ func run_checks() -> void:
         "Scrolling and changing the selected item leave the header actions fixed")
     await key(KEY_ESCAPE)
     require(not dialog.visible, "Escape closes the inventory")
+    var actions: Array[Array] = []
+    dialog.combat_action_requested.connect(func(member: int, item: int, action_index: int):
+        actions.append([member, item, action_index]))
+    records[0].ready_command = 4
+    records[1].uses = [{"index": 7, "label": "Potion of Healing"}]
+    dialog.show_inventory(2, "Combat Inventory", records, {}, true)
+    dialog.open_inventory()
+    await settle()
+    require(not action.disabled and dialog.get_node("%Use").disabled,
+        "A readied weapon offers Unequip and has no Use action")
+    action.pressed.emit()
+    await key(KEY_DOWN)
+    require(action.disabled and not dialog.get_node("%Use").disabled,
+        "A consumable offers Use independently of readying")
+    dialog.get_node("%Use").pressed.emit()
+    require(actions == [[2, 1, 4], [2, 2, 7]] and requested == [2],
+        "Combat actions identify the exact member, item and command")
+    dialog.call("close")
     print("Party inventory modal checks passed")
     quit()

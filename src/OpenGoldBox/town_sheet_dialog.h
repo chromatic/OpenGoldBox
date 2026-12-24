@@ -12,6 +12,8 @@
 #include <functional>
 #include <optional>
 
+class CombatView;
+
 // A party member's sheet opened from the exploration screen's party list, or
 // to read only from a fight.
 // A D&D member's under the original rules is a page over the whole view,
@@ -58,7 +60,7 @@ class TownSheetDialog : public godot::Window
     // cannot be readied or put away, and its leader, portrait, strategy and
     // crew controls are hidden.
     void view_member(std::int64_t slot);
-    godot::Window *view_inventory(godot::Node &parent, std::int64_t slot);
+    godot::Window *view_inventory(CombatView &combat, std::int64_t slot);
     // Sizes the window and its controls to the campaign view.
     void fit(godot::Vector2 view_size);
     // Reads the portraits again, from another new art folder; an open
@@ -89,7 +91,12 @@ class TownSheetDialog : public godot::Window
     void open_crew_menu(bool trade_credits);
     OpenInventory open_inventory_;
     void open_inventory();
-    godot::Window &show_read_only_inventory(godot::Node &parent, opengold::MemberId member);
+    godot::Window &show_combat_inventory(godot::Node &parent, CombatView &combat,
+                                         opengold::MemberId member);
+    void refresh_combat_inventory(godot::Window &window, const CombatView &combat,
+                                  opengold::MemberId member);
+    void combat_inventory_action(std::int64_t member, std::int64_t item, std::int64_t index,
+                                 bool from_record);
     std::function<void()> party_changed_;
     FailureReport report_;
     CombatIcon combat_icon_;

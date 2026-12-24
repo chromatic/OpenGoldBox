@@ -5812,10 +5812,20 @@ void items_are_readied_mid_fight()
         }
         check(!offered_for(*session, "ready", bow_name),
               "A bow needs the hands a readied sword takes");
+        const auto movement_left = [&]
+        {
+            const auto state = session->snapshot();
+            return std::ranges::find(state.combatants, archer, &rules::CombatantView::id)
+                ->movement_feet;
+        };
+        const int before_readying = movement_left();
         check(session->submit(*offered_for(*session, "unready", sword_name)),
               "The sword is put away");
         const auto ready_bow = offered_for(*session, "ready", bow_name);
-        check(ready_bow && session->submit(*ready_bow), "The bow is readied");
+        check(ready_bow && ready_bow->inventory_id == longbow && session->submit(*ready_bow),
+              "The action for the bow's inventory item readies it");
+        check(session->snapshot().actor == archer && movement_left() == before_readying,
+              "The fighter can change weapons without spending movement or ending their turn");
         const auto fire_resistant = [&]
         {
             const auto now = session->snapshot();

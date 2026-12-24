@@ -1,5 +1,6 @@
 #include "town_sheet_dialog.h"
 #include "application_settings.h"
+#include "combat_view.h"
 #include "game_lifecycle.h"
 #include "game_resources.h"
 #include "character_sheet_data.h"
@@ -109,7 +110,11 @@ void TownSheetDialog::open_inventory()
     }
     if (read_only_)
     {
-        show_read_only_inventory(*this, member_);
+        if (auto *combat =
+                Object::cast_to<CombatView>(get_parent()->get_node_or_null("CampaignCombat")))
+        {
+            show_combat_inventory(*this, *combat, member_);
+        }
         return;
     }
     if (open_inventory_ && open_inventory_(member_))
@@ -118,20 +123,42 @@ void TownSheetDialog::open_inventory()
     }
 }
 
-Window *TownSheetDialog::view_inventory(Node &parent, std::int64_t slot)
+Window *TownSheetDialog::view_inventory(CombatView &combat, std::int64_t slot)
 {
     const auto &slots = campaign_().state().slots;
     if (slot < 0 || static_cast<std::size_t>(slot) >= slots.size() || !slots[slot])
     {
         return nullptr;
     }
-    return &show_read_only_inventory(parent, slots[slot]);
+    return &show_combat_inventory(combat, combat, slots[slot]);
 }
 
-Window &TownSheetDialog::show_read_only_inventory(Node &parent, opengold::MemberId member_id)
+Window &TownSheetDialog::show_combat_inventory(Node &parent, CombatView &combat,
+                                               opengold::MemberId member)
+{
+    if (!parent.has_node("CombatInventory"))
+    {
+        auto inventory = presentation::instantiate_scene("res://scenes/party_inventory.tscn");
+        inventory->set_name("CombatInventory");
+        presentation::attach_child(parent, std::move(inventory));
+        required_node<Window>(parent, "CombatInventory")
+            .connect("combat_action_requested",
+                     presentation::guarded(this, &TownSheetDialog::combat_inventory_action)
+                         .bind(&parent == this));
+    }
+    auto &inventory = required_node<Window>(parent, "CombatInventory");
+    refresh_combat_inventory(inventory, combat, member);
+    inventory.call("open_inventory");
+    return inventory;
+}
+
+void TownSheetDialog::refresh_combat_inventory(Window &inventory, const CombatView &combat,
+                                               opengold::MemberId member_id)
 {
     const auto &campaign = campaign_();
     const auto &member = campaign.member(member_id);
+    const auto state = combat.inventory_state(member_id);
+    const auto commands = combat.inventory_commands(member_id);
     Array items;
     const auto append_item = [&](std::int64_t id, const String &label, bool readied)
     {
@@ -141,10 +168,32 @@ Window &TownSheetDialog::show_read_only_inventory(Node &parent, opengold::Member
         line["status"] = i18n::text(readied ? N_("Equipped") : N_("Carried"));
         line["readied"] = readied;
         line["reason"] = String();
+        Array uses;
+        for (std::size_t index = 0; index < commands.size(); ++index)
+        {
+            const auto &command = commands[index];
+            if (command.inventory_id != static_cast<std::uint64_t>(id))
+            {
+                continue;
+            }
+            if (command.verb == "ready" || command.verb == "unready")
+            {
+                line["ready_command"] = static_cast<std::int64_t>(index);
+            }
+            else
+            {
+                Dictionary use;
+                use["index"] = static_cast<std::int64_t>(index);
+                use["label"] = i18n::text(command.label);
+                uses.push_back(use);
+            }
+        }
+        line["uses"] = uses;
         items.push_back(line);
     };
-    if (const auto record =
-            opengold::original::buck_rogers_record_of(campaign.game_record(member_)))
+    if (const auto record = opengold::original::buck_rogers_record_of(
+            state ? std::string_view(state->persistent.resources)
+                  : campaign.game_record(member_id)))
     {
         const auto files = game_rules_files(application_settings(*this));
         const auto &stock = buck_rogers_stock(files);
@@ -160,28 +209,63 @@ Window &TownSheetDialog::show_read_only_inventory(Node &parent, opengold::Member
                         (item.flags & opengold::buck_rogers::Item::readied) != 0);
         }
     }
-    else
+    else if (!state || !state->equipment_destroyed)
     {
+        const auto &readied =
+            state && state->readied_items ? *state->readied_items : member.equipped;
         for (const auto &item : member.character.inventory().items())
         {
-            const bool readied =
-                std::ranges::find(member.equipped, item.id) != member.equipped.end();
-            append_item(static_cast<std::int64_t>(item.id), inventory_label(member, item), readied);
+            const bool spent =
+                state && std::ranges::any_of(state->item_uses_left,
+                                             [&](const auto &use)
+                                             {
+                                                 return use.first == item.id && use.second == 0;
+                                             });
+            if (!spent)
+            {
+                append_item(static_cast<std::int64_t>(item.id), inventory_label(member, item),
+                            std::ranges::find(readied, item.id) != readied.end());
+            }
         }
     }
-    if (!parent.has_node("CombatInventory"))
-    {
-        auto inventory = presentation::instantiate_scene("res://scenes/party_inventory.tscn");
-        inventory->set_name("CombatInventory");
-        presentation::attach_child(parent, std::move(inventory));
-    }
-    auto &inventory = required_node<Window>(parent, "CombatInventory");
     inventory.call("show_inventory", static_cast<std::int64_t>(member_id),
                    i18n::format(N_("{name} · Inventory"),
                                 {{"name", String::utf8(member.character.sheet().name.c_str())}}),
                    items, Dictionary(), true);
-    inventory.call("open_inventory");
-    return inventory;
+}
+
+void TownSheetDialog::combat_inventory_action(std::int64_t member, std::int64_t item,
+                                              std::int64_t index, bool from_record)
+{
+    auto *combat = Object::cast_to<CombatView>(get_parent()->get_node_or_null("CampaignCombat"));
+    if (!combat || member <= 0 || index < 0)
+    {
+        return;
+    }
+    const auto id = static_cast<opengold::MemberId>(member);
+    const auto commands = combat->inventory_commands(id);
+    if (static_cast<std::size_t>(index) >= commands.size() ||
+        commands[index].inventory_id != static_cast<std::uint64_t>(item))
+    {
+        return;
+    }
+    auto &inventory = required_node<Window>(from_record ? static_cast<Node &>(*this) : *combat,
+                                            "CombatInventory");
+    const auto &command = commands[index];
+    if (command.verb == "ready" || command.verb == "unready")
+    {
+        combat->use_inventory_command(command);
+        refresh_combat_inventory(inventory, *combat, id);
+    }
+    else
+    {
+        inventory.call("close");
+        if (from_record)
+        {
+            close();
+        }
+        combat->use_inventory_command(command);
+    }
 }
 
 void TownSheetDialog::forget_portraits()

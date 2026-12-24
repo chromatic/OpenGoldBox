@@ -44,6 +44,11 @@ class CombatView : public godot::Control
     }
 
     [[nodiscard]] godot::Vector2i selected_character_cell() const;
+    [[nodiscard]] std::optional<opengold::rules::CombatantView>
+    inventory_state(opengold::rules::EntityId member) const;
+    [[nodiscard]] std::vector<opengold::rules::Command>
+    inventory_commands(opengold::rules::EntityId member) const;
+    void use_inventory_command(const opengold::rules::Command &command);
     // Pixels per battlefield square at the current zoom, for play-test clicks.
     [[nodiscard]] double cell_pixels();
     // Squares of the enemies still standing, for play-test scripts.

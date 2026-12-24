@@ -6791,10 +6791,12 @@ void wands_and_potions()
     check(left_by_fight(session, "Mage").items[0].charges == 29, "An aim given up spends nothing");
 
     until_turn_of(session, "Mage");
+    const auto drinker = session.snapshot().actor;
     session.submit(*use_command(session, 1, 62));
     const auto after = left_by_fight(session, "Mage");
     check(view_of(session.snapshot(), "Mage").hit_points > 10 && after.items.size() == 1,
           "The potion heals and is gone");
+    check(session.snapshot().actor != drinker, "Drinking the healing potion ends the actor's turn");
 }
 
 // Pools of Darkness's antiMagic (its scripts' cell 2, which the finale sets

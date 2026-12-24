@@ -1338,6 +1338,9 @@ struct Command
     bool equipped_attack{};
     // Optional first square for an area action, validated like area_move.
     std::optional<Cell> initial_aim{};
+    // Stable inventory identity for an item action. The module's item token
+    // still identifies the exact gear slot, spell, or use being submitted.
+    std::uint64_t inventory_id{};
 };
 
 // The player's limits on what an area spell cast by a computer-run member of

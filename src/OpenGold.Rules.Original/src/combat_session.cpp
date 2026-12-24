@@ -8929,6 +8929,15 @@ std::vector<rules::Command> Session::legal_commands() const
                 use.verb = "use";
                 use.item = encode_item_use(
                     {static_cast<unsigned>(item.ordinal), static_cast<unsigned>(number)});
+                const auto ordinal = static_cast<std::size_t>(item.ordinal);
+                if (item.ordinal >= bundle_ordinal)
+                {
+                    use.inventory_id = actor->held[ordinal - bundle_ordinal].inventory_id;
+                }
+                else if (actor->record && ordinal < actor->worked_from.size())
+                {
+                    use.inventory_id = actor->held[actor->worked_from[ordinal]].inventory_id;
+                }
                 use.label = std::string(known->name);
                 commands.push_back(use);
                 if (!item.scroll)
@@ -9002,6 +9011,7 @@ std::vector<rules::Command> Session::legal_commands() const
             toggle.verb = is_readied ? "unready" : "ready";
             toggle.item = static_cast<unsigned>(at);
             toggle.label = item.name;
+            toggle.inventory_id = item.inventory_id;
             commands.push_back(toggle);
         }
     }

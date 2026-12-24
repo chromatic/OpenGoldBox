@@ -45,6 +45,7 @@ cast_at(const detail::SpellDef &spell, unsigned level, std::string verb, std::st
 // The charged item `a` can use for `spell` now (MAGIC-3): one with uses left,
 // and a wand only while one of its kind is held. Null when there is none.
 [[nodiscard]] const detail::MagicItem *usable_item(const Actor &a, const detail::SpellDef &spell);
+[[nodiscard]] std::uint64_t item_use_source(const Actor &a, const detail::MagicItem &kind);
 
 // The uses left of the first carried vial of Basic Poison with any, or null.
 [[nodiscard]] const unsigned *basic_poison_left(const Actor &a);

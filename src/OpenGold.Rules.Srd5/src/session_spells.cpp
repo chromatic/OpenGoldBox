@@ -2041,7 +2041,7 @@ void Session::offer_spells(std::vector<Command> &commands, const Actor &a, const
             continue;
         }
         const bool aimed = spell.target == detail::SpellTarget::area;
-        const auto offer = [&](std::string verb, std::string label)
+        const auto offer = [&](std::string verb, std::string label, std::uint64_t inventory_id = 0)
         {
             // Globe of Invulnerability: a spell too weak for it is not cast at
             // a creature inside.
@@ -2052,6 +2052,7 @@ void Session::offer_spells(std::vector<Command> &commands, const Actor &a, const
             commands.push_back({revision_, a.source.id, aimed ? 0 : other.source.id,
                                 std::move(verb), std::move(label), Cell{}, 0, aimed});
             commands.back().spell = spell_facts(a, spell);
+            commands.back().inventory_id = inventory_id;
         };
         if (item_offered)
         {
@@ -2063,7 +2064,8 @@ void Session::offer_spells(std::vector<Command> &commands, const Actor &a, const
             {
                 offer(std::string(spell.id) + (restores ? "_petrified" : "") +
                           std::string(fast ? detail::item_bonus_suffix : detail::item_suffix),
-                      std::string(item->label) + (fast ? " (Fast Hands)" : ""));
+                      std::string(item->label) + (fast ? " (Fast Hands)" : ""),
+                      item_use_source(a, *item));
             }
         }
         // A scroll's spell takes its options, as a cast one does: Contagion's
@@ -2074,7 +2076,7 @@ void Session::offer_spells(std::vector<Command> &commands, const Actor &a, const
             {
                 offer(verb + std::string(detail::scroll_suffix) +
                           (scroll->level > spell.level ? "_" + std::to_string(scroll->level) : ""),
-                      label + " (scroll)");
+                      label + " (scroll)", scroll->item);
             }
         };
         if (!spell.level)

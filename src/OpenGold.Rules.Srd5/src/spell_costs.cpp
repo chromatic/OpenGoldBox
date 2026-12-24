@@ -148,7 +148,7 @@ unsigned *basic_poison_left(Actor &a)
     return const_cast<unsigned *>(basic_poison_left(std::as_const(a)));
 }
 
-void spend_item_use(Actor &a, const detail::MagicItem &kind)
+std::uint64_t item_use_source(const Actor &a, const detail::MagicItem &kind)
 {
     for (const auto &carried : a.source.inventory)
     {
@@ -156,13 +156,26 @@ void spend_item_use(Actor &a, const detail::MagicItem &kind)
         {
             continue;
         }
-        for (auto &[id, left] : a.item_uses)
+        for (const auto &[id, left] : a.item_uses)
         {
             if (id == carried.inventory_id && left)
             {
-                --left;
-                return;
+                return id;
             }
+        }
+    }
+    return 0;
+}
+
+void spend_item_use(Actor &a, const detail::MagicItem &kind)
+{
+    const auto source = item_use_source(a, kind);
+    for (auto &[id, left] : a.item_uses)
+    {
+        if (source && id == source)
+        {
+            --left;
+            return;
         }
     }
     throw std::runtime_error("No use of the item is left");
