@@ -96,7 +96,7 @@ func press(path: String) -> bool:
 
 # In a shop or at a treasure pile the news follows the header's divider.
 func dialogue() -> String:
-	return town().get_node("%Dialogue").get_parsed_text().strip_edges().trim_prefix("|").strip_edges()
+	return str(town().get_node("%Dialogue").call("current_passage")).strip_edges().trim_prefix("|").strip_edges()
 
 func choices() -> Array:
 	var list: ItemList = town().get_node("%Choices")
@@ -265,7 +265,7 @@ func click_choice(index: int) -> void:
 		click.pressed = pressed
 		click.position = at
 		click.global_position = at
-		root.push_input(click, true)
+		list.get_viewport().push_input(click, true)
 	await settle()
 
 # Where the party stands: "13, 9" and its facing, from the town's
@@ -963,7 +963,12 @@ func check_watch() -> void:
 		if exploring(): break
 		var list := choices()
 		if list.has("STAY"):
+			var modal: Window = town().get_node("%ChoiceModal")
+			if not modal.visible or town().get_node("%Choices").get_window() != modal:
+				bug("the City Watch decision does not open in the dialogue modal", "")
 			await click_choice(list.find("STAY"))
+			if is_instance_valid(modal) and modal.visible:
+				bug("the City Watch choice leaves the dialogue modal open", "")
 		elif not list.is_empty(): await choose(list[0])
 		elif not await press("CampaignTown/%Continue"): await settle()
 	if node("CampaignCombat") == null or not node("CampaignCombat").is_visible_in_tree():

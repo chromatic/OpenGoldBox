@@ -6,6 +6,7 @@ var _zoom := 1.0
 var _page := Vector2.ZERO
 var _resize_center := Vector2.ZERO
 var _restore_pending := false
+const CHOICES := [&"InitiativeChoice", &"OptionalEffect", &"NickAttack", &"AttackAlly", &"TemporaryHP", &"TacticalMind", &"ContinueBattle"]
 
 
 func _ready() -> void:
@@ -17,6 +18,9 @@ func _ready() -> void:
     fit_log.call()
     var status := _view().get_node("LogStack/Content") as Control
     var commands := _view().get_node("CommandScroll/Rows") as Control
+    for child: Node in _view().get_children():
+        _watch_choice(child)
+    _view().child_entered_tree.connect(_watch_choice)
     status.minimum_size_changed.connect(fit_decision_area, CONNECT_DEFERRED)
     _footer().minimum_size_changed.connect(fit_decision_area, CONNECT_DEFERRED)
     commands.minimum_size_changed.connect(fit_decision_area, CONNECT_DEFERRED)
@@ -29,6 +33,22 @@ func _ready() -> void:
     _view().visibility_changed.connect(get_node("/root/DisplayLayout").update_aspect)
     tree_exited.connect(get_node("/root/DisplayLayout").update_aspect, CONNECT_DEFERRED)
     get_node("/root/DisplayLayout").update_aspect()
+
+
+func _watch_choice(child: Node) -> void:
+    var choice := child as Window
+    if choice and choice.name in CHOICES:
+        choice.visibility_changed.connect(_place_choice.bind(choice), CONNECT_DEFERRED)
+
+
+func _place_choice(choice: Window) -> void:
+    if not choice.visible:
+        return
+    var bounds := _view().get_viewport_rect()
+    var pane := (_view().get_node("LogStack") as Control).get_global_rect()
+    var window_size := Vector2(choice.size)
+    var origin := pane.get_center() - window_size * 0.5
+    choice.position = Vector2i(origin.clamp(bounds.position, bounds.end - window_size).round())
 
 
 func _view() -> Control:
@@ -78,6 +98,10 @@ func fit_decision_area() -> void:
     command_scroll.anchor_top = map_bottom
     command_scroll.anchor_bottom = status_top
     _scroll().anchor_bottom = map_bottom
+    for name in CHOICES:
+        var choice := _view().get_node_or_null(NodePath(name)) as Window
+        if choice and choice.visible:
+            _place_choice.call_deferred(choice)
 
 
 func apply_layout(board: Vector2i, zoom: float) -> void:

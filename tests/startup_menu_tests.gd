@@ -464,7 +464,7 @@ func check_gateway() -> void:
 	var morning := false
 	for wait in range(600):
 		await process_frame
-		var dialogue: String = town.find_child("Dialogue", true, false).get_parsed_text()
+		var dialogue: String = str(town.find_child("Dialogue", true, false).call("current_passage"))
 		if dialogue.contains("NIGHT OF CELEBRATION"): celebration = true
 		if dialogue.contains("AWAKEN TO DESPAIR"): morning = true
 		var continue_button: Button = town.get_node("%Continue")
@@ -551,7 +551,7 @@ func check_darkness() -> void:
 	var escorted := false
 	for wait in range(600):
 		await process_frame
-		var dialogue: String = town.find_child("Dialogue", true, false).get_parsed_text()
+		var dialogue: String = str(town.find_child("Dialogue", true, false).call("current_passage"))
 		var list: ItemList = town.get_node("%Choices")
 		var continue_button: Button = town.get_node("%Continue")
 		if dialogue.contains("I AM ROLF, PORTMASTER") and list.is_visible_in_tree() and list.item_count == 2:
@@ -604,7 +604,7 @@ func check_treasure() -> void:
 	var valley := false
 	for wait in range(600):
 		await process_frame
-		var dialogue: String = town.find_child("Dialogue", true, false).get_parsed_text()
+		var dialogue: String = str(town.find_child("Dialogue", true, false).call("current_passage"))
 		if dialogue.contains("LATE SUMMER IN THE VALLEY OF DESSARIN"): valley = true
 		var continue_button: Button = town.get_node("%Continue")
 		if valley and not continue_button.visible: break
@@ -645,7 +645,7 @@ func check_secret(menu: Window) -> void:
 	var location := ""
 	for wait in range(600):
 		await process_frame
-		var dialogue: String = town.find_child("Dialogue", true, false).get_parsed_text()
+		var dialogue: String = str(town.find_child("Dialogue", true, false).call("current_passage"))
 		if dialogue.contains("GLACIER"): vision = dialogue
 		location = town.get_node("%Title").text
 		if location == "New Verdigris": break
@@ -956,7 +956,7 @@ func check_ua() -> void:
 	var welcome := ""
 	for wait in range(120):
 		await process_frame
-		var dialogue: String = town.find_child("Dialogue", true, false).get_parsed_text()
+		var dialogue: String = str(town.find_child("Dialogue", true, false).call("current_passage"))
 		if dialogue.contains("WELCOME TO THE TEST HALL"):
 			welcome = dialogue
 			break
@@ -982,7 +982,7 @@ func check_ua() -> void:
 	require(camp_choices.visible and camp_choices.item_count == 4 and camp_choices.get_item_text(0) == "Rest",
 		"Camp opens the kit's camp menu")
 	await answer_town(town, "Rest")
-	var rested: String = town.find_child("Dialogue", true, false).get_parsed_text()
+	var rested: String = str(town.find_child("Dialogue", true, false).call("current_passage"))
 	require(rested.contains("The party rests."), "The party rests in the hall: " + rested)
 	require(town.get_node("%Coordinates").text.begins_with("THE TEST HALL 2, 2 "), "The party stands on the design's start")
 	var forward: Button = town.get_node("%Forward")
@@ -1133,7 +1133,7 @@ func check_ua() -> void:
 		await process_frame
 		fight = current_scene.get_node_or_null("CampaignCombat")
 		if fight: break
-	var said: String = town.find_child("Dialogue", true, false).get_parsed_text()
+	var said: String = str(town.find_child("Dialogue", true, false).call("current_passage"))
 	require(fight != null, "The kobolds' fight opens on the combat screen: " + said)
 	# The field is the hall's walls in the kit's DUNGCOM tiles, and each kobold
 	# stands in its CPIC icon.

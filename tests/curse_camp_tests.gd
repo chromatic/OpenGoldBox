@@ -38,7 +38,7 @@ func press(path: String) -> void:
 	await settle()
 
 func dialogue() -> String:
-	return town().get_node("%Dialogue").get_parsed_text().strip_edges()
+	return str(town().get_node("%Dialogue").call("current_passage")).strip_edges()
 
 func exploring() -> bool:
 	return not town().get_node("%Forward").disabled

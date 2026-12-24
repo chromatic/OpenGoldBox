@@ -62,6 +62,7 @@ func check_ranks(scene: Control) -> void:
         (rows.get_node("Member%d" % index) as Button).hide()
 
 func run_checks() -> void:
+    root.gui_embed_subwindows = true
     for dimensions in SIZES:
         root.size = dimensions
         var scene: Control = load("res://scenes/rolf_tour.tscn").instantiate()
@@ -121,19 +122,42 @@ func run_checks() -> void:
         await check_ranks(scene)
         var box: Node = scene.get_node("%DialogueBounds")
         var choices: ItemList = scene.get_node("%Choices")
+        choices.add_item("Go")
+        choices.add_item("Stay")
         choices.visible = true
-        for state in ["shopping", "multiple"]:
-            box.call("show_mode", state)
-            await settle()
-            var text_rect := rect(scene, "Dialogue")
-            var choices_rect := rect(scene, "Choices")
-            var go := rect(scene, "Continue")
-            if text_rect.end.y > choices_rect.position.y or not window.encloses(choices_rect) \
-                    or text_rect.position.x != choices_rect.position.x or choices_rect.intersects(go):
-                return fail("Tour %s layout overlaps or leaves the viewport at %s" % [state, dimensions])
-            # A menu's list runs down beside Continue; a shop's list sits above the buttons.
-            if (state == "multiple") != (choices_rect.end.x <= go.position.x):
-                return fail("Tour %s puts its list in the wrong place at %s" % [state, dimensions])
+        box.call("show_mode", "shopping")
+        await settle()
+        var store_text := rect(scene, "Dialogue")
+        var store_list := rect(scene, "Choices")
+        if store_text.end.y > store_list.position.y or not window.encloses(store_list):
+            return fail("The shop's inventory list must fit below the dialogue")
+        box.call("show_mode", "multiple")
+        box.call("show_passage", "The city guard asks the party to leave.")
+        await settle()
+        var modal: Window = scene.get_node("%ChoiceModal")
+        var modal_rect := Rect2(Vector2(modal.position), Vector2(modal.size))
+        var pane := rect(scene, "DialogueBounds")
+        if not modal.visible or choices.get_window() != modal \
+                or not window.encloses(modal_rect) or not modal_rect.intersects(pane) \
+                or modal_rect.size.x >= pane.size.x:
+            return fail("A content-sized choice modal must open over the dialogue: %s in %s" %
+                [modal_rect, pane])
+        box.call("show_mode", "normal")
+        choices.hide()
+        var history: RichTextLabel = scene.get_node("%Dialogue")
+        for line in range(80):
+            box.call("show_passage", "Dialogue history %d" % line)
+        await settle()
+        var bar := history.get_v_scroll_bar()
+        if modal.visible or not history.get_parsed_text().contains("Dialogue history 0") \
+                or not history.get_parsed_text().ends_with("Dialogue history 79") \
+                or bar.max_value <= bar.page or bar.value < bar.max_value - bar.page - 1:
+            return fail("Dialogue history must survive the choice modal and scroll to the latest line")
+        bar.value = 0
+        box.call("show_passage", "Dialogue history 80")
+        await settle()
+        if bar.value != 0:
+            return fail("New dialogue must preserve the reader's scrollback position")
         var inventory := scene.get_node("InventoryPanel") as Control
         inventory.show()
         inventory.get_node("%OriginalActions").show()

@@ -45,7 +45,7 @@ func town() -> Control:
     return current_scene.get_node("CampaignTown")
 
 func dialogue() -> String:
-    return town().get_node("%Dialogue").get_parsed_text()
+    return str(town().get_node("%Dialogue").call("current_passage"))
 
 func choices() -> ItemList:
     return town().get_node("%Choices")

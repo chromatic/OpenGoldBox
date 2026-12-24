@@ -131,10 +131,11 @@ func campaign(conditions := false) -> void:
     if root.get_node("DisplayLayout").percent == 200:
         var passage: RichTextLabel = town().get_node("%Dialogue")
         var proceed: Button = town().get_node("%Continue")
-        if passage.get_parsed_text().is_empty() or passage.get_content_height() > passage.size.y + 1:
-            findings.append("The short hobgoblin passage needs to fit at 200%% in %s (%d px in %.0f px)" %
-                [locale, passage.get_content_height(), passage.size.y])
-        if proceed.disabled or not root.get_visible_rect().encloses(proceed.get_global_rect()):
+        if str(passage.call("current_passage")).is_empty() or not passage.scroll_active:
+            findings.append("The hobgoblin passage is missing at 200% in " + locale)
+        var modal: Window = town().get_node("%ChoiceModal")
+        var inside := Rect2(Vector2.ZERO, Vector2(modal.size)) if modal.visible else root.get_visible_rect()
+        if proceed.disabled or not inside.grow(1).encloses(proceed.get_global_rect()):
             findings.append("The hobgoblin passage needs its response button at 200% in " + locale)
     var fight_choices := ["FIGHT", "BASH", str(TranslationServer.translate("Fight")).to_upper(), str(TranslationServer.translate("Bash")).to_upper()]
     # The town's script runs on the clock, and a window kept in the background

@@ -130,7 +130,7 @@ func see_opening() -> String:
 	var shown := ""
 	for wait in range(600):
 		await process_frame
-		shown = town().find_child("Dialogue", true, false).get_parsed_text() + "\n" + town().get_node("%Title").text
+		shown = str(town().find_child("Dialogue", true, false).call("current_passage")) + "\n" + town().get_node("%Title").text
 		if shown.contains(opening): return shown
 		var continue_button: Button = town().get_node("%Continue")
 		if continue_button.visible and not continue_button.disabled:
@@ -144,7 +144,7 @@ func begin_fight() -> void:
 		await press_enter()
 		combat = current_scene.get_node_or_null("CampaignCombat")
 		if combat and combat.visible: break
-	var shown: String = town().find_child("Dialogue", true, false).get_parsed_text()
+	var shown: String = str(town().find_child("Dialogue", true, false).call("current_passage"))
 	require(combat != null and combat.visible, folder + "'s opening must begin its fight: " + shown)
 
 # Presses Continue itself, behind any window in front of it, until the game
@@ -158,7 +158,7 @@ func see_fault() -> void:
 		if continue_button.visible and not continue_button.disabled:
 			continue_button.pressed.emit()
 			await settle()
-	var shown: String = town().find_child("Dialogue", true, false).get_parsed_text()
+	var shown: String = str(town().find_child("Dialogue", true, false).call("current_passage"))
 	require(progress.text == "Stopped", folder + " must stop on its fault: " + shown)
 	require(not shown.contains("--reset-game-path") and not shown.contains("data folder at"),
 		"A loaded game's fault must not send the player to choose a data folder: " + shown)

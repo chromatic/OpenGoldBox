@@ -35,7 +35,7 @@ func open_shop() -> void:
         if town().get_node("%LeaveShop").visible: return
         var choices: ItemList = town().get_node("%Choices")
         # As the native route does: accept the shopkeeper's offer, otherwise take the last choice.
-        var selection := 0 if town().get_node("%Dialogue").get_parsed_text().contains("SHOP") else choices.item_count - 1
+        var selection := 0 if str(town().get_node("%Dialogue").call("current_passage")).contains("SHOP") else choices.item_count - 1
         if choices.item_count: choices.select(selection)
         await press("CampaignTown/%Continue")
     require(false, "The jeweler's shop opens")

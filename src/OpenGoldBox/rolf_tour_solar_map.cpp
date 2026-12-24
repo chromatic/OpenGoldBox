@@ -432,12 +432,12 @@ void RolfTourView::show_solar_map(const TourSnapshot &s, bool reading)
                                   {"now", ship.systems[n].now},
                                   {"whole", ship.systems[n].whole}});
         }
-        dialogue.set_text(text);
+        dialogue.call("show_passage", text);
     }
     else if (s.dialogue.empty())
     {
         // Between bodies the script says nothing more.
-        dialogue.set_text(i18n::text(N_("En route.")));
+        dialogue.call("show_passage", i18n::text(N_("En route.")));
     }
 }
 

@@ -13,6 +13,8 @@
 [ext_resource type="PackedScene" path="res://scenes/item_page.tscn" id="12_item_page"]
 [ext_resource type="Script" path="res://scenes/fuel_gauge.gd" id="11_fuel_gauge"]
 
+[ext_resource type="Script" path="res://scenes/tour_dialogue_history.gd" id="13_history"]
+
 [node name="RolfTour" type="RolfTourView"]
 texture_filter = 1
 layout_mode = 3
@@ -604,6 +606,8 @@ size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_type_variation = &"RichTextLabelDialogueText18"
 scroll_active = true
+scroll_following = true
+script = ExtResource("13_history")
 
 [node name="Answer" type="LineEdit" parent="Layout/Page/Body/Main/DialogueBounds/DialogueRows"]
 unique_name_in_owner = true
@@ -683,6 +687,41 @@ visible = false
 layout_mode = 2
 theme_type_variation = &"LabelMutedText14"
 autowrap_mode = 3
+
+[node name="ChoiceModal" type="Window" parent="."]
+unique_name_in_owner = true
+visible = false
+borderless = true
+transient = true
+exclusive = true
+unresizable = true
+
+[node name="Surface" type="Panel" parent="ChoiceModal"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_type_variation = &"DialogSurface"
+
+[node name="Margin" type="MarginContainer" parent="ChoiceModal"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 14.0
+offset_top = 14.0
+offset_right = -14.0
+offset_bottom = -14.0
+
+[node name="ChoiceContents" type="VBoxContainer" parent="ChoiceModal/Margin"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"VBoxContainerGap8"
+
+[node name="ChoicePassage" type="RichTextLabel" parent="ChoiceModal/Margin/ChoiceContents"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"RichTextLabelDialogueText18"
+scroll_active = true
 
 [node name="InventoryPanel" parent="." instance=ExtResource("8_inventory_panel")]
 visible = false

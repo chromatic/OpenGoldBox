@@ -548,6 +548,7 @@ Snapshot Session::snapshot() const
         }
     }
     s.log_entries = log_;
+    s.log_entries_discarded = log_entries_discarded_;
     if (!initiative_choices_.empty())
     {
         s.actor = initiative_choices_.front();

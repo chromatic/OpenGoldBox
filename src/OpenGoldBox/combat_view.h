@@ -251,6 +251,8 @@ class CombatView : public godot::Control
     double combat_zoom_{1.0};
     bool show_moves_{true};
     std::string mode_{"move"}, error_;
+    std::vector<opengold::rules::Message> combat_log_history_;
+    std::size_t seen_combat_log_entries_{};
     opengold::rules::EntityId aid_target_{};
     double ai_delay_{};
     // How long the computer's creatures wait between actions (the Options

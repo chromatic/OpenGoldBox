@@ -363,6 +363,7 @@ class RolfTourView : public godot::Control
     void restart();
     void next();
     void choices_input(const godot::Ref<godot::InputEvent> &event);
+    void choice_window_input(const godot::Ref<godot::InputEvent> &event);
     void fit_choice_columns();
     void shop_filter_selected(std::int64_t index);
     [[nodiscard]] bool passes_shop_filter(const opengold::por::Equipment &item) const;

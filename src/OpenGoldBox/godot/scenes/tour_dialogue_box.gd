@@ -1,70 +1,64 @@
 extends MarginContainer
 
-# The exploration screen's dialogue box: the speaker and text, a typed answer,
-# then the list of choices and the buttons. Each kind of prompt arranges them
-# as MODES says:
-#
-# - choices_beside_buttons: a menu's list runs down beside Continue, so a few
-#   options show without scrolling; otherwise the buttons sit on a row below.
-# - text_height: the text's height when a list is shown and fills the rest of
-#   the box; 0 when the text fills the box itself.
-const MODES := {
-    "normal": {"choices_beside_buttons": false, "text_height": 0},
-    "answer": {"choices_beside_buttons": false, "text_height": 0},
-    "multiple": {"choices_beside_buttons": true, "text_height": 1},
-    "shopping": {"choices_beside_buttons": false, "text_height": 36},
-}
-
-# The box's height while exploring, and in a shop or at a treasure pile, whose
-# list of goods needs more room.
+# Services keep their item list beside the live dialogue. A scripted decision
+# borrows the same choice list and button inside its own modal.
 @export var height := 232.0
 @export var shop_height := 312.0
 
+const INSET := 14.0
+const CHOICE_MARGIN := 24.0
 
-# The bar that parts a shop's or a treasure pile's news from the header.
-const NEWS_DIVIDER := "  |  "
-
-# The news shown in the text's place in a shop or at a treasure pile.
-var _news := ""
-var _text_height := 0.0
 var _reading := false
 var _shopping := false
-var _choice_menu := false
+var _choosing := false
+
+@onready var _dialogue: RichTextLabel = %Dialogue
+@onready var _choices: ItemList = %Choices
+@onready var _continue: Button = %Continue
+@onready var _modal: Window = %ChoiceModal
+@onready var _contents: VBoxContainer = %ChoiceContents
+@onready var _prompt: RichTextLabel = %ChoicePassage
+@onready var _keep_list_here: Control = %DialogueBottom
+@onready var _keep_button_here: Control = _continue.get_parent()
+@onready var _continue_position := _continue.get_index()
 
 
 func _ready() -> void:
-    (get_node("%Heading") as Control).resized.connect(_place_news)
     theme_changed.connect(_fit_text)
-    (get_node("%Dialogue") as Control).resized.connect(_fit_height, CONNECT_DEFERRED)
-    get_parent().resized.connect(_fit_height, CONNECT_DEFERRED)
+    resized.connect(_fit_modal, CONNECT_DEFERRED)
+    visibility_changed.connect(_fit_modal, CONNECT_DEFERRED)
+    _modal.window_input.connect(_modal_input)
     _fit_text()
 
 
 func show_mode(mode: String) -> void:
-    if mode != "shopping":
-        _news = ""
-        (get_node("%Heading") as BoxContainer).vertical = true
-    var rules: Dictionary = MODES[mode]
-    _choice_menu = rules["choices_beside_buttons"]
-    var text_fills: bool = rules["text_height"] == 0
-    var fill := Control.SIZE_EXPAND_FILL
-    for name in ["Heading", "Dialogue"]:
-        (get_node("%" + name) as Control).size_flags_vertical = (
-            fill if text_fills else Control.SIZE_FILL)
-    for name in ["DialogueBottom", "Choices"]:
-        (get_node("%" + name) as Control).size_flags_vertical = (
-            Control.SIZE_FILL if text_fills else fill)
-    _text_height = rules["text_height"]
+    var shopping := mode == "shopping"
+    for control: Control in [%Heading, _dialogue]:
+        control.size_flags_vertical = SIZE_FILL if shopping else SIZE_EXPAND_FILL
+    for control: Control in [_keep_list_here, _choices]:
+        control.size_flags_vertical = SIZE_EXPAND_FILL if shopping else SIZE_FILL
+    var choosing := mode == "multiple"
+    if choosing != _choosing:
+        _choosing = choosing
+        if choosing:
+            _choices.reparent(_contents, false)
+            _continue.reparent(_contents, false)
+        else:
+            _modal.hide()
+            _choices.reparent(_keep_list_here, false)
+            _keep_list_here.move_child(_choices, 0)
+            _continue.reparent(_keep_button_here, false)
+            _keep_button_here.move_child(_continue, _continue_position)
+            _choices.custom_minimum_size.y = 0
     _fit_text()
-    (get_node("%DialogueBottom") as BoxContainer).vertical = not _choice_menu
+    _fit_modal.call_deferred()
 
 
 func _fit_text() -> void:
-    var dialogue: RichTextLabel = get_node("%Dialogue")
-    var font := dialogue.get_theme_font("normal_font")
-    var line_height := font.get_height(dialogue.get_theme_font_size("normal_font_size"))
-    dialogue.custom_minimum_size.y = maxf(_text_height, ceilf(line_height) + 4)
-    _fit_height.call_deferred()
+    var font := _dialogue.get_theme_font("normal_font")
+    var line_height := font.get_height(_dialogue.get_theme_font_size("normal_font_size"))
+    _dialogue.custom_minimum_size.y = maxf(36 if _shopping else 0, ceilf(line_height) + 4)
+    _fit_height()
 
 
 func fit_shop(shopping: bool) -> void:
@@ -74,61 +68,65 @@ func fit_shop(shopping: bool) -> void:
 
 func read_passage(reading: bool) -> void:
     _reading = reading
-    (get_node("%Dialogue") as RichTextLabel).focus_mode = FOCUS_ALL if reading else FOCUS_NONE
-    _fit_height.call_deferred()
+    _dialogue.focus_mode = FOCUS_ALL
+    _fit_height()
+    _fit_modal.call_deferred()
 
 
 func _fit_height() -> void:
-    var choices: ItemList = get_node("%Choices")
-    if _choice_menu and choices.item_count > 0:
-        choices.force_update_list_size()
-        var first := choices.get_item_rect(0)
-        var last := choices.get_item_rect(mini(choices.item_count, 3) - 1)
-        var panel := choices.get_theme_stylebox("panel")
-        choices.custom_minimum_size.y = ceilf(last.end.y - first.position.y + panel.get_minimum_size().y) + 1
-    else:
-        choices.custom_minimum_size.y = 0
     var preferred := shop_height if _shopping else height
-    if _reading and not _shopping:
-        var dialogue: RichTextLabel = get_node("%Dialogue")
+    if _reading and not (_shopping or _choosing):
         var rows: Control = $DialogueRows
-        var surrounding := rows.get_combined_minimum_size().y - dialogue.get_combined_minimum_size().y
+        var surrounding := rows.get_combined_minimum_size().y - _dialogue.get_combined_minimum_size().y
         surrounding += get_theme_constant("margin_top") + get_theme_constant("margin_bottom")
-        var text_height := dialogue.get_content_height() + 2
-        if _choice_menu:
-            var line := dialogue.get_theme_font("normal_font").get_height(dialogue.get_theme_font_size("normal_font_size"))
-            text_height = minf(text_height, ceilf(line * 3) + 6)
-            dialogue.custom_minimum_size.y = text_height
-        var passage := surrounding + text_height
-        # Leave room for the scene and the party even when the passage scrolls.
-        preferred = maxf(preferred, minf(passage, get_viewport_rect().size.y * 0.55))
+        var font := _dialogue.get_theme_font("normal_font")
+        var current := str(_dialogue.call("current_passage"))
+        var text_size := _dialogue.get_theme_font_size("normal_font_size")
+        var text_height := font.get_multiline_string_size(current, HORIZONTAL_ALIGNMENT_LEFT,
+            maxf(1, _dialogue.size.x), text_size, -1,
+            TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE).y
+        preferred = maxf(preferred, minf(surrounding + text_height + 4, get_viewport_rect().size.y * 0.55))
     custom_minimum_size.y = ceilf(preferred)
 
 
-# A shop's or a treasure pile's news follows the header on its line, after a
-# muted bar, when it fits there; otherwise it takes its own line under the
-# header. A new window width can move it either way.
-func show_news(news: String) -> void:
-    _news = news
-    _place_news()
+func show_passage(passage: String) -> void:
+    _dialogue.call("show_passage", passage)
+    if _choosing:
+        _prompt.text = passage
 
 
-func _place_news() -> void:
-    if _news.is_empty():
+func _fit_modal() -> void:
+    if not _choosing or not is_visible_in_tree() or not _choices.visible or _choices.item_count == 0:
+        _modal.hide()
         return
-    var heading: BoxContainer = get_node("%Heading")
-    var header: Label = get_node("%Speaker")
-    var text: RichTextLabel = get_node("%Dialogue")
-    var font := text.get_theme_font("normal_font")
-    var font_size := text.get_theme_font_size("normal_font_size")
-    var room := heading.size.x - header.get_minimum_size().x - heading.get_theme_constant("separation")
-    var beside := font.get_string_size(NEWS_DIVIDER + _news, HORIZONTAL_ALIGNMENT_LEFT, -1,
-        font_size).x <= room
-    heading.vertical = not beside
-    # Emptied first: set_text ignores the text the label already holds.
-    text.text = ""
-    if beside:
-        text.push_color(text.get_theme_color("font_color", "LabelMuted"))
-        text.add_text(NEWS_DIVIDER)
-        text.pop()
-    text.add_text(_news)
+    var pane := get_global_rect()
+    var viewport := get_viewport_rect()
+    var maximum := viewport.size - Vector2.ONE * CHOICE_MARGIN
+    var width := clampf(pane.size.x * 0.76, minf(300, maximum.x), maximum.x)
+    var inner_width := width - INSET * 2
+    var font_size := _choices.get_theme_font_size("font_size")
+    var line := _choices.get_theme_font("font").get_height(font_size)
+    var available := maximum.y * 0.65
+    _prompt.size.x = inner_width
+    _prompt.visible = not _prompt.text.is_empty()
+    _prompt.custom_minimum_size.y = minf(ceilf(_prompt.get_content_height()) + 4, available * 0.42)
+    _choices.force_update_list_size()
+    var first := _choices.get_item_rect(0)
+    var last := _choices.get_item_rect(mini(_choices.item_count, 5) - 1)
+    var frame := _choices.get_theme_stylebox("panel").get_minimum_size().y
+    _choices.custom_minimum_size.y = minf(ceilf(maxf(line, last.end.y - first.position.y) + frame) + 2,
+        available * 0.42)
+    var popup_size := Vector2(width, _contents.get_combined_minimum_size().y + INSET * 2)
+    _modal.size = Vector2i(popup_size.ceil())
+    var origin := pane.get_center() - popup_size * 0.5
+    origin = origin.clamp(viewport.position + Vector2.ONE * 2, viewport.end - popup_size - Vector2.ONE * 2)
+    _modal.position = Vector2i(origin.round())
+    if not _modal.visible:
+        _modal.popup()
+        _choices.grab_focus()
+
+
+func _modal_input(event: InputEvent) -> void:
+    if event.is_action_pressed("ui_accept") and _choices.has_focus() and not _continue.disabled:
+        _modal.set_input_as_handled()
+        _continue.pressed.emit()

@@ -580,6 +580,8 @@ void RolfTourView::prepare_view()
     }
     required_node<ItemList>(*this, "%Choices")
         .connect("gui_input", presentation::guarded(this, &RolfTourView::choices_input));
+    required_node<Window>(*this, "%ChoiceModal")
+        .connect("window_input", presentation::guarded(this, &RolfTourView::choice_window_input));
     auto &filter = required_node<OptionButton>(*this, "%ShopFilter");
     for (const char *kind : shop_filters)
     {
@@ -794,6 +796,7 @@ void RolfTourView::restart()
             campaign_->add_coins(Coin::gold, 9999);
         }
         campaign_->gifts_raise_npc_morale(settings::gifts_to_npcs(settings.chosen_game()));
+        required_node<RichTextLabel>(*this, "%Dialogue").call("reset_history");
         if (session_)
         {
             session_->restart();
@@ -969,6 +972,17 @@ void RolfTourView::shop_filter_selected(std::int64_t index)
     // The list is drawn again under the new filter.
     displayed_ticket_ = 0;
     refresh();
+}
+
+void RolfTourView::choice_window_input(const Ref<InputEvent> &event)
+{
+    const Ref<InputEventKey> key = event;
+    if (key.is_valid() && key->is_pressed() && !key->is_echo() && key->get_keycode() == Key::KEY_J)
+    {
+        // The original's optional STING key still belongs to the training prompt.
+        required_node<Window>(*this, "%ChoiceModal").set_input_as_handled();
+        respond_to_input(event);
+    }
 }
 
 // A dialogue answer takes one click. A purchase still takes a double click
@@ -3447,15 +3461,12 @@ void RolfTourView::refresh()
     }
     const auto resource =
         "por/area/" + std::to_string(s.area_id) + "/script/" + std::to_string(s.script_id);
-    // The text that led to a fight stays up while the fight's close-up plays.
-    if (!fight_waits_on_picture_ || !s.dialogue.empty())
-    {
-        required_node<RichTextLabel>(*this, "%Dialogue")
-            .set_text(faulted ? (loaded ? i18n::text(s.diagnostic) : error_)
-                      : s.dialogue.empty() && s.secret_door_searches.empty() && s.loot_taken.empty()
-                          ? (s.tour_finished ? String() : i18n::text("Following Rolf..."))
-                          : event_dialogue(resource + "/dialogue", s, game));
-    }
+    String passage = faulted ? (loaded ? i18n::text(s.diagnostic) : error_)
+                     : s.dialogue.empty() && s.host_dialogue.empty() &&
+                             s.secret_door_searches.empty() && s.loot_taken.empty() &&
+                             s.door_checks.empty() && s.payments.empty()
+                         ? (s.tour_finished ? String() : i18n::text("Following Rolf..."))
+                         : event_dialogue(resource + "/dialogue", s, game);
     required_node<Button>(*this, "%Continue")
         .set_disabled(fight_waits_on_picture_ || (!waiting && !shopping && !answer));
     required_node<Button>(*this, "%Continue")
@@ -3664,10 +3675,10 @@ void RolfTourView::refresh()
         }
     }
     auto &dialogue_box = required_node<Node>(*this, "%DialogueBounds");
-    dialogue_box.call("show_mode", shopping   ? "shopping"
-                                   : multiple ? "multiple"
-                                   : answer   ? "answer"
-                                              : "normal");
+    dialogue_box.call("show_mode", shopping                               ? "shopping"
+                                   : multiple && !fight_waits_on_picture_ ? "multiple"
+                                   : answer                               ? "answer"
+                                                                          : "normal");
     if (treasure)
     {
         // The list leaves room for one line: the warning, else the last take
@@ -3692,27 +3703,24 @@ void RolfTourView::refresh()
             const auto lead = line.is_empty() ? i18n::text(N_("Choose what to take.")) : line;
             line = color_notes.is_empty() ? lead : lead + String("  ") + color_notes;
         }
-        dialogue_box.call("show_news", line);
+        passage = line;
     }
     else if (shopping)
     {
         // A purchase's news first; otherwise the color notes, else prices.
-        dialogue_box.call("show_news", (!s.diagnostic.empty() ? i18n::text(s.diagnostic)
-                                        : !color_notes.is_empty()
-                                            ? color_notes
-                                            : i18n::text("Prices are per listed item or bundle.")) +
-                                           gear_change_notices(s));
+        passage =
+            (!s.diagnostic.empty()     ? i18n::text(s.diagnostic)
+             : !color_notes.is_empty() ? color_notes
+                                       : i18n::text("Prices are per listed item or bundle.")) +
+            gear_change_notices(s);
     }
     if (answer && !s.diagnostic.empty())
     {
-        required_node<RichTextLabel>(*this, "%Dialogue")
-            .add_text("\n" + String::utf8(s.diagnostic.c_str()));
+        passage += "\n" + String::utf8(s.diagnostic.c_str());
     }
     if (waiting && !s.diagnostic.empty())
     {
-        required_node<RichTextLabel>(*this, "%Dialogue")
-            .set_text(i18n::text(s.diagnostic) + "\n" +
-                      event_dialogue(resource + "/dialogue", s, game));
+        passage = i18n::text(s.diagnostic) + "\n" + event_dialogue(resource + "/dialogue", s, game);
     }
     if (const auto *campaign = dax())
     {
@@ -3758,6 +3766,13 @@ void RolfTourView::refresh()
         }
         required_node<Label>(*this, "%Party")
             .set_text(funds.is_empty() ? identity : identity + String("\n") + funds);
+    }
+    // During a close-up the message remains the one that led to the fight.
+    // The flight view supplies its own status text only when not interrupted.
+    if ((!fight_waits_on_picture_ || !s.dialogue.empty()) &&
+        (!on_solar_map() || reading || !s.dialogue.empty()))
+    {
+        dialogue_box.call("show_passage", passage);
     }
     show_solar_map(s, reading);
     auto &speaker = required_node<Label>(*this, "%Speaker");

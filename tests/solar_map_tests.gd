@@ -213,17 +213,18 @@ func run_checks() -> void:
 	require(choices.item_count == 3 and Rect2(Vector2.ZERO, choices.size).encloses(choices.get_item_rect(2)),
 		"All three responses fit in the smaller window")
 	var choose: Button = town().get_node("%Continue")
-	require(not choose.disabled and root.get_visible_rect().encloses(choose.get_global_rect()),
-		"Choose stays reachable beside the Earth menu")
-	for point in [choices.get_global_transform_with_canvas() * choices.get_item_rect(2).get_center(),
-			choose.get_global_rect().get_center()]:
-		for down in [true, false]:
-			var click := InputEventMouseButton.new()
-			click.button_index = MOUSE_BUTTON_LEFT
-			click.position = point
-			click.pressed = down
-			root.push_input(click, true)
-		await settle()
+	var modal: Window = town().get_node("%ChoiceModal")
+	require(modal.visible and choose.get_window() == modal and not choose.disabled
+		and Rect2(Vector2.ZERO, Vector2(modal.size)).encloses(choose.get_global_rect()),
+		"Choose stays reachable in the Earth menu")
+	var point := choices.get_global_transform_with_canvas() * choices.get_item_rect(2).get_center()
+	for down in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.position = point
+		click.pressed = down
+		modal.push_input(click, true)
+	await settle()
 	await go_on()
 	require(not town().get_node("%PadEast").disabled, "Exit leaves Earth's orbit, free to fly")
 	require(display.set_text_size(100), "Restore the default solar map text")
@@ -256,7 +257,7 @@ func run_checks() -> void:
 
 	# Rocket shows the ship's systems in the dialogue.
 	await press(town().get_node("%RocketView"))
-	var said: String = town().get_node("%Dialogue").get_parsed_text()
+	var said: String = str(town().get_node("%Dialogue").call("current_passage"))
 	require(label("Speaker") == "Maelstrom Rider" and said.contains("Hull: 600 of 600") and said.contains("Fuel"),
 		"Rocket shows the ship: " + label("Speaker") + " " + said)
 	await check_fits(Vector2i(1920, 1080))

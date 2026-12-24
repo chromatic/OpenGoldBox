@@ -1213,6 +1213,7 @@ struct Snapshot
     Battlefield battlefield;
     std::vector<CombatantView> combatants; // Initiative order.
     std::vector<LogEntry> log_entries;     // Oldest first.
+    std::size_t log_entries_discarded{};   // Older entries omitted from this snapshot.
     bool reaction_pending{};
     // Spells whose aiming was cancelled this turn. The computer does not choose them
     // again this turn, which it would without end when it can never aim them.

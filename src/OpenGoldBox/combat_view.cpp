@@ -1088,6 +1088,8 @@ void CombatView::layout()
 // refreshes and window resizes preserve the player's pan.
 void CombatView::refresh_encounter()
 {
+    combat_log_history_.clear();
+    seen_combat_log_entries_ = 0;
     followed_.reset();
     layout();
     refresh();
@@ -4549,9 +4551,16 @@ void CombatView::refresh()
         log += i18n::text("No combat artwork assigned") + ": " + gs(combination) + ". " +
                i18n::text("Showing unarmed with the saved body.") + "\n";
     }
-    for (const auto &entry : s.log_entries)
+    const auto first_unseen = std::max(seen_combat_log_entries_, s.log_entries_discarded);
+    const auto log_end = s.log_entries_discarded + s.log_entries.size();
+    for (auto n = first_unseen; n < log_end; ++n)
     {
-        log += combat_log_text(entry.message) + "\n";
+        combat_log_history_.push_back(s.log_entries[n - s.log_entries_discarded].message);
+    }
+    seen_combat_log_entries_ = log_end;
+    for (const auto &message : combat_log_history_)
+    {
+        log += combat_log_text(message) + "\n";
     }
     if (!error_.empty())
     {

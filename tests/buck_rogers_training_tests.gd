@@ -125,7 +125,7 @@ func run_checks() -> void:
 	require(not question.visible, "Leave closes the question")
 	require(town().visible and not node("Skills").visible and not node("Specializations").visible,
 		"The town shows again")
-	var said: String = town().get_node("%Dialogue").get_parsed_text()
+	var said: String = str(town().get_node("%Dialogue").call("current_passage"))
 	require(said.contains("Runner") and said.contains("4") and not offered().has("Train Runner"),
 		"The team menu says Runner trained: " + said + " " + str(offered()))
 	print("Buck Rogers training passed: Train, the specialization page, the skill screen and the team menu again.")

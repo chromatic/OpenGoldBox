@@ -67,7 +67,7 @@ func town() -> Control:
     return current_scene.get_node("CampaignTown")
 
 func dialogue() -> String:
-    return (town().get_node("%Dialogue") as RichTextLabel).get_parsed_text()
+    return str(town().get_node("%Dialogue").call("current_passage"))
 
 func in_combat() -> bool:
     return current_scene.has_node("CampaignCombat") and current_scene.get_node("CampaignCombat").is_visible_in_tree()

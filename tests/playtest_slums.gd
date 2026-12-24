@@ -73,7 +73,7 @@ func town() -> Control:
     return current_scene.get_node("CampaignTown")
 
 func dialogue() -> String:
-    return (town().get_node("%Dialogue") as RichTextLabel).get_parsed_text()
+    return str(town().get_node("%Dialogue").call("current_passage"))
 
 func slot_path(slot: String) -> String:
     return ProjectSettings.globalize_path("user://saves/" + slot.to_utf8_buffer().hex_encode() + ".ogs")
