@@ -66,7 +66,44 @@ size_flags_horizontal = 3
 theme_type_variation = &"LabelGoldText27"
 autowrap_mode = 3
 
-[node name="Menu" type="Button" parent="Layout/Page/Header"]
+[node name="ExplorationActions" type="HFlowContainer" parent="Layout/Page/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 4.0
+mouse_filter = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+alignment = 2
+
+[node name="Cast" type="Button" parent="Layout/Page/Header/ExplorationActions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+tooltip_text = "Cast a spell or use a feature outside combat."
+text = "Cast [M]"
+
+[node name="Search" type="Button" parent="Layout/Page/Header/ExplorationActions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+tooltip_text = "Search mode: each step searches the square, as Look does, and takes ten minutes more."
+toggle_mode = true
+text = "Search [S]"
+
+[node name="Look" type="Button" parent="Layout/Page/Header/ExplorationActions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+text = "Look [L]"
+
+[node name="Camp" type="Button" parent="Layout/Page/Header/ExplorationActions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+tooltip_text = "Run the area's pre-camp check and attempt an eight-hour long rest."
+text = "Camp [C]"
+
+[node name="Menu" type="Button" parent="Layout/Page/Header/ExplorationActions"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(140, 36)
 layout_mode = 2
@@ -426,52 +463,6 @@ size_flags_horizontal = 3
 mouse_filter = 2
 theme_type_variation = &"GridContainerGap6x4"
 columns = 3
-
-[node name="Cast" type="Button" parent="Layout/Page/Body/Side/ToolsScroll/Commands"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 34)
-layout_mode = 2
-size_flags_horizontal = 3
-tooltip_text = "Cast a spell or use a feature outside combat."
-clip_text = true
-autowrap_mode = 3
-text = "Cast [M]"
-
-[node name="Search" type="Button" parent="Layout/Page/Body/Side/ToolsScroll/Commands"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 34)
-layout_mode = 2
-size_flags_horizontal = 3
-tooltip_text = "Search mode: each step searches the square, as Look does, and takes ten minutes more."
-toggle_mode = true
-clip_text = true
-autowrap_mode = 3
-text = "Search [S]"
-
-[node name="CommandGap" type="Control" parent="Layout/Page/Body/Side/ToolsScroll/Commands"]
-visible = false
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-
-[node name="Look" type="Button" parent="Layout/Page/Body/Side/ToolsScroll/Commands"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 34)
-layout_mode = 2
-size_flags_horizontal = 3
-clip_text = true
-autowrap_mode = 3
-text = "Look [L]"
-
-[node name="Camp" type="Button" parent="Layout/Page/Body/Side/ToolsScroll/Commands"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 34)
-layout_mode = 2
-size_flags_horizontal = 3
-tooltip_text = "Run the area's pre-camp check and attempt an eight-hour long rest."
-clip_text = true
-autowrap_mode = 3
-text = "Camp [C]"
 
 [node name="Inventory" type="Button" parent="Layout/Page/Body/Side/ToolsScroll/Commands"]
 unique_name_in_owner = true

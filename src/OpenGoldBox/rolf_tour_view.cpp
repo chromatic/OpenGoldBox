@@ -3467,7 +3467,7 @@ void RolfTourView::refresh()
     required_node<Button>(*this, "%Look").set_disabled(!completed || (dax() && !dax()->can_look()));
     for (const char *name : {"%Cast", "%Search", "%Look", "%Camp"})
     {
-        required_node<Button>(*this, name).set_visible(!reading);
+        required_node<Button>(*this, name).set_visible(!reading && !on_solar_map());
     }
     required_node<Button>(*this, "%QuestItems").set_visible(dax() && dax()->can_view_quest_items());
     // Pressed while Search mode is on, whether the button or S turned it on.

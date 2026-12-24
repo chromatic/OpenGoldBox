@@ -52,6 +52,8 @@ func run_checks() -> void:
         var scene: Control = load("res://scenes/rolf_tour.tscn").instantiate()
         root.add_child(scene)
         await process_frame
+        # The campaign host normally enables Menu on its embedded view.
+        scene.get_node("%Menu").show()
         # Below zero it would draw under the character creator beneath the town.
         if (scene.get_node("Backdrop") as Control).z_index < 0:
             return fail("The town's backdrop draws under the screen it covers")
@@ -73,6 +75,19 @@ func run_checks() -> void:
                 return fail("The map is not as wide as its column at %s" % dimensions)
             if (scene.get_node("%Footer") as Control).is_visible_in_tree():
                 return fail("Ground exploration must not show the keyboard legend at %s" % dimensions)
+            var toolbar := scene.get_node("Layout/Page/Header/ExplorationActions")
+            var preceding := Rect2()
+            for action in ["Cast", "Search", "Look", "Camp", "Menu"]:
+                if (scene.get_node("%" + action) as Button).get_parent() != toolbar:
+                    return fail("%s is outside the exploration toolbar" % action)
+                var bounds := rect(scene, action)
+                if not window.encloses(bounds) or (preceding.has_area() and
+                        (bounds.position.y < preceding.position.y or
+                        (is_equal_approx(bounds.position.y, preceding.position.y) and
+                        bounds.position.x < preceding.end.x))):
+                    return fail("Exploration action %s precedes %s or leaves the window %s at %s: %s" %
+                        [action, preceding, window, dimensions, bounds])
+                preceding = bounds
             for name in ["Title", "Menu", "Continue", "Forward", "Right", "Inventory", "PartyList", "MapBounds"]:
                 if not window.encloses(rect(scene, name)):
                     return fail("%s leaves the window at %s (shopping %s)" % [name, dimensions, shopping])
@@ -110,8 +125,8 @@ func run_checks() -> void:
             var display := root.get_node("DisplayLayout")
             display.set_text_size(200)
             await settle()
-            var controls := rect(scene, "ToolsScroll")
-            for name in ["Cast", "Search", "Look", "Camp"]:
+            var controls: Rect2 = scene.get_node("Layout/Page/Header/ExplorationActions").get_global_rect()
+            for name in ["Cast", "Search", "Look", "Camp", "Menu"]:
                 if not scene.get_node("%" + name).is_visible_in_tree() or not controls.grow(1).encloses(rect(scene, name)) \
                         or not root.get_visible_rect().encloses(rect(scene, name)):
                     return fail("%s is clipped at 200%%: %s in %s, window %s" % [
