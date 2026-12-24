@@ -93,9 +93,15 @@ func run_checks() -> void:
         await settle()
         var bar: VScrollBar = current_scene.get_node("%Log").get_v_scroll_bar()
         require(bar.value >= bar.max_value - bar.page - 2, "The log shows its newest lines")
-        # Scrolled back, the player keeps that place while the view refreshes.
-        bar.value = 20; await settle()
+        # A short fight can fit in the larger pane. If it overflows, scroll
+        # halfway back so the position is neither clamped nor at the live edge.
+        var overflow := bar.max_value - bar.page
+        var previous := floorf(overflow / 2)
+        if overflow > 4:
+            bar.value = previous
         await key(KEY_A); await settle()
-        require(bar.value == 20, "Scrolling back keeps the player's place in the log")
+        if overflow > 4:
+            require(is_equal_approx(bar.value, minf(previous, bar.max_value - bar.page)),
+                "Scrolling back keeps the player's place in the log")
         require(current_scene.get_node("%LogHeader").text.begins_with(current_scene.get_node("Prompt").text), "The prompt heads the log panel")
     cleanup(); print("Flee controls passed"); quit()

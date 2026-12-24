@@ -223,8 +223,12 @@ func check_demo() -> void:
         "Demo uses the header-free campaign combat layout")
     require(combat.get_node("BattlefieldScroll").position.y == 16,
         "Demo battlefield reaches the top of the combat screen")
-    require(is_equal_approx(combat.get_node("BattlefieldScroll").size.y, (combat.size.y - 180) * 0.85),
-        "Demo uses the shorter shared battlefield layout")
+    var dialogue: ScrollContainer = combat.get_node("LogStack")
+    var controls: ScrollContainer = combat.get_node("CommandScroll")
+    require(dialogue.size.y >= combat.size.y * 0.21 and
+        absf(controls.get_rect().end.y - dialogue.position.y) <= 5.0 and
+        dialogue.get_rect().end.y >= combat.size.y * 0.98,
+        "The expanded combat dialogue fills the space from the controls to the bottom")
     require(combat.get_node("%ZoomLevel").text == "100%", "Demo shows the combat zoom level")
     for step in [[KEY_EQUAL, false, "110%"], [KEY_EQUAL, true, "210%"],
             [KEY_MINUS, false, "200%"], [KEY_MINUS, true, "100%"]]:

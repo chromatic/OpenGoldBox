@@ -1273,7 +1273,9 @@ class Session final : public rules::CombatSession
     void end_actions(Fighter &fighter);
     void note_attack(const Fighter &attacker, Fighter &defender);
     void log_weapon_hit(const Fighter &attacker, const Fighter &defender, int damage,
-                        const std::string &weapon);
+                        const std::string &weapon, std::string dice = {});
+    [[nodiscard]] static std::string damage_roll_detail(std::span<const int> rolls, int sides,
+                                                        int modifier);
     void make_attack(Fighter &attacker, Fighter &defender, bool from_behind);
 
     [[nodiscard]] bool can_target(const Fighter &attacker, const Fighter &target) const

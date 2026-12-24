@@ -13,7 +13,7 @@ func _ready() -> void:
     var log_view := _view().get_node("%Log") as RichTextLabel
     var fit_log := func() -> void:
         var font := log_view.get_theme_font("normal_font")
-        log_view.custom_minimum_size.y = ceilf(font.get_height(log_view.get_theme_font_size("normal_font_size")) * 2)
+        log_view.custom_minimum_size.y = ceilf(font.get_height(log_view.get_theme_font_size("normal_font_size")) * 4)
     log_view.theme_changed.connect(fit_log)
     fit_log.call()
     var status := _view().get_node("LogStack/Content") as Control
@@ -77,10 +77,10 @@ func fit_decision_area() -> void:
         var row := commands.get_node(name) as Control
         if row.visible:
             command_height += row.get_combined_minimum_size().y + commands.get_theme_constant("separation")
-    # Start at the normal map size and give wrapped prompts and commands more
-    # room as needed. Both panes still scroll when their content is taller.
+    # Reserve room to read the combat history, with more space for wrapped
+    # prompts and commands when large text or a narrow window requires it.
     var command_share := clampf((command_height + 10) / height, 0.116851852, 0.25)
-    var status_share := clampf(log_height / height, 0.15, minf(0.56, 0.79 - command_share))
+    var status_share := clampf(log_height / height, 0.22, minf(0.56, 0.79 - command_share))
     var status_top := 0.99 - status_share
     var map_bottom := status_top - command_share
     log_stack.anchor_top = status_top

@@ -780,7 +780,7 @@ void Session::note_attack(const Fighter &attacker, Fighter &defender)
 }
 
 void Session::log_weapon_hit(const Fighter &attacker, const Fighter &defender, int damage,
-                             const std::string &weapon)
+                             const std::string &weapon, std::string dice)
 {
     Message hit{
         "{attacker} hits {name} for {damage}.",
@@ -789,12 +789,37 @@ void Session::log_weapon_hit(const Fighter &attacker, const Fighter &defender, i
     {
         hit.arguments.push_back(
             {"weapon_used", weapon.empty() ? "an unarmed strike" : weapon, true});
+        hit.detail = std::move(dice);
         if (attacker.has(effect::paralyzing_strike) || defender.has(effect::aurak_invulnerable))
         {
             hit.arguments.push_back({"damage_dealt", "0"});
         }
     }
     log(std::move(hit));
+}
+
+std::string Session::damage_roll_detail(std::span<const int> rolls, int sides, int modifier)
+{
+    if (rolls.empty())
+    {
+        return {};
+    }
+    std::string detail = " (" + std::to_string(rolls.size()) + "d" + std::to_string(sides) + ": ";
+    int total = 0;
+    for (std::size_t i = 0; i < rolls.size(); ++i)
+    {
+        if (i)
+        {
+            detail += " + ";
+        }
+        detail += std::to_string(rolls[i]);
+        total += rolls[i];
+    }
+    if (modifier)
+    {
+        detail += (modifier > 0 ? ", + " : ", - ") + std::to_string(std::abs(modifier));
+    }
+    return detail + " = " + std::to_string(total + modifier) + ")";
 }
 
 // An attack (cbtacts.pas, MakeAttack and RollAttacks). The defender turns to
@@ -910,6 +935,18 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
                 attack_modifier(attacker, defender, game_) + prayer_bonus(attacker) +
                 love_modifier(attacker, defender) + undead_bane_bonus(attacker, defender) +
                 hoopak_modifier(attacker, defender) - (aura_protects(attacker, defender) ? 2 : 0);
+            const bool show_roll = attacker.side == Side::party && attacker.record;
+            if (show_roll && !defender.helpless())
+            {
+                log({"{attacker} rolls {roll} on d20 against {name} (modifier {modifier}, total {total}, needs {needed} on the die).",
+                     {{"attacker", attacker.name},
+                      {"name", defender.name},
+                      {"roll", std::to_string(natural)},
+                      {"modifier", std::to_string(modifier)},
+                      {"total", std::to_string(natural + modifier)},
+                      {"needed", std::to_string(minimum_attack_roll(attacker.numbers.thac0,
+                                                                    armor_class, modifier))}}});
+            }
             // One made helpless partway through is hit by the rest (cbtacts.pas, RollAttacks).
             const bool aside = natural > 1 && turned_aside(defender);
             if ((aside || !attack_hits(natural, attacker.numbers.thac0, armor_class, modifier)) &&
@@ -926,19 +963,33 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
                 swallow_whole(attacker, defender);
                 continue;
             }
-            int dice = 0;
-            for (int die = 0; die < attack.dice; ++die)
+            std::vector<int> rolled;
+            const auto roll_damage = [&](int count, int sides)
             {
-                dice += roll(std::max(attack.sides, 1));
-            }
-            auto damage = hit_damage(dice, attack.modifier);
+                rolled.clear();
+                int total = 0;
+                for (int die = 0; die < count; ++die)
+                {
+                    const int value = roll(sides);
+                    total += value;
+                    if (show_roll)
+                    {
+                        rolled.push_back(value);
+                    }
+                }
+                return total;
+            };
+            int damage_sides = std::max(attack.sides, 1);
+            int damage_modifier = attack.modifier;
+            auto damage = hit_damage(roll_damage(attack.dice, damage_sides), damage_modifier);
             // A giant-bane weapon's blow is 6d6 and the Strength bonus in
             // place of the weapon's own (EffHolyWater, at its damage).
             if (giant_bane_strikes(attacker, defender, game_))
             {
-                damage = roll(6) + roll(6) + roll(6) + roll(6) + roll(6) + roll(6) +
-                         strength_damage_bonus(attacker.numbers.strength,
-                                               attacker.numbers.exceptional_strength);
+                damage_sides = 6;
+                damage_modifier = strength_damage_bonus(attacker.numbers.strength,
+                                                        attacker.numbers.exceptional_strength);
+                damage = roll_damage(6, damage_sides) + damage_modifier;
             }
             // A backstab multiplies the blow by (thief level - 1) div 4 + 2: x2
             // at levels 1-4, x3 at 5-8, x4 from 9 (CalcWeaponDamage). Pool's
@@ -977,7 +1028,8 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
                 damage *= darkness() || later_backstab ? std::min(backstab_multiple, 5)
                                                        : backstab_multiple;
             }
-            log_weapon_hit(attacker, defender, damage, weapon_name);
+            log_weapon_hit(attacker, defender, damage, weapon_name,
+                           damage_roll_detail(rolled, damage_sides, damage_modifier));
             primary_hits += phase == 0 ? 1 : 0;
             if (attacker.has(effect::paralyzing_strike))
             {
@@ -7996,7 +8048,15 @@ bool Session::saving_throw(const Fighter &f, Save save, int modifier, const Figh
                            int element)
 {
     auto dice = fight_dice();
-    return saves_with(f, save_die(f, dice), save, modifier, caster, element);
+    const int natural = save_die(f, dice);
+    const bool saved = saves_with(f, natural, save, modifier, caster, element);
+    if (f.side == Side::party && f.record)
+    {
+        log({saved ? "{name} rolls {roll} on d20 and makes the saving throw."
+                   : "{name} rolls {roll} on d20 and fails the saving throw.",
+             {{"name", f.name}, {"roll", std::to_string(natural)}}});
+    }
+    return saved;
 }
 
 // The chance a saving throw saves, each way its natural roll falls weighed.

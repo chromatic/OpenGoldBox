@@ -5852,6 +5852,60 @@ void items_are_readied_mid_fight()
     check(shoots, "With its bow readied it shoots");
     const auto restored = module->restore(session->save());
     check(offered_for(*restored, "unready", bow_name).has_value(), "A save keeps the bow readied");
+    bool logged_hit = false, logged_miss = false;
+    for (int step = 0; step < 20 && !(logged_hit && logged_miss); ++step)
+    {
+        const auto before = restored->snapshot();
+        const auto commands = restored->legal_commands();
+        const auto shot =
+            std::ranges::find_if(commands,
+                                 [](const auto &command)
+                                 {
+                                     return command.verb == "ranged" && command.target == 1000;
+                                 });
+        if (shot == commands.end())
+        {
+            const auto next = std::ranges::find(commands, "end", &rules::Command::verb);
+            check(next != commands.end() && restored->submit(*next),
+                  "The practice fight continues after " + before.log_entries.back().english);
+            continue;
+        }
+        check(restored->submit(*shot), "Fire the readied bow");
+        const auto after = restored->snapshot();
+        bool rolled_to_hit = false;
+        for (std::size_t i = before.log_entries.size(); i < after.log_entries.size(); ++i)
+        {
+            const auto &message = after.log_entries[i].message;
+            if (message.source.starts_with("{attacker} rolls {roll} on d20"))
+            {
+                const auto number = [&](std::string_view name)
+                {
+                    return std::stoi(
+                        std::ranges::find(message.arguments, name, &rules::MessageArgument::name)
+                            ->value);
+                };
+                check(number("roll") >= 1 && number("roll") <= 20 &&
+                          number("roll") + number("modifier") == number("total"),
+                      "The combat history records the natural roll and adjusted total");
+                rolled_to_hit = true;
+            }
+            else if (message.source == "{attacker} misses {name}.")
+            {
+                check(rolled_to_hit, "The missed shot follows its attack roll");
+                rolled_to_hit = false;
+                logged_miss = true;
+            }
+            else if (message.source == "{attacker} hits {name} for {damage}.")
+            {
+                check(rolled_to_hit && message.detail.starts_with(" (1d6: ") &&
+                          message.detail.find(" = ") != std::string::npos,
+                      "The hit follows its attack roll and shows the bow's actual damage die");
+                rolled_to_hit = false;
+                logged_hit = true;
+            }
+        }
+    }
+    check(logged_hit && logged_miss, "The fight records both a hit and a miss with their rolls");
     for (int step = 0; step < 40 && !kobold_acted; ++step)
     {
         const auto commands = session->legal_commands();

@@ -25,8 +25,11 @@ func check() -> void:
         await process_frame
     var combat := current_scene
     await keep_initiative(combat)
-    var canvas := combat.get_node("BattlefieldScroll/Canvas")
-    var tile: float = canvas.custom_minimum_size.x / 12.0
+    var battlefield: ScrollContainer = combat.get_node("BattlefieldScroll")
+    var canvas: Control = battlefield.get_node("Canvas")
+    var tile: float = combat.cell_pixels()
+    var kobold_cell := Vector2i(7, 4)
+    var kobold_center := (Vector2(kobold_cell) + Vector2(0.5, 0.5)) * tile
     var click := InputEventMouseButton.new()
     click.button_index = MOUSE_BUTTON_LEFT
     click.pressed = true
@@ -47,7 +50,7 @@ func check() -> void:
             continue
         if turn.contains("Dorian Nightwind turn") or turn.contains("Merric Mistvale turn"):
             combat.get_node("Melee").emit_signal("pressed")
-            click.position = canvas.get_global_transform_with_canvas() * Vector2(7.5 * tile, 4.5 * tile)
+            click.position = canvas.get_global_transform_with_canvas() * kobold_center
             root.push_input(click)
             if combat.get_node("%Log").text.contains("Kobold 3 is defeated."):
                 felled = true
@@ -70,21 +73,37 @@ func check() -> void:
         push_error("Lethal attack did not play the original death sound")
         quit(1)
         return
-    # Allow the combat canvas to update its action state before forcing capture.
+    # Hold the death animation while the log and battlefield finish resizing.
+    combat.set_process(false)
+    await process_frame
+    var scroll_center := kobold_center - battlefield.size * 0.5
+    battlefield.scroll_horizontal = roundi(scroll_center.x)
+    battlefield.scroll_vertical = roundi(scroll_center.y)
     await process_frame
     RenderingServer.force_draw(false)
     var first := root.get_texture().get_image()
-    var sample: Vector2 = canvas.get_global_transform_with_canvas() * Vector2(7 * tile + 12, 4 * tile + 12)
+    var sample_in_canvas := Vector2(kobold_cell) * tile + Vector2(12, 12)
+    var sample := canvas.get_global_transform_with_canvas() * sample_in_canvas
     if first.get_pixelv(Vector2i(sample)).r < 0.6:
         push_error("Death skull was not visible in the defeated Kobold's square")
         quit(1)
         return
     var first_path := ProjectSettings.globalize_path("res://../../../build/checks/combat-death-skull.png")
     first.save_png(first_path)
-    await create_timer(1.2).timeout
+    combat.set_process(true)
+    var expires_at := Time.get_ticks_msec() + 5000
+    while combat.battlefield_visuals()["actors"].any(func(actor):
+        return actor["cell"] == kobold_cell and actor.has("skull")):
+        if Time.get_ticks_msec() > expires_at:
+            push_error("The defeated Kobold's skull did not expire")
+            quit(1)
+            return
+        await process_frame
+    combat.set_process(false)
+    await process_frame
     RenderingServer.force_draw(false)
     var after := root.get_texture().get_image()
-    sample = canvas.get_global_transform_with_canvas() * Vector2(7 * tile + 12, 4 * tile + 12)
+    sample = canvas.get_global_transform_with_canvas() * sample_in_canvas
     # Merric can still move into the emptied square, so it is lit grey (red about 0.31)
     # rather than dark; only a red-dominant pixel is the skull.
     var cleared := after.get_pixelv(Vector2i(sample))

@@ -55,8 +55,9 @@ func run_checks() -> void:
     await settle()
     require(scroll.size.x > combat.size.x * 0.7, "Battlefield viewport fills the left side")
     require(is_equal_approx(scroll.position.y, 16.0), "Battlefield begins at the top of the screen")
-    require(is_equal_approx(scroll.size.y, (combat.size.y - 180) * 0.85),
-        "Battlefield is 15 percent shorter to make room for the combat log")
+    var dialogue: ScrollContainer = combat.get_node("LogStack")
+    require(dialogue.size.y >= combat.size.y * 0.21,
+        "The combat dialogue has space to read several rolls and actions")
     require(combat.get_node("%Log").global_position.y > scroll.position.y + scroll.size.y,
         "Combat log occupies the space below the battlefield")
     var previous_columns := 0.0

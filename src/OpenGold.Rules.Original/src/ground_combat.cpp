@@ -510,9 +510,26 @@ void Session::ground_attack(Fighter &attacker, Fighter &defender)
             first_slot_attacks += phase == 0 ? 1 : 0;
             const int natural = roll(20);
             const int modifier = a.to_hit - (a.has(ground_effect::blind) ? 4 : 0);
+            const bool show_roll = attacker.side == Side::party;
+            if (show_roll && !defender.helpless())
+            {
+                const int bonus = attacking.attack_bonus + modifier;
+                log({"{attacker} rolls {roll} on d20 against {name} (bonus {bonus}, total {total}, target {target}).",
+                     {{"attacker", attacker.name},
+                      {"name", defender.name},
+                      {"roll", std::to_string(natural)},
+                      {"bonus", std::to_string(bonus)},
+                      {"total", std::to_string(natural + bonus)},
+                      {"target", std::to_string(target)}}});
+            }
             if (!ground_attack_hits(natural, attacking.attack_bonus, modifier, target) &&
                 !defender.helpless())
             {
+                if (show_roll)
+                {
+                    log({"{attacker} misses {name}.",
+                         {{"attacker", attacker.name}, {"name", defender.name}}});
+                }
                 continue;
             }
             hit_any = true;
@@ -529,9 +546,16 @@ void Session::ground_attack(Fighter &attacker, Fighter &defender)
             }
             const auto &dice = attacking.damage[static_cast<std::size_t>(phase)];
             int rolled = 0;
+            const int sides = std::max(dice.sides, 1);
+            std::vector<int> rolls;
             for (int die = 0; die < dice.count; ++die)
             {
-                rolled += roll(std::max(dice.sides, 1));
+                const int value = roll(sides);
+                rolled += value;
+                if (show_roll)
+                {
+                    rolls.push_back(value);
+                }
             }
             int damage = std::max(rolled + dice.bonus, 0);
             if (backstab)
@@ -542,7 +566,8 @@ void Session::ground_attack(Fighter &attacker, Fighter &defender)
                                      defender.hit_points};
             damage = damage_after_defenses(damage, defense, d.gear.effects, random_);
             log_weapon_hit(attacker, defender, damage,
-                           weapon ? item_name(items[*weapon], item_words_) : std::string{});
+                           weapon ? item_name(items[*weapon], item_words_) : std::string{},
+                           damage_roll_detail(rolls, sides, dice.bonus));
             ground_inflict(defender, damage);
             if (phase == 1 && damage > 0 && defender.able())
             {
