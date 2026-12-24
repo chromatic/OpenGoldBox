@@ -73,7 +73,10 @@ func run_checks() -> void:
             await load_fixture("gear-torch")
             require(prompt().contains(tr("Move")), "The fighter is in Move: " + prompt())
             await click(Vector2i(2, 1))
-            require(current_scene.get_node("%Log").get_parsed_text().contains("Hero -> Troll"), "Move attacks with the readied sword: " + prompt() + " " + current_scene.get_node("%Log").get_parsed_text())
+            var sword_hit: String = current_scene.get_node("%Log").get_parsed_text()
+            var damage_and_weapon := "13 damage (one-handed) with Longsword" if locale == "en" else "13 de daño (a una mano) con Espada larga"
+            require(sword_hit.contains("Hero -> Troll") and sword_hit.contains(damage_and_weapon),
+                "Move shows the readied sword and damage dealt: " + sword_hit)
             await load_fixture("gear-flasks")
             await click(Vector2i(4, 1))
             require(prompt() == tr("Enemy out of range or blocked for the equipped weapon."), "Sword cannot reach the troll: " + prompt())

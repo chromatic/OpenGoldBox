@@ -743,7 +743,7 @@ msgstr "A pack of spirit animals appears."
 msgid "A party holds 3 rangers at most."
 msgstr "A party holds 3 rangers at most."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:9631
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:9664
 msgid "A party member has no original-rules profile: "
 msgstr "A party member has no original-rules profile: "
 
@@ -784,7 +784,7 @@ msgstr "A shimmering globe rises around {name}."
 msgid "A species changes no ability score: your background raises them, on the Attributes page."
 msgstr "A species changes no ability score: your background raises them, on the Attributes page."
 
-#: src/OpenGoldBox/combat_view.cpp:4329
+#: src/OpenGoldBox/combat_view.cpp:4328
 msgid "A spell is being cast. Cast Counterspell or decline."
 msgstr "A spell is being cast. Cast Counterspell or decline."
 
@@ -853,7 +853,7 @@ msgstr "A wizard who learns powerful spells from a spellbook but fights poorly a
 msgid "A year is also added for every 360 days of the adventure."
 msgstr "A year is also added for every 360 days of the adventure."
 
-#: src/OpenGoldBox/combat_view.cpp:3693 src/OpenGoldBox/combat_view.cpp:3726
+#: src/OpenGoldBox/combat_view.cpp:3692 src/OpenGoldBox/combat_view.cpp:3725
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "AC {ac}"
 msgstr "AC {ac}"
@@ -964,7 +964,7 @@ msgstr "Acrobatics"
 msgid "Act"
 msgstr "Act"
 
-#: src/OpenGoldBox/combat_view.cpp:4601
+#: src/OpenGoldBox/combat_view.cpp:4600
 msgid "Acting"
 msgstr "Acting"
 
@@ -976,7 +976,7 @@ msgstr "Action"
 msgid "Action Surge"
 msgstr "Action Surge"
 
-#: src/OpenGoldBox/combat_view.cpp:3835
+#: src/OpenGoldBox/combat_view.cpp:3834
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Action Surge ({remaining}/{maximum})"
 msgstr "Action Surge ({remaining}/{maximum})"
@@ -1205,7 +1205,7 @@ msgstr "Admiral"
 msgid "Adrenaline Rush"
 msgstr "Adrenaline Rush"
 
-#: src/OpenGoldBox/combat_view.cpp:3818
+#: src/OpenGoldBox/combat_view.cpp:3817
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Adrenaline Rush ({remaining}/{maximum})"
 msgstr "Adrenaline Rush ({remaining}/{maximum})"
@@ -1355,7 +1355,7 @@ msgstr "Agonizing Blast (Vicious Mockery)"
 msgid "Aid"
 msgstr "Aid"
 
-#: src/OpenGoldBox/combat_view.cpp:4438
+#: src/OpenGoldBox/combat_view.cpp:4437
 msgid "Aim the spell."
 msgstr "Aim the spell."
 
@@ -1724,19 +1724,19 @@ msgstr "Arrow: party & facing\nGold: doors   Teal: visited"
 msgid "Arrows and numpad: fly   •   R: rocket   •   C: change   •   Escape: menu"
 msgstr "Arrows and numpad: fly   •   R: rocket   •   C: change   •   Escape: menu"
 
-#: src/OpenGoldBox/combat_view.cpp:1053
+#: src/OpenGoldBox/combat_view.cpp:1052
 msgid "Arrows/Numpad: move | Shift+arrow: diagonal | A: action | Space: use | Z: slot | Enter: end"
 msgstr "Arrows/Numpad: move | Shift+arrow: diagonal | A: action | Space: use | Z: slot | Enter: end"
 
-#: src/OpenGoldBox/combat_view.cpp:4420
+#: src/OpenGoldBox/combat_view.cpp:4419
 msgid "Arrows/Numpad: move | Shift+arrow: diagonal | A: action | Space: use | Z: slot | Enter: end | Q: member Quick | Shift+Q: party Quick | M: Quick magic"
 msgstr "Arrows/Numpad: move | Shift+arrow: diagonal | A: action | Space: use | Z: slot | Enter: end | Q: member Quick | Shift+Q: party Quick | M: Quick magic"
 
-#: src/OpenGoldBox/combat_view.cpp:4419
+#: src/OpenGoldBox/combat_view.cpp:4418
 msgid "Arrows/Numpad: move | Shift+arrow: diagonal | A: action | Space: use | Z: slot | Enter: end | Q: member Quick | Shift+Q: party Quick | M: Quick magic | V: view member"
 msgstr "Arrows/Numpad: move | Shift+arrow: diagonal | A: action | Space: use | Z: slot | Enter: end | Q: member Quick | Shift+Q: party Quick | M: Quick magic | V: view member"
 
-#: src/OpenGoldBox/combat_view.cpp:4432
+#: src/OpenGoldBox/combat_view.cpp:4431
 msgid "Arrows: choose | Space: use | Escape: skip"
 msgstr "Arrows: choose | Space: use | Escape: skip"
 
@@ -1804,7 +1804,7 @@ msgstr "Attached"
 msgid "Attack"
 msgstr "Attack"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:9372 src/OpenGoldBox/ally_attack_controls.cpp:15
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:9405 src/OpenGoldBox/ally_attack_controls.cpp:15
 msgid "Attack Ally"
 msgstr "Attack Ally"
 
@@ -1828,7 +1828,7 @@ msgstr "Attack rolls and save DCs of your lineage's spells."
 msgid "Attack twice with your pact weapon when you take the Attack action."
 msgstr "Attack twice with your pact weapon when you take the Attack action."
 
-#: src/OpenGoldBox/combat_view.cpp:2778
+#: src/OpenGoldBox/combat_view.cpp:2777
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Attack {name}, an ally? Your allies will turn on you."
 msgstr "Attack {name}, an ally? Your allies will turn on you."
@@ -2070,7 +2070,7 @@ msgstr "Basic Poison"
 msgid "Basic Poison: coat weapon"
 msgstr "Basic Poison: coat weapon"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7492
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7525
 msgid "Bastard Sword +4"
 msgstr "Bastard Sword +4"
 
@@ -2082,11 +2082,11 @@ msgstr "Baton Pass"
 msgid "Battle Tactics"
 msgstr "Battle Tactics"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7002
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7035
 msgid "Battle in rain! Movement restricted."
 msgstr "Battle in rain! Movement restricted."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:6998
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7031
 msgid "Battle in snow! Movement restricted."
 msgstr "Battle in snow! Movement restricted."
 
@@ -2620,7 +2620,7 @@ msgstr "Brutal Strike (Staggering Blow)"
 msgid "Brutal Strike (Sundering Blow)"
 msgstr "Brutal Strike (Sundering Blow)"
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:1950
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:1965
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Brutal Strike adds {damage} damage."
 msgstr "Brutal Strike adds {damage} damage."
@@ -2657,7 +2657,7 @@ msgstr "Bugbears and gnolls hit this race 4 worse."
 msgid "Build an isolated character, then open the same level-up dialog used in the game."
 msgstr "Build an isolated character, then open the same level-up dialog used in the game."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:4248
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:4281
 msgid "Bundle of "
 msgstr "Bundle of "
 
@@ -3005,7 +3005,7 @@ msgstr "Cast [M]"
 msgid "Cast a spell or use a feature outside combat."
 msgstr "Cast a spell or use a feature outside combat."
 
-#: src/OpenGoldBox/combat_view.cpp:3892 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGoldBox/combat_view.cpp:3891 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Cast spell"
 msgstr "Cast spell"
 
@@ -3353,7 +3353,7 @@ msgstr "Check the {game} data folder at {folder}."
 msgid "Chemistry"
 msgstr "Chemistry"
 
-#: src/OpenGold.Rules.Srd5/src/effect_labels.h:35 src/OpenGoldBox/combat_view.cpp:3782 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/effect_labels.h:35 src/OpenGoldBox/combat_view.cpp:3781 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Chill Touch"
 msgstr "Chill Touch"
 
@@ -3366,7 +3366,7 @@ msgstr "Chill Touch ({source}): cannot regain HP."
 msgid "Choices"
 msgstr "Choices"
 
-#: src/OpenGoldBox/combat_view.cpp:3842
+#: src/OpenGoldBox/combat_view.cpp:3841
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Choose Temporary HP\n\nCurrent: {current} — {current_source}\nNew: {offered} — {offered_source}\n\nThe amounts do not add. The Bonus Action and use are already spent."
 msgstr "Choose Temporary HP\n\nCurrent: {current} — {current_source}\nNew: {offered} — {offered_source}\n\nThe amounts do not add. The Bonus Action and use are already spent."
@@ -3591,7 +3591,7 @@ msgstr "Choose the spells Magic Initiate teaches."
 msgid "Choose the spells Magic Initiate teaches. Unfilled choices remain pending; Back preserves your choices."
 msgstr "Choose the spells Magic Initiate teaches. Unfilled choices remain pending; Back preserves your choices."
 
-#: src/OpenGoldBox/combat_view.cpp:4481
+#: src/OpenGoldBox/combat_view.cpp:4480
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Choose up to {maximum} creatures. Chosen: {chosen}"
 msgstr "Choose up to {maximum} creatures. Chosen: {chosen}"
@@ -3878,7 +3878,7 @@ msgstr "Cleric/Thief"
 msgid "Clerics: a {alignment} cleric of your race may serve {list}. The deity sets the cleric's extra spells and other gifts; choose it on this page. The deity chosen grays the alignments it does not accept."
 msgstr "Clerics: a {alignment} cleric of your race may serve {list}. The deity sets the cleric's extra spells and other gifts; choose it on this page. The deity chosen grays the alignments it does not accept."
 
-#: src/OpenGoldBox/combat_view.cpp:4475
+#: src/OpenGoldBox/combat_view.cpp:4474
 msgid "Click a foe: aim the next at it | Escape: cancel"
 msgstr "Click a foe: aim the next at it | Escape: cancel"
 
@@ -3886,7 +3886,7 @@ msgstr "Click a foe: aim the next at it | Escape: cancel"
 msgid "Click an item to ready or unready it"
 msgstr "Click an item to ready or unready it"
 
-#: src/OpenGoldBox/combat_view.cpp:4485
+#: src/OpenGoldBox/combat_view.cpp:4484
 msgid "Click: choose or remove | Space or Cast spell: cast | Escape: cancel"
 msgstr "Click: choose or remove | Space or Cast spell: cast | Escape: cancel"
 
@@ -3954,7 +3954,7 @@ msgstr "Club"
 msgid "Cold"
 msgstr "Cold"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2501 src/OpenGold.Rules.Original/src/rules_module.cpp:4694
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2534 src/OpenGold.Rules.Original/src/rules_module.cpp:4694
 msgid "Cold flames"
 msgstr "Cold flames"
 
@@ -3986,7 +3986,7 @@ msgstr "Color-2"
 msgid "Colossus Slayer"
 msgstr "Colossus Slayer"
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:1959
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:1974
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Colossus Slayer adds {damage} damage."
 msgstr "Colossus Slayer adds {damage} damage."
@@ -4274,7 +4274,7 @@ msgstr "Continue"
 msgid "Continue  [Enter]"
 msgstr "Continue  [Enter]"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:8423 src/OpenGold.Rules.Original/src/combat_session_impl.h:1200 src/OpenGoldBox/continue_battle_controls.cpp:15
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:8456 src/OpenGold.Rules.Original/src/combat_session_impl.h:1200 src/OpenGoldBox/continue_battle_controls.cpp:15
 msgid "Continue Battle"
 msgstr "Continue Battle"
 
@@ -4525,7 +4525,7 @@ msgstr "Dagger"
 msgid "Dagger +1"
 msgstr "Dagger +1"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7495
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7528
 msgid "Dagger +4"
 msgstr "Dagger +4"
 
@@ -4598,7 +4598,7 @@ msgstr "Dark One's Own Luck used"
 msgid "Dark One's Own Luck: a failed save or ability check you could still pass gains 1d10, as many times as your Charisma modifier (at least once) per Long Rest."
 msgstr "Dark One's Own Luck: a failed save or ability check you could still pass gains 1d10, as many times as your Charisma modifier (at least once) per Long Rest."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:9711
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:9744
 msgid "Dark Queen effect "
 msgstr "Dark Queen effect "
 
@@ -4751,23 +4751,23 @@ msgstr "Deity's gifts"
 msgid "Delay"
 msgstr "Delay"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2484
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2517
 msgid "Delay 1 round"
 msgstr "Delay 1 round"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2485
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2518
 msgid "Delay 2 rounds"
 msgstr "Delay 2 rounds"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2485
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2518
 msgid "Delay 3 rounds"
 msgstr "Delay 3 rounds"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2486
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2519
 msgid "Delay 4 rounds"
 msgstr "Delay 4 rounds"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2486
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2519
 msgid "Delay 5 rounds"
 msgstr "Delay 5 rounds"
 
@@ -4775,7 +4775,7 @@ msgstr "Delay 5 rounds"
 msgid "Delayed Blast Fireball"
 msgstr "Delayed Blast Fireball"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:4913
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:4946
 msgid "Delayed Blast Fireball goes off."
 msgstr "Delayed Blast Fireball goes off."
 
@@ -5497,7 +5497,7 @@ msgstr "Eighth level"
 msgid "Eldamar's soul is free, and the Dreadlord is no more. You have won."
 msgstr "Eldamar's soul is free, and the Dreadlord is no more. You have won."
 
-#: src/OpenGoldBox/combat_view.cpp:3784 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGoldBox/combat_view.cpp:3783 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Eldritch Blast"
 msgstr "Eldritch Blast"
 
@@ -5670,11 +5670,11 @@ msgstr "End battle"
 msgid "End turn"
 msgstr "End turn"
 
-#: src/OpenGoldBox/combat_view.cpp:3497
+#: src/OpenGoldBox/combat_view.cpp:3496
 msgid "Enemy out of range or blocked for the equipped weapon."
 msgstr "Enemy out of range or blocked for the equipped weapon."
 
-#: src/OpenGoldBox/combat_view.cpp:4333
+#: src/OpenGoldBox/combat_view.cpp:4332
 msgid "Enemy turn"
 msgstr "Enemy turn"
 
@@ -5711,7 +5711,7 @@ msgstr "Enhance Ability (Strength)"
 msgid "Enlarge"
 msgstr "Enlarge"
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2662
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2677
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Enlarge adds {damage} damage."
 msgstr "Enlarge adds {damage} damage."
@@ -6089,7 +6089,7 @@ msgstr "Faerie Fire (Magic Initiate)"
 msgid "Faerie Fire (level 2 slot)"
 msgstr "Faerie Fire (level 2 slot)"
 
-#: src/OpenGoldBox/combat_view.cpp:3868
+#: src/OpenGoldBox/combat_view.cpp:3867
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Failed Medicine check: d20 {roll} + {modifier} = {total} vs DC {dc}.\nSecond Wind uses: {uses}\n\nAdd 1d10. Spend one use only if the check succeeds.\nThe original Action is already spent."
 msgstr "Failed Medicine check: d20 {roll} + {modifier} = {total} vs DC {dc}.\nSecond Wind uses: {uses}\n\nAdd 1d10. Spend one use only if the check succeeds.\nThe original Action is already spent."
@@ -6360,7 +6360,7 @@ msgstr "Finish the rest's choices before casting Simulacrum"
 msgid "Fire"
 msgstr "Fire"
 
-#: src/OpenGoldBox/combat_view.cpp:3779 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGoldBox/combat_view.cpp:3778 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Fire Bolt"
 msgstr "Fire Bolt"
 
@@ -6552,7 +6552,7 @@ msgstr "Fly west (Left, keypad 4)."
 msgid "Flyby"
 msgstr "Flyby"
 
-#: src/OpenGoldBox/combat_view.cpp:4412
+#: src/OpenGoldBox/combat_view.cpp:4411
 msgid "Flying: Land. Click a highlighted square, or Arrows: square | Space: land"
 msgstr "Flying: Land. Click a highlighted square, or Arrows: square | Space: land"
 
@@ -6738,7 +6738,7 @@ msgstr "Fourth level"
 msgid "Free move"
 msgstr "Free move"
 
-#: src/OpenGoldBox/combat_view.cpp:4424
+#: src/OpenGoldBox/combat_view.cpp:4423
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Free move: {feet} ft | Arrows/click: move | Escape or Finish free move: finish"
 msgstr "Free move: {feet} ft | Arrows/click: move | Escape or Finish free move: finish"
@@ -6755,7 +6755,7 @@ msgstr "Freezing Sphere"
 msgid "Frenzy"
 msgstr "Frenzy"
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2690
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2705
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Frenzy adds {damage} damage."
 msgstr "Frenzy adds {damage} damage."
@@ -7780,7 +7780,7 @@ msgstr "Horde Breaker"
 msgid "Hosttower of the Arcane"
 msgstr "Hosttower of the Arcane"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2501 src/OpenGold.Rules.Original/src/rules_module.cpp:4694
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2534 src/OpenGold.Rules.Original/src/rules_module.cpp:4694
 msgid "Hot flames"
 msgstr "Hot flames"
 
@@ -7842,12 +7842,12 @@ msgstr "Hunter"
 msgid "Hunter's Lore"
 msgstr "Hunter's Lore"
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2300
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2315
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Hunter's Lore: {name} has no damage Immunities, Resistances or Vulnerabilities."
 msgstr "Hunter's Lore: {name} has no damage Immunities, Resistances or Vulnerabilities."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2312
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2327
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Hunter's Lore: {name} has {kind} to {type}."
 msgstr "Hunter's Lore: {name} has {kind} to {type}."
@@ -8270,7 +8270,7 @@ msgstr "Invalid pack or incompatible game."
 msgid "Invalid recorded hall petition"
 msgstr "Invalid recorded hall petition"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:9503
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:9536
 msgid "Invalid scroll bundle"
 msgstr "Invalid scroll bundle"
 
@@ -8370,15 +8370,15 @@ msgstr "It can keep someone up again after a Long Rest."
 msgid "It could not get away. It runs at its enemies and strikes wildly at whoever is in reach, friend or foe, with Disadvantage; attack rolls against it have Advantage, and it has no Bonus Actions or Reactions."
 msgstr "It could not get away. It runs at its enemies and strikes wildly at whoever is in reach, friend or foe, with Disadvantage; attack rolls against it have Advantage, and it has no Bonus Actions or Reactions."
 
-#: src/OpenGold.Rules.Original/src/ground_combat.cpp:738
+#: src/OpenGold.Rules.Original/src/ground_combat.cpp:737
 msgid "It goes astray."
 msgstr "It goes astray."
 
-#: src/OpenGold.Rules.Original/src/ground_combat.cpp:746
+#: src/OpenGold.Rules.Original/src/ground_combat.cpp:745
 msgid "It hits chaff."
 msgstr "It hits chaff."
 
-#: src/OpenGoldBox/combat_view.cpp:4347
+#: src/OpenGoldBox/combat_view.cpp:4346
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "It is not {name}'s turn."
 msgstr "It is not {name}'s turn."
@@ -8840,7 +8840,7 @@ msgstr "Leave shop"
 msgid "Leave the animal shape"
 msgstr "Leave the animal shape"
 
-#: src/OpenGoldBox/combat_view.cpp:4441
+#: src/OpenGoldBox/combat_view.cpp:4440
 msgid "Left-click: place cube | Enter: cast | Right-click or Escape: cancel"
 msgstr "Left-click: place cube | Enter: cast | Right-click or Escape: cancel"
 
@@ -9269,7 +9269,7 @@ msgstr "Long Rest"
 msgid "Long Rest cooldown remaining (minutes):"
 msgstr "Long Rest cooldown remaining (minutes):"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7493
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7526
 msgid "Long Sword +4"
 msgstr "Long Sword +4"
 
@@ -9471,7 +9471,7 @@ msgstr "Magic Missile (Magic Initiate)"
 msgid "Magic Missile (level 2 slot)"
 msgstr "Magic Missile (level 2 slot)"
 
-#: src/OpenGoldBox/combat_view.cpp:4298
+#: src/OpenGoldBox/combat_view.cpp:4297
 msgid "Magic Missile is aimed at you. Cast Shield or decline."
 msgstr "Magic Missile is aimed at you. Cast Shield or decline."
 
@@ -10179,11 +10179,11 @@ msgstr "Morningstar"
 msgid "Mountain Dwarf"
 msgstr "Mountain Dwarf"
 
-#: src/OpenGoldBox/combat_view.cpp:4442
+#: src/OpenGoldBox/combat_view.cpp:4441
 msgid "Mouse or arrows: aim | Left-click, Space or Enter: cast | Right-click or Escape: cancel"
 msgstr "Mouse or arrows: aim | Left-click, Space or Enter: cast | Right-click or Escape: cancel"
 
-#: src/OpenGoldBox/combat_view.cpp:4233 src/OpenGoldBox/godot/scenes/combat_demo.tscn:151
+#: src/OpenGoldBox/combat_view.cpp:4232 src/OpenGoldBox/godot/scenes/combat_demo.tscn:151
 msgid "Move"
 msgstr "Move"
 
@@ -10623,11 +10623,11 @@ msgstr "No character dies of old age."
 msgid "No characters saved by the original game were found in {folder}."
 msgstr "No characters saved by the original game were found in {folder}."
 
-#: src/OpenGoldBox/combat_view.cpp:4513
+#: src/OpenGoldBox/combat_view.cpp:4512
 msgid "No combat artwork assigned"
 msgstr "No combat artwork assigned"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2484
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2517
 msgid "No delay"
 msgstr "No delay"
 
@@ -10688,11 +10688,11 @@ msgstr "No one aboard can act this round."
 msgid "No one can fix the party now."
 msgstr "No one can fix the party now."
 
-#: src/OpenGoldBox/combat_view.cpp:5144
+#: src/OpenGoldBox/combat_view.cpp:5143
 msgid "No one else can get away. Your party fights on."
 msgstr "No one else can get away. Your party fights on."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:8451
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:8484
 msgid "No one has attacked for 15 rounds, and the fight ends."
 msgstr "No one has attacked for 15 rounds, and the fight ends."
 
@@ -10701,7 +10701,7 @@ msgstr "No one has attacked for 15 rounds, and the fight ends."
 msgid "No one in the party needs {spell}."
 msgstr "No one in the party needs {spell}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:9702 src/OpenGold.Rules.Original/src/rules_module.cpp:1239
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:9735 src/OpenGold.Rules.Original/src/rules_module.cpp:1239
 msgid "No original-rules record for "
 msgstr "No original-rules record for "
 
@@ -10849,7 +10849,7 @@ msgstr "Not yet qualified. You may still plan for this class."
 msgid "Nothing can interrupt the party's rest."
 msgstr "Nothing can interrupt the party's rest."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:3052 src/OpenGold.Rules.Original/src/combat_session.cpp:3096 src/OpenGold.Rules.Original/src/combat_session.cpp:3109 src/OpenGold.Rules.Original/src/combat_session.cpp:6210 src/OpenGold.Rules.Original/src/combat_session.cpp:6369 src/OpenGold.Rules.Original/src/combat_session.cpp:6538
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:3085 src/OpenGold.Rules.Original/src/combat_session.cpp:3129 src/OpenGold.Rules.Original/src/combat_session.cpp:3142 src/OpenGold.Rules.Original/src/combat_session.cpp:6243 src/OpenGold.Rules.Original/src/combat_session.cpp:6402 src/OpenGold.Rules.Original/src/combat_session.cpp:6571
 msgid "Nothing happens."
 msgstr "Nothing happens."
 
@@ -11129,7 +11129,7 @@ msgstr "OpenGoldBox's"
 msgid "Opportunity Attacks against you have Disadvantage."
 msgstr "Opportunity Attacks against you have Disadvantage."
 
-#: src/OpenGoldBox/combat_view.cpp:4211 src/OpenGoldBox/godot/scenes/combat_demo.tscn:589
+#: src/OpenGoldBox/combat_view.cpp:4210 src/OpenGoldBox/godot/scenes/combat_demo.tscn:589
 msgid "Opportunity attack"
 msgstr "Opportunity attack"
 
@@ -11464,7 +11464,7 @@ msgstr "Party facing {direction}"
 msgid "Party funds"
 msgstr "Party funds"
 
-#: src/OpenGoldBox/combat_view.cpp:3666
+#: src/OpenGoldBox/combat_view.cpp:3665
 msgid "Party incapacitated / defeat"
 msgstr "Party incapacitated / defeat"
 
@@ -11728,7 +11728,7 @@ msgstr "Points to spend"
 msgid "Poison"
 msgstr "Poison"
 
-#: src/OpenGoldBox/combat_view.cpp:3780
+#: src/OpenGoldBox/combat_view.cpp:3779
 msgid "Poison Spray"
 msgstr "Poison Spray"
 
@@ -12187,7 +12187,7 @@ msgstr "Pyramid, the laboratories"
 msgid "Pyramid, the prison of souls"
 msgstr "Pyramid, the prison of souls"
 
-#: src/OpenGoldBox/combat_view.cpp:4610
+#: src/OpenGoldBox/combat_view.cpp:4609
 msgid "QUICK"
 msgstr "QUICK"
 
@@ -12219,11 +12219,11 @@ msgstr "Quick load"
 msgid "Quick load (F9)"
 msgstr "Quick load (F9)"
 
-#: src/OpenGoldBox/combat_view.cpp:4199 src/OpenGoldBox/godot/scenes/combat_demo.tscn:575
+#: src/OpenGoldBox/combat_view.cpp:4198 src/OpenGoldBox/godot/scenes/combat_demo.tscn:575
 msgid "Quick magic: Off"
 msgstr "Quick magic: Off"
 
-#: src/OpenGoldBox/combat_view.cpp:4198
+#: src/OpenGoldBox/combat_view.cpp:4197
 msgid "Quick magic: On"
 msgstr "Quick magic: On"
 
@@ -12301,7 +12301,7 @@ msgstr "Radiant Strikes: your hits with a Melee weapon or an Unarmed Strike deal
 msgid "Rage"
 msgstr "Rage"
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:1938
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:1953
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Rage adds {damage} damage."
 msgstr "Rage adds {damage} damage."
@@ -12575,12 +12575,12 @@ msgstr "Rapier follow-up (Advantage)"
 msgid "Ray of Enfeeblement"
 msgstr "Ray of Enfeeblement"
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:1977
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:1992
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Ray of Enfeeblement subtracts {damage} damage."
 msgstr "Ray of Enfeeblement subtracts {damage} damage."
 
-#: src/OpenGold.Rules.Srd5/src/effect_labels.h:33 src/OpenGoldBox/combat_view.cpp:3785
+#: src/OpenGold.Rules.Srd5/src/effect_labels.h:33 src/OpenGoldBox/combat_view.cpp:3784
 msgid "Ray of Frost"
 msgstr "Ray of Frost"
 
@@ -12600,7 +12600,7 @@ msgstr "Ray of Sickness (Magic Initiate)"
 msgid "Ray of Sickness (level 2 slot)"
 msgstr "Ray of Sickness (level 2 slot)"
 
-#: src/OpenGoldBox/combat_view.cpp:4601
+#: src/OpenGoldBox/combat_view.cpp:4600
 msgid "Reaction"
 msgstr "Reaction"
 
@@ -12628,11 +12628,11 @@ msgstr "Read it in camp: Constitution and its maximum rise by 2. Its magic is th
 msgid "Read languages"
 msgstr "Read languages"
 
-#: src/OpenGoldBox/combat_view.cpp:4289
+#: src/OpenGoldBox/combat_view.cpp:4288
 msgid "Read the encounter text, then Continue."
 msgstr "Read the encounter text, then Continue."
 
-#: src/OpenGoldBox/combat_view.cpp:4096
+#: src/OpenGoldBox/combat_view.cpp:4095
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Read {item}"
 msgstr "Read {item}"
@@ -12722,7 +12722,7 @@ msgstr "Redirect the attack (1 Focus)"
 msgid "Reduce"
 msgstr "Reduce"
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2669
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2684
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Reduce subtracts {damage} damage."
 msgstr "Reduce subtracts {damage} damage."
@@ -12796,7 +12796,7 @@ msgstr "Relentless Rage: dropping to 0 Hit Points while raging without dying, a 
 msgid "Reliable Talent"
 msgstr "Reliable Talent"
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2922
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2937
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Reliable Talent: {name}'s d20 of {roll} counts as 10."
 msgstr "Reliable Talent: {name}'s d20 of {roll} counts as 10."
@@ -13635,7 +13635,7 @@ msgstr "SRD 5.2.1 combat subset | Authored test arena | Original Slums dialogue 
 msgid "STR"
 msgstr "STR"
 
-#: src/OpenGoldBox/combat_view.cpp:3781
+#: src/OpenGoldBox/combat_view.cpp:3780
 msgid "Sacred Flame"
 msgstr "Sacred Flame"
 
@@ -13801,7 +13801,7 @@ msgstr "Scholar Expertise"
 msgid "Scimitar"
 msgstr "Scimitar"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7494
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7527
 msgid "Scimitar +4"
 msgstr "Scimitar +4"
 
@@ -13944,7 +13944,7 @@ msgstr "See normally in magical and nonmagical Darkness."
 msgid "Seeking Spell"
 msgstr "Seeking Spell"
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:1776
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:1791
 msgid "Seeking Spell rerolls the missed attack."
 msgstr "Seeking Spell rerolls the missed attack."
 
@@ -14012,51 +14012,51 @@ msgstr "Select weapon"
 msgid "Selected"
 msgstr "Selected"
 
-#: src/OpenGoldBox/combat_view.cpp:4413
+#: src/OpenGoldBox/combat_view.cpp:4412
 msgid "Selected: Launch or throw. Click a highlighted square, or Arrows: square | Space: launch | Escape: cancel"
 msgstr "Selected: Launch or throw. Click a highlighted square, or Arrows: square | Space: launch | Escape: cancel"
 
-#: src/OpenGoldBox/combat_view.cpp:4399
+#: src/OpenGoldBox/combat_view.cpp:4398
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Selected: Nick attack on {name}. Left/Right: target | Space: use | Escape: cancel"
 msgstr "Selected: Nick attack on {name}. Left/Right: target | Space: use | Escape: cancel"
 
-#: src/OpenGoldBox/combat_view.cpp:4402
+#: src/OpenGoldBox/combat_view.cpp:4401
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Selected: Stabilize on {name}. Left/Right: target | Space: use | Escape: cancel"
 msgstr "Selected: Stabilize on {name}. Left/Right: target | Space: use | Escape: cancel"
 
-#: src/OpenGoldBox/combat_view.cpp:4401
+#: src/OpenGoldBox/combat_view.cpp:4400
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Selected: Throw at {name}. Left/Right: target | Space: use | Escape: cancel"
 msgstr "Selected: Throw at {name}. Left/Right: target | Space: use | Escape: cancel"
 
-#: src/OpenGoldBox/combat_view.cpp:4252
+#: src/OpenGoldBox/combat_view.cpp:4251
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Selected: {action}. Click a destination to move or an enemy to attack."
 msgstr "Selected: {action}. Click a destination to move or an enemy to attack."
 
-#: src/OpenGoldBox/combat_view.cpp:4282
+#: src/OpenGoldBox/combat_view.cpp:4281
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Selected: {action}. Click a highlighted creature."
 msgstr "Selected: {action}. Click a highlighted creature."
 
-#: src/OpenGoldBox/combat_view.cpp:4256
+#: src/OpenGoldBox/combat_view.cpp:4255
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Selected: {action}. Click a highlighted square to move or an enemy to attack."
 msgstr "Selected: {action}. Click a highlighted square to move or an enemy to attack."
 
-#: src/OpenGoldBox/combat_view.cpp:4272
+#: src/OpenGoldBox/combat_view.cpp:4271
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Selected: {action}. Hover to preview, left-click to cast."
 msgstr "Selected: {action}. Hover to preview, left-click to cast."
 
-#: src/OpenGoldBox/combat_view.cpp:4262
+#: src/OpenGoldBox/combat_view.cpp:4261
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Selected: {action}. Hover to preview, left-click to target, right-click to cancel."
 msgstr "Selected: {action}. Hover to preview, left-click to target, right-click to cancel."
 
-#: src/OpenGoldBox/combat_view.cpp:4284
+#: src/OpenGoldBox/combat_view.cpp:4283
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Selected: {action}. Press Space to use it."
 msgstr "Selected: {action}. Press Space to use it."
@@ -14197,7 +14197,7 @@ msgstr "Ship combat. On: with no one at the helm, the ship dodges a ram by its o
 msgid "Ship picture by range"
 msgstr "Ship picture by range"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:41 src/OpenGold.Rules.Srd5/src/effect_labels.h:34 src/OpenGoldBox/combat_view.cpp:3783 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/spells.cpp:41 src/OpenGold.Rules.Srd5/src/effect_labels.h:34 src/OpenGoldBox/combat_view.cpp:3782 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Shocking Grasp"
 msgstr "Shocking Grasp"
 
@@ -14258,7 +14258,7 @@ msgstr "Show available moves"
 msgid "Show character sheet"
 msgstr "Show character sheet"
 
-#: src/OpenGoldBox/combat_view.cpp:4514
+#: src/OpenGoldBox/combat_view.cpp:4513
 msgid "Showing unarmed with the saved body."
 msgstr "Showing unarmed with the saved body."
 
@@ -14391,7 +14391,7 @@ msgstr "Skills"
 msgid "Skip"
 msgstr "Skip"
 
-#: src/OpenGoldBox/combat_view.cpp:3891
+#: src/OpenGoldBox/combat_view.cpp:3890
 msgid "Skip effect"
 msgstr "Skip effect"
 
@@ -14444,7 +14444,7 @@ msgstr "Slippery Mind: proficiency in Wisdom and Charisma saving throws.\nSneak 
 msgid "Slot level 1"
 msgstr "Slot level 1"
 
-#: src/OpenGoldBox/combat_view.cpp:4169
+#: src/OpenGoldBox/combat_view.cpp:4168
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Slot level {level}"
 msgstr "Slot level {level}"
@@ -14850,7 +14850,7 @@ msgstr "Speak/Read Language"
 msgid "Spear"
 msgstr "Spear"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7496
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7529
 msgid "Spear +4"
 msgstr "Spear +4"
 
@@ -15003,7 +15003,7 @@ msgstr "Spirit Guardians"
 msgid "Spirit guardians flit around {name}."
 msgstr "Spirit guardians flit around {name}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:3861 src/OpenGold.Rules.Original/src/rules_module.cpp:5485 src/OpenGold.Rules.Original/src/spells.cpp:49
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:3894 src/OpenGold.Rules.Original/src/rules_module.cpp:5485 src/OpenGold.Rules.Original/src/spells.cpp:49
 msgid "Spiritual Hammer"
 msgstr "Spiritual Hammer"
 
@@ -15331,7 +15331,7 @@ msgstr "Sundabar"
 msgid "Sundered (Sundering Blow)"
 msgstr "Sundered (Sundering Blow)"
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:1762
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:1777
 msgid "Sundering Blow adds 5 to the attack roll."
 msgstr "Sundering Blow adds 5 to the attack roll."
 
@@ -15540,7 +15540,7 @@ msgstr "Target: {target}\nReduce Speed by 10 feet until your next turn starts.\n
 msgid "Teal: party | Orange: enemies\nStone: obstacle | Brown: difficult terrain\nSaving is available in training combat."
 msgstr "Teal: party | Orange: enemies\nStone: obstacle | Brown: difficult terrain\nSaving is available in training combat."
 
-#: src/OpenGoldBox/combat_view.cpp:1043
+#: src/OpenGoldBox/combat_view.cpp:1042
 msgid "Teal: party | Orange: enemies\nWheel: zoom | Shift+wheel: sideways\nMiddle-drag: pan | Scrollbars: navigate"
 msgstr "Teal: party | Orange: enemies\nWheel: zoom | Shift+wheel: sideways\nMiddle-drag: pan | Scrollbars: navigate"
 
@@ -15634,7 +15634,7 @@ msgstr "That cannot be used now"
 msgid "That equipment slot is already in use."
 msgstr "That equipment slot is already in use."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2726 src/OpenGold.Rules.Original/src/combat_session.cpp:3258 src/OpenGoldBox/rolf_tour_rest.cpp:723
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2759 src/OpenGold.Rules.Original/src/combat_session.cpp:3291 src/OpenGoldBox/rolf_tour_rest.cpp:723
 msgid "That has no effect underwater!"
 msgstr "That has no effect underwater!"
 
@@ -15731,7 +15731,7 @@ msgstr "The Fighters' hall trains Fighters, Barbarians, Paladins and Rangers."
 msgid "The Forcecage holds {name}."
 msgstr "The Forcecage holds {name}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:9401
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:9434
 msgid "The Gods intervene!"
 msgstr "The Gods intervene!"
 
@@ -15802,19 +15802,19 @@ msgstr "The Thieves' hall trains Rogues, Bards and Monks."
 msgid "The Wand of Secrets has no charges left."
 msgstr "The Wand of Secrets has no charges left."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:6879
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:6912
 msgid "The acid drains away."
 msgstr "The acid drains away."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:6967 src/OpenGold.Rules.Original/src/ground_combat.cpp:904
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7000 src/OpenGold.Rules.Original/src/ground_combat.cpp:910
 msgid "The air clears a little."
 msgstr "The air clears a little."
 
-#: src/OpenGoldBox/combat_view.cpp:4309
+#: src/OpenGoldBox/combat_view.cpp:4308
 msgid "The attack is fully deflected. Redirect it at the attacker for 1 Focus Point, or decline."
 msgstr "The attack is fully deflected. Redirect it at the attacker for 1 Focus Point, or decline."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:1688
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:1703
 msgid "The attack passes through an illusory double."
 msgstr "The attack passes through an illusory double."
 
@@ -15869,7 +15869,7 @@ msgstr "The character has no levels in a class it trained in"
 msgid "The characters' portraits: the new pictures, or the original game's head and body portraits."
 msgstr "The characters' portraits: the new pictures, or the original game's head and body portraits."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:1966
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:1981
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "The charge adds {damage} damage."
 msgstr "The charge adds {damage} damage."
@@ -16049,7 +16049,7 @@ msgstr "The kinds of items it may ready, as the game's items name them:"
 msgid "The member is already affected"
 msgstr "The member is already affected"
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:1823
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:1838
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "The missile cannot touch {name}."
 msgstr "The missile cannot touch {name}."
@@ -16139,7 +16139,7 @@ msgstr "The party enters a tavern."
 msgid "The party enters the vault."
 msgstr "The party enters the vault."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:8436
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:8469
 msgid "The party fights on."
 msgstr "The party fights on."
 
@@ -16163,7 +16163,7 @@ msgstr "The party has a fine collection of:"
 msgid "The party has acquired the..."
 msgstr "The party has acquired the..."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:8390
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:8423
 msgid "The party has fled."
 msgstr "The party has fled."
 
@@ -16175,7 +16175,7 @@ msgstr "The party has no gems or jewelry."
 msgid "The party has nothing to fix."
 msgstr "The party has nothing to fix."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:8391
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:8424
 msgid "The party is defeated."
 msgstr "The party is defeated."
 
@@ -16217,7 +16217,7 @@ msgstr "The party takes the money."
 msgid "The party takes {loot}."
 msgstr "The party takes {loot}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:8389 src/OpenGold.Rules.Original/src/combat_session.cpp:8454
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:8422 src/OpenGold.Rules.Original/src/combat_session.cpp:8487
 msgid "The party wins the fight."
 msgstr "The party wins the fight."
 
@@ -16427,7 +16427,7 @@ msgstr "The way to the nomad camp is not in the game yet."
 msgid "The way to the western wilderness is not in the game yet."
 msgstr "The way to the western wilderness is not in the game yet."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2981
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2996
 msgid "The weapon adds 2 more against the Undead."
 msgstr "The weapon adds 2 more against the Undead."
 
@@ -16440,7 +16440,7 @@ msgstr "The weapon is full."
 msgid "The weapon will not stay in {name}'s hand and burns for {damage} magic damage."
 msgstr "The weapon will not stay in {name}'s hand and burns for {damage} magic damage."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:1812
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:1827
 msgid "The wind deflects the shot."
 msgstr "The wind deflects the shot."
 
@@ -16850,7 +16850,7 @@ msgstr "Training arena"
 msgid "Training choices pending"
 msgstr "Training choices pending"
 
-#: src/OpenGoldBox/combat_view.cpp:1638
+#: src/OpenGoldBox/combat_view.cpp:1637
 msgid "Training combat saved."
 msgstr "Training combat saved."
 
@@ -17127,7 +17127,7 @@ msgstr "Two more Metamagic options.\nA sixth cantrip."
 msgid "Two pieces of the Oracle"
 msgstr "Two pieces of the Oracle"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7491
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7524
 msgid "Two-Handed Sword +4"
 msgstr "Two-Handed Sword +4"
 
@@ -17155,7 +17155,7 @@ msgstr "Tyranthraxus, the vampire"
 msgid "Unable to continue"
 msgstr "Unable to continue"
 
-#: src/OpenGoldBox/combat_view.cpp:3645
+#: src/OpenGoldBox/combat_view.cpp:3644
 msgid "Unable to load rules"
 msgstr "Unable to load rules"
 
@@ -17419,7 +17419,7 @@ msgstr "Use it while exploring, a charge each time: it points out the nearest hi
 msgid "Use new"
 msgstr "Use new"
 
-#: src/OpenGoldBox/combat_view.cpp:4330
+#: src/OpenGoldBox/combat_view.cpp:4329
 msgid "Use or decline the opportunity attack."
 msgstr "Use or decline the opportunity attack."
 
@@ -17543,7 +17543,7 @@ msgstr "Vex ({source}): source's next attack against this creature has Advantage
 msgid "Vicious Mockery"
 msgstr "Vicious Mockery"
 
-#: src/OpenGoldBox/combat_view.cpp:3664
+#: src/OpenGoldBox/combat_view.cpp:3663
 msgid "Victory"
 msgstr "Victory"
 
@@ -17864,7 +17864,7 @@ msgstr "Weapon specializations"
 msgid "Weapon training"
 msgstr "Weapon training"
 
-#: src/OpenGoldBox/combat_view.cpp:3602 src/OpenGoldBox/rolf_tour_view.cpp:3880
+#: src/OpenGoldBox/combat_view.cpp:3601 src/OpenGoldBox/rolf_tour_view.cpp:3880
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Weapon: {weapon}"
 msgstr "Weapon: {weapon}"
@@ -18347,44 +18347,44 @@ msgstr "Yellow: the party cannot afford it."
 msgid "Yes"
 msgstr "Yes"
 
-#: src/OpenGoldBox/combat_view.cpp:4304
+#: src/OpenGoldBox/combat_view.cpp:4303
 msgid "You are hit. Cast Shield (+5 AC) or decline."
 msgstr "You are hit. Cast Shield (+5 AC) or decline."
 
-#: src/OpenGoldBox/combat_view.cpp:4306
+#: src/OpenGoldBox/combat_view.cpp:4305
 msgid "You are hit. Deflect the attack (1d10 + Dexterity + Monk level less damage) or decline."
 msgstr "You are hit. Deflect the attack (1d10 + Dexterity + Monk level less damage) or decline."
 
-#: src/OpenGoldBox/combat_view.cpp:4321
+#: src/OpenGoldBox/combat_view.cpp:4320
 msgid "You are hit. Halve the damage with Uncanny Dodge, or decline."
 msgstr "You are hit. Halve the damage with Uncanny Dodge, or decline."
 
-#: src/OpenGoldBox/combat_view.cpp:4323
+#: src/OpenGoldBox/combat_view.cpp:4322
 msgid "You are hit. Resist this damage type for the rest of the turn with Superior Hunter's Defense, or decline."
 msgstr "You are hit. Resist this damage type for the rest of the turn with Superior Hunter's Defense, or decline."
 
-#: src/OpenGoldBox/combat_view.cpp:4315
+#: src/OpenGoldBox/combat_view.cpp:4314
 msgid "You are hit. Use Stone's Endurance (1d12 + Constitution modifier less damage), or decline."
 msgstr "You are hit. Use Stone's Endurance (1d12 + Constitution modifier less damage), or decline."
 
-#: src/OpenGoldBox/combat_view.cpp:4300
+#: src/OpenGoldBox/combat_view.cpp:4299
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "You are hit: {total} against AC {ac}. Cast Shield (+5 AC) or decline."
 msgstr "You are hit: {total} against AC {ac}. Cast Shield (+5 AC) or decline."
 
-#: src/OpenGoldBox/combat_view.cpp:4312
+#: src/OpenGoldBox/combat_view.cpp:4311
 msgid "You are hurt. Cast Hellish Rebuke at the attacker, or decline."
 msgstr "You are hurt. Cast Hellish Rebuke at the attacker, or decline."
 
-#: src/OpenGoldBox/combat_view.cpp:4326
+#: src/OpenGoldBox/combat_view.cpp:4325
 msgid "You are hurt. Strike back at the attacker with a melee attack (Retaliation), or decline."
 msgstr "You are hurt. Strike back at the attacker with a melee attack (Retaliation), or decline."
 
-#: src/OpenGoldBox/combat_view.cpp:4318
+#: src/OpenGoldBox/combat_view.cpp:4317
 msgid "You are hurt. Strike the attacker with Storm's Thunder (1d8 Thunder damage), or decline."
 msgstr "You are hurt. Strike the attacker with Storm's Thunder (1d8 Thunder damage), or decline."
 
-#: src/OpenGoldBox/combat_view.cpp:2063
+#: src/OpenGoldBox/combat_view.cpp:2062
 msgid "You cannot run off the battlefield now: an enemy is faster, you have no movement left, or you must stay."
 msgstr "You cannot run off the battlefield now: an enemy is faster, you have no movement left, or you must stay."
 
@@ -18472,7 +18472,7 @@ msgstr "Your hands are full!"
 msgid "Your melee weapon is your pact weapon: proficiency, Charisma for its attack and damage rolls, and Necrotic, Psychic or Radiant damage if you like."
 msgstr "Your melee weapon is your pact weapon: proficiency, Charisma for its attack and damage rolls, and Necrotic, Psychic or Radiant damage if you like."
 
-#: src/OpenGoldBox/combat_view.cpp:3665 src/OpenGoldBox/rolf_tour_view.cpp:2746
+#: src/OpenGoldBox/combat_view.cpp:3664 src/OpenGoldBox/rolf_tour_view.cpp:2746
 msgid "Your party flees the battle."
 msgstr "Your party flees the battle."
 
@@ -18480,7 +18480,7 @@ msgstr "Your party flees the battle."
 msgid "Your party has been defeated."
 msgstr "Your party has been defeated."
 
-#: src/OpenGoldBox/combat_view.cpp:4331
+#: src/OpenGoldBox/combat_view.cpp:4330
 msgid "Your party is fleeing."
 msgstr "Your party is fleeing."
 
@@ -18554,6 +18554,10 @@ msgstr "ability score improvement"
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "all damage"
 msgstr "all damage"
+
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+msgid "an unarmed strike"
+msgstr "an unarmed strike"
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "at 0 Hit Points"
@@ -18977,7 +18981,7 @@ msgstr "{ability} +{bonus}"
 msgid "{ability} {minimum}"
 msgstr "{ability} {minimum}"
 
-#: src/OpenGoldBox/combat_view.cpp:4044
+#: src/OpenGoldBox/combat_view.cpp:4043
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{action} ({count} left)"
 msgstr "{action} ({count} left)"
@@ -18987,7 +18991,12 @@ msgstr "{action} ({count} left)"
 msgid "{actor} -> {target}: d20 {roll} + {bonus} vs AC {ac}{disadvantage} misses."
 msgstr "{actor} -> {target}: d20 {roll} + {bonus} vs AC {ac}{disadvantage} misses."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:1510
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:1518
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "{actor} -> {target}: d20 {roll} + {bonus} vs AC {ac}{disadvantage}{savage} {hit} for {damage} damage{grip} with {weapon_used}."
+msgstr "{actor} -> {target}: d20 {roll} + {bonus} vs AC {ac}{disadvantage}{savage} {hit} for {damage} damage{grip} with {weapon_used}."
+
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:1524
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{actor} -> {target}: d20 {roll} + {bonus} vs AC {ac}{disadvantage}{savage} {hit} for {damage} damage{grip}."
 msgstr "{actor} -> {target}: d20 {roll} + {bonus} vs AC {ac}{disadvantage}{savage} {hit} for {damage} damage{grip}."
@@ -19032,92 +19041,97 @@ msgstr "{amount} platinum"
 msgid "{amount} steel"
 msgstr "{amount} steel"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:1697
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:1730
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{attacker} attaches to {name}."
 msgstr "{attacker} attaches to {name}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:863 src/OpenGold.Rules.Original/src/ground_combat.cpp:497
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:883 src/OpenGold.Rules.Original/src/ground_combat.cpp:497
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{attacker} backstabs {name}."
 msgstr "{attacker} backstabs {name}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:1708 src/OpenGold.Rules.Original/src/combat_session.cpp:1982
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:1741 src/OpenGold.Rules.Original/src/combat_session.cpp:2015
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{attacker} constricts {name}."
 msgstr "{attacker} constricts {name}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:6693
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:6726
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{attacker} drinks {name}'s blood for {damage}."
 msgstr "{attacker} drinks {name}'s blood for {damage}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:1983
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2016
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{attacker} engulfs {name}."
 msgstr "{attacker} engulfs {name}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:1764
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:1797
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{attacker} grabs {name}."
 msgstr "{attacker} grabs {name}."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:3092
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:3107
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{attacker} hits one of {name}'s duplicates, which vanishes."
 msgstr "{attacker} hits one of {name}'s duplicates, which vanishes."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:946 src/OpenGold.Rules.Original/src/ground_combat.cpp:544 src/OpenGold.Rules.Original/src/ground_combat.cpp:56 src/OpenGold.Rules.Original/src/ground_combat.cpp:75
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:802 src/OpenGold.Rules.Original/src/ground_combat.cpp:56 src/OpenGold.Rules.Original/src/ground_combat.cpp:75
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{attacker} hits {name} for {damage}."
 msgstr "{attacker} hits {name} for {damage}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:1957
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:794
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "{attacker} hits {name} with {weapon_used} for {damage} damage."
+msgstr "{attacker} hits {name} with {weapon_used} for {damage} damage."
+
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:1990
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{attacker} hugs {name}."
 msgstr "{attacker} hugs {name}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:4428 src/OpenGold.Rules.Original/src/combat_session.cpp:5064 src/OpenGold.Rules.Original/src/combat_session.cpp:900 src/OpenGold.Rules.Original/src/ground_combat.cpp:579
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:4461 src/OpenGold.Rules.Original/src/combat_session.cpp:5097 src/OpenGold.Rules.Original/src/combat_session.cpp:920 src/OpenGold.Rules.Original/src/ground_combat.cpp:577
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{attacker} misses {name}."
 msgstr "{attacker} misses {name}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:6569
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:6602
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{attacker} rakes {name}."
 msgstr "{attacker} rakes {name}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:6716
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:6749
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{attacker} slays the helpless {name}."
 msgstr "{attacker} slays the helpless {name}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:6648
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:6681
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{attacker} squeezes {name} for {damage}."
 msgstr "{attacker} squeezes {name} for {damage}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:1371 src/OpenGold.Rules.Original/src/ground_combat.cpp:951
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:1404 src/OpenGold.Rules.Original/src/ground_combat.cpp:957
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{attacker} strikes from guard."
 msgstr "{attacker} strikes from guard."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7508
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7541
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{attacker} strikes with a {weapon}."
 msgstr "{attacker} strikes with a {weapon}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:1336
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:1369
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{attacker} strikes {name} leaving."
 msgstr "{attacker} strikes {name} leaving."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:1856
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:1871
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{attacker} strikes {name}'s displaced image."
 msgstr "{attacker} strikes {name}'s displaced image."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:1280
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:1313
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{attacker} sweeps."
 msgstr "{attacker} sweeps."
@@ -19861,12 +19875,12 @@ msgstr "{name} Wisdom save: d20 {roll} + {bonus} (Aura of Protection +{aura}) vs
 msgid "{name} Wisdom save: d20 {roll} + {bonus} vs DC {dc} ({result})."
 msgstr "{name} Wisdom save: d20 {roll} + {bonus} vs DC {dc} ({result})."
 
-#: src/OpenGold.Rules.Original/src/area_forecast.cpp:1145 src/OpenGold.Rules.Original/src/combat_session.cpp:9294 src/OpenGold.Rules.Original/src/monster_ai.cpp:1325 src/OpenGold.Rules.Original/src/monster_ai.cpp:1568
+#: src/OpenGold.Rules.Original/src/area_forecast.cpp:1145 src/OpenGold.Rules.Original/src/combat_session.cpp:9327 src/OpenGold.Rules.Original/src/monster_ai.cpp:1325 src/OpenGold.Rules.Original/src/monster_ai.cpp:1568
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} aborts the spell."
 msgstr "{name} aborts the spell."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:1658
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:1673
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} adds Sneak Attack: {count}d6 for {damage} extra damage."
 msgstr "{name} adds Sneak Attack: {count}d6 for {damage} extra damage."
@@ -19881,7 +19895,7 @@ msgstr "{name} adds {amount} with Peerless Skill, not enough; the use is kept."
 msgid "{name} adds {amount} with Peerless Skill, turning the roll into a success."
 msgstr "{name} adds {amount} with Peerless Skill, turning the roll into a success."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:1640
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:1655
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} adds {count}d{sides} for {damage} extra damage (Advantage)."
 msgstr "{name} adds {count}d{sides} for {damage} extra damage (Advantage)."
@@ -19896,22 +19910,22 @@ msgstr "{name} adds {die} to the check (Dark One's Own Luck)."
 msgid "{name} adds {die} to the save (Dark One's Own Luck)."
 msgstr "{name} adds {die} to the save (Dark One's Own Luck)."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:3508
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:3541
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} ages."
 msgstr "{name} ages."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2034
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2049
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} attaches to {target}."
 msgstr "{name} attaches to {target}."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2704
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2719
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} attacks recklessly."
 msgstr "{name} attacks recklessly."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2712
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2727
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} attempts a Stunning Strike."
 msgstr "{name} attempts a Stunning Strike."
@@ -19936,7 +19950,7 @@ msgstr "{name} automatically fails the {ability} save while Unconscious."
 msgid "{name} automatically fails the {ability} save while asleep."
 msgstr "{name} automatically fails the {ability} save while asleep."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7542
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7575
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} avoids it."
 msgstr "{name} avoids it."
@@ -19946,12 +19960,12 @@ msgstr "{name} avoids it."
 msgid "{name} becomes a blazing shape."
 msgstr "{name} becomes a blazing shape."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:4716
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:4749
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} becomes flesh."
 msgstr "{name} becomes flesh."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:4130
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:4163
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} becomes younger."
 msgstr "{name} becomes younger."
@@ -19961,7 +19975,7 @@ msgstr "{name} becomes younger."
 msgid "{name} begins a Magic Circle against {types}."
 msgstr "{name} begins a Magic Circle against {types}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2324 src/OpenGold.Rules.Srd5/src/session_spells.cpp:751 src/OpenGold.Rules.Srd5/src/session_zones.cpp:1334
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2357 src/OpenGold.Rules.Srd5/src/session_spells.cpp:751 src/OpenGold.Rules.Srd5/src/session_zones.cpp:1334
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} begins casting {spell}."
 msgstr "{name} begins casting {spell}."
@@ -19971,7 +19985,7 @@ msgstr "{name} begins casting {spell}."
 msgid "{name} begins to turn to stone."
 msgstr "{name} begins to turn to stone."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2111
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2144
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} belches in satisfaction."
 msgstr "{name} belches in satisfaction."
@@ -20051,7 +20065,7 @@ msgstr "{name} buys {item}."
 msgid "{name} can put down the cursed weapon."
 msgstr "{name} can put down the cursed weapon."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2912 src/OpenGold.Rules.Original/src/combat_session.cpp:4948
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2945 src/OpenGold.Rules.Original/src/combat_session.cpp:4981
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} can see."
 msgstr "{name} can see."
@@ -20091,12 +20105,12 @@ msgstr "{name} cannot get away and charges in panic!"
 msgid "{name} cannot get away and must stay."
 msgstr "{name} cannot get away and must stay."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:8251 src/OpenGold.Rules.Srd5/src/session_items.cpp:831
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:8284 src/OpenGold.Rules.Srd5/src/session_items.cpp:831
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} cannot get away."
 msgstr "{name} cannot get away."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2385
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2418
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} cannot go there."
 msgstr "{name} cannot go there."
@@ -20191,7 +20205,7 @@ msgstr "{name} casts {spell} at {target}."
 msgid "{name} casts {spell} for {damage} {type} damage."
 msgstr "{name} casts {spell} for {damage} {type} damage."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2722 src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2441 src/OpenGold.Rules.Srd5/src/session_dispatch.cpp:186 src/OpenGold.Rules.Srd5/src/session_spells.cpp:1613 src/OpenGold.Rules.Srd5/src/session_spells.cpp:2823 src/OpenGold.Rules.Srd5/src/session_spells.cpp:4141 src/OpenGold.Rules.Srd5/src/session_zones.cpp:2536
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2755 src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2456 src/OpenGold.Rules.Srd5/src/session_dispatch.cpp:186 src/OpenGold.Rules.Srd5/src/session_spells.cpp:1613 src/OpenGold.Rules.Srd5/src/session_spells.cpp:2823 src/OpenGold.Rules.Srd5/src/session_spells.cpp:4141 src/OpenGold.Rules.Srd5/src/session_zones.cpp:2536
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} casts {spell}."
 msgstr "{name} casts {spell}."
@@ -20216,7 +20230,7 @@ msgstr "{name} charges."
 msgid "{name} coats a weapon with Basic Poison."
 msgstr "{name} coats a weapon with Basic Poison."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:5938
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:5971
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} collapses."
 msgstr "{name} collapses."
@@ -20236,12 +20250,12 @@ msgstr "{name} copies the spell into the spellbook."
 msgid "{name} creates a level-{level} spell slot."
 msgstr "{name} creates a level-{level} spell slot."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:5697
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:5730
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} creates a noxious cloud."
 msgstr "{name} creates a noxious cloud."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:5697
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:5730
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} creates a poisonous cloud."
 msgstr "{name} creates a poisonous cloud."
@@ -20276,12 +20290,12 @@ msgstr "{name} death save: {roll} + {bonus} (Aura of Protection)"
 msgid "{name} deflects {damage} damage."
 msgstr "{name} deflects {damage} damage."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:6787 src/OpenGold.Rules.Original/src/combat_session.cpp:6850
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:6820 src/OpenGold.Rules.Original/src/combat_session.cpp:6883
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} dies from disease."
 msgstr "{name} dies from disease."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:6942
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:6975
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} dies from poison."
 msgstr "{name} dies from poison."
@@ -20306,22 +20320,22 @@ msgstr "{name} dies."
 msgid "{name} disengages."
 msgstr "{name} disengages."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:4675
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:4708
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} disintegrates."
 msgstr "{name} disintegrates."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7273
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7306
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} dissolves into acid."
 msgstr "{name} dissolves into acid."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7947
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7980
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} dissolves {target}'s armor!"
 msgstr "{name} dissolves {target}'s armor!"
 
-#: src/OpenGold.Rules.Original/src/ground_combat.cpp:1315 src/OpenGold.Rules.Srd5/src/session_dispatch.cpp:2208
+#: src/OpenGold.Rules.Original/src/ground_combat.cpp:1321 src/OpenGold.Rules.Srd5/src/session_dispatch.cpp:2208
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} dodges."
 msgstr "{name} dodges."
@@ -20356,7 +20370,7 @@ msgstr "{name} doesn't qualify."
 msgid "{name} douses the blade."
 msgstr "{name} douses the blade."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:4979
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:5012
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} drops dead."
 msgstr "{name} drops dead."
@@ -20406,12 +20420,12 @@ msgstr "{name} equips {items}."
 msgid "{name} exhales Dragon's Breath."
 msgstr "{name} exhales Dragon's Breath."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7198 src/OpenGold.Rules.Original/src/combat_session.cpp:7215 src/OpenGold.Rules.Original/src/combat_session.cpp:7229 src/OpenGold.Rules.Original/src/game_specials.cpp:1516
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7231 src/OpenGold.Rules.Original/src/combat_session.cpp:7248 src/OpenGold.Rules.Original/src/combat_session.cpp:7262 src/OpenGold.Rules.Original/src/game_specials.cpp:1516
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} explodes."
 msgstr "{name} explodes."
 
-#: src/OpenGold.Rules.Original/src/ground_combat.cpp:1100
+#: src/OpenGold.Rules.Original/src/ground_combat.cpp:1106
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} fails at use jetpack."
 msgstr "{name} fails at use jetpack."
@@ -20426,7 +20440,7 @@ msgstr "{name} fails the Zero-G roll."
 msgid "{name} fails to hide."
 msgstr "{name} fails to hide."
 
-#: src/OpenGold.Rules.Original/src/ground_combat.cpp:985
+#: src/OpenGold.Rules.Original/src/ground_combat.cpp:991
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} fails to intimidate."
 msgstr "{name} fails to intimidate."
@@ -20456,12 +20470,12 @@ msgstr "{name} falls asleep."
 msgid "{name} falls back down."
 msgstr "{name} falls back down."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:6925
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:6958
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} falls dead."
 msgstr "{name} falls dead."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:1465 src/OpenGold.Rules.Original/src/combat_session.cpp:2218 src/OpenGold.Rules.Srd5/src/session_attacks.cpp:431 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:1498 src/OpenGold.Rules.Original/src/combat_session.cpp:2251 src/OpenGold.Rules.Srd5/src/session_attacks.cpp:431 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} falls unconscious."
 msgstr "{name} falls unconscious."
@@ -20476,7 +20490,7 @@ msgstr "{name} falls upward."
 msgid "{name} fights on with {hp} Hit Points (Relentless Rage)."
 msgstr "{name} fights on with {hp} Hit Points (Relentless Rage)."
 
-#: src/OpenGoldBox/combat_view.cpp:4294
+#: src/OpenGoldBox/combat_view.cpp:4293
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} fights under computer control (Quick). Space or Take control: play the party yourself."
 msgstr "{name} fights under computer control (Quick). Space or Take control: play the party yourself."
@@ -20526,7 +20540,7 @@ msgstr "{name} flashes a ray."
 msgid "{name} flees from {caster}."
 msgstr "{name} flees from {caster}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:8191 src/OpenGold.Rules.Srd5/src/session_items.cpp:718
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:8224 src/OpenGold.Rules.Srd5/src/session_items.cpp:718
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} flees in panic."
 msgstr "{name} flees in panic."
@@ -20566,7 +20580,7 @@ msgstr "{name} gains Resistance against {type} damage."
 msgid "{name} gains Resistance to {type} damage."
 msgstr "{name} gains Resistance to {type} damage."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:3884
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:3917
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} gains an item."
 msgstr "{name} gains an item."
@@ -20581,7 +20595,7 @@ msgstr "{name} gains experience."
 msgid "{name} gains {experience} experience."
 msgstr "{name} gains {experience} experience."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:1560 src/OpenGold.Rules.Srd5/src/session_mastery.cpp:334
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:1575 src/OpenGold.Rules.Srd5/src/session_mastery.cpp:334
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} gains {mastery} from {source}."
 msgstr "{name} gains {mastery} from {source}."
@@ -20591,7 +20605,7 @@ msgstr "{name} gains {mastery} from {source}."
 msgid "{name} gains {spell}."
 msgstr "{name} gains {spell}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7350 src/OpenGold.Rules.Original/src/game_specials.cpp:1610
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7383 src/OpenGold.Rules.Original/src/game_specials.cpp:1610
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} gates in."
 msgstr "{name} gates in."
@@ -20601,7 +20615,7 @@ msgstr "{name} gates in."
 msgid "{name} gazes."
 msgstr "{name} gazes."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:6072 src/OpenGold.Rules.Original/src/combat_session.cpp:7305 src/OpenGold.Rules.Srd5/src/session_turns.cpp:139 src/OpenGold.Rules.Srd5/src/session_turns.cpp:345
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:6105 src/OpenGold.Rules.Original/src/combat_session.cpp:7338 src/OpenGold.Rules.Srd5/src/session_turns.cpp:139 src/OpenGold.Rules.Srd5/src/session_turns.cpp:345
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} gets back up."
 msgstr "{name} gets back up."
@@ -20616,17 +20630,17 @@ msgstr "{name} gives vitality to {target}."
 msgid "{name} goes berserk."
 msgstr "{name} goes berserk."
 
-#: src/OpenGold.Rules.Original/src/ground_combat.cpp:852
+#: src/OpenGold.Rules.Original/src/ground_combat.cpp:858
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} goes down, and is dying."
 msgstr "{name} goes down, and is dying."
 
-#: src/OpenGold.Rules.Original/src/ground_combat.cpp:853
+#: src/OpenGold.Rules.Original/src/ground_combat.cpp:859
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} goes down, comatose."
 msgstr "{name} goes down, comatose."
 
-#: src/OpenGold.Rules.Original/src/ground_combat.cpp:851
+#: src/OpenGold.Rules.Original/src/ground_combat.cpp:857
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} goes down."
 msgstr "{name} goes down."
@@ -20636,7 +20650,7 @@ msgstr "{name} goes down."
 msgid "{name} goes into a frenzy."
 msgstr "{name} goes into a frenzy."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:8244
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:8277
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} got away."
 msgstr "{name} got away."
@@ -20651,12 +20665,12 @@ msgstr "{name} grovels."
 msgid "{name} grows drowsy."
 msgstr "{name} grows drowsy."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:5364
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:5397
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} grows."
 msgstr "{name} grows."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:9334 src/OpenGold.Rules.Original/src/ground_combat.cpp:1345 src/OpenGold.Rules.Original/src/monster_ai.cpp:297
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:9367 src/OpenGold.Rules.Original/src/ground_combat.cpp:1351 src/OpenGold.Rules.Original/src/monster_ai.cpp:297
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} guards."
 msgstr "{name} guards."
@@ -20686,7 +20700,7 @@ msgstr "{name} has Disadvantage on its next attack roll."
 msgid "{name} has already trained in this at this level."
 msgstr "{name} has already trained in this at this level."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:3830
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:3863
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} has an item un-cursed."
 msgstr "{name} has an item un-cursed."
@@ -20696,7 +20710,7 @@ msgstr "{name} has an item un-cursed."
 msgid "{name} has been raised from the dead"
 msgstr "{name} has been raised from the dead"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:4801
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:4834
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} has been reduced."
 msgstr "{name} has been reduced."
@@ -20751,12 +20765,12 @@ msgstr "{name} invokes Dispel Magic."
 msgid "{name} is Blinded and Stunned."
 msgstr "{name} is Blinded and Stunned."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2057
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2072
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is Blinded by the holy aura."
 msgstr "{name} is Blinded by the holy aura."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2836 src/OpenGold.Rules.Srd5/src/session_spells.cpp:1143 src/OpenGold.Rules.Srd5/src/session_zones.cpp:1642 src/OpenGold.Rules.Srd5/src/session_zones.cpp:2248 src/OpenGold.Rules.Srd5/src/session_zones.cpp:601 src/OpenGold.Rules.Srd5/src/session_zones.cpp:620 src/OpenGold.Rules.Srd5/src/session_zones.cpp:680
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2851 src/OpenGold.Rules.Srd5/src/session_spells.cpp:1143 src/OpenGold.Rules.Srd5/src/session_zones.cpp:1642 src/OpenGold.Rules.Srd5/src/session_zones.cpp:2248 src/OpenGold.Rules.Srd5/src/session_zones.cpp:601 src/OpenGold.Rules.Srd5/src/session_zones.cpp:620 src/OpenGold.Rules.Srd5/src/session_zones.cpp:680
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is Blinded."
 msgstr "{name} is Blinded."
@@ -20816,7 +20830,7 @@ msgstr "{name} is Restrained."
 msgid "{name} is Stable, and Poisoned and Paralyzed for an hour."
 msgstr "{name} is Stable, and Poisoned and Paralyzed for an hour."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2718 src/OpenGold.Rules.Srd5/src/session_spells.cpp:337
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2733 src/OpenGold.Rules.Srd5/src/session_spells.cpp:337
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is Stunned."
 msgstr "{name} is Stunned."
@@ -20831,27 +20845,27 @@ msgstr "{name} is addled."
 msgid "{name} is affected by the evil stench."
 msgstr "{name} is affected by the evil stench."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:4841 src/OpenGold.Rules.Original/src/combat_session.cpp:5315 src/OpenGold.Rules.Original/src/combat_session.cpp:6056
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:4874 src/OpenGold.Rules.Original/src/combat_session.cpp:5348 src/OpenGold.Rules.Original/src/combat_session.cpp:6089
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is affected by {spell}."
 msgstr "{name} is affected by {spell}."
 
-#: src/OpenGold.Rules.Original/src/ground_combat.cpp:823
+#: src/OpenGold.Rules.Original/src/ground_combat.cpp:829
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is affected."
 msgstr "{name} is affected."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7105
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7138
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is afraid."
 msgstr "{name} is afraid."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2410
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2443
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is already affected."
 msgstr "{name} is already affected."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:6041
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:6074
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is animated."
 msgstr "{name} is animated."
@@ -20866,12 +20880,12 @@ msgstr "{name} is at the highest level."
 msgid "{name} is bandaged and stable."
 msgstr "{name} is bandaged and stable."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:9353 src/OpenGold.Rules.Original/src/ground_combat.cpp:1074
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:9386 src/OpenGold.Rules.Original/src/ground_combat.cpp:1080
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is bandaged."
 msgstr "{name} is bandaged."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7579 src/OpenGold.Rules.Srd5/src/session_spells.cpp:989
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7612 src/OpenGold.Rules.Srd5/src/session_spells.cpp:989
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is banished."
 msgstr "{name} is banished."
@@ -20881,12 +20895,12 @@ msgstr "{name} is banished."
 msgid "{name} is befuddled: no spells or Magic actions."
 msgstr "{name} is befuddled: no spells or Magic actions."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:1795
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:1828
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is beheaded."
 msgstr "{name} is beheaded."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:1752
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:1785
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is being crushed."
 msgstr "{name} is being crushed."
@@ -20896,7 +20910,7 @@ msgstr "{name} is being crushed."
 msgid "{name} is blinded by smoke."
 msgstr "{name} is blinded by smoke."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:5770
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:5803
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is burned by acid."
 msgstr "{name} is burned by acid."
@@ -20911,7 +20925,7 @@ msgstr "{name} is changed back to flesh"
 msgid "{name} is charmed by Snake Charm."
 msgstr "{name} is charmed by Snake Charm."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:1725
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:1758
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is charmed."
 msgstr "{name} is charmed."
@@ -20931,7 +20945,7 @@ msgstr "{name} is coughing."
 msgid "{name} is covered in oil."
 msgstr "{name} is covered in oil."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:1687
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:1720
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is crippled by venom."
 msgstr "{name} is crippled by venom."
@@ -20941,12 +20955,12 @@ msgstr "{name} is crippled by venom."
 msgid "{name} is cured of disease"
 msgstr "{name} is cured of disease"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2992 src/OpenGold.Rules.Original/src/combat_session.cpp:3018 src/OpenGold.Rules.Original/src/combat_session.cpp:3139 src/OpenGold.Rules.Original/src/combat_session.cpp:4943 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:3025 src/OpenGold.Rules.Original/src/combat_session.cpp:3051 src/OpenGold.Rules.Original/src/combat_session.cpp:3172 src/OpenGold.Rules.Original/src/combat_session.cpp:4976 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is cured."
 msgstr "{name} is cured."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2021
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2036
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is cursed."
 msgstr "{name} is cursed."
@@ -20956,17 +20970,17 @@ msgstr "{name} is cursed."
 msgid "{name} is cursed: {curse}."
 msgstr "{name} is cursed: {curse}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:5813
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:5846
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is cut by the blades."
 msgstr "{name} is cut by the blades."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2794
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2809
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is dazed."
 msgstr "{name} is dazed."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2209 src/OpenGold.Rules.Original/src/combat_session.cpp:2240
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2242 src/OpenGold.Rules.Original/src/combat_session.cpp:2273
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is dead forever."
 msgstr "{name} is dead forever."
@@ -20976,7 +20990,7 @@ msgstr "{name} is dead forever."
 msgid "{name} is defeated."
 msgstr "{name} is defeated."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:5019 src/OpenGold.Rules.Original/src/combat_session.cpp:6198 src/OpenGold.Rules.Original/src/combat_session.cpp:6357 src/OpenGold.Rules.Original/src/combat_session.cpp:6526
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:5052 src/OpenGold.Rules.Original/src/combat_session.cpp:6231 src/OpenGold.Rules.Original/src/combat_session.cpp:6390 src/OpenGold.Rules.Original/src/combat_session.cpp:6559
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is destroyed."
 msgstr "{name} is destroyed."
@@ -20986,7 +21000,7 @@ msgstr "{name} is destroyed."
 msgid "{name} is detoxified"
 msgstr "{name} is detoxified"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:1648 src/OpenGold.Rules.Original/src/combat_session.cpp:1670 src/OpenGold.Rules.Original/src/combat_session.cpp:1882 src/OpenGold.Rules.Original/src/combat_session.cpp:1898 src/OpenGold.Rules.Original/src/combat_session.cpp:2017
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:1681 src/OpenGold.Rules.Original/src/combat_session.cpp:1703 src/OpenGold.Rules.Original/src/combat_session.cpp:1915 src/OpenGold.Rules.Original/src/combat_session.cpp:1931 src/OpenGold.Rules.Original/src/combat_session.cpp:2050
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is diseased."
 msgstr "{name} is diseased."
@@ -20996,17 +21010,17 @@ msgstr "{name} is diseased."
 msgid "{name} is disintegrated."
 msgstr "{name} is disintegrated."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:1928 src/OpenGold.Rules.Original/src/combat_session.cpp:5979
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:1961 src/OpenGold.Rules.Original/src/combat_session.cpp:6012
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is dispelled."
 msgstr "{name} is dispelled."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7605 src/OpenGold.Rules.Original/src/combat_session.cpp:7650
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7638 src/OpenGold.Rules.Original/src/combat_session.cpp:7683
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is disrupted."
 msgstr "{name} is disrupted."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7941
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7974
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is dissolving {target}'s armor!"
 msgstr "{name} is dissolving {target}'s armor!"
@@ -21016,22 +21030,22 @@ msgstr "{name} is dissolving {target}'s armor!"
 msgid "{name} is dominated by {caster}."
 msgstr "{name} is dominated by {caster}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2144
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2177
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is drained 2 levels."
 msgstr "{name} is drained 2 levels."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2144
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2177
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is drained a level."
 msgstr "{name} is drained a level."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:1473
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:1506
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is dying."
 msgstr "{name} is dying."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2414
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2447
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is empowered."
 msgstr "{name} is empowered."
@@ -21041,7 +21055,7 @@ msgstr "{name} is empowered."
 msgid "{name} is enfeebled."
 msgstr "{name} is enfeebled."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:6833 src/OpenGold.Rules.Original/src/combat_session.cpp:6841
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:6866 src/OpenGold.Rules.Original/src/combat_session.cpp:6874
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is engulfed by green fire!"
 msgstr "{name} is engulfed by green fire!"
@@ -21071,7 +21085,7 @@ msgstr "{name} is fighting with snakes."
 msgid "{name} is flesh again."
 msgstr "{name} is flesh again."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:8163
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:8196
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is forced to flee."
 msgstr "{name} is forced to flee."
@@ -21081,12 +21095,12 @@ msgstr "{name} is forced to flee."
 msgid "{name} is forced to take the Dodge action."
 msgstr "{name} is forced to take the Dodge action."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2390
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2423
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is free to move."
 msgstr "{name} is free to move."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7144
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7177
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is frightened."
 msgstr "{name} is frightened."
@@ -21101,12 +21115,12 @@ msgstr "{name} is gripped by its worst fears."
 msgid "{name} is healed"
 msgstr "{name} is healed"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2809 src/OpenGold.Rules.Original/src/combat_session.cpp:3023 src/OpenGold.Rules.Original/src/combat_session.cpp:3041 src/OpenGold.Rules.Original/src/combat_session.cpp:3305 src/OpenGold.Rules.Original/src/combat_session.cpp:4966 src/OpenGold.Rules.Original/src/combat_session.cpp:5394 src/OpenGold.Rules.Original/src/combat_session.cpp:5406 src/OpenGold.Rules.Original/src/combat_session.cpp:5418
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2842 src/OpenGold.Rules.Original/src/combat_session.cpp:3056 src/OpenGold.Rules.Original/src/combat_session.cpp:3074 src/OpenGold.Rules.Original/src/combat_session.cpp:3338 src/OpenGold.Rules.Original/src/combat_session.cpp:4999 src/OpenGold.Rules.Original/src/combat_session.cpp:5427 src/OpenGold.Rules.Original/src/combat_session.cpp:5439 src/OpenGold.Rules.Original/src/combat_session.cpp:5451
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is healed."
 msgstr "{name} is healed."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:1994
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2027
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is held fast."
 msgstr "{name} is held fast."
@@ -21116,7 +21130,7 @@ msgstr "{name} is held fast."
 msgid "{name} is helpless and slain."
 msgstr "{name} is helpless and slain."
 
-#: src/OpenGold.Rules.Original/src/ground_combat.cpp:318 src/OpenGold.Rules.Original/src/ground_combat.cpp:971
+#: src/OpenGold.Rules.Original/src/ground_combat.cpp:318 src/OpenGold.Rules.Original/src/ground_combat.cpp:977
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is helpless."
 msgstr "{name} is helpless."
@@ -21156,22 +21170,22 @@ msgstr "{name} is immune to the {condition} condition."
 msgid "{name} is in no condition to try."
 msgstr "{name} is in no condition to try."
 
-#: src/OpenGold.Rules.Original/src/ground_combat.cpp:1000 src/OpenGold.Rules.Original/src/ground_combat.cpp:319
+#: src/OpenGold.Rules.Original/src/ground_combat.cpp:1006 src/OpenGold.Rules.Original/src/ground_combat.cpp:319
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is intimidated."
 msgstr "{name} is intimidated."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:1464 src/OpenGold.Rules.Original/src/combat_session.cpp:1473 src/OpenGold.Rules.Original/src/combat_session_impl.h:1327 src/OpenGold.Rules.Original/src/ground_combat.cpp:854
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:1497 src/OpenGold.Rules.Original/src/combat_session.cpp:1506 src/OpenGold.Rules.Original/src/combat_session_impl.h:1329 src/OpenGold.Rules.Original/src/ground_combat.cpp:860
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is killed."
 msgstr "{name} is killed."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:1533 src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2041 src/OpenGold.Rules.Srd5/src/session_dispatch.cpp:1495 src/OpenGold.Rules.Srd5/src/session_dispatch.cpp:521 src/OpenGold.Rules.Srd5/src/session_items.cpp:84 src/OpenGold.Rules.Srd5/src/session_monsters.cpp:479 src/OpenGold.Rules.Srd5/src/session_monsters.cpp:875 src/OpenGold.Rules.Srd5/src/session_zones.cpp:1668
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:1548 src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2056 src/OpenGold.Rules.Srd5/src/session_dispatch.cpp:1495 src/OpenGold.Rules.Srd5/src/session_dispatch.cpp:521 src/OpenGold.Rules.Srd5/src/session_items.cpp:84 src/OpenGold.Rules.Srd5/src/session_monsters.cpp:479 src/OpenGold.Rules.Srd5/src/session_monsters.cpp:875 src/OpenGold.Rules.Srd5/src/session_zones.cpp:1668
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is knocked Prone."
 msgstr "{name} is knocked Prone."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2823
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2838
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is knocked out."
 msgstr "{name} is knocked out."
@@ -21226,7 +21240,7 @@ msgstr "{name} is no longer Poisoned."
 msgid "{name} is no longer Stunned."
 msgstr "{name} is no longer Stunned."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:4733
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:4766
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is no longer a statue."
 msgstr "{name} is no longer a statue."
@@ -21261,7 +21275,7 @@ msgstr "{name} is no longer {condition}."
 msgid "{name} is not diseased. Cure anyway?"
 msgstr "{name} is not diseased. Cure anyway?"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:4123
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:4156
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is now 18 years old."
 msgstr "{name} is now 18 years old."
@@ -21281,22 +21295,22 @@ msgstr "{name} is outlined."
 msgid "{name} is overloaded."
 msgstr "{name} is overloaded."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7067
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7100
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is paralyzed with fear."
 msgstr "{name} is paralyzed with fear."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2086 src/OpenGold.Rules.Original/src/game_specials.cpp:1171 src/OpenGold.Rules.Original/src/game_specials.cpp:236 src/OpenGold.Rules.Original/src/game_specials.cpp:477
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2119 src/OpenGold.Rules.Original/src/game_specials.cpp:1171 src/OpenGold.Rules.Original/src/game_specials.cpp:236 src/OpenGold.Rules.Original/src/game_specials.cpp:477
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is paralyzed."
 msgstr "{name} is paralyzed."
 
-#: src/OpenGold.Rules.Original/src/ground_combat.cpp:561
+#: src/OpenGold.Rules.Original/src/ground_combat.cpp:559
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is poisoned and dizzy."
 msgstr "{name} is poisoned and dizzy."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2060 src/OpenGold.Rules.Original/src/combat_session.cpp:5829 src/OpenGold.Rules.Original/src/combat_session.cpp:5857 src/OpenGold.Rules.Original/src/ground_combat.cpp:572 src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2808
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2093 src/OpenGold.Rules.Original/src/combat_session.cpp:5862 src/OpenGold.Rules.Original/src/combat_session.cpp:5890 src/OpenGold.Rules.Original/src/ground_combat.cpp:570 src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2823
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is poisoned."
 msgstr "{name} is poisoned."
@@ -21326,7 +21340,7 @@ msgstr "{name} is reduced."
 msgid "{name} is relieved of a curse"
 msgstr "{name} is relieved of a curse"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2309
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2342
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is restored."
 msgstr "{name} is restored."
@@ -21366,7 +21380,7 @@ msgstr "{name} is sickened."
 msgid "{name} is silenced."
 msgstr "{name} is silenced."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:3397 src/OpenGold.Rules.Original/src/combat_session.cpp:5271 src/OpenGold.Rules.Original/src/combat_session.cpp:7588 src/OpenGold.Rules.Original/src/game_specials.cpp:1234
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:3430 src/OpenGold.Rules.Original/src/combat_session.cpp:5304 src/OpenGold.Rules.Original/src/combat_session.cpp:7621 src/OpenGold.Rules.Original/src/game_specials.cpp:1234
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is slain."
 msgstr "{name} is slain."
@@ -21376,7 +21390,7 @@ msgstr "{name} is slain."
 msgid "{name} is slowed by Ray of Frost."
 msgstr "{name} is slowed by Ray of Frost."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:5399 src/OpenGold.Rules.Original/src/combat_session.cpp:5423 src/OpenGold.Rules.Srd5/src/session_zones.cpp:2435
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:5432 src/OpenGold.Rules.Original/src/combat_session.cpp:5456 src/OpenGold.Rules.Srd5/src/session_zones.cpp:2435
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is slowed."
 msgstr "{name} is slowed."
@@ -21386,27 +21400,27 @@ msgstr "{name} is slowed."
 msgid "{name} is spared by Sculpt Spells."
 msgstr "{name} is spared by Sculpt Spells."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7528
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7561
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is squirted by anemone's acid!"
 msgstr "{name} is squirted by anemone's acid!"
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2728
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2743
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is staggered: Speed halved, and the next attack against it has Advantage."
 msgstr "{name} is staggered: Speed halved, and the next attack against it has Advantage."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:4716
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:4749
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is still flesh."
 msgstr "{name} is still flesh."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2096 src/OpenGold.Rules.Original/src/game_specials.cpp:328
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2129 src/OpenGold.Rules.Original/src/game_specials.cpp:328
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is stoned."
 msgstr "{name} is stoned."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:4846
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:4879
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is stronger."
 msgstr "{name} is stronger."
@@ -21426,12 +21440,12 @@ msgstr "{name} is struck by the {color} ray."
 msgid "{name} is stunned."
 msgstr "{name} is stunned."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2888
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2903
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is sundered (Sundering Blow)."
 msgstr "{name} is sundered (Sundering Blow)."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2105
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2138
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is swallowed whole."
 msgstr "{name} is swallowed whole."
@@ -21446,37 +21460,37 @@ msgstr "{name} is terrified."
 msgid "{name} is too inexperienced."
 msgstr "{name} is too inexperienced."
 
-#: src/OpenGold.Rules.Original/src/ground_combat.cpp:1082
+#: src/OpenGold.Rules.Original/src/ground_combat.cpp:1088
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is treated."
 msgstr "{name} is treated."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2852
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2867
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is tripped and falls Prone."
 msgstr "{name} is tripped and falls Prone."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:6183 src/OpenGold.Rules.Original/src/combat_session.cpp:6349 src/OpenGold.Rules.Original/src/combat_session.cpp:6519 src/OpenGold.Rules.Srd5/src/session_spells.cpp:3746
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:6216 src/OpenGold.Rules.Original/src/combat_session.cpp:6382 src/OpenGold.Rules.Original/src/combat_session.cpp:6552 src/OpenGold.Rules.Srd5/src/session_spells.cpp:3746
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is turned."
 msgstr "{name} is turned."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7524
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7557
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is turning to green fire!"
 msgstr "{name} is turning to green fire!"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2940
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2973
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is un-cursed."
 msgstr "{name} is un-cursed."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2082 src/OpenGold.Rules.Original/src/combat_session.cpp:2761 src/OpenGold.Rules.Original/src/combat_session.cpp:2838 src/OpenGold.Rules.Original/src/combat_session.cpp:2888 src/OpenGold.Rules.Original/src/combat_session.cpp:3203 src/OpenGold.Rules.Original/src/combat_session.cpp:3391 src/OpenGold.Rules.Original/src/combat_session.cpp:3422 src/OpenGold.Rules.Original/src/combat_session.cpp:4730 src/OpenGold.Rules.Original/src/combat_session.cpp:4767 src/OpenGold.Rules.Original/src/combat_session.cpp:4797 src/OpenGold.Rules.Original/src/combat_session.cpp:4828 src/OpenGold.Rules.Original/src/combat_session.cpp:4836 src/OpenGold.Rules.Original/src/combat_session.cpp:5013 src/OpenGold.Rules.Original/src/combat_session.cpp:5101 src/OpenGold.Rules.Original/src/combat_session.cpp:5285 src/OpenGold.Rules.Original/src/combat_session.cpp:5302 src/OpenGold.Rules.Original/src/combat_session.cpp:5359 src/OpenGold.Rules.Original/src/combat_session.cpp:5427 src/OpenGold.Rules.Original/src/combat_session.cpp:5806 src/OpenGold.Rules.Original/src/combat_session.cpp:7063 src/OpenGold.Rules.Original/src/ground_combat.cpp:1000 src/OpenGold.Rules.Original/src/ground_combat.cpp:526 src/OpenGold.Rules.Original/src/ground_combat.cpp:823
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2115 src/OpenGold.Rules.Original/src/combat_session.cpp:2794 src/OpenGold.Rules.Original/src/combat_session.cpp:2871 src/OpenGold.Rules.Original/src/combat_session.cpp:2921 src/OpenGold.Rules.Original/src/combat_session.cpp:3236 src/OpenGold.Rules.Original/src/combat_session.cpp:3424 src/OpenGold.Rules.Original/src/combat_session.cpp:3455 src/OpenGold.Rules.Original/src/combat_session.cpp:4763 src/OpenGold.Rules.Original/src/combat_session.cpp:4800 src/OpenGold.Rules.Original/src/combat_session.cpp:4830 src/OpenGold.Rules.Original/src/combat_session.cpp:4861 src/OpenGold.Rules.Original/src/combat_session.cpp:4869 src/OpenGold.Rules.Original/src/combat_session.cpp:5046 src/OpenGold.Rules.Original/src/combat_session.cpp:5134 src/OpenGold.Rules.Original/src/combat_session.cpp:5318 src/OpenGold.Rules.Original/src/combat_session.cpp:5335 src/OpenGold.Rules.Original/src/combat_session.cpp:5392 src/OpenGold.Rules.Original/src/combat_session.cpp:5460 src/OpenGold.Rules.Original/src/combat_session.cpp:5839 src/OpenGold.Rules.Original/src/combat_session.cpp:7096 src/OpenGold.Rules.Original/src/ground_combat.cpp:1006 src/OpenGold.Rules.Original/src/ground_combat.cpp:526 src/OpenGold.Rules.Original/src/ground_combat.cpp:829
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is unaffected."
 msgstr "{name} is unaffected."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2847
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2880
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is uncharmed."
 msgstr "{name} is uncharmed."
@@ -21511,7 +21525,7 @@ msgstr "{name} joins the battle."
 msgid "{name} joins the party."
 msgstr "{name} joins the party."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2396
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2429
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} jumps."
 msgstr "{name} jumps."
@@ -21541,12 +21555,12 @@ msgstr "{name} lashes out in confusion."
 msgid "{name} lashes out in panic."
 msgstr "{name} lashes out in panic."
 
-#: src/OpenGold.Rules.Original/src/ground_combat.cpp:717
+#: src/OpenGold.Rules.Original/src/ground_combat.cpp:716
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} launches a missile."
 msgstr "{name} launches a missile."
 
-#: src/OpenGold.Rules.Original/src/ground_combat.cpp:685
+#: src/OpenGold.Rules.Original/src/ground_combat.cpp:683
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} leaps for cover!"
 msgstr "{name} leaps for cover!"
@@ -21566,7 +21580,7 @@ msgstr "{name} leaves Wild Shape."
 msgid "{name} lets go."
 msgstr "{name} lets go."
 
-#: src/OpenGold.Rules.Original/src/ground_combat.cpp:988
+#: src/OpenGold.Rules.Original/src/ground_combat.cpp:994
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} looks real menacing."
 msgstr "{name} looks real menacing."
@@ -21591,22 +21605,22 @@ msgstr "{name} loses a Ray of Frost effect."
 msgid "{name} loses a Shocking Grasp effect."
 msgstr "{name} loses a Shocking Grasp effect."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2635
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2668
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} loses a spell."
 msgstr "{name} loses a spell."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7257
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7290
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} loses a weapon in the Baaz's stone body."
 msgstr "{name} loses a weapon in the Baaz's stone body."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7908
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7941
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} loses a weapon."
 msgstr "{name} loses a weapon."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:5564
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:5597
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} loses an image."
 msgstr "{name} loses an image."
@@ -21641,7 +21655,7 @@ msgstr "{name} may become a Knight of the Sword."
 msgid "{name} may move {feet} feet as part of entering the Rage (Instinctive Pounce)."
 msgstr "{name} may move {feet} feet as part of entering the Rage (Instinctive Pounce)."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2866
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2881
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} may withdraw {feet} feet without provoking Opportunity Attacks."
 msgstr "{name} may withdraw {feet} feet without provoking Opportunity Attacks."
@@ -21656,7 +21670,7 @@ msgstr "{name} melts away."
 msgid "{name} miscasts a spell."
 msgstr "{name} miscasts a spell."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2341
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2374
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} miscasts {spell}."
 msgstr "{name} miscasts {spell}."
@@ -21706,7 +21720,7 @@ msgstr "{name} moves {target} {feet} feet."
 msgid "{name} must obey {caster}'s Command: {option}."
 msgstr "{name} must obey {caster}'s Command: {option}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:9233
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:9266
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} oops!"
 msgstr "{name} oops!"
@@ -21721,7 +21735,7 @@ msgstr "{name} overchannels the spell."
 msgid "{name} panics."
 msgstr "{name} panics."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:1846
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:1861
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} parries {attacker}'s attack."
 msgstr "{name} parries {attacker}'s attack."
@@ -21781,7 +21795,7 @@ msgstr "{name} radiates an Aura of Life."
 msgid "{name} raises Nature's Sanctuary."
 msgstr "{name} raises Nature's Sanctuary."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:5687
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:5720
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} raises a barrier of whirling blades."
 msgstr "{name} raises a barrier of whirling blades."
@@ -21836,12 +21850,12 @@ msgstr "{name} recovers {hp} HP."
 msgid "{name} redirects the attack at {target}."
 msgstr "{name} redirects the attack at {target}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:4601 src/OpenGold.Rules.Original/src/game_specials.cpp:230 src/OpenGold.Rules.Original/src/game_specials.cpp:320 src/OpenGold.Rules.Original/src/game_specials.cpp:856
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:4634 src/OpenGold.Rules.Original/src/game_specials.cpp:230 src/OpenGold.Rules.Original/src/game_specials.cpp:320 src/OpenGold.Rules.Original/src/game_specials.cpp:856
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} reflects it."
 msgstr "{name} reflects it."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2748
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2781
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} reflects the spell."
 msgstr "{name} reflects the spell."
@@ -21851,7 +21865,7 @@ msgstr "{name} reflects the spell."
 msgid "{name} regains every Rage use (Persistent Rage)."
 msgstr "{name} regains every Rage use (Persistent Rage)."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:4953
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:4986
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} regains intellect."
 msgstr "{name} regains intellect."
@@ -21866,12 +21880,12 @@ msgstr "{name} regains sight"
 msgid "{name} regenerates {amount} Hit Points."
 msgstr "{name} regenerates {amount} Hit Points."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:1669
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:1684
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} rerolls weapon damage (Savage Attacker): {first} and {second}, keeps {kept}."
 msgstr "{name} rerolls weapon damage (Savage Attacker): {first} and {second}, keeps {kept}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:1925
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:1958
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} resists dispel evil."
 msgstr "{name} resists dispel evil."
@@ -21926,12 +21940,12 @@ msgstr "{name} returns to its own shape."
 msgid "{name} returns to stone."
 msgstr "{name} returns to stone."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2279
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2294
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} ripostes."
 msgstr "{name} ripostes."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:6978
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7011
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} rises again."
 msgstr "{name} rises again."
@@ -21951,7 +21965,7 @@ msgstr "{name} rises as a Specter."
 msgid "{name} rises as a Zombie."
 msgstr "{name} rises as a Zombie."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7279
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7312
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} rises in a frenzy."
 msgstr "{name} rises in a frenzy."
@@ -22001,7 +22015,7 @@ msgstr "{name} sells {item} for {offer}."
 msgid "{name} sends the hound after {target}."
 msgstr "{name} sends the hound after {target}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:4889
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:4922
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} sets a delayed blast fireball."
 msgstr "{name} sets a delayed blast fireball."
@@ -22051,7 +22065,7 @@ msgstr "{name} slams into an obstacle and takes {damage} Bludgeoning damage."
 msgid "{name} slips and falls Prone."
 msgstr "{name} slips and falls Prone."
 
-#: src/OpenGold.Rules.Original/src/ground_combat.cpp:911
+#: src/OpenGold.Rules.Original/src/ground_combat.cpp:917
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} slips into a coma."
 msgstr "{name} slips into a coma."
@@ -22071,7 +22085,7 @@ msgstr "{name} slows {target}."
 msgid "{name} smashes a crystal."
 msgstr "{name} smashes a crystal."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:3225
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:3258
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} smashes them flat."
 msgstr "{name} smashes them flat."
@@ -22101,12 +22115,12 @@ msgstr "{name} spits acid."
 msgid "{name} spreads dragon wings."
 msgstr "{name} spreads dragon wings."
 
-#: src/OpenGold.Rules.Original/src/ground_combat.cpp:1308
+#: src/OpenGold.Rules.Original/src/ground_combat.cpp:1314
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} sprints."
 msgstr "{name} sprints."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2883
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2898
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} staggers (Staggering Blow)."
 msgstr "{name} staggers (Staggering Blow)."
@@ -22131,7 +22145,7 @@ msgstr "{name} stays (Blink d6 {roll})."
 msgid "{name} stays down."
 msgstr "{name} stays down."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2779
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2794
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} stays hidden (Stealth Attack)."
 msgstr "{name} stays hidden (Stealth Attack)."
@@ -22181,12 +22195,12 @@ msgstr "{name} stops laughing."
 msgid "{name} studies {target}."
 msgstr "{name} studies {target}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:6585
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:6618
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} suffocates."
 msgstr "{name} suffocates."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:8152 src/OpenGold.Rules.Original/src/combat_session.cpp:8207 src/OpenGold.Rules.Srd5/src/session_items.cpp:705
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:8185 src/OpenGold.Rules.Original/src/combat_session.cpp:8240 src/OpenGold.Rules.Srd5/src/session_items.cpp:705
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} surrenders."
 msgstr "{name} surrenders."
@@ -22201,7 +22215,7 @@ msgstr "{name} takes a share of the treasure."
 msgid "{name} takes off a shield to use a bow."
 msgstr "{name} takes off a shield to use a bow."
 
-#: src/OpenGold.Rules.Original/src/ground_combat.cpp:1097
+#: src/OpenGold.Rules.Original/src/ground_combat.cpp:1103
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} takes off."
 msgstr "{name} takes off."
@@ -22246,7 +22260,7 @@ msgstr "{name} takes {damage} Bludgeoning damage from the tentacles."
 msgid "{name} takes {damage} Bludgeoning damage from the tsunami."
 msgstr "{name} takes {damage} Bludgeoning damage from the tsunami."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2206
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2221
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} takes {damage} Fire damage from Flame Tongue."
 msgstr "{name} takes {damage} Fire damage from Flame Tongue."
@@ -22276,7 +22290,7 @@ msgstr "{name} takes {damage} Fire damage from the wall of fire."
 msgid "{name} takes {damage} Force damage from Eldritch Smite."
 msgstr "{name} takes {damage} Force damage from Eldritch Smite."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2142
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2157
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} takes {damage} Force damage from Hunter's Mark."
 msgstr "{name} takes {damage} Force damage from Hunter's Mark."
@@ -22301,12 +22315,12 @@ msgstr "{name} takes {damage} Force damage from the woodland spirits."
 msgid "{name} takes {damage} Force damage."
 msgstr "{name} takes {damage} Force damage."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2179
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2194
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} takes {damage} Lightning damage from the Javelin of Lightning."
 msgstr "{name} takes {damage} Lightning damage from the Javelin of Lightning."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2156
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2171
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} takes {damage} Necrotic damage from Hex."
 msgstr "{name} takes {damage} Necrotic damage from Hex."
@@ -22341,7 +22355,7 @@ msgstr "{name} takes {damage} Piercing damage from the swarm."
 msgid "{name} takes {damage} Piercing damage from the vines."
 msgstr "{name} takes {damage} Piercing damage from the vines."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2195
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2210
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} takes {damage} Poison damage from Basic Poison."
 msgstr "{name} takes {damage} Poison damage from Basic Poison."
@@ -22361,12 +22375,12 @@ msgstr "{name} takes {damage} Psychic damage from Hurl Through Hell."
 msgid "{name} takes {damage} Psychic damage from its nightmares."
 msgstr "{name} takes {damage} Psychic damage from its nightmares."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2168
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2183
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} takes {damage} Radiant damage from Divine Favor."
 msgstr "{name} takes {damage} Radiant damage from Divine Favor."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2233
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2248
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} takes {damage} Radiant damage from Radiant Strikes."
 msgstr "{name} takes {damage} Radiant damage from Radiant Strikes."
@@ -22406,7 +22420,7 @@ msgstr "{name} takes {damage} Slashing damage from the thorns."
 msgid "{name} takes {damage} damage."
 msgstr "{name} takes {damage} damage."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2219
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2234
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} takes {damage} more {type} damage, as a Dragon."
 msgstr "{name} takes {damage} more {type} damage, as a Dragon."
@@ -22431,12 +22445,12 @@ msgstr "{name} takes {damage} {type} damage from Primal Strike."
 msgid "{name} takes {damage} {type} damage from the elemental spirit."
 msgstr "{name} takes {damage} {type} damage from the elemental spirit."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2075
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2090
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} takes {damage} {type} damage from the elemental spirits."
 msgstr "{name} takes {damage} {type} damage from the elemental spirits."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2099
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2114
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} takes {damage} {type} damage from the fire shield."
 msgstr "{name} takes {damage} {type} damage from the fire shield."
@@ -22451,12 +22465,12 @@ msgstr "{name} takes {damage} {type} damage from the spirit guardians."
 msgid "{name} takes {damage} {type} damage from {source}."
 msgstr "{name} takes {damage} {type} damage from {source}."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2116 src/OpenGold.Rules.Srd5/src/session_dispatch.cpp:477 src/OpenGold.Rules.Srd5/src/session_dispatch.cpp:530 src/OpenGold.Rules.Srd5/src/session_items.cpp:926 src/OpenGold.Rules.Srd5/src/session_monsters.cpp:113 src/OpenGold.Rules.Srd5/src/session_monsters.cpp:420 src/OpenGold.Rules.Srd5/src/session_monsters.cpp:498 src/OpenGold.Rules.Srd5/src/session_monsters.cpp:866 src/OpenGold.Rules.Srd5/src/session_spells.cpp:1631 src/OpenGold.Rules.Srd5/src/session_spells.cpp:1672 src/OpenGold.Rules.Srd5/src/session_spells.cpp:2501 src/OpenGold.Rules.Srd5/src/session_spells.cpp:3709 src/OpenGold.Rules.Srd5/src/session_spells.cpp:505 src/OpenGold.Rules.Srd5/src/session_zones.cpp:2222 src/OpenGold.Rules.Srd5/src/session_zones.cpp:2961 src/OpenGold.Rules.Srd5/src/session_zones.cpp:569 src/OpenGold.Rules.Srd5/src/session_zones.cpp:580
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2131 src/OpenGold.Rules.Srd5/src/session_dispatch.cpp:477 src/OpenGold.Rules.Srd5/src/session_dispatch.cpp:530 src/OpenGold.Rules.Srd5/src/session_items.cpp:926 src/OpenGold.Rules.Srd5/src/session_monsters.cpp:113 src/OpenGold.Rules.Srd5/src/session_monsters.cpp:420 src/OpenGold.Rules.Srd5/src/session_monsters.cpp:498 src/OpenGold.Rules.Srd5/src/session_monsters.cpp:866 src/OpenGold.Rules.Srd5/src/session_spells.cpp:1631 src/OpenGold.Rules.Srd5/src/session_spells.cpp:1672 src/OpenGold.Rules.Srd5/src/session_spells.cpp:2501 src/OpenGold.Rules.Srd5/src/session_spells.cpp:3709 src/OpenGold.Rules.Srd5/src/session_spells.cpp:505 src/OpenGold.Rules.Srd5/src/session_zones.cpp:2222 src/OpenGold.Rules.Srd5/src/session_zones.cpp:2961 src/OpenGold.Rules.Srd5/src/session_zones.cpp:569 src/OpenGold.Rules.Srd5/src/session_zones.cpp:580
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} takes {damage} {type} damage."
 msgstr "{name} takes {damage} {type} damage."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:5374 src/OpenGold.Rules.Original/src/ground_combat.cpp:813
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:5407 src/OpenGold.Rules.Original/src/ground_combat.cpp:818
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} takes {damage}."
 msgstr "{name} takes {damage}."
@@ -22466,7 +22480,7 @@ msgstr "{name} takes {damage}."
 msgid "{name} takes {item}."
 msgstr "{name} takes {item}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:3275
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:3308
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} teleports."
 msgstr "{name} teleports."
@@ -22476,7 +22490,7 @@ msgstr "{name} teleports."
 msgid "{name} throws a fireball."
 msgstr "{name} throws a fireball."
 
-#: src/OpenGold.Rules.Original/src/ground_combat.cpp:717
+#: src/OpenGold.Rules.Original/src/ground_combat.cpp:716
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} throws a grenade."
 msgstr "{name} throws a grenade."
@@ -22581,7 +22595,7 @@ msgstr "{name} turns to dust."
 msgid "{name} turns to stone."
 msgstr "{name} turns to stone."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:6145 src/OpenGold.Rules.Original/src/combat_session.cpp:6267 src/OpenGold.Rules.Original/src/combat_session.cpp:6483
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:6178 src/OpenGold.Rules.Original/src/combat_session.cpp:6300 src/OpenGold.Rules.Original/src/combat_session.cpp:6516
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} turns undead."
 msgstr "{name} turns undead."
@@ -22806,7 +22820,7 @@ msgstr "{name} uses Uncanny Metabolism."
 msgid "{name} uses Wholeness of Body."
 msgstr "{name} uses Wholeness of Body."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:9229 src/OpenGold.Rules.Original/src/monster_ai.cpp:731
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:9262 src/OpenGold.Rules.Original/src/monster_ai.cpp:731
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} uses an item."
 msgstr "{name} uses an item."
@@ -22831,7 +22845,7 @@ msgstr "{name} uses {action} (Legendary Action)."
 msgid "{name} uses {boon}."
 msgstr "{name} uses {boon}."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2544 src/OpenGold.Rules.Srd5/src/session_items.cpp:188 src/OpenGold.Rules.Srd5/src/session_monsters.cpp:702
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2559 src/OpenGold.Rules.Srd5/src/session_items.cpp:188 src/OpenGold.Rules.Srd5/src/session_monsters.cpp:702
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} uses {feature}."
 msgstr "{name} uses {feature}."
@@ -22896,7 +22910,7 @@ msgstr "{name}'s Arcana check for the scroll: d20 {roll} + {bonus} vs DC {dc}."
 msgid "{name}'s Arcane Sword strikes."
 msgstr "{name}'s Arcane Sword strikes."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7756
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7789
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name}'s Fire Shield strikes {attacker}."
 msgstr "{name}'s Fire Shield strikes {attacker}."
@@ -22921,12 +22935,12 @@ msgstr "{name}'s Hit Point maximum is whole again."
 msgid "{name}'s Mind Blank shields its mind."
 msgstr "{name}'s Mind Blank shields its mind."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2952
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2967
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name}'s Mindless Rage shrugs off the charm."
 msgstr "{name}'s Mindless Rage shrugs off the charm."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2947
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2962
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name}'s Mindless Rage shrugs off the fear."
 msgstr "{name}'s Mindless Rage shrugs off the fear."
@@ -22956,7 +22970,7 @@ msgstr "{name}'s Shield blocks Magic Missile."
 msgid "{name}'s Speed drops by 10 feet."
 msgstr "{name}'s Speed drops by 10 feet."
 
-#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2897
+#: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:2912
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name}'s Speed drops by 15 feet (Hamstring Blow)."
 msgstr "{name}'s Speed drops by 15 feet (Hamstring Blow)."
@@ -23011,7 +23025,7 @@ msgstr "{name}'s gear"
 msgid "{name}'s healing is maximized (Beacon of Hope)."
 msgstr "{name}'s healing is maximized (Beacon of Hope)."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:3823
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:3856
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name}'s item is un-cursed."
 msgstr "{name}'s item is un-cursed."
@@ -23051,7 +23065,7 @@ msgstr "{name}'s spell dissipates."
 msgid "{name}'s spell fails under Slow."
 msgstr "{name}'s spell fails under Slow."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:7373
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:7406
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name}'s summons is not answered."
 msgstr "{name}'s summons is not answered."
@@ -23351,7 +23365,7 @@ msgstr "{spell} takes hold of {name}."
 msgid "{spell} with {name}"
 msgstr "{spell} with {name}"
 
-#: src/OpenGoldBox/combat_view.cpp:4469
+#: src/OpenGoldBox/combat_view.cpp:4468
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{spell}: aim {left} more of {maximum}. Aimed at: {chosen}"
 msgstr "{spell}: aim {left} more of {maximum}. Aimed at: {chosen}"
@@ -23376,7 +23390,7 @@ msgstr "{text}"
 msgid "{tons} tons · speed {speed}"
 msgstr "{tons} tons · speed {speed}"
 
-#: src/OpenGoldBox/combat_view.cpp:3594
+#: src/OpenGoldBox/combat_view.cpp:3593
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{type}\nAC {ac}  HP {hp}/{maximum}"
 msgstr "{type}\nAC {ac}  HP {hp}/{maximum}"
@@ -23396,7 +23410,7 @@ msgstr "{value} duplicates left that may take a hit in its place."
 msgid "{value} uses spent since the last Long Rest."
 msgstr "{value} uses spent since the last Long Rest."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:2111
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:2144
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{victim} is digested instantly."
 msgstr "{victim} is digested instantly."

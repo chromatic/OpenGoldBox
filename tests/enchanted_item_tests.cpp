@@ -221,7 +221,21 @@ std::optional<Strike> strike(const RulesModule &rules, const std::string &weapon
 {
     auto c = fighter_turn(rules, weapon, enemy);
     check(submit(*c, "melee", 2), "Attack");
-    return logged_hit(*c);
+    const auto hit = logged_hit(*c);
+    if (hit && weapon == "longsword+2")
+    {
+        check(std::ranges::any_of(c->snapshot().log_entries,
+                                  [](const LogEntry &entry)
+                                  {
+                                      const auto &args = entry.message.arguments;
+                                      const auto weapon = std::ranges::find(args, "weapon_used",
+                                                                            &MessageArgument::name);
+                                      return weapon != args.end() &&
+                                             weapon->value == "Longsword +2";
+                                  }),
+              "The hit carries the readied weapon's translated name");
+    }
+    return hit;
 }
 
 void attacks()

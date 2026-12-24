@@ -3598,6 +3598,38 @@ void CombatView::update_hover(const Vector2 &pointer)
     panel->show();
 }
 
+namespace
+{
+// The rules keep the original combat event and its numeric arguments for
+// replays. The panel includes the weapon used on the same line as the hit.
+String combat_log_text(const Message &message)
+{
+    if (std::ranges::find(message.arguments, "weapon_used", &MessageArgument::name) ==
+        message.arguments.end())
+    {
+        return i18n::render(message);
+    }
+    auto shown = message;
+    if (message.source.starts_with("{actor} -> {target}: d20 "))
+    {
+        shown.source = N_(
+            "{actor} -> {target}: d20 {roll} + {bonus} vs AC {ac}{disadvantage}{savage} {hit} for {damage} damage{grip} with {weapon_used}.");
+    }
+    else
+    {
+        shown.source = N_("{attacker} hits {name} with {weapon_used} for {damage} damage.");
+        const auto dealt =
+            std::ranges::find(message.arguments, "damage_dealt", &MessageArgument::name);
+        const auto damage = std::ranges::find(shown.arguments, "damage", &MessageArgument::name);
+        if (dealt != message.arguments.end() && damage != shown.arguments.end())
+        {
+            damage->value = dealt->value;
+        }
+    }
+    return i18n::render(shown);
+}
+} // namespace
+
 void CombatView::refresh()
 {
     preview_cell_.reset();
@@ -4501,7 +4533,7 @@ void CombatView::refresh()
     }
     for (const auto &entry : s.log_entries)
     {
-        log += i18n::render(entry.message) + "\n";
+        log += combat_log_text(entry.message) + "\n";
     }
     if (!error_.empty())
     {

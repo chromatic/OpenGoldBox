@@ -1505,6 +1505,14 @@ void Session::apply_hit(Actor &a, Actor &target, const ResolvedAttack &resolved)
     arguments.push_back({"hit", critical ? "CRITICAL" : "hits", true});
     arguments.push_back({"damage", std::to_string(amount)});
     arguments.push_back({"grip", grip, true});
+    if (!spell && a.source.side == Side::party && !a.source.character_profile.empty())
+    {
+        const auto &d = def(a);
+        const auto weapon = d.weapon_label.empty() || (!ranged && d.ranged_weapon)
+                                ? "an unarmed strike"
+                                : d.weapon_label;
+        arguments.push_back({"weapon_used", weapon, true});
+    }
     log(message + (critical ? " CRITICAL" : " hits") + " for " + std::to_string(amount) +
             " damage" + grip + ".",
         {"{actor} -> {target}: d20 {roll} + {bonus} vs AC {ac}{disadvantage}{savage} {hit} for {damage} damage{grip}.",

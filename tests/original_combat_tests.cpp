@@ -13610,6 +13610,17 @@ void dark_queen_rays_and_touches()
     check(logged(*disarm.session, "{name} loses a weapon.") == 1 &&
               view_of(disarm.session->snapshot(), "Target").hit_points > 0,
           "A living enchanted Baaz disarms an actual equipped weapon on a divisible-by-three blow");
+    check(std::ranges::any_of(disarm.session->snapshot().log_entries,
+                              [](const rules::LogEntry &entry)
+                              {
+                                  const auto &args = entry.message.arguments;
+                                  const auto weapon = std::ranges::find(
+                                      args, "weapon_used", &rules::MessageArgument::name);
+                                  return entry.message.source ==
+                                             "{attacker} hits {name} for {damage}." &&
+                                         weapon != args.end() && weapon->value == "Weapon";
+                              }),
+          "The hit carries the weapon that landed it, even when that blow disarms the attacker");
     const auto disarmed = view_of(disarm.session->snapshot(), "Attacker");
     check(disarmed.weapon_in_hand.empty() && !disarmed.shield_off,
           "The battlefield appearance is empty-handed with its shield after disarming");

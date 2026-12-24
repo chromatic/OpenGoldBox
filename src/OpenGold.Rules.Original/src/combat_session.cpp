@@ -779,6 +779,24 @@ void Session::note_attack(const Fighter &attacker, Fighter &defender)
     defender.flank_spread = (defender.flank_spread + angle) % 8;
 }
 
+void Session::log_weapon_hit(const Fighter &attacker, const Fighter &defender, int damage,
+                             const std::string &weapon)
+{
+    Message hit{
+        "{attacker} hits {name} for {damage}.",
+        {{"attacker", attacker.name}, {"name", defender.name}, {"damage", std::to_string(damage)}}};
+    if (attacker.side == Side::party && (attacker.record || attacker.ground))
+    {
+        hit.arguments.push_back(
+            {"weapon_used", weapon.empty() ? "an unarmed strike" : weapon, true});
+        if (attacker.has(effect::paralyzing_strike) || defender.has(effect::aurak_invulnerable))
+        {
+            hit.arguments.push_back({"damage_dealt", "0"});
+        }
+    }
+    log(std::move(hit));
+}
+
 // An attack (cbtacts.pas, MakeAttack and RollAttacks). The defender turns to
 // face the attacker unless it is struck from behind or already attacked three
 // times. A thief backstabs a defender attacked more than once from the side it
@@ -936,6 +954,22 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
             {
                 damage *= backstab_multiple;
             }
+            std::string weapon_name;
+            if (attacker.side == Side::party && attacker.record)
+            {
+                const auto held = held_now(attacker);
+                const auto weapon =
+                    std::ranges::find_if(held,
+                                         [](const Held &item)
+                                         {
+                                             return !item.gone && item.carried.item.readied() &&
+                                                    item.carried.type.worn_location == 0;
+                                         });
+                if (weapon != held.end())
+                {
+                    weapon_name = weapon->name;
+                }
+            }
             damage = weapon_damage_defenses(attacker, defender, damage, phase, primary_attacks,
                                             primary_hits);
             if (backstab && (secret_engine() || later_backstab))
@@ -943,10 +977,7 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
                 damage *= darkness() || later_backstab ? std::min(backstab_multiple, 5)
                                                        : backstab_multiple;
             }
-            log({"{attacker} hits {name} for {damage}.",
-                 {{"attacker", attacker.name},
-                  {"name", defender.name},
-                  {"damage", std::to_string(damage)}}});
+            log_weapon_hit(attacker, defender, damage, weapon_name);
             primary_hits += phase == 0 ? 1 : 0;
             if (attacker.has(effect::paralyzing_strike))
             {

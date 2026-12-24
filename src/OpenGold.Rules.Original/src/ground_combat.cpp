@@ -541,10 +541,8 @@ void Session::ground_attack(Fighter &attacker, Fighter &defender)
             const HitDefense defense{weapon_class, line.distance, line, defending.armor_flags,
                                      defender.hit_points};
             damage = damage_after_defenses(damage, defense, d.gear.effects, random_);
-            log({"{attacker} hits {name} for {damage}.",
-                 {{"attacker", attacker.name},
-                  {"name", defender.name},
-                  {"damage", std::to_string(damage)}}});
+            log_weapon_hit(attacker, defender, damage,
+                           weapon ? item_name(items[*weapon], item_words_) : std::string{});
             ground_inflict(defender, damage);
             if (phase == 1 && damage > 0 && defender.able())
             {
@@ -705,6 +703,7 @@ void Session::ground_launch(Fighter &attacker, Cell aim)
     const auto &types = g.gear.types;
     const auto weapon = *readied_weapon(items, types);
     const auto &type = *type_of(items[weapon], types);
+    const auto name = item_name(items[weapon], item_words_);
     const int kind = projectile_kind(items[weapon]);
     const auto &shot = projectile(kind);
     const auto weapon_class = static_cast<WeaponClass>(type.weapon_class);
@@ -810,8 +809,14 @@ void Session::ground_launch(Fighter &attacker, Cell aim)
             damage = blast_damage(damage, shot.saved, saved);
             if (damage > 0)
             {
-                log({"{name} takes {damage}.",
-                     {{"name", target->name}, {"damage", std::to_string(damage)}}});
+                Message hit{"{name} takes {damage}.",
+                            {{"name", target->name}, {"damage", std::to_string(damage)}}};
+                if (attacker.side == Side::party)
+                {
+                    hit.arguments.push_back({"attacker", attacker.name});
+                    hit.arguments.push_back({"weapon_used", name, true});
+                }
+                log(std::move(hit));
                 ground_inflict(*target, damage);
             }
         }

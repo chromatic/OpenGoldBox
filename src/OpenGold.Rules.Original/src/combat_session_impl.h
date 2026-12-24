@@ -1272,6 +1272,8 @@ class Session final : public rules::CombatSession
     [[nodiscard]] bool place_near(Fighter &f, Cell wanted);
     void end_actions(Fighter &fighter);
     void note_attack(const Fighter &attacker, Fighter &defender);
+    void log_weapon_hit(const Fighter &attacker, const Fighter &defender, int damage,
+                        const std::string &weapon);
     void make_attack(Fighter &attacker, Fighter &defender, bool from_behind);
 
     [[nodiscard]] bool can_target(const Fighter &attacker, const Fighter &target) const
