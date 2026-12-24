@@ -232,6 +232,10 @@ func check_demo() -> void:
         "Party rows remain visible and the first row is selectable")
     require(first.get_node("Name").text.contains("Liora Hallowgrove") and
         first.get_node("Portrait").texture != null, "The selectable card shows the name and portrait")
+    var cleric := party_rows.get_node("Cards/Member2") as Button
+    var gear: String = cleric.get_node("Detail").text
+    require(gear.contains("Weapon: Mace") and gear.contains("\nArmor: Leather armor"),
+        "The cleric's combat card shows the equipped mace and armor: " + gear)
     var portrait := first.get_node("Portrait") as TextureRect
     var bar := first.get_node("HealthBar") as ColorRect
     require(portrait.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_CENTERED and

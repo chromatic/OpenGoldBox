@@ -3755,69 +3755,6 @@ void RolfTourView::refresh()
 
 namespace
 {
-// What a member holds and wears, for the party list: the weapons in hand, then
-// the armor and shield. Rings, cloaks and the like are left to the sheet.
-struct GearLines
-{
-    String weapons, armor;
-};
-
-// Whether the member's sheet explains its Armor Class part by part
-// (rules::SheetDisplayRules): an AD&D character under the original rules.
-bool sheet_explains_armor(const opengold::CampaignParty &party, const opengold::PartyMember &member)
-{
-    const auto &sheet = member.character.sheet();
-    return party.rule_module().sheet_display() != nullptr && sheet.original.has_value() &&
-           !opengold::is_buck_rogers(opengold::original::game_of(sheet.identity));
-}
-
-GearLines gear_lines(const opengold::CampaignParty &party, const opengold::PartyMember &member)
-{
-    String weapons, armor, shield;
-    const auto items = member.character.inventory().items();
-    // The armor the member's sheet names, bracers too, where it has a sheet.
-    const bool sheet_names_armor = sheet_explains_armor(party, member);
-    if (sheet_names_armor)
-    {
-        if (const auto worn = presentation::character_sheet::armor_name(party, member))
-        {
-            armor = i18n::render(*worn);
-        }
-    }
-    for (const auto id : member.equipped)
-    {
-        const auto item = std::ranges::find(items, id, &opengold::InventoryItem::id);
-        if (item == items.end())
-        {
-            continue;
-        }
-        const auto name = i18n::text(item->name);
-        switch (party.equipment_info(member.id, id).slot)
-        {
-        case opengold::rules::EquipmentSlot::weapon:
-            weapons += (weapons.is_empty() ? String() : String(", ")) + name;
-            break;
-        case opengold::rules::EquipmentSlot::armor:
-            if (!sheet_names_armor)
-            {
-                armor = name;
-            }
-            break;
-        case opengold::rules::EquipmentSlot::shield:
-            shield = name;
-            break;
-        default:
-            break;
-        }
-    }
-    if (!shield.is_empty())
-    {
-        armor += (armor.is_empty() ? String() : String(", ")) + shield;
-    }
-    return {weapons.is_empty() ? i18n::text(N_("No weapon")) : weapons,
-            armor.is_empty() ? i18n::text(N_("No armor")) : armor};
-}
-
 // The Armor Class and hit points line in three parts: before, at and after the
 // current hit points, so the row can color them alone wherever the language
 // puts them in the line.
@@ -3865,7 +3802,7 @@ void RolfTourView::show_party_rows()
                                              : -1);
         const auto &cs = m.character.sheet();
         const auto name = (leader ? String::utf8("★ ") : String()) + String::utf8(cs.name.c_str());
-        const auto gear = gear_lines(*campaign_, m);
+        const auto gear = presentation::party_gear(*campaign_, m);
         const auto maximum = campaign_->hit_point_maximum(id);
         const auto health =
             armor_and_hit_points(campaign_->profile(id).armor_class, m.vitals.hit_points, maximum);

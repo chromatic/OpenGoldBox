@@ -3,6 +3,7 @@
 #include "class_text.h"
 #include "godot_text.h"
 #include "character_sheet_text.h"
+#include "character_sheet_model.h"
 #include "krynn_sheet_names.h"
 #include "inventory_label.h"
 #include "character_text.h"
@@ -567,6 +568,75 @@ std::string details(const settings::Settings &settings, const rules::RulesModule
 
 namespace presentation
 {
+PartyGear party_gear(const CampaignParty &party, const PartyMember &member,
+                     const rules::CombatantView *combatant)
+{
+    String weapons, armor, shield;
+    if (combatant && combatant->equipment_destroyed)
+    {
+        return {i18n::text(N_("No weapon")), i18n::text(N_("No armor"))};
+    }
+    const auto &equipped =
+        combatant && combatant->readied_items ? *combatant->readied_items : member.equipped;
+    const auto items = member.character.inventory().items();
+    // The armor the member's sheet names, bracers too, where it has a sheet.
+    const auto &sheet = member.character.sheet();
+    const bool sheet_names_armor = (&equipped == &member.equipped) &&
+                                   party.rule_module().sheet_display() && sheet.original &&
+                                   !is_buck_rogers(original::game_of(sheet.identity));
+    if (sheet_names_armor)
+    {
+        if (const auto worn = presentation::character_sheet::armor_name(party, member))
+        {
+            armor = i18n::render(*worn);
+        }
+    }
+    for (const auto id : equipped)
+    {
+        const auto item = std::ranges::find(items, id, &opengold::InventoryItem::id);
+        if (item == items.end())
+        {
+            continue;
+        }
+        const auto name = i18n::text(item->name);
+        switch (party.equipment_info(member.id, id).slot)
+        {
+        case opengold::rules::EquipmentSlot::weapon:
+            weapons += (weapons.is_empty() ? String() : String(", ")) + name;
+            break;
+        case opengold::rules::EquipmentSlot::armor:
+            if (!sheet_names_armor)
+            {
+                armor = name;
+            }
+            break;
+        case opengold::rules::EquipmentSlot::shield:
+            if (!combatant || !combatant->shield_off)
+            {
+                shield = name;
+            }
+            break;
+        default:
+            break;
+        }
+    }
+    if (!shield.is_empty())
+    {
+        armor += (armor.is_empty() ? String() : String(", ")) + shield;
+    }
+    if (combatant && !combatant->weapon_in_hand_name.empty())
+    {
+        weapons = i18n::text(combatant->weapon_in_hand_name);
+    }
+    if (combatant && combatant->armor_in_use_name)
+    {
+        armor = i18n::text(*combatant->armor_in_use_name);
+        weapons = i18n::text(combatant->weapon_in_hand_name);
+    }
+    return {weapons.is_empty() ? i18n::text(N_("No weapon")) : weapons,
+            armor.is_empty() ? i18n::text(N_("No armor")) : armor};
+}
+
 std::string krynn_moons_text(const std::array<int, 3> &phases)
 {
     return i18n::formatted(N_("Solinari: {white}   Lunitari: {red}   Nuitari: {black}"),

@@ -16,6 +16,16 @@ class Settings;
 // game whose files a Buck Rogers character's sheet reads.
 namespace presentation
 {
+// Equipped weapon and armor for a roster card, with in-combat changes if present.
+struct PartyGear
+{
+    godot::String weapons, armor;
+};
+
+[[nodiscard]] PartyGear party_gear(const opengold::CampaignParty &party,
+                                   const opengold::PartyMember &member,
+                                   const opengold::rules::CombatantView *combatant = nullptr);
+
 // The three named phases beneath a Krynn view or on a character sheet.
 [[nodiscard]] std::string krynn_moons_text(const std::array<int, 3> &phases);
 // A created character on its own, with the Armor Class and speed `rules`,

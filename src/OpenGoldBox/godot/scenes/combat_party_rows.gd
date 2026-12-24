@@ -189,7 +189,9 @@ func _measure() -> void:
         title.text = _name(entry)
         var biography: String = entry.get("detail", "")
         var quick: String = entry.get("quick_text", "") if entry.get("quick", false) else ""
-        detail.text = quick if large_text else "\n".join(PackedStringArray([quick, biography])).strip_edges()
+        var gear: String = entry.get("gear", "")
+        var lines: Array[String] = [quick, gear, "" if large_text else biography]
+        detail.text = "\n".join(lines.filter(func(line: String) -> bool: return not line.is_empty()))
         detail.visible = not detail.text.is_empty()
         title.add_theme_font_size_override("font_size", name_size)
         detail.add_theme_font_size_override("font_size", detail_size)
@@ -234,7 +236,7 @@ func _measure() -> void:
         button.accessibility_name = title.text
         button.accessibility_description = hp.get_parsed_text() if hp.visible else ""
         button.tooltip_text = "\n".join(PackedStringArray(
-            [title.text, button.accessibility_description, quick, biography])).strip_edges() if not empty else ""
+            [title.text, button.accessibility_description, quick, gear, biography])).strip_edges() if not empty else ""
         button.position = Vector2(0, total)
         button.size = Vector2(cards.size.x, card_height)
         button.show()

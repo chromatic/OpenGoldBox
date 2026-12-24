@@ -27,6 +27,7 @@
 #include "game_monsters.h"
 #include "portrait_catalog.h"
 #include "opengold/creature_art.h"
+#include "character_sheet_text.h"
 #include "combat_view.h"
 #include "combat_sprite_layout.h"
 #include "godot_sound_output.h"
@@ -4621,6 +4622,11 @@ void CombatView::draw_view()
                 entry["name"] = gs(sheet.name);
                 entry["detail"] = i18n::class_summary(sheet) + " / " + i18n::text(sheet.race) +
                                   " / " + i18n::text(sheet.gender);
+                const auto gear = presentation::party_gear(
+                    *campaign_, member, found == snapshot.combatants.end() ? nullptr : &*found);
+                entry["gear"] = String("\n").join(PackedStringArray{
+                    i18n::format(N_("Weapon: {weapon}"), {{"weapon", gear.weapons}}),
+                    i18n::format(N_("Armor: {armor}"), {{"armor", gear.armor}})});
                 entry["hp"] = hp;
                 entry["maximum"] = maximum;
                 entry["hp_color"] = presentation::hp_color_name(hp, maximum);

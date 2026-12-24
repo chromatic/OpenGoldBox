@@ -979,6 +979,11 @@ func check_watch() -> void:
 				or cards[split - 1].get_rect().end.y > rear.position.y \
 				or rear.get_rect().end.y > cards[split].position.y:
 			bug("combat ranks do not follow the shared party order", str(cards.size()))
+		var has_empty_gear := cards.any(func(card: Button) -> bool:
+			var equipment: String = card.get_node("Detail").text
+			return equipment.contains("Weapon: No weapon") and equipment.contains("Armor: No armor"))
+		if not has_empty_gear:
+			bug("unarmed and unarmored members lack empty equipment labels in combat", str(cards.size()))
 		for card: Button in cards:
 			if card.get_script() != null:
 				bug("an active combat card offers reordering", str(card.name))

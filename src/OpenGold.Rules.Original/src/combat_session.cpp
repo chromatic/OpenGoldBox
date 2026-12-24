@@ -8627,6 +8627,16 @@ rules::Snapshot Session::snapshot() const
         // (decode_ground_record).
         if (f->ground)
         {
+            const auto &gear = f->ground->gear;
+            if (const auto weapon = readied_weapon(gear.items, gear.types))
+            {
+                view.weapon_in_hand_name = item_name(gear.items[*weapon], item_words_);
+            }
+            auto &armor_name = view.armor_in_use_name.emplace();
+            if (const auto armor = readied_in_slot(gear.items, gear.types, gear_slot::armor))
+            {
+                armor_name = item_name(gear.items[*armor], item_words_);
+            }
             const auto status = status_of(f->ground->creature());
             view.armor_class = ground_numbers_of(*f).armor_class[0];
             view.max_hit_points = f->ground->creature().hit_point_maximum;

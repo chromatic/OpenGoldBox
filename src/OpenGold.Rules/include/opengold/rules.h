@@ -1104,6 +1104,8 @@ struct CombatantView
     // this and its shield, so what it holds and what it shows cannot differ.
     std::string weapon_in_hand;
     std::string weapon_in_hand_name; // Display name of the item actually held.
+    // Ground-combat armor read from the live Buck Rogers record, empty if unarmored.
+    std::optional<std::string> armor_in_use_name;
     // The art a monster shows, which has weapon sets rather than items (#274).
     WeaponSetShown weapon_set_shown{WeaponSetShown::staged};
     // The computer plays it whatever the player chose: a Treasures lover in a
