@@ -2085,6 +2085,14 @@ bool RolfTourSession::in_champions_story_rest() const
 
 void RolfTourSession::finish_event()
 {
+    const bool proclamation_square = game() == GoldBoxGame::pool_of_radiance &&
+                                     current_area_ == 0 && current_script_ == 0 &&
+                                     snapshot_.pose.x == 3 && snapshot_.pose.y == 4;
+    if (event_stage_ == EventStage::search && proclamation_square)
+    {
+        const auto &pose = snapshot_.pose;
+        machine_.bind_variable(ecl_wall_ahead, map_.at(pose.x, pose.y).walls[index(pose.facing)]);
+    }
     read_character();
     // Another script may follow in this event; it must see the settled purse.
     for (const auto &w : character_reply(selected_character_).writes)
@@ -2165,7 +2173,8 @@ void RolfTourSession::finish_event()
         }
         // A step entry run with no move (Treasures' after a cast) searches
         // where the party stands.
-        if (pending_movement_ && !move_party(*pending_movement_))
+        const bool moved = pending_movement_ && move_party(*pending_movement_);
+        if (pending_movement_ && !moved)
         {
             if (doors_.locked_door_ahead(*this))
             {
@@ -2173,6 +2182,19 @@ void RolfTourSession::finish_event()
                 return;
             }
             snapshot_.dialogue = "The way is blocked.";
+        }
+        if (moved && game() == GoldBoxGame::pool_of_radiance && current_area_ == 0 &&
+            current_script_ == 0 && snapshot_.pose.x == 3 && snapshot_.pose.y == 4)
+        {
+            // The authored wall event sets 4A13 before printing and skips the
+            // notice when it is still set. Reopen it on arrival so the current
+            // proclamations are shown on later visits as well. The event only
+            // reads the notice when it sees the City Hall wall. Allow arrivals
+            // from any direction without changing the party's actual facing.
+            constexpr EclAddress proclamation_seen{0x4A13};
+            constexpr std::uint16_t city_hall_wall = 11;
+            machine_.bind_variable(proclamation_seen, 0);
+            machine_.bind_variable(ecl_wall_ahead, city_hall_wall);
         }
         search_destination();
         return;

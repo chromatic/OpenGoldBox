@@ -983,6 +983,21 @@ func check_watch() -> void:
 
 # --- The plan -----------------------------------------------------------------
 
+func check_proclamation_notice(commission: String) -> void:
+	await EXPLORATION_INPUT.tap(root, KEY_UP)
+	await settle()
+	var expected := "PROCLAMATIONS LXIV, LXXVIII, CIX, AND LIX." if commission == "0" else "PROCLAMATION CI"
+	if position() != Vector2i(3, 4) or not dialogue().to_upper().contains(expected):
+		bug("the proclamation did not appear in the exploration dialogue pane",
+			str(position()) + " dialogue '" + dialogue() + "'")
+	if not exploring() or town().get_node("%Continue").is_visible_in_tree():
+		bug("the proclamation pauses exploration for Continue", dialogue())
+	var old_place := party_place()
+	await EXPLORATION_INPUT.tap(root, KEY_RIGHT)
+	await settle()
+	if party_place() == old_place:
+		bug("the party cannot turn after the proclamation", str(old_place))
+
 func run() -> void:
 	root.gui_embed_subwindows = true
 	load_records()
@@ -1000,6 +1015,9 @@ func run() -> void:
 		trail = []
 		if not await load_fixture(file): continue
 		places += 1
+		if kind == "notice":
+			await check_proclamation_notice(party)
+			continue
 		check_hit_point_colors()
 		if places == 1:
 			await check_party_cards("while exploring")

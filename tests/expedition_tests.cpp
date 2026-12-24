@@ -10138,6 +10138,17 @@ void write_town_service_fixtures(const std::filesystem::path &directory,
         write_campaign_file(folder / name, encode_campaign(*party, &town, assets));
     };
     auto probe = create_party(directory);
+    for (const std::uint16_t commission : std::array<std::uint16_t, 2>{0, 1})
+    {
+        auto [party, town] = create_party(directory);
+        check(walk_to_door(town, party, 3, 4, "proclamation wall"),
+              "Reach the street beside the proclamation wall");
+        // The wall's seen flag survives a visit and can already be set in a save.
+        test::TourAccess::set_variable(town, por::EclAddress{0x4A13}, 1);
+        test::TourAccess::set_variable(town, por::EclAddress{0x4AC1}, commission);
+        write_campaign_file(folder / ("notice-3-4-" + std::to_string(commission) + ".ogs"),
+                            encode_campaign(*party, &town, assets));
+    }
     for (unsigned y = 0; y < 16; ++y)
     {
         for (unsigned x = 0; x < 16; ++x)
