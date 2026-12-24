@@ -212,6 +212,8 @@ func check_shop_layout(record: Dictionary, stock: Array) -> void:
 	var heading: String = town().get_node("%Location").text
 	if not record.is_empty() and heading != record["shopkeeper"] + " - " + record["type"]:
 		bug("a shop's heading is not its shopkeeper and type", "'" + heading + "'")
+	if town().get_node("%Title").text != heading:
+		bug("the exploration heading does not update when the party enters a shop", "'" + town().get_node("%Title").text + "'")
 	var list: ItemList = town().get_node("%Choices")
 	if list.max_columns != 3 or (stock.size() > 2 and
 			list.get_item_rect(2).position.y != list.get_item_rect(0).position.y):
@@ -335,6 +337,8 @@ func check_shop(x: int, y: int, party: String) -> void:
 		if not await press("CampaignTown/%Continue"): await choose("")
 	if not exploring():
 		bug("leaving the shop does not return to the street", "dialogue '" + dialogue() + "'")
+	if town().get_node("%Title").text != "New Phlan":
+		bug("the exploration heading does not restore the map name after a shop", town().get_node("%Title").text)
 	# Back outside the door the party came in by, facing away from it.
 	var outside := party_place()
 	if outside[0] != door_side[0] or outside[1] != OPPOSITE.get(door_side[1], ""):
@@ -600,7 +604,12 @@ func check_party_summary(count: int) -> void:
 # In the inventory, Sell's first press shows the shop's offer and the second
 # sells for it; Drop's first press warns and the second drops the item, unpaid.
 func check_sell_and_drop() -> void:
-	if not await press("CampaignTown/%Inventory"):
+	for row in town().get_node("%PartyList/Rows").get_children():
+		if row.visible and row.theme_type_variation == &"SelectedMemberRow":
+			row.emit_signal("inventory_requested")
+			break
+	await settle()
+	if not town().get_node("InventoryPanel").visible:
 		bug("the inventory does not open in a shop", "")
 		return
 	var items: ItemList = town().get_node("InventoryPanel/%Items")

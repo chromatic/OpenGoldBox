@@ -179,6 +179,13 @@ void CharacterCreationView::setup_party()
                         .ready);
             });
     required_node<TownSheetDialog>(*this, "TownSheet")
+        .connect_inventory(
+            [this](opengold::MemberId member)
+            {
+                auto *town = Object::cast_to<RolfTourView>(get_node_or_null("CampaignTown"));
+                return town && town->open_inventory(member, RolfTourView::OpenedFrom::sheet);
+            });
+    required_node<TownSheetDialog>(*this, "TownSheet")
         .connect_advancement(
             [this](opengold::MemberId member)
             {
@@ -354,16 +361,16 @@ void CharacterCreationView::reincarnate_check()
             }
             press("Next");
         }
-        check(creator_->step() == CreationStep::combat_icon, "The combat icon follows");
+        check(creator_->step() == CreationStep::portrait, "The portrait follows");
         refresh();
         break;
     case 4:
-        capture("reincarnate-icon.png");
+        capture("reincarnate-portrait.png");
         press("Next");
-        check(creator_->step() == CreationStep::portrait, "The portrait follows");
+        check(creator_->step() == CreationStep::combat_icon, "Combat Icon follows Portrait");
         break;
     case 5:
-        capture("reincarnate-portrait.png");
+        capture("reincarnate-icon.png");
         press("Next");
         check(creator_->step() == CreationStep::sheet &&
                   required_node<Button>(*this, "AddParty").is_visible(),
@@ -429,7 +436,7 @@ void CharacterCreationView::reincarnate_check()
         check(campaign_->state().roster.size() == members + 1, "A pool character joins");
         pool->close();
         UtilityFunctions::print(
-            "Godot reincarnation passed: race page, spells, combat icon, portrait, sheet, new body.");
+            "Godot reincarnation passed: race page, spells, portrait, combat icon, sheet, new body.");
         reincarnate_check_ = false;
         get_tree()->quit(0);
     }
@@ -745,6 +752,7 @@ void CharacterCreationView::refresh_party()
             list->call("mark_leader", list->get_item_count() - 1);
         }
     }
+    list->call("set_creation_layout", !get_node_or_null("CampaignTown"));
     list->call("show_members", members);
     bool character_sheet = false;
     std::string sheet = i18n::utf8(
@@ -1531,8 +1539,6 @@ void CharacterCreationView::party_action(PartyAction action)
                 auto *sheet = &required_node<TownSheetDialog>(*this, "TownSheet");
                 town->connect("party_member_selected",
                               presentation::guarded(sheet, &TownSheetDialog::show_member));
-                town->connect("leader_changed",
-                              presentation::guarded(this, &CharacterCreationView::show_leader_change));
                 town->connect(
                     "level_up_requested",
                     presentation::guarded(this, &CharacterCreationView::open_advancement));
@@ -1800,9 +1806,14 @@ void CharacterCreationView::party_check()
         }
         portrait_part(1);
         next();
+        if (creator_->step() != CreationStep::combat_icon)
+        {
+            throw std::runtime_error("Portrait must advance to Combat Icon");
+        }
+        next();
         if (creator_->step() != CreationStep::sheet)
         {
-            throw std::runtime_error("Portrait must advance to the character sheet");
+            throw std::runtime_error("Combat Icon must advance to the character sheet");
         }
         const auto chosen = completed_->appearance();
         press("AddParty");

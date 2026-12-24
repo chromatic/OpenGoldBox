@@ -69,6 +69,7 @@ class RolfTourView : public godot::Control
 
     [[nodiscard]] bool can_open_crew_menu(CrewMenuPage page) const;
     bool open_crew_menu(opengold::MemberId owner, CrewMenuPage page, OpenedFrom from);
+    bool open_inventory(opengold::MemberId owner, OpenedFrom from);
 
     void resume_party()
     {
@@ -198,6 +199,8 @@ class RolfTourView : public godot::Control
     // design (docs/PROJECT-REFERENCE.md, The seam).
     std::unique_ptr<opengold::ExplorationSession> session_;
     opengold::MemberId return_to_crew_sheet_{};
+    opengold::MemberId return_to_inventory_sheet_{};
+    void return_to_member_sheet(opengold::MemberId member);
 
     // The DAX campaign played; null without one or while a design plays,
     // whose screen leaves out what only a DAX campaign has.
@@ -509,7 +512,7 @@ class RolfTourView : public godot::Control
     // A party row has the keyboard's focus, which Enter then acts on.
     [[nodiscard]] bool member_row_has_keyboard_focus() const;
     // The party list's Make leader: the selected member leads the party.
-    void make_selected_leader();
+    void open_member_inventory(std::int64_t slot);
     // A shop or a treasure is showing, which lays the screen out for its list.
     [[nodiscard]] bool shop_layout() const;
     void show_party_rows();

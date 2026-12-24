@@ -61,6 +61,8 @@ class CharacterCreationView : public godot::Control
     std::vector<std::vector<unsigned>> body_groups_;
     std::optional<opengold::por::CombatBodyCatalog> body_catalog_;
     std::optional<opengold::por::CharacterAppearance> rendered_;
+    unsigned rendered_equipment_body_{};
+    [[nodiscard]] unsigned combat_preview_body() const;
     std::array<godot::Ref<godot::ImageTexture>, 3> images_;
     // A random portrait of the race chosen on the first page, and that race.
     godot::Ref<godot::ImageTexture> race_portrait_;

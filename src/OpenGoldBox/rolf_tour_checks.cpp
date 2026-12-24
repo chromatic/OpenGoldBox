@@ -710,9 +710,7 @@ void RolfTourView::check_district_labels(const TourSnapshot &s)
     const String title = required_node<Label>(*this, "%Title").get_text();
     if (!location.begins_with(district + String(" / ")) ||
         map_title != i18n::format("{district}    N ↑", {{"district", district}}) ||
-        (speaker_shows_district && speaker != district) ||
-        (s.tour_finished &&
-         title != i18n::format("OPENGOLDBOX  /  {district}", {{"district", district}})))
+        (speaker_shows_district && speaker != district) || title != district)
     {
         throw std::runtime_error(
             "District labels do not name area " + std::to_string(s.area_id) + ": " +

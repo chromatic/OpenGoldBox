@@ -6,15 +6,15 @@ extends "save_fixture.gd"
 # and a fresh game loads it. The sheet shows the issue's numbers, pairs its
 # sections while wide and stacks them at 1120 x 800, splits the attack chart
 # and turns the weapon rows into blocks at 200% text, heads a bow's range in
-# squares, and scrolls by keyboard. It fills the view with Close alone under
-# it. Its inventory is a strip pinned under the sheet while the sections pair
+# squares, and scrolls by keyboard. Its inventory is a strip pinned under
+# the sheet while the sections pair
 # up and a section after combat when they stack; its heading has the hint
 # and, while the Options turn auto-equip on, the member's strategy on its
 # line (issue 884).
 # A click, Enter or Space on an item readies it, in place of the readied one
 # that holds its place, or puts it away, and the sheet's numbers follow; an
 # item the party refuses, such as a sword beside a cursed one, says why. The
-# portrait opens the portraits, the town's party list makes a leader, and
+# portrait opens the portraits, the record can make a leader, and
 # Escape or Close returns to the member's row.
 const SLOT = "Sheet fixture"
 const TWO_HANDED = "Two-handed sword"
@@ -95,9 +95,6 @@ func focused() -> Control:
 func portrait() -> BaseButton:
 	return section("Identity").find_child("Portrait", true, false)
 
-func town_leader() -> Button:
-	return current_scene.get_node("CampaignTown/%MakeLeader")
-
 # A number at a glance, such as the Armor Class.
 func glance(label: String) -> String:
 	for line in page().sheet_text().split("\n"):
@@ -149,7 +146,7 @@ func beside(left: Control, right: Control) -> bool:
 	return absf(left.global_position.y - right.global_position.y) <= 1 and right.global_position.x >= left.get_global_rect().end.x - 1
 
 # The sheet fills the view: no title bar, its panels on the page inside the
-# mock-ups' margins, and Close alone under it at the right. Lengths are in
+# mock-ups' margins, and the actions below the sheet. Lengths are in
 # pixels on screen.
 func check_page(label: String, side: float, close_size: Vector2) -> void:
 	var on_screen: float = root.get_final_transform().get_scale().x
@@ -168,7 +165,13 @@ func check_page(label: String, side: float, close_size: Vector2) -> void:
 		and absf((close_rect.end.x - section("Combat").get_global_rect().end.x) * on_screen - 2) <= 2.5
 		and absf((close_rect.position.y - sheet.end.y) * on_screen - 14) <= 1.5,
 		label + ": Close is placed and sized as in the mock-ups: %s" % [close_rect])
-	for moved in ["MakeLeader", "ChangePortrait", "GearPreferenceLabel", "GearPreference", "CrewGear", "TradeCredits", "Text"]:
+	var leader: Button = dialog().get_node("MakeLeader")
+	var inventory: Button = dialog().get_node("Inventory")
+	require(leader.visible and inventory.visible and beside(leader, inventory)
+		and beside(inventory, close_button) and absf(leader.position.x - sheet.position.x) <= 1,
+		label + ": Make Leader is on the left and Inventory is beside Close: %s / %s / %s below %s"
+		% [leader.get_rect(), inventory.get_rect(), close_rect, sheet])
+	for moved in ["ChangePortrait", "GearPreferenceLabel", "GearPreference", "CrewGear", "TradeCredits", "Text"]:
 		require(not (dialog().get_node(moved) as Control).visible, label + ": the page has no " + moved)
 
 # The inventory pinned under the sheet in its own scroll, about five items
@@ -263,7 +266,7 @@ func set_auto_equip(on: bool) -> void:
 	var options: OptionButton = current_scene.get_node("GameMenu/Options/Gameplay/Scroll/Page/Choices/AutoEquip")
 	options.select(0 if on else 1); options.item_selected.emit(0 if on else 1); await settle()
 
-# The sheet never scrolls sideways, with Close alone under it, inside the
+# The sheet never scrolls sideways, with the footer controls inside the
 # window.
 func check_frame(label: String) -> void:
 	var scroll: ScrollContainer = page().get_node("%Scroll")
@@ -283,16 +286,19 @@ func check_frame(label: String) -> void:
 	require(choice == null or choice.get_global_rect().end.x <= scroll.get_global_rect().end.x + 1,
 		label + ": the strategy runs past the sheet")
 	var window := Rect2(Vector2.ZERO, dialog().size)
-	var action: Control = dialog().get_node("Close")
-	require(action.visible and window.encloses(action.get_rect()) and action.position.y >= page().get_rect().end.y,
-		label + ": Close stays in the window under the sheet: " + str(action.get_rect()))
-	require(action.size.x >= action.get_combined_minimum_size().x and action.size.y >= action.get_combined_minimum_size().y,
-		label + ": Close has room for its text")
-	# Nothing else is under the sheet: the portrait, the party list and the
-	# Options have the other actions.
+	var actions := [&"MakeLeader", &"Inventory", &"Close"]
 	for child in dialog().get_children():
-		if child is Control and child.visible and child != action and child.name != "Background":
-			require(child.get_rect().end.y <= page().get_rect().end.y + 1, label + ": only Close is under the sheet, not " + child.name)
+		if not (child is Control and child.visible) or child.name == "Background":
+			continue
+		var area: Rect2 = child.get_rect()
+		if child.name in actions:
+			require(window.encloses(area) and area.position.y >= page().get_rect().end.y
+				and area.size.x >= child.get_combined_minimum_size().x
+				and area.size.y >= child.get_combined_minimum_size().y,
+				label + ": " + child.name + " fits under the sheet: " + str(area))
+		else:
+			require(area.end.y <= page().get_rect().end.y + 1, label + ": unrelated control below the sheet: " + child.name)
+
 
 func check_wide(label: String) -> void:
 	require(beside(section("Abilities"), section("SavingThrows")), label + ": the saving throws sit beside the ability scores")
@@ -631,15 +637,19 @@ func run_checks() -> void:
 	require(not proceed.disabled and root.get_visible_rect().encloses(proceed.get_global_rect()) and
 		not current_scene.get_node("CampaignTown/%Forward").is_visible_in_tree(),
 		"Continue is reachable while movement is paused")
-	# Make leader is on the town's party list, for the selected member, who
-	# is the first; the guide's talk keeps the selection where it is.
-	var make := town_leader()
+	var town := current_scene.get_node("CampaignTown")
+	require(town.get_node("%Title").text == "New Phlan", "The arrival heading shows New Phlan")
+	require(town.get_node_or_null("%MakeLeader") == null and not town.get_node("%Inventory").is_visible_in_tree(),
+		"The exploration view leaves both actions to the record")
+	await open(0)
+	var make: Button = dialog().get_node("MakeLeader")
 	require(member(1).tooltip_text.begins_with("★ ") and make.is_visible_in_tree() and not make.disabled,
-		"The party list offers Make leader for the selected member, who is not the leader: %s / %s / %s %s" % [member(0).tooltip_text.left(8), member(1).tooltip_text.left(8), make.is_visible_in_tree(), make.disabled])
+		"The selected member's record offers Make Leader for a member who does not lead")
 	make.pressed.emit(); await settle()
 	require(make.disabled and member(0).tooltip_text.begins_with("★ ") and not member(1).tooltip_text.begins_with("★ ")
 		and roster.get_item_text(0).begins_with("★ ") and not roster.get_item_text(1).begins_with("★ "),
-		"Make leader moves the star in the town and on the party roster, and is then unavailable")
+		"Make Leader moves the star in town and on the party roster, and is then unavailable")
+	await close()
 	require(member(0).tooltip_text.split("\n")[1] == "Fighter 4 / Magic-User 4 / Thief 5",
 		"The party list names each class's own level: " + member(0).tooltip_text)
 	var order := [roster.get_item_text(0), roster.get_item_text(1)]

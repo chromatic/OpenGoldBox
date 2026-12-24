@@ -183,12 +183,17 @@ func run_checks() -> void:
 	require(not current_scene.get_node("SpellChoices/Rows/Pending").visible, "No missing starting cantrip remains")
 	await capture("cantrip-choices-1120")
 	await press("Next")
-	require(current_scene.get_node("PageTitle").text == "Combat icon", "Combat icon follows Spell Choices")
+	require(current_scene.get_node("PageTitle").text == "Portrait", "Portrait follows Spell Choices")
 	await press("Back")
 	require(fire.button_pressed and poison.button_pressed and frost.button_pressed, "Back retains all three selections")
 	await press("Back")
 	await press("Next")
 	require(fire.button_pressed and poison.button_pressed and frost.button_pressed, "Training navigation retains cantrips")
+	await press("Next")
+	require(current_scene.get_node("PageTitle").text == "Portrait", "The portrait is visible before combat appearance")
+	require(current_scene.get_node("PortraitIdentity").text == "Your character: Dragonborn / Female / Wizard", "The portrait page names race, gender and class")
+	for control in ["PortraitGender", "PortraitClass", "PortraitRace", "PortraitScroll", "PortraitPreview"]:
+		require(current_scene.get_node(control).is_visible_in_tree(), "Portrait control missing: " + control)
 	await press("Next")
 	# Combat appearance shows both poses large in the page; the right pane is gone.
 	for gone in ["Title", "Subtitle", "PreviewBounds", "PreviewName", "PreviewSummary"]:
@@ -201,11 +206,6 @@ func run_checks() -> void:
 		var icon: Rect2 = canvas._icon_square(canvas._images[pose[1]], bounds)
 		require(icon.size == Vector2(288, 288) and bounds.encloses(icon), "Combat icons are four times their old 72-pixel size")
 	root.size = Vector2i(1120, 800); await settle()
-	await press("Next")
-	require(current_scene.get_node("PageTitle").text == "Portrait", "Portrait follows combat appearance")
-	require(current_scene.get_node("PortraitIdentity").text == "Your character: Dragonborn / Female / Wizard", "The portrait page names race, gender and class")
-	for control in ["PortraitGender", "PortraitClass", "PortraitRace", "PortraitScroll", "PortraitPreview"]:
-		require(current_scene.get_node(control).is_visible_in_tree(), "Portrait control missing: " + control)
 	await press("Next")
 	await press("Modifiers")
 	var sheet: String = current_scene.get_node("ModifiersModal/Text").text

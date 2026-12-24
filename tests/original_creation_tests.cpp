@@ -472,10 +472,9 @@ void the_original_pages_in_their_order()
     creator.next();
     creator.roll();
     creator.next();
-    check(creator.step() == CreationStep::combat_icon,
-          "No training or spell page: the icon follows the roll");
+    check(creator.step() == CreationStep::portrait, "The portrait follows the roll");
     creator.next();
-    check(creator.step() == CreationStep::portrait, "The portrait follows the icon");
+    check(creator.step() == CreationStep::combat_icon, "The icon follows the portrait");
     creator.next();
     check(creator.step() == CreationStep::sheet, "The sheet ends creation");
     const auto character = creator.create_character();
@@ -483,7 +482,9 @@ void the_original_pages_in_their_order()
               character.sheet().character_class == "Fighter" && character.sheet().original,
           "The character is made under the original rules");
     creator.back();
-    check(creator.step() == CreationStep::portrait, "Back returns along the same pages");
+    check(creator.step() == CreationStep::combat_icon, "Back returns to the icon");
+    creator.back();
+    check(creator.step() == CreationStep::portrait, "Back returns to the portrait");
 }
 
 // A human fighter made on the original's pages.

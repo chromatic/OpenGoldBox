@@ -361,7 +361,7 @@ void RolfTourView::show_solar_map(const TourSnapshot &s, bool reading)
     }
     const auto body = session.orbited_body();
     const auto place = body ? i18n::text(body_names.at(*body)) : i18n::text(N_("En route"));
-    required_node<Label>(*this, "%Title").set_text(i18n::text(N_("OPENGOLDBOX  /  Solar map")));
+    required_node<Label>(*this, "%Title").set_text(i18n::text(N_("Solar map")));
     required_node<Label>(*this, "%Location")
         .set_text(i18n::format(N_("Solar system  /  {place}"), {{"place", place}}));
     required_node<Label>(*this, "%MapTitle").set_text(place);

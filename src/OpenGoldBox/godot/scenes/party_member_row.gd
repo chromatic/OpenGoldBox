@@ -3,6 +3,7 @@ extends Button
 # The exploration card remains a button. The text wraps beside the portrait,
 # so the full Armor Class and HP remain available at every text size.
 signal opened
+signal inventory_requested
 
 const PORTRAIT_SIDE := 100.0
 const PORTRAIT_GAP := 10.0
@@ -169,7 +170,10 @@ func _layout_card() -> void:
 # selected member; on another member they select it, as a click does.
 func _gui_input(event: InputEvent) -> void:
     var click := event as InputEventMouseButton
-    if click and click.double_click and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+    if click and click.pressed and click.button_index == MOUSE_BUTTON_RIGHT:
+        accept_event()
+        inventory_requested.emit()
+    elif click and click.double_click and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
         opened.emit()
     elif event.is_action_pressed("ui_accept") and theme_type_variation == &"SelectedMemberRow":
         accept_event()

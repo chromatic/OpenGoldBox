@@ -72,6 +72,7 @@
 #include <godot_cpp/variant/callable_method_pointer.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 #include <algorithm>
+#include <utility>
 #include <array>
 #include <cmath>
 #include <filesystem>
@@ -472,7 +473,6 @@ void RolfTourView::_bind_methods()
     // The solar map's Change: the host opens the Options.
     ADD_SIGNAL(MethodInfo("options_requested"));
     ADD_SIGNAL(MethodInfo("party_member_selected", PropertyInfo(Variant::INT, "slot")));
-    ADD_SIGNAL(MethodInfo("leader_changed"));
     ADD_SIGNAL(MethodInfo("level_up_requested", PropertyInfo(Variant::INT, "id")));
     // Reincarnate from camp: the new body's pages belong to the creation view.
     ADD_SIGNAL(MethodInfo("reincarnation_requested", PropertyInfo(Variant::INT, "caster"),
@@ -545,8 +545,10 @@ void RolfTourView::prepare_view()
         .connect("pressed", presentation::guarded(this, &RolfTourView::toggle_search));
     required_node<Button>(*this, "%QuestItems")
         .connect("pressed", presentation::guarded(this, &RolfTourView::view_quest_items));
-    required_node<Button>(*this, "%Inventory")
-        .connect("pressed", presentation::guarded(this, &RolfTourView::inventory));
+    auto &inventory_button = required_node<Button>(*this, "%Inventory");
+    inventory_button.connect("pressed", presentation::guarded(this, &RolfTourView::inventory));
+    // The standalone tour keeps its own entry point; the game's party has records.
+    inventory_button.set_visible(!embedded_party_);
     required_node<Button>(*this, "InventoryPanel/%Close")
         .connect("pressed", presentation::guarded(this, &RolfTourView::inventory));
     for (unsigned slot = 0; slot < 8; ++slot)
@@ -557,6 +559,9 @@ void RolfTourView::prepare_view()
                         presentation::guarded(this, &RolfTourView::party_selected).bind(slot));
         member->connect("opened",
                         presentation::guarded(this, &RolfTourView::open_member_sheet).bind(slot));
+        member->connect(
+            "inventory_requested",
+            presentation::guarded(this, &RolfTourView::open_member_inventory).bind(slot));
         auto arrow = presentation::instantiate_control<Button>(
             "res://scenes/control_templates/party_advance.tscn");
         arrow->set_text(i18n::text(N_("Level up")));
@@ -564,8 +569,6 @@ void RolfTourView::prepare_view()
                        presentation::guarded(this, &RolfTourView::level_up_requested).bind(slot));
         presentation::attach_child(*member, std::move(arrow));
     }
-    required_node<Button>(*this, "%MakeLeader")
-        .connect("pressed", presentation::guarded(this, &RolfTourView::make_selected_leader));
     required_node<ItemList>(*this, "%Choices")
         .connect("gui_input", presentation::guarded(this, &RolfTourView::choices_input));
     auto &filter = required_node<OptionButton>(*this, "%ShopFilter");
@@ -1274,26 +1277,69 @@ bool RolfTourView::open_crew_menu(opengold::MemberId owner, CrewMenuPage page, O
 
 void RolfTourView::inventory()
 {
-    auto *panel = &required_node<Control>(*this, "InventoryPanel");
-    if (panel->is_visible())
+    auto &panel = required_node<Control>(*this, "InventoryPanel");
+    if (panel.is_visible())
     {
-        panel->hide();
-        return;
-    }
-    if (!session_)
-    {
-        return;
-    }
-    if (dax() && opengold::is_buck_rogers(dax()->game()))
-    {
-        if (campaign_)
+        panel.hide();
+        const auto member = std::exchange(return_to_inventory_sheet_, 0);
+        if (member)
         {
-            open_crew_menu(campaign_->selected(), CrewMenuPage::gear, OpenedFrom::town);
+            return_to_member_sheet(member);
+        }
+        else if (embedded_party_ && campaign_ && campaign_->selected())
+        {
+            required_node<Button>(*this,
+                                  String("%PartyList/Rows/Member") +
+                                      String::num_uint64(campaign_->state().selected_slot.index))
+                .grab_focus();
         }
         return;
     }
+    if (campaign_)
+    {
+        (void)open_inventory(campaign_->selected(), OpenedFrom::town);
+    }
+}
+
+bool RolfTourView::open_inventory(opengold::MemberId owner, OpenedFrom from)
+{
+    if (!session_ || !campaign_ || !owner ||
+        (campaign_->selected() != owner && !session_->can_select_member()))
+    {
+        return false;
+    }
+    const auto &slots = campaign_->state().slots;
+    const auto found = std::ranges::find(slots, owner);
+    if (found == slots.end())
+    {
+        return false;
+    }
+    if (dax() && opengold::is_buck_rogers(dax()->game()))
+    {
+        return open_crew_menu(owner, CrewMenuPage::gear, from);
+    }
+    if (campaign_->selected() != owner)
+    {
+        select_buyer(static_cast<unsigned>(found - slots.begin()));
+    }
+    return_to_inventory_sheet_ = from == OpenedFrom::sheet ? owner : 0;
     refresh_inventory();
-    panel->show();
+    required_node<Control>(*this, "InventoryPanel").show();
+    required_node<ItemList>(*this, "InventoryPanel/%Items").call_deferred("grab_focus");
+    return true;
+}
+
+void RolfTourView::return_to_member_sheet(opengold::MemberId member)
+{
+    const auto &slots = campaign_->state().slots;
+    const auto found = std::ranges::find(slots, member);
+    if (found != slots.end())
+    {
+        const auto slot = static_cast<unsigned>(found - slots.begin());
+        required_node<Button>(*this, String("%PartyList/Rows/Member") + String::num_uint64(slot))
+            .grab_focus();
+        emit_signal("party_member_selected", slot);
+    }
 }
 
 namespace
@@ -1887,6 +1933,11 @@ void RolfTourView::cast_menu()
     if (panel->is_visible())
     {
         panel->hide();
+        if (return_to_inventory_sheet_ &&
+            !required_node<Control>(*this, "InventoryPanel").is_visible())
+        {
+            return_to_member_sheet(std::exchange(return_to_inventory_sheet_, 0));
+        }
         return;
     }
     if (!session_ || !campaign_ || !campaign_->selected() || campaign_->in_combat())
@@ -2133,15 +2184,12 @@ void RolfTourView::party_selected(std::int64_t index)
     refresh();
 }
 
-void RolfTourView::make_selected_leader()
+void RolfTourView::open_member_inventory(std::int64_t slot)
 {
-    if (!campaign_ || !campaign_->selected())
+    if (campaign_ && slot >= 0 && slot < 8)
     {
-        return;
+        (void)open_inventory(campaign_->state().slots[slot], OpenedFrom::town);
     }
-    campaign_->make_leader(campaign_->selected());
-    refresh();
-    emit_signal("leader_changed");
 }
 
 void RolfTourView::open_member_sheet(std::int64_t index)
@@ -3090,13 +3138,7 @@ void RolfTourView::refresh()
     layout();
     if (return_to_crew_sheet_ && dax() && !dax()->buck_rogers_gear_open())
     {
-        const auto &slots = campaign_->state().slots;
-        const auto found = std::ranges::find(slots, return_to_crew_sheet_);
-        return_to_crew_sheet_ = 0;
-        if (found != slots.end())
-        {
-            emit_signal("party_member_selected", static_cast<int>(found - slots.begin()));
-        }
+        return_to_member_sheet(std::exchange(return_to_crew_sheet_, 0));
     }
     if (session_ && session_->snapshot().game_won != won_game_shown_)
     {
@@ -3210,11 +3252,15 @@ void RolfTourView::refresh()
     // While a shopkeeper greets or serves the party, the shopkeeper's name
     // and the shop's type stand over the portrait.
     const auto *shop = dax() ? opengold::phlan_shop_serving(s, dax()->shops()) : nullptr;
+    const auto shop_name =
+        shop ? i18n::format(N_("{shopkeeper} - {type}"),
+                            {{"shopkeeper", String::utf8(shop->shopkeeper.c_str())},
+                             {"type", i18n::text(shop->type)}})
+        : s.phase == TourPhase::shopping ? i18n::text(N_("Shop"))
+                                         : String();
     required_node<Label>(*this, "%Location")
         .set_text(
-            shop ? i18n::format(N_("{shopkeeper} - {type}"),
-                                {{"shopkeeper", String::utf8(shop->shopkeeper.c_str())},
-                                 {"type", i18n::text(shop->type)}})
+            shop ? shop_name
                  : i18n::format("{district} / {direction} view",
                                 {{"district", district},
                                  {"direction", i18n::text(direction_name[index(s.pose.facing)])}}));
@@ -3223,11 +3269,7 @@ void RolfTourView::refresh()
         .set_text(map_hidden
                       ? i18n::format(N_("{district}    No map here"), {{"district", district}})
                       : i18n::format("{district}    N ↑", {{"district", district}}));
-    // Rolf's welcome names the opening tour; afterwards the title names the area.
-    required_node<Label>(*this, "%Title")
-        .set_text(!loaded || game != opengold::GoldBoxGame::pool_of_radiance || s.tour_finished
-                      ? i18n::format("OPENGOLDBOX  /  {district}", {{"district", district}})
-                      : i18n::text("OPENGOLDBOX  /  Rolf's welcome"));
+    required_node<Label>(*this, "%Title").set_text(shop_name.is_empty() ? district : shop_name);
     auto coordinates =
         i18n::format("Party ({x}, {y})   {direction}",
                      {{"x", s.pose.x},
@@ -3713,11 +3755,6 @@ PackedStringArray armor_and_hit_points(int armor_class, int current, int maximum
 void RolfTourView::show_party_rows()
 {
     const auto selected = campaign_ ? campaign_->state().selected_slot.index : 0U;
-    // The game's party has a leader to choose; the town on its own has not.
-    auto &make_leader = required_node<Button>(*this, "%MakeLeader");
-    make_leader.set_visible(embedded_party_ && campaign_);
-    make_leader.set_disabled(!campaign_ || !campaign_->state().slots[selected] ||
-                             campaign_->state().slots[selected] == campaign_->leader());
     for (unsigned slot = 0; slot < 8; ++slot)
     {
         auto *button = &required_node<Button>(*this, String("%PartyList/Rows/Member") +

@@ -536,6 +536,7 @@ OpenGoldMetrics/constants/combat_guardian_radius_percent = 45
 OpenGoldMetrics/constants/tour_wall_vertical_percent = 120
 OpenGoldMetrics/constants/party_arrow_gap = 16
 OpenGoldMetrics/constants/party_roster_portrait_size = 110
+OpenGoldMetrics/constants/party_creation_portrait_size = 132
 OpenGoldMetrics/constants/party_arrow_right_inset = 8
 OpenGoldMetrics/constants/screenshot_notice_margin = 20
 OpenGoldMetrics/constants/screenshot_notice_max_width = 800

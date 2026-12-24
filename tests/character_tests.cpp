@@ -552,15 +552,17 @@ void creation_tests()
     creator.spell_choice(
         {.group = "feat:magic_initiate_cleric:spell", .option = "bless", .selected = true});
     creator.next();
-    check(creator.step() == CreationStep::combat_icon,
-          "Spell Choices advances to combat appearance");
+    check(creator.step() == CreationStep::portrait, "Spell Choices advances to Portrait");
     auto appearance = creator.appearance();
-    appearance.combat_head = 9;
-    appearance.colors[1][5] = 0;
+    appearance.portrait_head = 261;
     creator.appearance(appearance);
     creator.next();
-    check(creator.step() == CreationStep::portrait, "Combat appearance advances to Portrait");
-    appearance.portrait_head = 261;
+    check(creator.step() == CreationStep::combat_icon, "Portrait advances to Combat Icon");
+    creator.back();
+    check(creator.step() == CreationStep::portrait, "Back returns to the selected portrait");
+    creator.next();
+    appearance.combat_head = 9;
+    appearance.colors[1][5] = 0;
     creator.appearance(appearance);
     creator.next();
     check(creator.step() == CreationStep::sheet && creator.sheet().name == "Mira Stoneward",

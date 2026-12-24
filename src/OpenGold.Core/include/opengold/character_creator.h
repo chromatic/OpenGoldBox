@@ -15,8 +15,8 @@ enum class CreationStep
     character_class,
     training,
     spell_choices,
-    combat_icon,
     portrait,
+    combat_icon,
     sheet,
     // The Buck Rogers games' pages (rules::InPlacePages), after the sheet so
     // the SRD's pages, which follow this order, never reach them.

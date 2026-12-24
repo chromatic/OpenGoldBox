@@ -160,7 +160,7 @@ func run_checks() -> void:
 	await settle()
 	require(town().get_node("%SolarFlight").visible and not town().get_node("%Forward").is_visible_in_tree(),
 		"The solar map's pad takes the 3D view's turns")
-	require(label("Title").contains("Solar map") and label("MapTitle") == "En route", "The title names the solar map: " + label("Title"))
+	require(label("Title") == "Solar map" and label("MapTitle") == "En route", "The title names the solar map: " + label("Title"))
 	require(rocket().begins_with("Rocket (9, 8)"), "The rocket starts on Earth's cell: " + rocket())
 	require(not town().get_node("%RocketMove").visible, "Fly at once needs no Move")
 	var cards := 0

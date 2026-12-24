@@ -49,7 +49,7 @@ func check_game_title_fallback(town: Control, title: String) -> void:
 		"The viewpoint names the selected game: " + title)
 	require((town.get_node("%MapTitle") as Label).text == title + "    N ↑",
 		"The map title names the selected game: " + title)
-	require((town.get_node("%Title") as Label).text == "OPENGOLDBOX  /  " + title,
+	require((town.get_node("%Title") as Label).text == title,
 		"The exploration header names the selected game: " + title)
 	require((town.get_node("%Speaker") as Label).text == title,
 		"The dialogue title names the selected game: " + title)

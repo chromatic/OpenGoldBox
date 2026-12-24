@@ -48,6 +48,8 @@ class TownSheetDialog : public godot::Window
     using AdvancementAllowed = std::function<bool(opengold::MemberId)>;
     using OpenAdvancement = std::function<void(opengold::MemberId, std::function<void()> closed)>;
     void connect_advancement(AdvancementAllowed allowed, OpenAdvancement open);
+    using OpenInventory = std::function<bool(opengold::MemberId)>;
+    void connect_inventory(OpenInventory open);
     // Escape closes the sheet, as Close does.
     void _unhandled_input(const godot::Ref<godot::InputEvent> &event) override;
     // Shows the member in a party slot; an empty or invalid slot is ignored.
@@ -84,6 +86,8 @@ class TownSheetDialog : public godot::Window
     CampaignAccess campaign_;
     CrewMenu crew_menu_;
     void open_crew_menu(bool trade_credits);
+    OpenInventory open_inventory_;
+    void open_inventory();
     std::function<void()> party_changed_;
     FailureReport report_;
     CombatIcon combat_icon_;

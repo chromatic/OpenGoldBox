@@ -16,9 +16,9 @@ namespace
 // The pages of rules that roll in place, as the original's creation asks:
 // race and gender (with the name), class, alignment, then the roll, kept or
 // rolled again. They have no training or spell choices to make.
-constexpr std::array pages_in_place{CreationStep::race,        CreationStep::character_class,
-                                    CreationStep::alignment,   CreationStep::attributes,
-                                    CreationStep::combat_icon, CreationStep::portrait,
+constexpr std::array pages_in_place{CreationStep::race,      CreationStep::character_class,
+                                    CreationStep::alignment, CreationStep::attributes,
+                                    CreationStep::portrait,  CreationStep::combat_icon,
                                     CreationStep::sheet};
 
 bool all_scores_assigned(const CharacterDraft &draft)
@@ -1299,8 +1299,8 @@ void CharacterCreator::next()
     {
         return;
     }
-    // Reincarnate's pages: the species, any Magic Initiate spells, the combat
-    // icon, the portrait, the sheet.
+    // Reincarnate's pages: the species, any Magic Initiate spells, the portrait,
+    // the combat icon, and the sheet.
     if (former_)
     {
         if (step_ == CreationStep::race && !species_complete())
@@ -1323,7 +1323,7 @@ void CharacterCreator::next()
         if (step_ == CreationStep::race || step_ == CreationStep::spell_choices)
         {
             check_reincarnation();
-            step_ = CreationStep::combat_icon;
+            step_ = CreationStep::portrait;
             return;
         }
         step_ = static_cast<CreationStep>(static_cast<unsigned>(step_) + 1);
@@ -1362,7 +1362,7 @@ void CharacterCreator::next()
     step_ = static_cast<CreationStep>(static_cast<unsigned>(step_) + 1);
     if (step_ == CreationStep::spell_choices && !has_spell_choices())
     {
-        step_ = CreationStep::combat_icon;
+        step_ = CreationStep::portrait;
     }
     if (step_ == CreationStep::spell_choices && !draft_.spells)
     {
@@ -1372,11 +1372,10 @@ void CharacterCreator::next()
 
 void CharacterCreator::back()
 {
-    if (former_ && (step_ == CreationStep::combat_icon || step_ == CreationStep::spell_choices))
+    if (former_ && (step_ == CreationStep::portrait || step_ == CreationStep::spell_choices))
     {
-        step_ = step_ == CreationStep::combat_icon && has_spell_choices()
-                    ? CreationStep::spell_choices
-                    : CreationStep::race;
+        step_ = step_ == CreationStep::portrait && has_spell_choices() ? CreationStep::spell_choices
+                                                                       : CreationStep::race;
         return;
     }
     if (rolls_in_place())

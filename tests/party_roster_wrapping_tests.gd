@@ -50,6 +50,8 @@ func run_checks() -> void:
     root.add_child(panel)
     var list: ItemList = panel.get_node("Roster")
     list.call("set_advancement", true)
+    var in_game_width := list.fixed_icon_size.x
+    list.call("set_creation_layout", true)
     if list.get_script() != ROSTER_SCRIPT:
         push_error("The party scene must use the checked roster implementation")
         quit(1)
@@ -68,13 +70,14 @@ func run_checks() -> void:
     ]
     add_members(list, people, portrait)
     await settle()
-    var displayed: Array = list.get("_lines")
-    if not displayed[0].has("Magic-User 1") or not complete_rows_fit(list, people) \
+    var first: PackedStringArray = list.get("_lines")[0]
+    if first.size() < 4 or not complete_rows_fit(list, people) \
             or list.get_item_rect(5).end.y > list.size.y or list.get_v_scroll_bar().visible:
-        push_error("Six portraits and the complete wrapped three-class entry must fit at 1920 × 1080")
+        push_error("Six complete entries must fit at 1920 × 1080: %s, last row %s in %s, scrollbar %s" % [
+            first, list.get_item_rect(5), list.size, list.get_v_scroll_bar().visible])
         quit(1)
         return
-    if list.fixed_icon_size.x <= 100 or list.get_item_icon(0).get_size() != Vector2(90, 150):
+    if list.fixed_icon_size.x <= in_game_width or list.get_item_icon(0).get_size() != Vector2(90, 150):
         push_error("The roster should give the unchanged portrait texture more space")
         quit(1)
         return
@@ -85,6 +88,11 @@ func run_checks() -> void:
     panel.free()
     list.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
     list.size = Vector2(340, 752)
+    list.call("set_creation_layout", false)
+    if list.fixed_icon_size.x != in_game_width:
+        push_error("The in-game roster retains its original portrait sizing")
+        quit(1)
+        return
     root.size = Vector2i(1600, 1000)
     await settle()
     people[0] = PackedStringArray(["Aelar", "Clérigo 1 / Guerrero 1 / Mago 1", "Semielfo", "Hombre"])

@@ -163,7 +163,7 @@ func run_checks() -> void:
 	require(current_scene.get_node("Next").disabled and current_scene.get_node("SpellChoices/Rows/Pending").visible, "Available Wizard choices must be completed")
 	await complete_wizard_choices()
 	await press("Next")
-	require(current_scene.get_node("PageTitle").text == "Combat icon", "Combat icon follows choices")
+	require(current_scene.get_node("PageTitle").text == "Portrait", "Portrait follows choices")
 	await press("Back")
 	require(blast.button_pressed, "Back retains choice")
 	for locale in ["en", "es"]:

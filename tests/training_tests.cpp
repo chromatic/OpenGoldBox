@@ -511,7 +511,7 @@ void creation_controls()
     }
     for (int step = 0; step < 5; ++step)
     {
-        creator.next(); // Class, Training, Combat icon, Portrait, then the sheet.
+        creator.next(); // Class, Training, Portrait, Combat Icon, then the sheet.
     }
     const auto finished = creator.create_character();
     check(finished.sheet().training.complete,

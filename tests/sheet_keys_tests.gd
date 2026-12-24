@@ -107,8 +107,7 @@ func check_town() -> void:
 	require(root.gui_get_focus_owner() == menu, "Menu takes the keyboard")
 	await tap(KEY_V)
 	require(dialog().visible and shown_text().contains(member_name(selected)), "V opens the selected member's sheet")
-	require(dialog().get_node("MakeLeader").visible == not dialog().get_node("Sheet").visible,
-		"The town's text sheet keeps Make leader")
+	require(dialog().get_node("MakeLeader").visible, "The town's sheet offers Make Leader")
 	await check_escape(menu, "The sheet V opened")
 	# The smallest window with the largest text keeps every control whole.
 	await resize(1120, 800, 200)
@@ -126,7 +125,7 @@ func check_footer_fits(context: String) -> void:
 	var inside := Rect2(Vector2.ZERO, dialog().size)
 	var text_bottom: float = (dialog().get_node("Text") as Control).get_rect().end.y
 	var placed: Array[Rect2] = []
-	for control_name in ["GearPreferenceLabel", "GearPreference", "CrewGear", "TradeCredits", "ChangePortrait", "MakeLeader", "Close"]:
+	for control_name in ["GearPreferenceLabel", "GearPreference", "CrewGear", "TradeCredits", "ChangePortrait", "MakeLeader", "Inventory", "Close"]:
 		var control: Control = dialog().get_node(control_name)
 		if not control.visible: continue
 		var rect := control.get_rect()
@@ -187,7 +186,7 @@ func check_fight() -> void:
 	require(dialog().visible, "V in the fight opens the selected member's sheet")
 	var character_sheet: bool = dialog().get_node("Sheet").visible
 	require(not combat().is_processing(), "The fight waits while the sheet is open")
-	for hidden in ["MakeLeader", "ChangePortrait", "GearPreference", "CrewGear", "TradeCredits"]:
+	for hidden in ["MakeLeader", "Inventory", "ChangePortrait", "GearPreference", "CrewGear", "TradeCredits"]:
 		require(not (dialog().get_node(hidden) as Control).visible, "The fight's sheet has no " + hidden)
 	if character_sheet:
 		var page: Control = dialog().get_node("Sheet")

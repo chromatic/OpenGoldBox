@@ -68,8 +68,8 @@ constexpr std::array<const char *, 11> steps{N_("Name, Race & Gender"),
                                              N_("Class"),
                                              N_("Training"),
                                              N_("Spell Choices"),
-                                             N_("Combat icon"),
                                              N_("Portrait"),
+                                             N_("Combat icon"),
                                              N_("Character sheet"),
                                              N_("Skills"),
                                              N_("Weapon specialization")};
@@ -514,26 +514,87 @@ void CharacterCreationView::show_race_portrait(bool again)
     race_portrait_file_ = a.portrait;
 }
 
+unsigned CharacterCreationView::combat_preview_body() const
+{
+    if (!body_catalog_ || !campaign_ || buck_rogers() ||
+        creator_->step() != CreationStep::combat_icon)
+    {
+        return 0;
+    }
+    const auto sheet = creator_->sheet();
+    const auto &module = campaign_->rule_module();
+
+    // Choose equipment purely for the palette preview. In particular, the
+    // shield stays a color sample even for a class that cannot equip it.
+    struct SampleWeapon
+    {
+        const char *definition;
+        std::uint8_t pool_type, later_type;
+    };
+
+    // Base item types from the two original numbering families.
+    static constexpr std::array weapons{SampleWeapon{"longsword", 36, 18},
+                                        SampleWeapon{"mace", 23, 8}, SampleWeapon{"dagger", 8, 4},
+                                        SampleWeapon{"quarterstaff", 33, 15}};
+    const auto game = campaign_->game();
+    // Dark Queen and the Unlimited Adventures kit keep these base weapon types.
+    const bool later_types = renumbers_item_types(game) ||
+                             game == GoldBoxGame::dark_queen_of_krynn ||
+                             game == GoldBoxGame::unlimited_adventures;
+    for (const auto &weapon : weapons)
+    {
+        std::string key = weapon.definition;
+        if (original_dnd())
+        {
+            por::ItemRecord item{};
+            item.type = later_types ? weapon.later_type : weapon.pool_type;
+            item.write_item_fields();
+            key = por::original_item_key(item);
+        }
+        try
+        {
+            if (!module.can_use_item(sheet, key))
+            {
+                continue;
+            }
+        }
+        catch (const std::runtime_error &)
+        {
+            // Imported designs may omit a sample item type.
+            continue;
+        }
+        const std::array<por::CombatEquipment, 2> sample{
+            {{-1, {}, weapon.definition}, {-1, {}, "shield"}}};
+        const auto look = body_catalog_->choose(sample, creator_->appearance().combat_body);
+        if (look.matched)
+        {
+            return look.body;
+        }
+    }
+    const std::array<por::CombatEquipment, 1> shield{{{-1, {}, "shield"}}};
+    const auto look = body_catalog_->choose(shield, creator_->appearance().combat_body);
+    return look.matched ? look.body : 0U;
+}
+
 void CharacterCreationView::refresh_art()
 {
-    if (!creator_ || !art_ || rendered_ == creator_->appearance())
+    if (!creator_ || !art_)
     {
         return;
     }
     const auto &a = creator_->appearance();
-    // Unarmed, as combat shows a character with nothing equipped; weapons and
-    // shields appear there once they are equipped.
-    constexpr unsigned unarmed_body = 0;
-    const std::array<opengold::Image, 3> images{
-        opengold::Image{}, art_->equipped_icon(a, unarmed_body, por::IconPose::ready),
-        art_->equipped_icon(a, unarmed_body, por::IconPose::action)};
-    images_[0] = portraits_->texture(a, creator_->draft());
-    for (unsigned i = 1; i < images.size(); ++i)
+    const auto equipment_body = combat_preview_body();
+    if (rendered_ == a && rendered_equipment_body_ == equipment_body)
     {
-        const auto &source = images[i];
-        images_[i] = presentation::image_texture(source);
+        return;
     }
+    images_[0] = portraits_->texture(a, creator_->draft());
+    images_[1] =
+        presentation::image_texture(art_->equipped_icon(a, equipment_body, por::IconPose::ready));
+    images_[2] =
+        presentation::image_texture(art_->equipped_icon(a, equipment_body, por::IconPose::action));
     rendered_ = a;
+    rendered_equipment_body_ = equipment_body;
 }
 
 void CharacterCreationView::refresh()
@@ -739,13 +800,19 @@ void CharacterCreationView::refresh()
         .set_text(i18n::text(steps[static_cast<unsigned>(step)]));
     std::string progress;
     unsigned ordinal = 0;
-    for (const auto page : creator_->pages())
+    const auto pages = creator_->pages();
+    bool next_is_sheet = false;
+    for (const auto page : pages)
     {
         progress += (page == step ? "> " : "  ") + std::to_string(++ordinal) + ". " +
                     i18n::utf8(page == CreationStep::character_class && buck_rogers()
                                    ? N_("Career")
                                    : steps[static_cast<unsigned>(page)]) +
                     "\n\n";
+        if (page == step && ordinal < pages.size())
+        {
+            next_is_sheet = pages[ordinal] == CreationStep::sheet;
+        }
     }
     required_node<Label>(*this, "PlainSteps/Steps").set_text(gs(progress));
     // Buck Rogers keeps its plain list; the D&D games number the steps on a line.
@@ -765,7 +832,7 @@ void CharacterCreationView::refresh()
             .set_visible(step == CreationStep::sheet && !added_to_party_);
     }
     required_node<Button>(*this, "Next")
-        .set_text(i18n::text(portrait ? N_("Show character sheet") : N_("Next")));
+        .set_text(i18n::text(next_is_sheet ? N_("Show character sheet") : N_("Next")));
     required_node<Button>(*this, "Next")
         .set_disabled((stats && !creator_->scores_assigned()) ||
                       (step == CreationStep::character_class &&
@@ -1031,11 +1098,11 @@ void CharacterCreationView::refresh()
         size->add_item(i18n::text(label));
     }
     size->select(static_cast<int>(a.icon_size));
+    refresh_art();
     if (icon)
     {
         const auto usage = art_->color_usage(a);
-        // The preview is unarmed, but a weapon and shield take these colors
-        // once equipped, so they stay choosable.
+        // Equipment colors also apply to gear equipped later in the campaign.
         constexpr int weapon_part = 0, shield_part = 3;
         if (!usage.contains(color_bank_, color_part_) && color_part_ != weapon_part &&
             color_part_ != shield_part)
@@ -1065,7 +1132,7 @@ void CharacterCreationView::refresh()
                 const bool present = equipment || usage.contains(bank, part);
                 button->set_disabled(!present);
                 button->set_tooltip_text(i18n::text(
-                    equipment
+                    equipment && rendered_equipment_body_ == 0
                         ? N_("Choose a swatch to recolor this part when it is equipped in combat.")
                     : present
                         ? N_("Choose a swatch to recolor this part in the combat preview.")
@@ -1093,7 +1160,6 @@ void CharacterCreationView::refresh()
         instructions = N_("Review your character before adding it to the party.");
         if (original_sheet)
         {
-            refresh_art();
             original_sheet_page.call(
                 "present",
                 presentation::character_sheet_data(
@@ -1178,7 +1244,6 @@ void CharacterCreationView::refresh()
         show_attributes(s);
     }
     refresh_buck_rogers(step);
-    refresh_art();
     layout();
     queue_redraw();
 }
@@ -1248,7 +1313,7 @@ String CharacterCreationView::chosen_label(CreationField field) const
 }
 
 // The original D&D games name the character in the step list on every step:
-// its name, then its race and its class once their steps have come.
+// its name, race and gender, plus its class once the player reaches it.
 String CharacterCreationView::steps_name() const
 {
     return original_dnd() ? gs(creator_->draft().name) : String();
@@ -1267,13 +1332,15 @@ String CharacterCreationView::steps_identity() const
         return at != pages.end() &&
                at <= std::ranges::find(pages, creator_->step());
     };
-    auto race = chosen_label(CreationField::race);
-    if (!reached(CreationStep::character_class))
-    {
-        return race;
-    }
-    return i18n::format(N_("{race} {class}"),
-                        {{"race", race}, {"class", chosen_label(CreationField::character_class)}});
+    const auto race = chosen_label(CreationField::race);
+    const auto gender = chosen_label(CreationField::gender);
+    const auto identity =
+        reached(CreationStep::character_class)
+            ? i18n::format(
+                  N_("{race} {class}"),
+                  {{"race", race}, {"class", chosen_label(CreationField::character_class)}})
+            : race;
+    return i18n::format(N_("{identity} · {gender}"), {{"identity", identity}, {"gender", gender}});
 }
 
 // The original rules' roll: each score where it fell, Strength's percentile
@@ -2568,12 +2635,44 @@ void CharacterCreationView::check_run()
                 .set_pressed(true);
         }
         press("Next");
-        if (creator_->step() != CreationStep::combat_icon)
+        if (creator_->step() != CreationStep::portrait)
         {
-            throw std::runtime_error("Completed training must advance to combat appearance");
+            throw std::runtime_error("Completed training must advance to Portrait");
         }
         break;
     case 10:
+    {
+        required_node<Control>(*this, "PortraitScroll/PortraitSheet")
+            .emit_signal("portrait_chosen", 0);
+        const auto chosen = creator_->appearance().portrait;
+        press("Back");
+        press("Next");
+        if (chosen != creator_->appearance().portrait)
+        {
+            throw std::runtime_error("Manual portrait changed on Back/Next");
+        }
+        capture("character-portrait.png");
+        press("Next");
+        if (creator_->step() != CreationStep::combat_icon)
+        {
+            throw std::runtime_error("Portrait must advance to Combat Icon");
+        }
+        break;
+    }
+    case 11:
+    {
+        const std::array<por::CombatEquipment, 2> fighter_sample{
+            {{-1, {}, "longsword"}, {-1, {}, "shield"}}};
+        if (!body_catalog_)
+        {
+            throw std::runtime_error("Missing combat preview equipment catalog");
+        }
+        const auto sample =
+            body_catalog_->choose(fighter_sample, creator_->appearance().combat_body);
+        if (!sample.matched || rendered_equipment_body_ != sample.body)
+        {
+            throw std::runtime_error("The Fighter combat preview must show a sword and shield");
+        }
         for (int bank = 0; bank < 2; ++bank)
         {
             for (int part : {0, 3})
@@ -2599,8 +2698,11 @@ void CharacterCreationView::check_run()
         }
         select_size(por::IconSize::small);
         break;
-    case 11:
+    }
+    case 12:
+    {
         capture("character-before-colors.png");
+        std::array<bool, 2> weapon_recolored{}, shield_recolored{};
         for (int bank = 0; bank < 2; ++bank)
         {
             for (int part = 0; part < 6; ++part)
@@ -2608,6 +2710,8 @@ void CharacterCreationView::check_run()
                 const auto before = creator_->appearance();
                 const auto chosen = (before.colors[bank][part] + 3) % 16;
                 const auto portrait = images_[0]->get_image()->get_data();
+                const std::array old_pixels{images_[1]->get_image()->get_data(),
+                                            images_[2]->get_image()->get_data()};
                 press(("Color" + std::to_string(bank) + "_" + std::to_string(part)).c_str());
                 press(("Palette" + std::to_string(chosen)).c_str());
                 if (creator_->appearance().colors[bank][part] != chosen)
@@ -2621,9 +2725,17 @@ void CharacterCreationView::check_run()
                 for (unsigned pose = 0; pose < 2; ++pose)
                 {
                     const auto pixels = images_[pose + 1]->get_image()->get_data();
-                    const auto expected = art_->equipped_icon(creator_->appearance(), 0,
-                                                              pose != 0 ? por::IconPose::action
-                                                                        : por::IconPose::ready);
+                    const auto expected = art_->equipped_icon(
+                        creator_->appearance(), rendered_equipment_body_,
+                        pose != 0 ? por::IconPose::action : por::IconPose::ready);
+                    if (part == 0 && pixels != old_pixels[pose])
+                    {
+                        weapon_recolored[pose] = true;
+                    }
+                    if (part == 3 && pixels != old_pixels[pose])
+                    {
+                        shield_recolored[pose] = true;
+                    }
                     if (std::cmp_not_equal(pixels.size(), expected.rgba.size()) ||
                         !std::equal(expected.rgba.begin(), expected.rgba.end(), pixels.ptr()))
                     {
@@ -2632,30 +2744,21 @@ void CharacterCreationView::check_run()
                 }
             }
         }
-        break;
-    case 12:
-        capture("character-appearance.png");
-        press("Next");
-        if (creator_->step() != CreationStep::portrait)
+        if (weapon_recolored != std::array{true, true} ||
+            shield_recolored != std::array{true, true})
         {
-            throw std::runtime_error("Combat appearance must advance to Portrait");
+            throw std::runtime_error("Both poses must show weapon and shield recoloring");
         }
-        break;
-    case 13:
-    {
-        required_node<Control>(*this, "PortraitScroll/PortraitSheet")
-            .emit_signal("portrait_chosen", 0);
-        const auto chosen = creator_->appearance().portrait;
-        press("Back");
-        press("Next");
-        if (chosen != creator_->appearance().portrait)
-        {
-            throw std::runtime_error("Manual portrait changed on Back/Next");
-        }
-        capture("character-portrait.png");
-        press("Next");
         break;
     }
+    case 13:
+        capture("character-appearance.png");
+        press("Next");
+        if (creator_->step() != CreationStep::sheet)
+        {
+            throw std::runtime_error("Combat Icon must advance to the character sheet");
+        }
+        break;
     case 14:
         if (creator_->step() != CreationStep::sheet || !completed_ ||
             completed_->sheet().name != "Mira Stoneward" || !completed_->inventory().empty() ||
@@ -2669,7 +2772,6 @@ void CharacterCreationView::check_run()
         break;
     case 15:
     {
-        press("Back");
         const auto a = creator_->appearance();
         select_size(por::IconSize::regular);
         press("CombatHeadNext");
@@ -2679,7 +2781,6 @@ void CharacterCreationView::check_run()
         }
         press("CombatHeadPrevious");
         select_size(a.icon_size);
-        press("Next");
         press("Next");
         if (a != creator_->appearance() || !completed_ || a != completed_->appearance())
         {

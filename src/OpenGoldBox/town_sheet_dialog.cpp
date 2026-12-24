@@ -44,6 +44,8 @@ void TownSheetDialog::connect_controls()
                  presentation::guarded(this, &TownSheetDialog::open_crew_menu).bind(true));
     required_node<Button>(*this, "MakeLeader")
         .connect("pressed", presentation::guarded(this, &TownSheetDialog::make_leader));
+    required_node<Button>(*this, "Inventory")
+        .connect("pressed", presentation::guarded(this, &TownSheetDialog::open_inventory));
     required_node<Button>(*this, "ChangePortrait")
         .connect("pressed", presentation::guarded(this, &TownSheetDialog::change_portrait));
     required_node<Button>(*this, "LevelUp")
@@ -90,6 +92,19 @@ void TownSheetDialog::connect_advancement(AdvancementAllowed allowed, OpenAdvanc
     }
     advancement_allowed_ = std::move(allowed);
     open_advancement_ = std::move(open);
+}
+
+void TownSheetDialog::connect_inventory(OpenInventory open)
+{
+    open_inventory_ = std::move(open);
+}
+
+void TownSheetDialog::open_inventory()
+{
+    if (!read_only_ && member_ && open_inventory_ && open_inventory_(member_))
+    {
+        hide();
+    }
 }
 
 void TownSheetDialog::forget_portraits()
@@ -267,10 +282,8 @@ void TownSheetDialog::show_sheet(const presentation::ItemNotice &notice)
         text.call("render_with_portrait", portrait, sections.beside_portrait,
                   sections.below_portrait);
     }
-    // The character sheet has Close alone under it: its portrait is the way
-    // to another, and the town's party list makes a leader.
     auto &make_leader = required_node<Button>(*this, "MakeLeader");
-    make_leader.set_visible(!character_sheet && !read_only_);
+    make_leader.set_visible(!read_only_);
     make_leader.set_disabled(m.id == campaign.leader());
     required_node<Button>(*this, "ChangePortrait").set_visible(!character_sheet && !read_only_);
     // The character sheet's members, under the original rules, gain levels
@@ -282,6 +295,8 @@ void TownSheetDialog::show_sheet(const presentation::ItemNotice &notice)
         opengold::is_buck_rogers(opengold::original::game_of(campaign.identity()))
             ? opengold::original::buck_rogers_record_of(campaign.game_record(member_))
             : std::nullopt;
+    required_node<Button>(*this, "Inventory")
+        .set_visible(!native && !read_only_ && static_cast<bool>(open_inventory_));
     auto &gear = required_node<Button>(*this, "CrewGear");
     gear.set_visible(native && !native->items.empty() && !read_only_);
     gear.set_disabled(!native || !crew_menu_(member_, CrewAction::gear_available));

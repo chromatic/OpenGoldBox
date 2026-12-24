@@ -60,7 +60,7 @@ func run_checks() -> void:
 	require(town() != null and town().visible, "The save loads onto the exploration screen")
 	await settle()
 	var title := "Buck Rogers: Matrix Cubed"
-	require((town().get_node("%Title") as Label).text == "OPENGOLDBOX  /  " + title,
+	require((town().get_node("%Title") as Label).text == title,
 		"Matrix's ground-view header names Matrix Cubed")
 	require((town().get_node("%Location") as Label).text.begins_with(title + " / ")
 		and (town().get_node("%MapTitle") as Label).text.begins_with(title + "    ")

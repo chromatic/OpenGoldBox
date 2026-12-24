@@ -472,8 +472,9 @@ void reincarnate_checks()
         }
     }
     human.next();
-    check(human.step() == CreationStep::combat_icon, "Then the combat icon");
+    check(human.step() == CreationStep::portrait, "Then the portrait");
     human.next();
+    check(human.step() == CreationStep::combat_icon, "Then the combat icon");
     human.next();
     check(human.step() == CreationStep::sheet && human.create_character().sheet().level == 1 &&
               !human.reincarnation_choices().initiate_spells.empty(),

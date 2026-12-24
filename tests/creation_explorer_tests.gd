@@ -676,15 +676,16 @@ func make_character(race: String, species_picks: Dictionary, background: String,
 		await back_keeps()
 		if not await next_page("spell choices"): return
 	if detours: await detour(background, klass, n)
-	if not page().begins_with("Combat"): return
-	await try_appearance(n)
-	await back_keeps()
-	if not await next_page("combat icon"): return
+	if page() != "Portrait": return
 	await try_portrait(n)
 	await back_keeps()
 	await walk_through()
 	if page() != "Portrait": return
 	if not await next_page("portrait"): return
+	if not page().begins_with("Combat"): return
+	await try_appearance(n)
+	await back_keeps()
+	if not await next_page("combat icon"): return
 	check_sheet(klass)
 
 # The sheet names the character and shows every choice the pages hold.
@@ -733,7 +734,7 @@ func forward_filling() -> bool:
 		if title == RACE_PAGE: await fill("SpeciesChoices", true)
 		elif title == "Training": await fill("Training", true)
 		elif title == "Spell Choices": await fill("SpellChoices", policy == 0)
-		elif title.begins_with("Combat"): return true
+		elif title == "Portrait": return true
 		if not await next_page(title + " after a change"): return false
 	return true
 
@@ -803,8 +804,8 @@ func detour(background: String, klass: String, n: int) -> void:
 		var changed := await change_species(n / 3)
 		context += " then species " + changed
 		await forward_filling()
-	if not (page().begins_with("Combat")):
-		bug("after a change the pages do not reach the combat icon", page())
+	if page() != "Portrait":
+		bug("after a change the pages do not reach the portrait", page())
 
 func finish_character() -> void:
 	# Like a player: add to the party and create the next one, or start over.

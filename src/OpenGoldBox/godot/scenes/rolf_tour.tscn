@@ -64,7 +64,6 @@ custom_minimum_size = Vector2(0, 37)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"LabelGoldText27"
-text = "OPENGOLDBOX  /  Rolf's welcome"
 autowrap_mode = 3
 
 [node name="Menu" type="Button" parent="Layout/Page/Header"]
@@ -211,13 +210,6 @@ theme_type_variation = &"ButtonText16"
 clip_text = true
 alignment = 0
 script = ExtResource("5_party_row")
-
-[node name="MakeLeader" type="Button" parent="Layout/Page/Body/Main/Top/PartyColumn"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(140, 36)
-layout_mode = 2
-size_flags_horizontal = 0
-text = "Make leader"
 
 [node name="Moons" type="Label" parent="Layout/Page/Body/Main"]
 unique_name_in_owner = true

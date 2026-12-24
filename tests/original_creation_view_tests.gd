@@ -638,6 +638,13 @@ func check_store_and_restore() -> void:
 # resistances, what it does in a fight, its thief skills, and how age works.
 # Stacked, the page scrolls and the text shows every line; wide, the text is
 # as wide as the race list and scrolls in its own box.
+func check_age_spacing(description: RichTextLabel) -> void:
+	var contents := description.get_parsed_text()
+	require(contents.contains("\n\nAs in the original, the starting age") and
+		contents.contains("Growing older after that changes nothing.\n\nAge"),
+		"The Age note has one blank line before and after it: " + contents.substr(contents.find("As in the original") - 32, 235).c_escape())
+
+
 func check_race_facts() -> void:
 	var description: RichTextLabel = current_scene.get_node("Description")
 	await choose("Elf")
@@ -647,7 +654,10 @@ func check_race_facts() -> void:
 			"Magic-UserNo limit", "Sleep and charm magic fails against this race 90 times in 100.",
 			"+1 to hit with a long sword, a short sword or a bow.", "Fighter/Magic-User/Thief180"]:
 		require(elf.contains(fact), "An elf's page shows: " + fact + "\n" + elf)
+	await choose("Half-Elf")
+	check_age_spacing(description)
 	await choose("Dwarf")
+	check_age_spacing(description)
 	var dwarf := description.get_parsed_text().replace("  ", "")
 	for fact in ["Ability scores", "Constitution+11219", "Charisma-1316", "Strength0818/00",
 			"Only a fighter, paladin or ranger rolls a Strength above 18.",
@@ -788,11 +798,21 @@ func run_checks() -> void:
 	name.text_changed.emit(name.text)
 	await settle()
 	await check_race_facts()
-	check_identity("Tordek", "Dwarf")
+	var gender: OptionButton = current_scene.get_node("Gender")
+	require(gender.item_count == 3, "Original character creation offers three genders")
+	for index in gender.item_count:
+		gender.select(index)
+		gender.item_selected.emit(index)
+		await settle()
+		check_identity("Tordek", "Dwarf · " + gender.get_item_text(index))
+	gender.select(0)
+	gender.item_selected.emit(0)
+	await settle()
+	check_identity("Tordek", "Dwarf · Male")
 	root.size = Vector2i(1920, 1080)
 	await settle()
 	require(not current_scene.get_node("RacePortraitBounds").visible, "No race portrait at 1920 either")
-	check_identity("Tordek", "Dwarf")
+	check_identity("Tordek", "Dwarf · Male")
 	root.size = Vector2i(1120, 800)
 	await settle()
 	await press("Next")
@@ -807,7 +827,7 @@ func run_checks() -> void:
 	require(choices.is_item_disabled(item("Lawful Good")) and choices.is_item_disabled(item("Chaotic Good")), "A thief is never lawful or chaotic good")
 	await check_alignment_step()
 	await choose("Chaotic Neutral")
-	check_identity("Tordek", "Dwarf Fighter/Thief")
+	check_identity("Tordek", "Dwarf Fighter/Thief · Male")
 	await press("Next")
 	require(page_title() == "Attributes", "The roll follows the alignment")
 	var next: Button = current_scene.get_node("Next")
@@ -877,16 +897,9 @@ func run_checks() -> void:
 		await settle()
 	require(not page._buttons.Next.disabled and up.disabled, "Normal uses three points")
 	await press("Next")
-	require(page_title() == "Combat icon", "No training or spells: the icon follows the roll, not " + page_title())
-	require(current_scene.get_node("PlainSteps/Steps").text.contains("> 5. Combat icon"), "The step list names the step as its title does")
+	require(page_title() == "Portrait", "The portrait follows the roll")
+	require(current_scene.get_node("PlainSteps/Steps").text.contains("> 5. Portrait"), "Portrait is numbered fifth")
 	var parts: Control = current_scene.get_node("OriginalParts")
-	for pager in [["CombatHeadPrevious", "HeadPrevious"], ["CombatHeadNext", "HeadNext"], ["BodyPrevious", "BodyPrevious"], ["BodyNext", "BodyNext"]]:
-		require(current_scene.get_node(pager[0]).text == parts.get_node(pager[1]).text, "The icon's pager matches the portrait's: " + pager[0])
-	require(current_scene.get_node("CombatHeadLabel").text == "Head 1 of 14", "The icon counts heads as the portrait does: " + current_scene.get_node("CombatHeadLabel").text)
-	for bounds in ["ReadyBounds", "ActionBounds"]:
-		require_placed_in_page(bounds)
-	await press("Next")
-	require(page_title() == "Portrait", "The portrait follows the icon")
 	root.size = Vector2i(1920, 1080)
 	await settle()
 	var instructions: Label = current_scene.get_node("Instructions")
@@ -895,15 +908,30 @@ func run_checks() -> void:
 	require(instructions.visible and instructions.text == instruction, "The portrait has an instruction: " + instructions.text)
 	# The step list names the character, so the page has no identity line.
 	require(not current_scene.get_node("PortraitIdentity").visible, "No identity line on the original's portrait page")
-	check_identity("Tordek", "Dwarf Fighter/Thief")
+	check_identity("Tordek", "Dwarf Fighter/Thief · Male")
 	var below: float = instructions.position.y + instructions.get_minimum_size().y
 	var portrait_choices: Control = parts if original_parts else current_scene.get_node("PortraitScroll")
 	require(portrait_choices.position.y >= below, "The choices follow the instruction")
-	var panel: Rect2 = (current_scene.get_node("PageBounds") as Control).get_rect()
-	var next_rect: Rect2 = (current_scene.get_node("Next") as Control).get_rect()
-	require(next_rect.end.x <= panel.end.x + 1, "Show character sheet stays within the panel: %s past %s" % [next_rect.end.x, panel.end.x])
+	await press("Next")
+	require(page_title() == "Combat icon", "The icon follows the portrait")
+	require(current_scene.get_node("PlainSteps/Steps").text.contains("> 6. Combat icon"), "Combat icon is numbered sixth")
+	await press("Back")
+	require(page_title() == "Portrait", "Back from Combat Icon returns to Portrait")
+	await press("Next")
 	root.size = Vector2i(1120, 800)
 	await settle()
+	for pager in [["CombatHeadPrevious", "HeadPrevious"], ["CombatHeadNext", "HeadNext"], ["BodyPrevious", "BodyPrevious"], ["BodyNext", "BodyNext"]]:
+		require(current_scene.get_node(pager[0]).text == parts.get_node(pager[1]).text, "The icon's pager matches the portrait's: " + pager[0])
+	require(current_scene.get_node("CombatHeadLabel").text == "Head 1 of 14", "The icon counts heads as the portrait does: " + current_scene.get_node("CombatHeadLabel").text)
+	for bounds in ["ReadyBounds", "ActionBounds"]:
+		require_placed_in_page(bounds)
+	for part in [0, 3]:
+		var color: Button = current_scene.get_node("Color0_%d" % part)
+		require(not color.disabled and color.tooltip_text.contains("in the combat preview"),
+			"The original rules preview both equipment colors")
+	var panel: Rect2 = (current_scene.get_node("PageBounds") as Control).get_rect()
+	var next_rect: Rect2 = (current_scene.get_node("Next") as Control).get_rect()
+	require(next_rect.end.x <= panel.end.x + 1, "Show character sheet stays within the panel")
 	await press("Next")
 	await capture("sheet")
 	check_sidebar_buttons("AddParty")

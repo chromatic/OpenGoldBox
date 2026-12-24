@@ -118,8 +118,8 @@ func play_on() -> void:
 # The wounded fighter's last two items, a lucky paper and a map, are read from
 # the inventory (viewchar.pas, ReadLuckyPaper and ShowItemMap).
 func read_items() -> void:
-	await press("CampaignTown/%PartyList/Rows/Member0")
-	await press("CampaignTown/%Inventory")
+	town().get_node("%PartyList/Rows/Member0").emit_signal("inventory_requested")
+	await settle()
 	var items: ItemList = town().get_node("InventoryPanel/%Items")
 	var page: AcceptDialog = town().get_node("%ItemPage")
 	var map: TextureRect = page.get_node("Rows/Map")

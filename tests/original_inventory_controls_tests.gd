@@ -56,8 +56,22 @@ func run_checks() -> void:
     await settle()
     await press(current_scene.get_node("PartyPanel/ActionRow2/Explore"))
     var town := current_scene.get_node("CampaignTown")
-    await press(town.get_node("%Inventory"))
-    var panel := town.get_node("InventoryPanel")
+    var rows: Node = town.get_node("%PartyList/Rows")
+    var selected := rows.get_children().filter(func(row: Button) -> bool:
+        return row.visible and row.theme_type_variation == &"SelectedMemberRow")
+    require(selected.size() == 1, "The saved party reopens with its selected member")
+    if selected.size() != 1: return
+    var record: Window = current_scene.get_node("TownSheet")
+    if scribe:
+        selected[0].emit_signal("opened")
+        await settle()
+        await press(record.get_node("Inventory"))
+    else:
+        selected[0].emit_signal("inventory_requested")
+        await settle()
+    var panel: Control = town.get_node("InventoryPanel")
+    require(panel.visible, "The selected member's inventory opens")
+    if not panel.visible: return
     var items: ItemList = panel.get_node("%Items")
     var header: String = panel.get_node("%Header").text
     var fee: String = panel.get_node("%Identify").text
@@ -97,8 +111,8 @@ func run_checks() -> void:
     await settle()
     require(items.item_count == 1 and items.get_item_text(0).contains("3"), "Only the selected two units leave the donor")
     await press(panel.get_node("%Close"))
-    await press(town.get_node("%PartyList/Rows/Member1"))
-    await press(town.get_node("%Inventory"))
+    town.get_node("%PartyList/Rows/Member1").emit_signal("inventory_requested")
+    await settle()
     require(items.item_count == 1 and items.get_item_text(0).contains("2"), "The recipient carries the transferred two units: " + str(items.get_item_text(0) if items.item_count else "empty"))
     restore_files()
     print("Original inventory controls passed: ", game)
@@ -125,3 +139,5 @@ func scribe_later_entry(town: Node, panel: Node, items: ItemList) -> void:
     require(cast.get_node("%Status").text.contains("will scribe"), "The mage marks the selected spell for the next rest")
     require(choice_for(actions, "copy:13") == -1 and choice_for(actions, "copy:10") >= 0,
         "Selecting physical slot 13 marks only that spell")
+    await press(cast.get_node("%Close"))
+    require(current_scene.get_node("TownSheet").visible, "Finishing with the scroll returns to its owner's record")

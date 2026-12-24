@@ -3,7 +3,7 @@ extends Node
 # The frame of the member's character sheet under the original rules
 # (character_sheet.tscn, issue 862), which fills the view: the sheet's panels
 # on the page's background inside the margins of the issue's mock-ups, and
-# Close alone under it at the right, in line with the panels' right edge.
+# the member actions and Close under it, in line with the panels' edges.
 # Every length is in pixels on screen, as the mock-ups give them, so it is
 # the same in each window; Close grows with the player's text size. The
 # SRD's and Buck Rogers's text sheets keep the scene's margins and spacing:
@@ -30,8 +30,8 @@ const CLOSE_GROWTH := Vector2(132, 40)
 const CONTROLS := ["Sheet", "Close"]
 # The text sheet's footer: the choices at the left, the buttons at the right
 # ending with Close at the bottom right, and the room around them.
-const TEXT_LEFT := ["GearPreferenceLabel", "GearPreference", "CrewGear", "TradeCredits"]
-const TEXT_RIGHT := ["LevelUp", "ChangePortrait", "MakeLeader", "Close"]
+const TEXT_LEFT := ["MakeLeader", "GearPreferenceLabel", "GearPreference", "CrewGear", "TradeCredits"]
+const TEXT_RIGHT := ["LevelUp", "ChangePortrait", "Inventory", "Close"]
 const TEXT_MARGIN := 24.0
 const TEXT_BOTTOM := 20.0
 const TEXT_GAP := 10.0
@@ -84,6 +84,17 @@ func arrange(active: bool) -> void:
     var bottom := window.size.y - CLOSE_GAP * unit
     close.position = Vector2((right - CLOSE_INSET) * unit - close_size.x, bottom - close_size.y)
     close.size = close_size
+    var leader: Button = window.get_node("MakeLeader")
+    var inventory: Button = window.get_node("Inventory")
+    if leader.visible:
+        var leader_width := maxf(_footer_size(leader).x, CLOSE_SIZE.x * unit)
+        leader.position = Vector2(left * unit, close.position.y)
+        leader.size = Vector2(leader_width, close_size.y)
+    if inventory.visible:
+        var inventory_width := maxf(_footer_size(inventory).x, CLOSE_SIZE.x * unit)
+        inventory.position = Vector2(close.position.x - CLOSE_GAP * unit - inventory_width,
+            close.position.y)
+        inventory.size = Vector2(inventory_width, close_size.y)
     sheet.position = Vector2(left * unit, TOP * unit)
     sheet.size = Vector2(page * unit, close.position.y - CLOSE_GAP * unit - TOP * unit)
 

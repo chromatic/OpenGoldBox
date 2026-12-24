@@ -100,7 +100,25 @@ func check_leader() -> void:
     make.pressed.emit(); await settle()
     require(make.disabled and second.tooltip_text.begins_with("★ ") and not first.tooltip_text.begins_with("★"), "Make leader moves the star: " + second.tooltip_text)
     require(roster.get_item_text(1).begins_with("★ ") and not roster.get_item_text(0).begins_with("★"), "The party roster marks the new leader")
+    sheet.get_node("Inventory").pressed.emit(); await settle()
+    var inventory: Control = town().get_node("InventoryPanel")
+    var second_name := second.accessibility_name.trim_prefix("★ ")
+    require(not sheet.visible and inventory.visible and inventory.get_node("%Header").text.begins_with(second_name + " / "),
+        "Inventory from the record opens for that member")
+    inventory.get_node("%Close").pressed.emit(); await settle()
+    require(sheet.visible and text.get_parsed_text().begins_with(second_name),
+        "Closing Inventory returns to the same character record")
     sheet.get_node("Close").pressed.emit(); await settle()
+    var right_click := InputEventMouseButton.new()
+    right_click.button_index = MOUSE_BUTTON_RIGHT
+    right_click.pressed = true
+    first.call("_gui_input", right_click)
+    await settle()
+    require(not sheet.visible and inventory.visible and inventory.get_node("%Header").text.begins_with(first.accessibility_name + " / "),
+        "Right-click opens the clicked member's inventory directly")
+    inventory.get_node("%Close").pressed.emit(); await settle()
+    require(not sheet.visible and not inventory.visible, "The shortcut returns directly to exploration")
+    second.pressed.emit(); await settle()
 
 # Auto-equip (EQUIP-1): turned off in the Options, "Do not equip unidentified
 # magic items" and each sheet's Maximize defense / Maximize damage hide; on
@@ -191,7 +209,7 @@ func run_checks() -> void:
     await press("Party")
     await press("PartyPanel/Load"); await open_slot(SLOT)
     await press("PartyPanel/ActionRow2/Explore")
-    require(town().get_node("%Title").text == "OPENGOLDBOX  /  Slums", "The title names the area: " + town().get_node("%Title").text)
+    require(town().get_node("%Title").text == "Slums", "The title names the area: " + town().get_node("%Title").text)
     require(not dialogue().contains("Rolf"), "Exploring the Slums does not follow Rolf: " + dialogue())
     await check_leader()
     await check_auto_equip()

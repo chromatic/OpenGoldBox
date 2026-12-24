@@ -358,18 +358,19 @@ std::string age(const RaceFacts &facts)
     {
         text += cell(profession_name(profession)) + cell(age_range(dice.youngest(), dice.oldest()));
     }
-    text += "[/table]\n";
+    text += "[/table]\n\n";
     if (facts.aging == Aging::off)
     {
         text += i18n::utf8("Age has no effect in this game: its aging rule is Off.") + "\n";
     }
     else
     {
-        text += i18n::utf8(
-                    facts.aging == Aging::original
-                        ? N_("As in the original, the starting age changes the scores once, when the character is made. Growing older after that changes nothing.")
-                        : N_("AD&D aging: the starting age changes the scores when the character is made, and they change again each time the character reaches a later age group, never above the race's maximum or below 3.")) +
-                "\n";
+        text +=
+            i18n::utf8(
+                facts.aging == Aging::original
+                    ? N_("As in the original, the starting age changes the scores once, when the character is made. Growing older after that changes nothing.")
+                    : N_("AD&D aging: the starting age changes the scores when the character is made, and they change again each time the character reaches a later age group, never above the race's maximum or below 3.")) +
+            "\n\n";
         std::vector<std::string> names{i18n::utf8("Age")};
         for (const auto *name : i18n::ability_short)
         {

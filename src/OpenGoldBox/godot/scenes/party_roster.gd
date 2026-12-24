@@ -6,6 +6,7 @@ var _members: Array = []
 var _lines: Array[PackedStringArray] = []
 var _empty_portrait := PlaceholderTexture2D.new()
 var _leader := -1
+var _creation_layout := false
 # While a member is dragged: the row the line marks (-1 for none), and whether
 # the line runs below it rather than above.
 var _drop_row := -1
@@ -19,8 +20,15 @@ func _ready() -> void:
     _fit_lines()
 
 
+func set_creation_layout(active: bool) -> void:
+    if _creation_layout != active:
+        _creation_layout = active
+        _fit_lines()
+
+
 func _fit_lines() -> void:
-    var portrait := get_theme_constant("party_roster_portrait_size", "OpenGoldMetrics")
+    var metric := "party_creation_portrait_size" if _creation_layout else "party_roster_portrait_size"
+    var portrait := get_theme_constant(metric, "OpenGoldMetrics")
     var font := get_theme_font("font")
     var font_size := get_theme_font_size("font_size")
     var width := _text_width(portrait)

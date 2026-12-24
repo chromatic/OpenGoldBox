@@ -356,7 +356,7 @@ autowrap_mode = 3
 [node name="Begin" type="Button" parent="RulesDialog/Rows"]
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
-size_flags_vertical = 10
+size_flags_vertical = 6
 text = "Begin"
 
 [node name="GameTitle" type="Panel" parent="."]
