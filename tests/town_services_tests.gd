@@ -1020,6 +1020,8 @@ func run() -> void:
 			continue
 		check_hit_point_colors()
 		if places == 1:
+			if town().get_node("%Party").is_visible_in_tree():
+				bug("the selected-character summary is still visible in exploration", "")
 			await check_party_cards("while exploring")
 			await check_roster_drop()
 			await check_portrait_change()

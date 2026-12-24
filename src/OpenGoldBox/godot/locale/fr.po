@@ -1711,11 +1711,11 @@ msgstr "Bras"
 msgid "Arms & Armor"
 msgstr "Armes et armures"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:409
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:410
 msgid "Arrow: party & facing\nGold: doors   Teal: visited"
 msgstr "Flèche : position et orientation du groupe\nOr : portes   Turquoise : lieux visités"
 
-#: src/OpenGoldBox/rolf_tour_solar_map.cpp:410
+#: src/OpenGoldBox/rolf_tour_solar_map.cpp:407
 msgid "Arrows and numpad: fly   •   R: rocket   •   C: change   •   Escape: menu"
 msgstr "Flèches ou pavé numérique : piloter   •   R : fusée   •   C : modifier   •   Échap : menu"
 
@@ -2732,7 +2732,7 @@ msgstr "Appel de la foudre"
 msgid "Call Lightning: another bolt"
 msgstr "Appel de la foudre : un autre éclair"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:473
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:474
 msgid "Camp [C]"
 msgstr "Camp [C]"
 
@@ -2992,11 +2992,11 @@ msgstr "Lancer Bouclier pour parer le coup"
 msgid "Cast Word of Recall at a temple with a known return route first."
 msgstr "Lancez d’abord Mot de retour dans un temple dont le chemin de retour est connu."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:437
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:438
 msgid "Cast [M]"
 msgstr "Lancer [M]"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:434
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:435
 msgid "Cast a spell or use a feature outside combat."
 msgstr "Lancer un sort ou utiliser une capacité en dehors du combat."
 
@@ -3151,7 +3151,7 @@ msgstr "Champions of Krynn"
 msgid "Chance"
 msgstr "Chance"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:532
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:533
 msgid "Change [C]"
 msgstr "Modifier [C]"
 
@@ -3171,7 +3171,7 @@ msgstr "Changer de portrait"
 msgid "Change portrait…"
 msgstr "Changer de portrait…"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:531
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:532
 msgid "Change the game's settings: the difficulty and the other Options."
 msgstr "Changer les paramètres du jeu : la difficulté et les autres options."
 
@@ -4281,7 +4281,7 @@ msgstr "Continuer [Entrée]"
 msgid "Continue battle"
 msgstr "Reprendre le combat"
 
-#: src/OpenGoldBox/rolf_tour_solar_map.cpp:424 src/OpenGoldBox/ship_combat_view.cpp:55
+#: src/OpenGoldBox/rolf_tour_solar_map.cpp:421 src/OpenGoldBox/ship_combat_view.cpp:55
 msgid "Controls"
 msgstr "Commandes"
 
@@ -4631,7 +4631,7 @@ msgstr "Foncer"
 msgid "Davik Release"
 msgstr "Ordre de libération de Davik"
 
-#: src/OpenGoldBox/rolf_tour_solar_map.cpp:378
+#: src/OpenGoldBox/rolf_tour_solar_map.cpp:375
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Day {day}, month {month}, year {year}   {hour}:{minute}"
 msgstr "Jour {day}, mois {month}, année {year}   {hour}:{minute}"
@@ -5111,7 +5111,7 @@ msgstr "Donner"
 msgid "Done"
 msgstr "Terminer"
 
-#: src/OpenGoldBox/rolf_tour_solar_map.cpp:400
+#: src/OpenGoldBox/rolf_tour_solar_map.cpp:397
 msgid "Done [M]"
 msgstr "Terminer [M]"
 
@@ -5637,11 +5637,11 @@ msgstr "Esquive sans pilote"
 msgid "Empty!"
 msgstr "Vide !"
 
-#: src/OpenGoldBox/rolf_tour_solar_map.cpp:355
+#: src/OpenGoldBox/rolf_tour_solar_map.cpp:352
 msgid "En route"
 msgstr "En route"
 
-#: src/OpenGoldBox/rolf_tour_solar_map.cpp:443
+#: src/OpenGoldBox/rolf_tour_solar_map.cpp:440
 msgid "En route."
 msgstr "En route."
 
@@ -5690,7 +5690,7 @@ msgstr "Affaibli (Rayon affaiblissant)"
 msgid "Engineer"
 msgstr "Ingénieur"
 
-#: src/OpenGoldBox/rolf_tour_solar_map.cpp:425 src/OpenGoldBox/ship_combat_view.cpp:56
+#: src/OpenGoldBox/rolf_tour_solar_map.cpp:422 src/OpenGoldBox/ship_combat_view.cpp:56
 msgid "Engines"
 msgstr "Moteurs"
 
@@ -6479,7 +6479,7 @@ msgstr "Étape rapide"
 msgid "Flesh to Stone"
 msgstr "Pétrification"
 
-#: src/OpenGoldBox/rolf_tour_solar_map.cpp:404
+#: src/OpenGoldBox/rolf_tour_solar_map.cpp:401
 msgid "Flight paused"
 msgstr "Vol suspendu"
 
@@ -6503,7 +6503,7 @@ msgstr "Déluge de coups : frappe étourdissante"
 msgid "Flurry of Blows: Topple"
 msgstr "Déluge de coups : renverser"
 
-#: src/OpenGoldBox/rolf_tour_solar_map.cpp:405
+#: src/OpenGoldBox/rolf_tour_solar_map.cpp:402
 msgid "Fly  /  arrow keys, numpad for diagonals"
 msgstr "Piloter / flèches, pavé numérique pour les diagonales"
 
@@ -6511,35 +6511,35 @@ msgstr "Piloter / flèches, pavé numérique pour les diagonales"
 msgid "Fly at once"
 msgstr "Vol immédiat"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:587
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:588
 msgid "Fly east (Right, keypad 6)."
 msgstr "Voler vers l’est (flèche droite ou 6 du pavé numérique)."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:554
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:555
 msgid "Fly north (Up, keypad 8)."
 msgstr "Voler vers le nord (flèche haut ou 8 du pavé numérique)."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:562
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:563
 msgid "Fly north-east (Page Up, keypad 9)."
 msgstr "Voler vers le nord-est (Page précédente ou 9 du pavé numérique)."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:546
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:547
 msgid "Fly north-west (Home, keypad 7)."
 msgstr "Voler vers le nord-ouest (Début ou 7 du pavé numérique)."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:603
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:604
 msgid "Fly south (Down, keypad 2)."
 msgstr "Voler vers le sud (flèche bas ou 2 du pavé numérique)."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:611
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:612
 msgid "Fly south-east (Page Down, keypad 3)."
 msgstr "Voler vers le sud-est (Page suivante ou 3 du pavé numérique)."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:595
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:596
 msgid "Fly south-west (End, keypad 1)."
 msgstr "Voler vers le sud-ouest (Fin ou 1 du pavé numérique)."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:570
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:571
 msgid "Fly west (Left, keypad 4)."
 msgstr "Voler vers l’ouest (flèche gauche ou 4 du pavé numérique)."
 
@@ -6815,7 +6815,7 @@ msgstr "Morsure du givre"
 msgid "Frost's Chill: Speed reduced by 10 feet."
 msgstr "Morsure du givre : vitesse réduite de 10 pieds."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:376 src/OpenGoldBox/rolf_tour_solar_map.cpp:425 src/OpenGoldBox/ship_combat_view.cpp:56
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:376 src/OpenGoldBox/rolf_tour_solar_map.cpp:422 src/OpenGoldBox/ship_combat_view.cpp:56
 msgid "Fuel"
 msgstr "Carburant"
 
@@ -7813,7 +7813,7 @@ msgstr "Combien de crédits voulez-vous prendre ?"
 msgid "How much platinum do you donate?"
 msgstr "Combien de pièces de platine voulez-vous donner ?"
 
-#: src/OpenGoldBox/rolf_tour_solar_map.cpp:424 src/OpenGoldBox/ship_combat_view.cpp:55
+#: src/OpenGoldBox/rolf_tour_solar_map.cpp:421 src/OpenGoldBox/ship_combat_view.cpp:55
 msgid "Hull"
 msgstr "Coque"
 
@@ -8281,7 +8281,7 @@ msgstr "Le terrain d’invocation dans la sauvegarde du combat est incorrect"
 msgid "Invalid wrapped summoning checkpoint"
 msgstr "Les données de combat de la sauvegarde d’invocation sont incorrectes"
 
-#: src/OpenGoldBox/character_sheet_data.cpp:241 src/OpenGoldBox/character_sheet_text.cpp:297 src/OpenGoldBox/character_sheet_text.cpp:531 src/OpenGoldBox/creation_sheet.cpp:161 src/OpenGoldBox/godot/scenes/character_creation.tscn:1533 src/OpenGoldBox/godot/scenes/party_inventory.tscn:6 src/OpenGoldBox/godot/scenes/party_panel.tscn:202 src/OpenGoldBox/godot/scenes/rolf_tour.tscn:482
+#: src/OpenGoldBox/character_sheet_data.cpp:241 src/OpenGoldBox/character_sheet_text.cpp:297 src/OpenGoldBox/character_sheet_text.cpp:531 src/OpenGoldBox/creation_sheet.cpp:161 src/OpenGoldBox/godot/scenes/character_creation.tscn:1533 src/OpenGoldBox/godot/scenes/party_inventory.tscn:6 src/OpenGoldBox/godot/scenes/party_panel.tscn:202 src/OpenGoldBox/godot/scenes/rolf_tour.tscn:483
 msgid "Inventory"
 msgstr "Inventaire"
 
@@ -9035,7 +9035,7 @@ msgstr "Siphon de vie"
 msgid "Life Suspension Tech"
 msgstr "Techniques de biostase"
 
-#: src/OpenGoldBox/rolf_tour_solar_map.cpp:425 src/OpenGoldBox/ship_combat_view.cpp:55
+#: src/OpenGoldBox/rolf_tour_solar_map.cpp:422 src/OpenGoldBox/ship_combat_view.cpp:55
 msgid "Life support"
 msgstr "Systèmes de survie"
 
@@ -9292,7 +9292,7 @@ msgstr "Grande foulée (emplacement de niveau 2)"
 msgid "Longsword"
 msgstr "Épée longue"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:463
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:464
 msgid "Look [L]"
 msgstr "Observer [L]"
 
@@ -9333,7 +9333,7 @@ msgstr "Luskan"
 msgid "L{level} slots: {count}"
 msgstr "Emplacements de niv. {level} : {count}"
 
-#: src/OpenGoldBox/rolf_tour_solar_map.cpp:411
+#: src/OpenGoldBox/rolf_tour_solar_map.cpp:408
 msgid "M: move   •   arrows and numpad: fly   •   R: rocket   •   C: change   •   Escape: menu"
 msgstr "M : se déplacer   •   flèches ou pavé numérique : piloter   •   R : fusée   •   C : modifier   •   Échap : menu"
 
@@ -10206,7 +10206,7 @@ msgstr "Déplacer le sanctuaire de la nature"
 msgid "Move Silently"
 msgstr "Se déplacer silencieusement"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:518 src/OpenGoldBox/rolf_tour_solar_map.cpp:400
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:519 src/OpenGoldBox/rolf_tour_solar_map.cpp:397
 msgid "Move [M]"
 msgstr "Se déplacer [M]"
 
@@ -10230,7 +10230,7 @@ msgstr "Déplacer le double"
 msgid "Move the pillar of light"
 msgstr "Déplacer le pilier de lumière"
 
-#: src/OpenGoldBox/rolf_tour_solar_map.cpp:406
+#: src/OpenGoldBox/rolf_tour_solar_map.cpp:403
 msgid "Move to fly the rocket"
 msgstr "Choisissez « Se déplacer » pour piloter la fusée"
 
@@ -10243,7 +10243,7 @@ msgstr "Monter"
 msgid "Move up to {feet} feet without Opportunity Attacks or spending normal movement. Other pending effects wait."
 msgstr "Déplacez-vous sur {feet} pieds au maximum sans provoquer d’attaque d’opportunité ni utiliser votre déplacement normal. Les autres effets seront résolus ensuite."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:517
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:518
 msgid "Move: the pad and the arrow keys fly the rocket until Done."
 msgstr "Se déplacer : pilotez la fusée avec le pavé directionnel ou les flèches. Pour vous arrêter, choisissez « Terminer »."
 
@@ -12198,11 +12198,11 @@ msgstr "Elfe Qualinesti"
 msgid "Quarterstaff"
 msgstr "Bâton"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:708
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:709
 msgid "Quest items"
 msgstr "Objets de quête"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:492
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:493
 msgid "Quest items [I]"
 msgstr "Objets de quête [I]"
 
@@ -12952,7 +12952,7 @@ msgstr "Remplacer le groupe actuel par ce groupe DOS ?"
 msgid "Replacement limit"
 msgstr "Limite de remplacement"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:675
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:676
 msgid "Replay tour"
 msgstr "Recommencer la visite"
 
@@ -13432,7 +13432,7 @@ msgstr "Ordre de magie"
 msgid "Robes"
 msgstr "Robes"
 
-#: src/OpenGoldBox/rolf_tour_solar_map.cpp:365
+#: src/OpenGoldBox/rolf_tour_solar_map.cpp:362
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Rocket ({x}, {y})   {heading}"
 msgstr "Fusée ({x}, {y})   {heading}"
@@ -13441,7 +13441,7 @@ msgstr "Fusée ({x}, {y})   {heading}"
 msgid "Rocket Jock"
 msgstr "Pilote spatial"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:525
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:526
 msgid "Rocket [R]"
 msgstr "Fusée [R]"
 
@@ -13610,7 +13610,7 @@ msgstr "Ruines de l’ancien Verdigris"
 msgid "Rules"
 msgstr "Règles"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:470
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:471
 msgid "Run the area's pre-camp check and attempt an eight-hour long rest."
 msgstr "Vérifiez si la zone permet de camper, puis tentez un repos long de huit heures."
 
@@ -13882,11 +13882,11 @@ msgstr "Brûlure des morts-vivants : Renvoi des morts-vivants inflige aussi des 
 msgid "Search"
 msgstr "Recherche"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:448
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:449
 msgid "Search [S]"
 msgstr "Fouiller [S]"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:444
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:445
 msgid "Search mode: each step searches the square, as Look does, and takes ten minutes more."
 msgstr "Mode recherche : à chaque pas, vous fouillez la case comme avec la commande Observer. Chaque pas prend dix minutes de plus."
 
@@ -14092,7 +14092,7 @@ msgstr "Vendre {item} pour {price} pièces de platine ?"
 msgid "Sensor Operation"
 msgstr "Utilisation des capteurs"
 
-#: src/OpenGoldBox/godot/scenes/ship_combat.tscn:260 src/OpenGoldBox/rolf_tour_solar_map.cpp:424 src/OpenGoldBox/ship_combat_view.cpp:55
+#: src/OpenGoldBox/godot/scenes/ship_combat.tscn:260 src/OpenGoldBox/rolf_tour_solar_map.cpp:421 src/OpenGoldBox/ship_combat_view.cpp:55
 msgid "Sensors"
 msgstr "Capteurs"
 
@@ -14529,7 +14529,7 @@ msgstr "Attaque sournoise : une fois par tour, les dégâts supplémentaires son
 msgid "Sokal Keep"
 msgstr "Château de Sokal"
 
-#: src/OpenGoldBox/rolf_tour_solar_map.cpp:356
+#: src/OpenGoldBox/rolf_tour_solar_map.cpp:353
 msgid "Solar map"
 msgstr "Carte solaire"
 
@@ -14541,7 +14541,7 @@ msgstr "Carte solaire. Activé : des points marquent les cellules que la fusée 
 msgid "Solar map. On: the pad and the arrow keys fly the rocket at once. Off: Move first, then fly, and Done to stop, as in the original."
 msgstr "Carte du système solaire. Activé : le pavé directionnel et les flèches permettent de piloter la fusée immédiatement. Désactivé : comme dans le jeu d’origine, choisissez d’abord « Se déplacer » pour piloter, puis « Terminer » pour vous arrêter."
 
-#: src/OpenGoldBox/rolf_tour_solar_map.cpp:358
+#: src/OpenGoldBox/rolf_tour_solar_map.cpp:355
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Solar system  /  {place}"
 msgstr "Système solaire  /  {place}"
@@ -15137,7 +15137,7 @@ msgstr "Discrétion"
 msgid "Steel"
 msgstr "Acier"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:632
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:633
 msgid "Step forward with Up or numpad 8."
 msgstr "Avancez avec la flèche haut ou le 8 du pavé numérique."
 
@@ -16334,7 +16334,7 @@ msgstr "L’équipe aborde le vaisseau {ship}."
 msgid "The team rests a day."
 msgstr "L’équipe se repose une journée."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:524
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:525
 msgid "The team's ship: its systems as they are now and whole."
 msgstr "Vaisseau de l’équipe : état actuel et capacité maximale de chaque système."
 
@@ -17024,15 +17024,15 @@ msgstr "Tsunami (verticale)"
 msgid "Turn Undead"
 msgstr "Renvoi des morts-vivants"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:657
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:658
 msgid "Turn around with Down or numpad 2."
 msgstr "Faites demi-tour avec la flèche bas ou le 2 du pavé numérique."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:647
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:648
 msgid "Turn left with Left or numpad 4."
 msgstr "Tournez à gauche avec la flèche gauche ou le 4 du pavé numérique."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:667
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:668
 msgid "Turn right with Right or numpad 6."
 msgstr "Tournez à droite avec la flèche droite ou le 6 du pavé numérique."
 
@@ -17040,7 +17040,7 @@ msgstr "Tournez à droite avec la flèche droite ou le 6 du pavé numérique."
 msgid "Turn undead"
 msgstr "Renvoi des morts-vivants"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:669
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:670
 msgid "Turn →\nNum 6"
 msgstr "Tourner →\nPavé 6"
 
@@ -19684,7 +19684,7 @@ msgstr "{least} à {most}"
 msgid "{least} to {most}, rising with {abilities}"
 msgstr "{least} à {most}, selon {abilities}"
 
-#: src/OpenGoldBox/rolf_tour_solar_map.cpp:375
+#: src/OpenGoldBox/rolf_tour_solar_map.cpp:372
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{left} / {full}"
 msgstr "{left} / {full}"
@@ -23364,7 +23364,7 @@ msgstr "{spell} : encore {left} cibles à désigner sur {maximum}. Cibles choisi
 msgid "{spell}: {place}"
 msgstr "{spell} : {place}"
 
-#: src/OpenGoldBox/rolf_tour_solar_map.cpp:433
+#: src/OpenGoldBox/rolf_tour_solar_map.cpp:430
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{system}: {now} of {whole}"
 msgstr "{system} : {now} sur {whole}"
@@ -23489,7 +23489,7 @@ msgstr "{who} prend la barre."
 msgid "{who} takes {damage} damage."
 msgstr "{who} subit {damage} dégâts."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:649
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:650
 msgid "← Turn\nNum 4"
 msgstr "← Tourner\nPavé 4"
 
@@ -23501,7 +23501,7 @@ msgstr "← O\nPavé 4"
 msgid "↑ N\nNum 8"
 msgstr "↑ N\nPavé 8"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:634
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:635
 msgid "↑ Step\nNum 8"
 msgstr "↑ Avancer\nPavé 8"
 
@@ -23513,7 +23513,7 @@ msgstr "→ E\nPavé 6"
 msgid "↓ S\nNum 2"
 msgstr "↓ S\nPavé 2"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:659
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:660
 msgid "↓ Turn around\nNum 2"
 msgstr "↓ Demi-tour\nPavé 2"
 

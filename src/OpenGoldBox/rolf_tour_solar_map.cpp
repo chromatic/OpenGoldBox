@@ -319,10 +319,7 @@ void RolfTourView::show_solar_map(const TourSnapshot &s, bool reading)
     pad_center.set_text(solar ? String::utf8("○") : String());
     required_node<Control>(*this, "Layout/Page/Body/Side/Turns").hide();
     required_node<Node>(*this, "Layout").call("set_interrupted", reading, solar);
-    for (const char *name : {"%Party", "%ToolsScroll"})
-    {
-        required_node<Control>(*this, name).set_visible(!solar);
-    }
+    required_node<Control>(*this, "%ToolsScroll").set_visible(!solar);
     // The map is square; the 3D view five wide to six tall.
     constexpr double map_aspect = 1.0, view_aspect = 0.833333;
     auto &scene = required_node<Control>(*this, "%SceneBounds");
