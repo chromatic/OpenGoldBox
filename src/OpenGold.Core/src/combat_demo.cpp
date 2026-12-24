@@ -656,6 +656,18 @@ void CombatDemo::encounter(CampaignEncounter encounter, std::uint64_t seed)
     {
         participant.surprised = encounter.surprise == Surprise::party;
         participant.original_strength.to_hit += encounter.party_to_hit;
+        // Orient the sprite from the actual starting squares, including a
+        // small horizontal offset in a mostly north or south encounter.
+        const auto nearest_enemy =
+            std::ranges::min_element(encounter.enemies, {},
+                                     [&](const Participant &enemy)
+                                     {
+                                         return distance(participant.cell, enemy.cell);
+                                     });
+        if (nearest_enemy != encounter.enemies.end() && nearest_enemy->cell.x != participant.cell.x)
+        {
+            participant.facing_left = nearest_enemy->cell.x < participant.cell.x;
+        }
     }
     for (auto &enemy : encounter.enemies)
     {

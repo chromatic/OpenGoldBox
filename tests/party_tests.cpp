@@ -1289,6 +1289,29 @@ CampaignEncounter bandit_encounter()
     return encounter;
 }
 
+void combat_start_facing()
+{
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
+    const auto left = party->add_pc(character("fighter", "Left"));
+    const auto right = party->add_pc(character("fighter", "Right"));
+    const auto aligned = party->add_pc(character("fighter", "Aligned"));
+    auto encounter = bandit_encounter();
+    encounter.positions = {{3, 6}, {5, 6}, {4, 6}, {4, 1}};
+    CombatDemo fight(module());
+    fight.campaign_party(party);
+    fight.encounter(std::move(encounter), 42);
+    const auto state = fight.combat().snapshot();
+    const auto faces_left = [&](EntityId id)
+    {
+        const auto actor = std::ranges::find(state.combatants, id, &CombatantView::id);
+        check(actor != state.combatants.end(), "Party member appears at combat start");
+        return actor->facing_left;
+    };
+    check(!faces_left(left), "An enemy one column to the right makes the sprite face right");
+    check(faces_left(right), "An enemy one column to the left makes the sprite face left");
+    check(!faces_left(aligned), "A same-column enemy leaves the sprite's default facing");
+}
+
 void finish(CombatDemo &fight)
 {
     for (unsigned n = 0; n < 2000 && fight.combat().snapshot().outcome == Outcome::ongoing; ++n)
@@ -3858,6 +3881,7 @@ int main()
         remaining_turn_handoff();
         untrained_equipment();
         combat_handoff();
+        combat_start_facing();
         campaign_encounters();
         camp_ambush_encounter();
         crowded_band_leaves_monsters_out();
