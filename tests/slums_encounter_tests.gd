@@ -215,6 +215,47 @@ func check_combat_art() -> void:
     art.select(0); art.item_selected.emit(0); await settle()
     require(combat.enemy_sprite_widths().all(func(w): return w == 128), "New combat art comes back at once")
 
+func check_combat_record() -> void:
+    var combat: Control = current_scene.get_node("CampaignCombat")
+    combat.set_process(false)
+    var initiative: Window = combat.get_node("InitiativeChoice")
+    while initiative.visible:
+        initiative.get_node("Keep").pressed.emit()
+        await settle()
+    var roster: ScrollContainer = combat.get_node("PartyRowsBounds")
+    var viewport := roster.get_global_rect().intersection(root.get_visible_rect())
+    var card: Button
+    var click_area := Rect2()
+    for child in roster.get_node("Cards").get_children():
+        if child is Button and child.is_visible_in_tree():
+            var visible: Rect2 = child.get_global_rect().intersection(viewport)
+            if visible.get_area() > click_area.get_area():
+                click_area = visible
+                card = child
+    require(card != null and click_area.has_area(),
+        "A combat card can be clicked inside the roster viewport: " + str(viewport))
+    var slot := int(str(card.name).trim_prefix("Member"))
+    var member_name: String = roster.get("_rows")[slot]["name"]
+    var mouse := InputEventMouseButton.new()
+    mouse.button_index = MOUSE_BUTTON_LEFT
+    mouse.pressed = true
+    mouse.double_click = true
+    mouse.position = click_area.get_center()
+    root.push_input(mouse, true)
+    await settle()
+    var record: Window = current_scene.get_node("TownSheet")
+    require(record.visible and not combat.is_processing_input(), "A combat card opens its record and pauses input")
+    require(record.get_node("Text").get_parsed_text().contains(member_name),
+        "The double click opens the visible card's character")
+    await press("TownSheet/Inventory")
+    var inventory: Window = record.get_node("CombatInventory")
+    var item_tree: Tree = inventory.get_node("%Items")
+    require(inventory.visible and item_tree.get_root().get_child_count() > 0 and
+        not inventory.get_node("%Action").visible, "Combat inventory shows items with no equip controls")
+    inventory.call("close")
+    await press("TownSheet/Close")
+    require(combat.is_processing_input() and not combat.is_processing(), "Closing the record restores combat input and processing")
+
 func run_checks() -> void:
     require(not fixture.is_empty(), "--slums-fixture required")
     var path := slot_path(SLOT)
@@ -241,6 +282,7 @@ func run_checks() -> void:
         if in_combat(): break
         await settle(1)
     require(in_combat(), "The fight opens by itself after the close-up")
+    await check_combat_record()
     await check_combat_art()
     await lose_the_fight()
     var log: String = current_scene.get_node("CampaignCombat/%Log").get_parsed_text()

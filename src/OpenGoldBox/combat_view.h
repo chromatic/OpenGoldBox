@@ -313,6 +313,7 @@ class CombatView : public godot::Control
     // The party slot of the selected combatant, a campaign party's member;
     // none for a monster, an ally outside the party or a fight without one.
     [[nodiscard]] std::optional<std::size_t> selected_member_slot() const;
+    void view_party_slot(int slot);
     // V or View: asks the host for the selected member's sheet
     // (sheet_requested), which a fight shows to read only.
     void view_selected_member();

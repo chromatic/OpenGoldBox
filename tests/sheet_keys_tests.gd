@@ -186,13 +186,19 @@ func check_fight() -> void:
 	require(dialog().visible, "V in the fight opens the selected member's sheet")
 	var character_sheet: bool = dialog().get_node("Sheet").visible
 	require(not combat().is_processing(), "The fight waits while the sheet is open")
-	for hidden in ["MakeLeader", "Inventory", "ChangePortrait", "GearPreference", "CrewGear", "TradeCredits"]:
+	for hidden in ["MakeLeader", "ChangePortrait", "GearPreference", "CrewGear", "TradeCredits"]:
 		require(not (dialog().get_node(hidden) as Control).visible, "The fight's sheet has no " + hidden)
 	if character_sheet:
 		var page: Control = dialog().get_node("Sheet")
-		require(page.item_rows().is_empty() and not page.sheet_text().contains("Click an item to ready or unready it")
-			and page.sheet_text().contains("Inventory"),
-			"In a fight the character sheet lists the items and readies none:\n" + page.sheet_text())
+		require(page.item_rows().is_empty() and not page.sheet_text().contains("Inventory"),
+			"The combat record puts inventory in its dialog")
+	await press("TownSheet/Inventory")
+	var inventory: Window = dialog().get_node("CombatInventory")
+	require(inventory.visible and not inventory.get_node("%Action").visible and not combat().is_processing(),
+		"Combat Inventory opens for inspection with the fight paused")
+	inventory.call("close")
+	await settle()
+	require(dialog().visible and not combat().is_processing(), "Closing Inventory returns to the record")
 	await capture("fight-sheet-1920x1080.png")
 	await resize(1120, 800, 200)
 	await capture("fight-sheet-resized-1120x800-200.png")

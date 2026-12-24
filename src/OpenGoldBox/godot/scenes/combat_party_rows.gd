@@ -1,6 +1,7 @@
 extends ScrollContainer
 
 signal member_selected(slot: int)
+signal member_opened(slot: int)
 
 # The eight party slots keep their share of the sidebar until wrapped names
 # and statistics need taller cards. Then the list scrolls within that region.
@@ -24,6 +25,7 @@ func _ready() -> void:
         button.name = "Member%d" % slot
         button.theme_type_variation = &"ButtonText16"
         button.pressed.connect(member_selected.emit.bind(slot))
+        button.gui_input.connect(_card_input.bind(slot))
         cards.add_child(button)
         cards.move_child(button, slot)
         cards.get_node("PartyHP%d" % slot).reparent(button, false)
@@ -55,6 +57,13 @@ func _ready() -> void:
     zoom.resized.connect(_fit_below.bind(zoom))
     _fit_below(zoom)
     _measure()
+
+
+func _card_input(event: InputEvent, slot: int) -> void:
+    var click := event as InputEventMouseButton
+    if click and click.button_index == MOUSE_BUTTON_LEFT and click.pressed and click.double_click:
+        _buttons[slot].accept_event()
+        member_opened.emit(slot)
 
 
 func _rank_label(heading: String) -> Label:

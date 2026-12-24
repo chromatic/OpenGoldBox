@@ -23,10 +23,12 @@ func _ready() -> void:
     get_tree().root.size_changed.connect(_resize_if_visible, CONNECT_DEFERRED)
 
 
-func show_inventory(member: int, heading: String, entries: Array, strategy: Dictionary) -> void:
+func show_inventory(member: int, heading: String, entries: Array, strategy: Dictionary,
+        read_only := false) -> void:
     _fit_action()
     title = heading
     %Heading.text = heading
+    _action.visible = not read_only
     var previous: TreeItem = _items.get_selected()
     var retain := int(previous.get_metadata(0)) if previous and _member == member else 0
     _member = member
@@ -75,7 +77,7 @@ func _resize_if_visible() -> void:
 
 
 func _fit_window() -> void:
-    var available := Vector2i(get_parent().get_viewport_rect().size) - Vector2i(48, 80)
+    var available := Vector2i(get_tree().root.get_visible_rect().size) - Vector2i(48, 80)
     var scale: float = get_node("/root/DisplayLayout").percent / 100.0
     size = Vector2i(Vector2(960, 620) * scale).min(available)
     var heading: Label = %Heading
@@ -100,7 +102,8 @@ func close() -> void:
 
 
 func _close_if_roster_hidden() -> void:
-    if not get_parent().is_visible_in_tree():
+    var window := get_parent() as Window
+    if not (window.visible if window else (get_parent() as Control).is_visible_in_tree()):
         close()
 
 

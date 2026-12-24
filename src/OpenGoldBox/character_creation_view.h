@@ -419,6 +419,7 @@ class CharacterCreationView : public godot::Control
     void view_fighter_sheet(std::int64_t slot);
     void resume_fight_after_sheet();
     bool fight_processed_before_sheet_{};
+    bool fight_input_before_sheet_{};
     // The roster gives way to exploration or a fight, with the way back on top.
     void leave_roster();
     // The in-game menu (game_menu_host.cpp): opened with what it allows, the

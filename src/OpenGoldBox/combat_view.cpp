@@ -845,6 +845,8 @@ void CombatView::_ready()
     }
     required_node<Control>(*this, "PartyRowsBounds")
         .connect("member_selected", presentation::guarded(this, &CombatView::select_party_slot));
+    required_node<Control>(*this, "PartyRowsBounds")
+        .connect("member_opened", presentation::guarded(this, &CombatView::view_party_slot));
     for (const auto &[node, verb] : action_buttons)
     {
         required_node<Button>(*this, node)
@@ -1691,7 +1693,17 @@ void CombatView::view_selected_member()
 {
     if (const auto slot = selected_member_slot())
     {
-        emit_signal("sheet_requested", static_cast<std::int64_t>(*slot));
+        view_party_slot(static_cast<int>(*slot));
+    }
+}
+
+void CombatView::view_party_slot(int slot)
+{
+    if (campaign_ && slot >= 0 &&
+        static_cast<std::size_t>(slot) < campaign_->state().slots.size() &&
+        campaign_->state().slots[static_cast<std::size_t>(slot)])
+    {
+        emit_signal("sheet_requested", slot);
     }
 }
 

@@ -265,7 +265,7 @@ std::string buck_rogers_identity_and_attributes(const Character &character,
 // Below the body icon: Armor Class and movement, a Warrior's
 // specializations and the items it carries, named as the game names them.
 std::string buck_rogers_details(const settings::Settings &settings,
-                                const original::GroundRecord &record, bool roster)
+                                const original::GroundRecord &record, bool show_inventory)
 {
     const auto &c = record.creature;
     std::string text = "\n\n" + i18n::formatted("Armor Class {ac}   Movement {movement}",
@@ -290,7 +290,7 @@ std::string buck_rogers_details(const settings::Settings &settings,
         text += "\n\n[theme_title]" + i18n::utf8("Weapon specializations") + "[/theme_title]" +
                 specializations;
     }
-    if (roster)
+    if (!show_inventory)
     {
         return text;
     }
@@ -471,7 +471,7 @@ std::string details(const settings::Settings &settings, const rules::RulesModule
     const auto &s = character.sheet();
     if (const auto record = buck_rogers_record(character, member, party))
     {
-        return buck_rogers_details(settings, *record, roster);
+        return buck_rogers_details(settings, *record, !roster && show_inventory);
     }
     std::string text;
     try

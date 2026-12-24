@@ -1639,7 +1639,9 @@ void CharacterCreationView::view_fighter_sheet(std::int64_t slot)
         return;
     }
     fight_processed_before_sheet_ = combat->is_processing();
+    fight_input_before_sheet_ = combat->is_processing_input();
     combat->set_process(false);
+    combat->set_process_input(false);
     sheet.connect("visibility_changed",
                   presentation::guarded(this, &CharacterCreationView::resume_fight_after_sheet),
                   Object::CONNECT_ONE_SHOT);
@@ -1650,6 +1652,7 @@ void CharacterCreationView::resume_fight_after_sheet()
     if (auto *combat = Object::cast_to<CombatView>(get_node_or_null("CampaignCombat")))
     {
         combat->set_process(fight_processed_before_sheet_);
+        combat->set_process_input(fight_input_before_sheet_);
     }
 }
 
