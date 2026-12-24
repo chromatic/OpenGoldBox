@@ -69,7 +69,7 @@ func run_checks() -> void:
             require(not current_scene.get_node("Save").visible and not current_scene.get_node("Load").visible, "No combat saving controls")
             await capture("movement-" + locale + "-" + str(size.x), root)
             await key(root, KEY_LEFT)
-            var hint: Label = current_scene.get_node("Prompt" if demo else "%Footer")
+            var hint: Label = current_scene.get_node("Prompt")
             require("10" in hint.text, "Arrow movement spends five feet of free allowance")
             await key(root, KEY_ESCAPE)
             require(finish.text == ("End turn (Enter)" if locale == "en" else "Terminar turno (Intro)") and not finish.disabled, "Escape completes free move without ending turn")

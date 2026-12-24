@@ -87,7 +87,8 @@ func run_checks() -> void:
             button.grab_focus(); await key(root, KEY_SPACE)
             require("Patient" in current_scene.get_node("Prompt").text, "Keyboard targeting names the selected legal creature")
             if not demo:
-                require(current_scene.get_node("LogStack/LogHeader" if demo else "%LogHeader").text.begins_with(current_scene.get_node("Prompt").text) and not "Patient" in current_scene.get_node("Footer" if demo else "%Footer").text, "Keyboard target and instructions head the log once, not again in the footer")
+                require(current_scene.get_node("%LogHeader").text.begins_with(current_scene.get_node("Prompt").text)
+                    and not current_scene.has_node("%Footer"), "Keyboard target and instructions head the log once")
             await key(root, KEY_RIGHT); await key(root, KEY_LEFT)
             await capture("keyboard-" + locale + "-" + str(size.x), root)
             await key(root, KEY_SPACE)

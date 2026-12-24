@@ -308,13 +308,11 @@ func check_demo() -> void:
         and (widest <= header.size.x or header.get_line_count() > lines.size()),
         "The turn line shows whole: " + header.text)
     var log_panel := combat.get_node("LogStack") as ScrollContainer
-    var footer := combat.get_node("%Footer") as Label
     var command_panel := combat.get_node("CommandScroll") as ScrollContainer
     require(log_panel.get_global_rect().grow(1).encloses(header.get_global_rect()) and
-        combat.get_global_rect().grow(1).encloses(footer.get_global_rect()) and
-        footer.get_global_rect().position.y >= log_panel.get_global_rect().end.y,
-        "The initial combat view keeps the full prompt, turn and shortcuts at 200%%: %s in %s, %s" %
-        [header.get_global_rect(), log_panel.get_global_rect(), footer.get_global_rect()])
+        combat.get_global_rect().grow(1).encloses(log_panel.get_global_rect()),
+        "The initial combat view keeps the full prompt and turn at 200%%: %s in %s" %
+        [header.get_global_rect(), log_panel.get_global_rect()])
     var action: Button = combat.get_node("%ActionChoices/ActionSurge")
     if action.is_visible_in_tree():
         require(command_panel.get_global_rect().grow(1).encloses(action.get_global_rect()),
@@ -343,8 +341,8 @@ func check_demo() -> void:
         await process_frame
     require(spanish_detail != english_detail,
         "A party card names class, race and gender in the player's language: " + spanish_detail)
-    require(combat.get_node("%Footer").text.contains("Shift+arrow: diagonal"),
-        "Demo explains the combat keyboard controls")
+    require(not combat.has_node("%Footer") and is_equal_approx(log_panel.anchor_bottom, 0.99),
+        "Removing the keyboard legend gives its space to the combat dialogue")
     require(not combat.get_node("StatusStack/Roster").visible and not combat.get_node("StatusStack/Turn").visible,
         "The upper-right text window is removed")
     require(combat.get_node("%LogHeader").text.contains("Dorian Nightwind turn"),

@@ -55,7 +55,10 @@ func run_checks() -> void:
             if demo:
                 require(choices.position.x == 214 and choices.size.x == 200 and use_bonus.position.x == 424 and use_bonus.size.x == 240, "Approved demo Bonus Action widths/placement")
                 require(choices.position.y + 44 == current_scene.get_node("Stabilize" if demo else "%Stabilize").position.y, "Bonus row precedes recovery row by 44 pixels")
-                require(use_bonus.get_rect().end.y <= current_scene.get_node("LogStack/Log" if demo else "%Log").global_position.y and current_scene.get_node("LogStack/Log" if demo else "%Log").get_global_rect().end.y <= current_scene.get_node("Footer" if demo else "%Footer").position.y, "Bonus row, log and footer do not overlap")
+                var log_panel: Control = current_scene.get_node("LogStack")
+                require(use_bonus.get_global_rect().end.y <= log_panel.global_position.y
+                    and log_panel.get_global_rect().end.y <= root.get_visible_rect().end.y,
+                    "The bonus row and log do not overlap and the log fits in the window")
             for index in range(2):
                 await load_fixture("aim-available")
                 choices.select(index); choices.item_selected.emit(index); await settle()

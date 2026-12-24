@@ -111,7 +111,7 @@ func run_checks() -> void:
                     "At the reference size Items and End Turn are horizontally aligned")
             require(not current_scene.get_node("%ThrownWeapon").visible or not items.get_global_rect().intersects(current_scene.get_node("%ThrownWeapon").get_global_rect()), "Items row sits apart from the thrown-weapon row")
             require(current_scene.get_node("%Log").get_global_rect().position.y >= items.get_rect().end.y, "Combat log moves below the Items row")
-            require(current_scene.get_node("%Log").get_global_rect().end.y <= current_scene.get_node("%Footer").global_position.y, "Combat log remains above footer")
+            require(current_scene.get_node("LogStack").get_global_rect().end.y <= root.get_visible_rect().end.y, "The combat log fits inside the window")
             require(button.get_rect().end.x <= current_scene.get_node("BattlefieldScroll").get_rect().end.x, "Items row stays inside combat column")
             await use("Torch attack", true)
             require(prompt() == tr("Selected: {action}. Click a highlighted creature.").format({"action": tr("Torch attack")}), "A targeted item asks for a creature: " + prompt())

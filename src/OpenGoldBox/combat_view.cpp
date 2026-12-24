@@ -1106,9 +1106,6 @@ void CombatView::_ready()
                 required_node<Control>(*this, name).hide();
             }
         }
-        required_node<Label>(*this, "%Footer")
-            .set_text(i18n::text(N_(
-                "Arrows/Numpad: move | Shift+arrow: diagonal | A: action | Space: use | Z: slot | Enter: end")));
         for (const char *name : {"StatusStack", "Prompt", "Help"})
         {
             required_node<Control>(*this, name).hide();
@@ -4588,15 +4585,9 @@ void CombatView::refresh()
                     ? N_("Flying: Land. Click a highlighted square, or Arrows: square | Space: land")
                     : N_("Selected: Launch or throw. Click a highlighted square, or Arrows: square | Space: launch | Escape: cancel")));
     }
-    // V shows a member's sheet only where a campaign's host has one.
-    required_node<Label>(*this, "%Footer")
-        .set_text(i18n::text(
-            campaign_
-                ? N_("Arrows/Numpad: move | Shift+arrow: diagonal | A: action | Space: use | Z: slot | Enter: end | Q: member Quick | Shift+Q: party Quick | M: Quick magic | V: view member")
-                : N_("Arrows/Numpad: move | Shift+arrow: diagonal | A: action | Space: use | Z: slot | Enter: end | Q: member Quick | Shift+Q: party Quick | M: Quick magic")));
     if (player && s.free_movement)
     {
-        required_node<Label>(*this, "%Footer")
+        required_node<Label>(*this, "Prompt")
             .set_text(i18n::format(
                 "Free move: {feet} ft | Arrows/click: move | Escape or Finish free move: finish",
                 {{"feet", display_units::distance(s.free_movement->remaining_feet)}}));
