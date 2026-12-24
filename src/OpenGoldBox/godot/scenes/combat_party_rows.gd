@@ -39,6 +39,7 @@ func _ready() -> void:
         var portrait := TextureRect.new()
         portrait.name = "Portrait"
         portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+        portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
         portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
         button.add_child(portrait)
         var track := ColorRect.new()
@@ -141,15 +142,6 @@ func _name(entry: Dictionary) -> String:
     return title
 
 
-func _text_width() -> float:
-    return maxf(1, cards.size.x - _metric("combat_party_text_left") - 5)
-
-
-func _text_height(value: String, font_size: int) -> float:
-    return get_theme_default_font().get_multiline_string_size(value, HORIZONTAL_ALIGNMENT_LEFT,
-        _text_width(), font_size, -1, WRAP).y
-
-
 func _measure() -> void:
     if not cards or not is_inside_tree():
         return
@@ -180,7 +172,13 @@ func _measure() -> void:
         var bar := button.get_node("HealthBar") as ColorRect
         var fill := bar.get_node("Fill") as ColorRect
         var empty := entry.is_empty()
-        var x := _metric("combat_party_text_left")
+        var portrait_left := _metric("combat_party_portrait_left")
+        var portrait_top := _metric("combat_party_portrait_top")
+        var bar_gap := _metric("combat_party_hp_gap")
+        var bar_height := _metric("combat_party_hp_height")
+        var portrait_width := floorf(cards.size.x / 3)
+        var x := portrait_left + portrait_width + 8
+        var title_width := maxf(1, cards.size.x - x - 5)
         var name_size := int(_metric("combat_name_font_size"))
         var detail_size := int(_metric("combat_detail_font_size"))
         title.text = _name(entry)
@@ -192,17 +190,16 @@ func _measure() -> void:
         detail.add_theme_font_size_override("font_size", detail_size)
         title.add_theme_color_override("font_color", _color("combat_name" if entry.get("acting", "").is_empty() else "gold"))
         detail.add_theme_color_override("font_color", _color("combat_detail"))
-        var name_height := ceilf(_text_height(title.text, name_size))
-        var side := clampf(maxf(size.y / 8, name_height + 16) - _metric("combat_party_portrait_height_reserve"),
-            0, _metric("combat_party_portrait_max"))
+        var name_height := ceilf(title.get_theme_font("font").get_multiline_string_size(
+            title.text, HORIZONTAL_ALIGNMENT_LEFT, title_width, name_size, -1, WRAP).y)
         title.position = Vector2(x, 4)
-        title.size = Vector2(_text_width(), name_height)
+        title.size = Vector2(title_width, name_height)
         var stats_left := 6.0 if large_text else x
         var stats_width := maxf(1, cards.size.x - stats_left - 5)
         var title_end := title.position.y + name_height
+        var large_portrait_height := minf(portrait_width, size.y / 6)
         if large_text:
-            title_end = maxf(title_end, side + _metric("combat_party_portrait_top") +
-                _metric("combat_party_hp_gap") + _metric("combat_party_hp_height"))
+            title_end = maxf(title_end, portrait_top + large_portrait_height + bar_gap + bar_height)
         hp.position = Vector2(stats_left, title_end + 2)
         hp.size.x = stats_width
         var hp_font_height := hp.get_theme_font("normal_font").get_height(hp.get_theme_font_size("normal_font_size"))
@@ -214,15 +211,18 @@ func _measure() -> void:
         detail.size = Vector2(stats_width, detail_height)
         var height := maxf(size.y / 8, detail.position.y + detail_height + 6)
         portrait.texture = entry.get("portrait")
-        portrait.position = Vector2(_metric("combat_party_portrait_left"), _metric("combat_party_portrait_top"))
-        portrait.size = Vector2.ONE * side
+        var card_height := height - _metric("combat_party_row_gap")
+        var portrait_height := large_portrait_height if large_text else maxf(
+            0, card_height - portrait_top - bar_gap - bar_height - 4)
+        portrait.position = Vector2(portrait_left, portrait_top)
+        portrait.size = Vector2(portrait_width, portrait_height)
         bar.visible = not empty
         if not empty:
             var ratio := clampf(float(entry["hp"]) / maxi(1, entry["maximum"]), 0, 1)
-            bar.position = portrait.position + Vector2(0, side + _metric("combat_party_hp_gap"))
-            bar.size = Vector2(side, _metric("combat_party_hp_height"))
+            bar.position = portrait.position + Vector2(0, portrait_height + bar_gap)
+            bar.size = Vector2(portrait_width, bar_height)
             bar.color = _color("combat_hp_track")
-            fill.size = Vector2(side * ratio, bar.size.y)
+            fill.size = Vector2(portrait_width * ratio, bar.size.y)
             fill.color = _color(entry["hp_color"])
         button.disabled = empty
         button.theme_type_variation = &"SelectedMemberRow" if entry.get("selected", false) else &"ButtonText16"
@@ -231,7 +231,7 @@ func _measure() -> void:
         button.tooltip_text = "\n".join(PackedStringArray(
             [title.text, button.accessibility_description, quick, biography])).strip_edges() if not empty else ""
         button.position = Vector2(0, total)
-        button.size = Vector2(cards.size.x, height - _metric("combat_party_row_gap"))
+        button.size = Vector2(cards.size.x, card_height)
         button.show()
         total += height
     cards.custom_minimum_size.y = ceilf(total)

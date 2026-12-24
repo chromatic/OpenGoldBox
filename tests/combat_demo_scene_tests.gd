@@ -232,6 +232,14 @@ func check_demo() -> void:
         "Party rows remain visible and the first row is selectable")
     require(first.get_node("Name").text.contains("Liora Hallowgrove") and
         first.get_node("Portrait").texture != null, "The selectable card shows the name and portrait")
+    var portrait := first.get_node("Portrait") as TextureRect
+    var bar := first.get_node("HealthBar") as ColorRect
+    require(portrait.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_CENTERED and
+        portrait.size.x >= first.size.x * 0.3,
+        "Combat portraits fill their allotted width while keeping the full original image")
+    require(absf(first.size.y - bar.get_rect().end.y - 4) < 1 and
+        portrait.get_rect().end.x < first.get_node("Name").position.x,
+        "The portrait and health bar fill the card height beside its text")
     var members := party_rows.get_node("Cards").get_children().filter(func(row: Node) -> bool:
         return row is Button and row.visible)
     var front: Label = party_rows.get("_front_rank")
