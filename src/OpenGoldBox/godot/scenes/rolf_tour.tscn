@@ -203,11 +203,10 @@ text = "Camp [C]"
 
 [node name="Menu" type="Button" parent="Layout/Page/Body/SceneColumn/ExplorationActions"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(140, 36)
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
-size_flags_vertical = 0
 tooltip_text = "Save game, Load game, Options and Exit (Escape)."
-text = "Menu"
+text = "Menu (Esc)"
 
 [node name="Main" type="VBoxContainer" parent="Layout/Page/Body"]
 layout_mode = 2

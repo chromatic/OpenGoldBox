@@ -1029,7 +1029,15 @@ func check_ua() -> void:
 	# Saved here, back on the startup menu, and continued: the design goes on
 	# where it was saved (docs/PROJECT-REFERENCE.md, Saving and loading a game).
 	var north_view: PackedByteArray = (town.tour_visuals()["wall_image"] as Image).get_data()
+	var escape := InputEventKey.new()
+	escape.keycode = KEY_ESCAPE
+	escape.pressed = true
+	Input.parse_input_event(escape)
+	await settle()
+	require(current_scene.get_node("GameMenu").visible, "Escape opens the exploration menu")
+	await press("GameMenu/Menu/Resume")
 	await press("CampaignTown/%Menu")
+	require(current_scene.get_node("GameMenu").visible, "The Menu button opens the same exploration menu")
 	# The in-game Options: a design plays the Difficulty as Design difficulty
 	# says, Both by default, and a choice is kept for Unlimited Adventures.
 	await press("GameMenu/Menu/Options")

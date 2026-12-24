@@ -9899,6 +9899,10 @@ msgstr "Mendor's Library"
 msgid "Menu"
 msgstr "Menu"
 
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:209
+msgid "Menu (Esc)"
+msgstr "Menu (Esc)"
+
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/ship_combat_view.cpp:65
 msgid "Mercurian"
 msgstr "Mercurian"

@@ -23,11 +23,46 @@ func _ready() -> void:
     tools.resized.connect(_fit_controls, CONNECT_DEFERRED)
     theme_changed.connect(_fit_controls, CONNECT_DEFERRED)
     _fit_controls.call_deferred()
+    var actions: HFlowContainer = get_node("%ExplorationActions")
+    actions.resized.connect(_fit_action_buttons, CONNECT_DEFERRED)
+    actions.get_parent().get_parent().resized.connect(_fit_action_buttons, CONNECT_DEFERRED)
+    theme_changed.connect(_fit_action_buttons, CONNECT_DEFERRED)
+    _fit_action_buttons.call_deferred()
     var dialogue: Control = get_node("%DialogueBounds")
     dialogue.get_parent().resized.connect(_fit_upper_area, CONNECT_DEFERRED)
     dialogue.minimum_size_changed.connect(_fit_upper_area, CONNECT_DEFERRED)
     get_viewport().size_changed.connect(_fit_upper_area, CONNECT_DEFERRED)
     _fit_upper_area.call_deferred()
+
+
+func _fit_action_buttons() -> void:
+    var actions: HFlowContainer = get_node("%ExplorationActions")
+    var width := 0.0
+    for button: Button in actions.get_children():
+        var font := button.get_theme_font("font")
+        var label_width := font.get_string_size(button.tr(button.text), HORIZONTAL_ALIGNMENT_LEFT,
+            -1, button.get_theme_font_size("font_size")).x
+        width = maxf(width, label_width + button.get_theme_stylebox("normal").get_minimum_size().x)
+    width = ceilf(width)
+    var column := actions.get_parent() as Container
+    var body := column.get_parent() as Container
+    # Keep two actions per line when text is enlarged. The 3D view fits inside
+    # the adjusted column using its original aspect ratio.
+    if body.size.x > 0:
+        var available := body.size.x - body.get_theme_constant("separation")
+        var two_buttons := width * 2 + actions.get_theme_constant("h_separation")
+        var share := clampf(100.0 * two_buttons / maxf(1, available), 34.0, 42.0)
+        if not is_equal_approx(share, float(column.get_meta("share"))):
+            column.set_meta("share", share)
+            body.queue_sort()
+    var height := 36.0
+    for button: Button in actions.get_children():
+        var font := button.get_theme_font("font")
+        var padding := button.get_theme_stylebox("normal").get_minimum_size()
+        var label_height := font.get_height(button.get_theme_font_size("font_size"))
+        height = maxf(height, ceilf(label_height + padding.y))
+    for button: Button in actions.get_children():
+        button.custom_minimum_size = Vector2(width, height)
 
 
 func _fit_upper_area() -> void:

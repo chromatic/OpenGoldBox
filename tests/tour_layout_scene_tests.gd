@@ -113,6 +113,11 @@ func run_checks() -> void:
                 if (scene.get_node("%" + action) as Button).get_parent() != toolbar:
                     return fail("%s is outside the exploration toolbar" % action)
                 var bounds := rect(scene, action)
+                if not bounds.size.is_equal_approx(rect(scene, "Cast").size):
+                    return fail("%s differs in size from the other exploration actions" % action)
+                if preceding.has_area() and is_equal_approx(bounds.position.y, preceding.position.y) \
+                        and not is_equal_approx(bounds.position.x - preceding.end.x, float(toolbar.get_theme_constant("h_separation"))):
+                    return fail("Exploration action spacing differs before %s" % action)
                 if not window.encloses(bounds) or (preceding.has_area() and
                         (bounds.position.y < preceding.position.y or
                         (is_equal_approx(bounds.position.y, preceding.position.y) and
@@ -120,6 +125,8 @@ func run_checks() -> void:
                     return fail("Exploration action %s precedes %s or leaves the window %s at %s: %s" %
                         [action, preceding, window, dimensions, bounds])
                 preceding = bounds
+            if (scene.get_node("%Menu") as Button).text != "Menu (Esc)":
+                return fail("Menu should show its Escape shortcut")
             for name in ["Menu", "Continue", "Forward", "Right", "Inventory", "PartyList", "MapBounds"]:
                 if not window.encloses(rect(scene, name)):
                     return fail("%s leaves the window at %s (shopping %s)" % [name, dimensions, shopping])
@@ -183,7 +190,8 @@ func run_checks() -> void:
             var controls: Rect2 = scene.get_node("%ExplorationActions").get_global_rect()
             for name in ["Cast", "Search", "Look", "Camp", "Menu"]:
                 if not scene.get_node("%" + name).is_visible_in_tree() or not controls.grow(1).encloses(rect(scene, name)) \
-                        or not root.get_visible_rect().encloses(rect(scene, name)):
+                        or not root.get_visible_rect().encloses(rect(scene, name)) \
+                        or not rect(scene, name).size.is_equal_approx(rect(scene, "Cast").size):
                     return fail("%s is clipped at 200%%: %s in %s, window %s" % [
                         name, rect(scene, name), controls, root.get_visible_rect()])
             display.set_text_size(100)
