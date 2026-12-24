@@ -13559,16 +13559,24 @@ void dark_queen_rays_and_touches()
     raw_weapon[46] = 18;
     raw_weapon[52] = raw_weapon[57] = 1;
     const auto weapon = opengold::por::decode_items(raw_weapon)->front();
+    auto raw_shield = raw_weapon;
+    raw_shield[46] = 19;
+    const auto shield = opengold::por::decode_items(raw_shield)->front();
     opengold::por::ItemTemplate weapon_type;
     weapon_type.worn_location = 0;
     weapon_type.hands = 1;
     weapon_type.class_restrictions = 255;
     weapon_type.small_medium_damage = weapon_type.large_damage = {1, 1, 2};
-    const std::array<original::CarriedItem, 1> gear{{{weapon, weapon_type}}};
+    opengold::por::ItemTemplate shield_type;
+    shield_type.worn_location = 1;
+    shield_type.hands = 1;
+    shield_type.class_restrictions = 255;
+    const std::array<original::CarriedItem, 2> gear{{{weapon, weapon_type}, {shield, shield_type}}};
     auto baaz = never_saves;
     baaz.effects.push_back(native(187));
-    std::vector<opengold::por::ItemTemplate> weapon_types(19);
+    std::vector<opengold::por::ItemTemplate> weapon_types(20);
     weapon_types[18] = weapon_type;
+    weapon_types[19] = shield_type;
     auto disarm = arrange(
         {{"Attacker",
           rules::Side::party,
@@ -13581,8 +13589,13 @@ void dark_queen_rays_and_touches()
             auto &hero = encounter.participants.front();
             hero.character_record = original::encode_fight_record(fighter_record);
             hero.inventory.push_back({7, opengold::por::original_item_key(weapon), 1, 0, "Weapon"});
+            hero.inventory.push_back({8, opengold::por::original_item_key(shield), 1, 1, "Shield"});
         },
         weapon_types);
+    const auto equipped = view_of(disarm.session->snapshot(), "Attacker");
+    check(equipped.weapon_in_hand == opengold::por::original_item_key(weapon) &&
+              !equipped.shield_off,
+          "The battlefield appearance has both the readied weapon and shield");
     play_until(
         *disarm.session,
         [&](const std::string &actor)
@@ -13597,6 +13610,9 @@ void dark_queen_rays_and_touches()
     check(logged(*disarm.session, "{name} loses a weapon.") == 1 &&
               view_of(disarm.session->snapshot(), "Target").hit_points > 0,
           "A living enchanted Baaz disarms an actual equipped weapon on a divisible-by-three blow");
+    const auto disarmed = view_of(disarm.session->snapshot(), "Attacker");
+    check(disarmed.weapon_in_hand.empty() && !disarmed.shield_off,
+          "The battlefield appearance is empty-handed with its shield after disarming");
     until_turn_of(*disarm.session, "Attacker");
     check(std::ranges::none_of(disarm.session->legal_commands(),
                                [](const rules::Command &command)

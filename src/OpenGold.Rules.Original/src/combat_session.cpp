@@ -8618,6 +8618,21 @@ rules::Snapshot Session::snapshot() const
             // count changed, and the items readied when the fight changed
             // which.
             const auto held = held_now(*f);
+            const auto readied_in = [&held](int location)
+            {
+                return std::ranges::find_if(held,
+                                            [location](const auto &item)
+                                            {
+                                                return !item.gone && item.carried.item.readied() &&
+                                                       item.carried.type.worn_location == location;
+                                            });
+            };
+            constexpr int weapon_slot = 0, shield_slot = 1;
+            if (const auto weapon = readied_in(weapon_slot); weapon != held.end())
+            {
+                view.weapon_in_hand = por::original_item_key(weapon->carried.item);
+            }
+            view.shield_off = readied_in(shield_slot) == held.end();
             std::vector<std::pair<int, std::uint64_t>> readied;
             for (const auto &item : held)
             {
