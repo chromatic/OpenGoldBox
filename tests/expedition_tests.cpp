@@ -2789,7 +2789,12 @@ void original_rules_orcs(const std::filesystem::path &directory)
     settle_synthetic(combined);
     check(route_explore(combined, por::ExplorationCommand::look),
           "The combined-reward fight starts");
+    test::TourAccess::show_encounter_picture(combined, Image{1, 1, 0, 0, {255, 0, 0, 255}});
+    check(combined.picture().has_value(), "An encounter image is present before the battle");
     settle(combined, party);
+    check(!combined.picture() && !combined.scene_animation() &&
+              combined.snapshot().sprite_frame < 0,
+          "Returning from a victory clears its encounter image without moving");
     check_fighter_shares(created, 60, "Combat and script treasure pay one combined award");
 }
 

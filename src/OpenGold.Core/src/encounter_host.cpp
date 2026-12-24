@@ -963,6 +963,16 @@ bool EncounterHost::resolve_combat(TourHost &tour, const rules::Snapshot &result
         tour.fail(error.what());
         return true;
     }
+    if (result.outcome == rules::Outcome::victory)
+    {
+        // Clear the resolved encounter before its script can show another
+        // picture. Loot collection resumes exploration before that script runs.
+        tour.encounter_sprites() = {};
+        tour.screen().sprite_frame = -1;
+        tour.shown_picture().reset();
+        tour.shown_animation().reset();
+        ++tour.screen().picture_revision;
+    }
     combat_request_ = 0;
     encounter_.reset();
     monster_picture_id_.reset();
