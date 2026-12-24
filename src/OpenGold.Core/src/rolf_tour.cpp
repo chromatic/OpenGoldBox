@@ -943,6 +943,7 @@ void RolfTourSession::reset_run()
     found_spell_.reset();
     vault_service_ = {};
     temple_service_.close();
+    temple_exit_.reset();
     appraisal_service_.close();
     hall_service_.close();
     pending_movement_.reset();
@@ -1091,6 +1092,7 @@ void RolfTourSession::roll_back_event()
     found_spell_.reset();
     vault_service_.close();
     temple_service_.close();
+    temple_exit_.reset();
     appraisal_service_.close();
     hall_service_.close();
     selected_character_ = saved.selected_character;

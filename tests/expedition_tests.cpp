@@ -4250,53 +4250,61 @@ void podol_temple(Expedition &trip)
     const auto hurt_id = party->state().roster.front().id;
     const auto gold = coins(party->state().wealth, Coin::gold);
     bool healed = false;
-    walk_to(town, party, 1, 15,
-            [&](const por::TourSnapshot &s) -> std::size_t
-            {
-                const auto pick = [&](std::string_view label)
-                {
-                    for (std::size_t n = 0; n < s.choices.size(); ++n)
-                    {
-                        if (s.choices[n].starts_with(label))
-                        {
-                            return n;
-                        }
-                    }
-                    throw std::runtime_error("No choice " + std::string(label));
-                };
-                if (s.dialogue.find("IN NEED OF HEALING") != std::string::npos)
-                {
-                    return pick("YES");
-                }
-                if (s.dialogue.starts_with("The clerics cast "))
-                {
-                    healed = true;
-                    return pick("Leave");
-                }
-                if (s.dialogue == "The clerics will cast these spells for the party.")
-                {
-                    check(std::find(s.choices.begin(), s.choices.end(),
-                                    "Cure Light Wounds (90 gp)") != s.choices.end(),
-                          "The temple of Ilmater charges its own record's prices");
-                    check(speaking_npc_portrait(s, town.shops(), town.temples()) ==
-                              "shops/temple-ilmater.png",
-                          "Ilmater's priest presides over the Heal list");
-                    return pick("Cure Light Wounds");
-                }
-                if (s.dialogue == "Choose who receives Cure Light Wounds.")
-                {
-                    return pick(party->member(hurt_id).character.sheet().name);
-                }
-                if (s.dialogue.starts_with("The clerics will cast Cure Light Wounds on "))
-                {
-                    return pick("Pay");
-                }
-                return peaceful(s);
-            });
+    walk_to(town, party, 1, 14);
+    face(town, party, 2);
+    const auto approach = town.snapshot().pose;
+    check(route_explore(town, por::ExplorationCommand::forward), "Enter Ilmater's service square");
+    settle(town, party,
+           [&](const por::TourSnapshot &s) -> std::size_t
+           {
+               const auto pick = [&](std::string_view label)
+               {
+                   for (std::size_t n = 0; n < s.choices.size(); ++n)
+                   {
+                       if (s.choices[n].starts_with(label))
+                       {
+                           return n;
+                       }
+                   }
+                   throw std::runtime_error("No choice " + std::string(label));
+               };
+               if (s.dialogue.find("IN NEED OF HEALING") != std::string::npos)
+               {
+                   return pick("YES");
+               }
+               if (s.dialogue.starts_with("The clerics cast "))
+               {
+                   healed = true;
+                   return pick("Leave");
+               }
+               if (s.dialogue == "The clerics will cast these spells for the party.")
+               {
+                   check(std::find(s.choices.begin(), s.choices.end(),
+                                   "Cure Light Wounds (90 gp)") != s.choices.end(),
+                         "The temple of Ilmater charges its own record's prices");
+                   check(speaking_npc_portrait(s, town.shops(), town.temples()) ==
+                             "shops/temple-ilmater.png",
+                         "Ilmater's priest presides over the Heal list");
+                   return pick("Cure Light Wounds");
+               }
+               if (s.dialogue == "Choose who receives Cure Light Wounds.")
+               {
+                   return pick(party->member(hurt_id).character.sheet().name);
+               }
+               if (s.dialogue.starts_with("The clerics will cast Cure Light Wounds on "))
+               {
+                   return pick("Pay");
+               }
+               return peaceful(s);
+           });
     check(healed && party->member(hurt_id).vitals.hit_points > 1 &&
               coins(party->state().wealth, Coin::gold) == gold - 90,
           "The temple of Ilmater heals a member for 90 gp");
+    check(town.snapshot().pose ==
+              por::PartyPose{approach.x, approach.y, por::reversed(approach.facing)},
+          "Leave returns to the temple approach facing away");
     // The healer says the party may rest here as long as it likes.
+    opengold::test::TourAccess::place(town, {1, 15, approach.facing});
     for (unsigned rest = 0; rest < 3; ++rest)
     {
         check(route_camp(town, RestKind::short_rest), "Camp in the temple");
@@ -9754,6 +9762,7 @@ void temple_on_hard(const std::filesystem::path &directory)
     auto &[party, town] = trip;
     town.difficulty(opengold::Difficulty::hard);
     check(walk_to_door(town, party, 11, 3, "temple"), "The Temple of Tyr's door");
+    const auto doorstep = town.snapshot().pose;
     auto state = party->checkpoint();
     opengold::test::set_condition(party->rule_module(), state.roster.at(0), 0, true,
                                   [](fx::EffectState &effects)
@@ -9804,6 +9813,10 @@ void temple_on_hard(const std::filesystem::path &directory)
     pick("Back");
     pick("Leave");
     settle(town, party);
+    const auto outside = town.snapshot().pose;
+    check(outside.x == doorstep.x && outside.y == doorstep.y &&
+              outside.facing == por::reversed(doorstep.facing) && town.can_leave(),
+          "Leaving the Temple of Tyr puts the party outside its entrance facing the street");
 }
 
 void city_watch_punishment(Expedition &trip);

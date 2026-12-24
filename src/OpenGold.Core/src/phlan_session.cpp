@@ -2425,6 +2425,32 @@ void RolfTourSession::finish_event()
     {
         step_out_of_shop();
     }
+    if (const auto exit = std::exchange(temple_exit_, std::nullopt);
+        exit && exit->area == current_area_)
+    {
+        const auto same_square = [&](PartyPose pose)
+        {
+            return pose.x == snapshot_.pose.x && pose.y == snapshot_.pose.y;
+        };
+        // A script can walk the party out. Finish at the entrance with the
+        // outward facing if it is still inside or already on that doorstep.
+        if (same_square(exit->inside) || same_square(exit->outside))
+        {
+            const bool steps_out = same_square(exit->inside);
+            bind_pose(exit->outside);
+            if (steps_out && campaign_)
+            {
+                pass_time(snapshot_.searching ? step_times_.searching : step_times_.step);
+                synchronize_clock();
+            }
+            // Prepare Word of Recall from the doorstep after leaving services.
+            if (temple_square_ && temple_square_->script == current_script_ &&
+                temple_square_->pose == exit->inside)
+            {
+                temple_square_->pose = exit->outside;
+            }
+        }
+    }
     // These offered safe camps wait for the player to leave; that decision,
     // rather than the first night's rest, resumes the native story.
     if ((in_champions_story_rest() || script_after_camp_) &&
@@ -2781,7 +2807,24 @@ bool RolfTourSession::choose(std::uint64_t ticket, std::size_t choice)
             appraisal_service_.open(*this);
             return true;
         }
-        return temple_service_.choose_at_temple(*this, choice);
+        const auto inside = snapshot_.pose;
+        const bool chosen = temple_service_.choose_at_temple(*this, choice);
+        if (chosen && !temple_service_.visiting() && event_checkpoint_ && !snapshot_.overland &&
+            event_checkpoint_->area == current_area_ &&
+            event_checkpoint_->snapshot.footsteps != snapshot_.footsteps)
+        {
+            // A temple can also be opened by a script while arriving on a
+            // different map. Only walk out when the party walked in.
+            const auto approach = event_checkpoint_->snapshot.pose;
+            if (inside.x ==
+                    map_.wrapped_x(static_cast<int>(approach.x) + step_x(approach.facing)) &&
+                inside.y == map_.wrapped_y(static_cast<int>(approach.y) + step_y(approach.facing)))
+            {
+                temple_exit_ = TempleExit{
+                    current_area_, inside, {approach.x, approach.y, reversed(approach.facing)}};
+            }
+        }
+        return chosen;
     }
     if (damage_request_ && std::exchange(win_training_pending_, false))
     {

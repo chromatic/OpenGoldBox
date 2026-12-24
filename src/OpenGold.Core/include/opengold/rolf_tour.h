@@ -622,6 +622,15 @@ class RolfTourSession final : private TourHost
     void remember_temple();
     std::optional<Sanctuary> temple_square_, sanctuary_;
 
+    struct TempleExit
+    {
+        unsigned area;
+        PartyPose inside;
+        PartyPose outside;
+    };
+
+    std::optional<TempleExit> temple_exit_;
+
     // Teleport's map and spot, waiting for the map's entry script to finish.
     std::optional<TeleportArrival> teleport_arrival_;
     // Puts the party on a Teleport's spot on its map.

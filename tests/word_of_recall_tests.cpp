@@ -145,7 +145,7 @@ void settle(RolfTourSession &town, bool *temple = nullptr,
     throw std::runtime_error("A town event did not settle");
 }
 
-// Walks to a square of the town map; true when the party stands on it.
+// Walks to a town square or visits the requested temple and returns to its entrance.
 bool walk_to(RolfTourSession &town, unsigned tx, unsigned ty, bool *temple = nullptr,
              const std::function<void(RolfTourSession &)> &visit = {})
 {
@@ -207,7 +207,16 @@ bool walk_to(RolfTourSession &town, unsigned tx, unsigned ty, bool *temple = nul
                                                        : 0;
         const bool forward = index(p.facing) == facing;
         town.explore(forward ? ExplorationCommand::forward : ExplorationCommand::turn_right);
-        settle(town, temple, visit);
+        bool visited_temple = false;
+        settle(town, temple ? &visited_temple : nullptr, visit);
+        if (visited_temple)
+        {
+            *temple = true;
+            if (forward && next == static_cast<int>(ty * 16 + tx))
+            {
+                return true;
+            }
+        }
         const auto now = town.snapshot().pose;
         if (forward && static_cast<int>(now.y * 16 + now.x) != next)
         {
@@ -317,8 +326,7 @@ void recall_checks(const std::filesystem::path &directory)
         refused = true;
     }
     check(refused && !town.has_sanctuary(), "Without a sanctuary Word of Recall is refused");
-    // The temple's door: a square by its landmark wall, (11, 2)'s south side,
-    // where the service opens.
+    // Visit the temple and prepare the sanctuary from its doorstep.
     unsigned temple_x = 16, temple_y = 16;
     for (const auto &[x, y] : std::array<std::pair<unsigned, unsigned>, 5>{
              {{11, 2}, {11, 3}, {10, 2}, {12, 2}, {11, 1}}})
@@ -326,15 +334,15 @@ void recall_checks(const std::filesystem::path &directory)
         bool temple = false;
         if (temple_x == 16 && walk_to(town, x, y, &temple) && temple)
         {
-            temple_x = x;
-            temple_y = y;
+            temple_x = town.snapshot().pose.x;
+            temple_y = town.snapshot().pose.y;
         }
     }
     check(temple_x < 16, "The party finds the temple");
     const auto slot_before = party->member(id).vitals.resources;
     town.recall(id, "word_of_recall");
     check(town.has_sanctuary() && party->member(id).vitals.resources != slot_before,
-          "Cast on the temple's square, Word of Recall prepares the sanctuary");
+          "Cast outside the temple after leaving services, Word of Recall prepares the sanctuary");
     settle(town);
     check(walk_to(town, 5, 2), "The party walks to the training schools");
     check(town.snapshot().pose.x != temple_x || town.snapshot().pose.y != temple_y,

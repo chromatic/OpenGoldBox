@@ -791,8 +791,14 @@ void daggerfords_freed_temple_heals_without_gold()
           "Before the rescue the penniless party cannot buy a cure");
     choose("Back");
     choose("Leave");
+    const auto outside = session.snapshot().pose;
+    check(outside.x == 14 && outside.y == 10 && outside.facing == MapDirection::west,
+          "Leaving returns the party to the Temple of Eldath's entrance facing out");
     // Isolated service fixture: the real headquarters sets this rescue flag.
     TourAccess::set_variable(session, EclAddress{0x265}, 1);
+    check(session.explore(ExplorationCommand::turn_left) &&
+              session.explore(ExplorationCommand::turn_left),
+          "Turn back toward the temple entrance");
     check(session.explore(ExplorationCommand::forward), "Visit the freed temple leaders");
     settle();
     choose("HEAL");
