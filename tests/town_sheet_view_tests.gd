@@ -577,7 +577,8 @@ func run_checks() -> void:
 		"Rolf's welcome shows at least three lines at 200%: " + passage.get_parsed_text())
 	require(not proceed.disabled and root.get_visible_rect().encloses(proceed.get_global_rect()) and
 		not current_scene.get_node("CampaignTown/%Forward").is_visible_in_tree(),
-		"Continue is reachable while movement is paused")
+		"Continue is reachable at 200%% while movement is paused: %s inside %s" %
+			[proceed.get_global_rect(), root.get_visible_rect()])
 	var town := current_scene.get_node("CampaignTown")
 	require(town.get_node("%Title").text == "New Phlan", "The arrival heading shows New Phlan")
 	require(town.get_node_or_null("%MakeLeader") == null and not town.get_node("%Inventory").is_visible_in_tree(),

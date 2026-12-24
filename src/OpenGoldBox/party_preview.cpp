@@ -1410,9 +1410,7 @@ void CharacterCreationView::leave_reincarnation()
         town->set_process_input(true);
         town->resume_party();
     }
-    auto *back = &required_node<Button>(*this, "ReturnParty");
-    move_child(back, get_child_count() - 1);
-    back->show();
+    required_node<Button>(*this, "ReturnParty").hide();
 }
 
 void CharacterCreationView::end_reincarnation()
@@ -1597,7 +1595,8 @@ void CharacterCreationView::leave_roster()
     required_node<Control>(*this, "PartyPanel").hide();
     auto *back = &required_node<Button>(*this, "ReturnParty");
     move_child(back, get_child_count() - 1);
-    back->show();
+    const auto *town = Object::cast_to<RolfTourView>(get_node_or_null("CampaignTown"));
+    back->set_visible(!town || !town->is_visible());
     party_layout();
 }
 

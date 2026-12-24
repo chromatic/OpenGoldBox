@@ -21,6 +21,7 @@ func settle() -> void:
 
 func check_ranks(scene: Control) -> void:
     var rows: GridContainer = scene.get_node("%PartyList/Rows")
+    var six_member_height := 0.0
     for count: int in [6, 8]:
         for index in range(8):
             (rows.get_node("Member%d" % index) as Button).visible = index < count
@@ -29,6 +30,12 @@ func check_ranks(scene: Control) -> void:
         var front: Label = rows.get_node("FrontRank")
         var rear: Label = rows.get_node("RearRank")
         var half := count >> 1
+        var member_height: float = rows.get_node("Member0").get("_preferred_height")
+        if count == 6:
+            six_member_height = member_height
+        elif not is_equal_approx(six_member_height, member_height):
+            fail("The exploration roster must reserve two hireling slots")
+            return
         if not front.visible or not rear.visible:
             fail("A populated party must label both ranks")
             return
@@ -67,8 +74,11 @@ func run_checks() -> void:
             var dialogue := rect(scene, "DialogueBounds")
             if party.position.x < view.end.x or party.end.x > map.position.x:
                 return fail("The party list covers the view or the map at %s" % dimensions)
-            if dialogue.position.y < view.end.y or dialogue.end.x > map.position.x:
-                return fail("The dialogue box covers the view or the map at %s" % dimensions)
+            if dialogue.position.x < view.end.x or dialogue.position.y < maxf(party.end.y, map.end.y) \
+                    or not is_equal_approx(dialogue.position.x, party.position.x) \
+                    or not is_equal_approx(dialogue.end.x, map.end.x) or not window.encloses(dialogue):
+                return fail("Dialogue must span the space below the roster and map at %s: %s" %
+                    [dimensions, dialogue])
             if absf(view.size.x / view.size.y - 5.0 / 6.0) > 0.01 or absf(map.size.x - map.size.y) > 1.0:
                 return fail("The view is not 5:6 or the map not square at %s: %s %s" % [dimensions, view, map])
             if absf(map.size.x - (scene.get_node("%MapBounds").get_parent() as Control).size.x) > 1.0:

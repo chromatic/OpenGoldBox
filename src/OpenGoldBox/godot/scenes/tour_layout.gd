@@ -22,6 +22,30 @@ func _ready() -> void:
     tools.resized.connect(_fit_controls, CONNECT_DEFERRED)
     theme_changed.connect(_fit_controls, CONNECT_DEFERRED)
     _fit_controls.call_deferred()
+    var dialogue: Control = get_node("%DialogueBounds")
+    dialogue.get_parent().resized.connect(_fit_upper_area, CONNECT_DEFERRED)
+    dialogue.minimum_size_changed.connect(_fit_upper_area, CONNECT_DEFERRED)
+    get_viewport().size_changed.connect(_fit_upper_area, CONNECT_DEFERRED)
+    _fit_upper_area.call_deferred()
+
+
+func _fit_upper_area() -> void:
+    var dialogue: Control = get_node("%DialogueBounds")
+    var upper: Control = get_node("%Top")
+    var column: VBoxContainer = dialogue.get_parent()
+    # Use the visible height even if the column's current minimum has pushed
+    # it off-screen. Otherwise an enlarged passage cannot reclaim its space.
+    var bottom := get_viewport_rect().end.y - get_theme_constant("margin_bottom")
+    var column_height := minf(column.size.y, bottom - column.get_global_rect().position.y)
+    var available := column_height - dialogue.get_combined_minimum_size().y
+    var count := 0
+    for child: Control in column.get_children():
+        if child.visible:
+            count += 1
+            if child != dialogue and child != upper:
+                available -= child.get_combined_minimum_size().y
+    available -= maxi(0, count - 1) * column.get_theme_constant("separation")
+    upper.custom_minimum_size.y = floorf(maxf(0, minf(available, column_height * 0.57)))
 
 
 func _fit_controls() -> void:
@@ -125,7 +149,8 @@ func fit_party_columns() -> void:
     var ranks_height := front.get_minimum_size().y
     if rows.columns == 1 and rear.visible:
         ranks_height += rear.get_minimum_size().y
-    var row_count := front_count if rows.columns == 2 else members.size()
+    # The dialogue is below the same eight-slot roster with or without hirelings.
+    var row_count := 4 if rows.columns == 2 else 8
     var gap := rows.get_theme_constant("v_separation")
     var fitted := floorf((party.size.y - ranks_height - gap * row_count) / maxi(1, row_count))
     for index in members.size():

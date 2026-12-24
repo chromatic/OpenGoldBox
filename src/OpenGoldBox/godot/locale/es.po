@@ -1141,7 +1141,7 @@ msgstr "Añadir paquete local…"
 msgid "Add proficiency to Initiative; optionally swap Initiative with an eligible ally before the first turn."
 msgstr "Suma tu bonificador por competencia a Iniciativa; puedes intercambiarla con un aliado apto antes del primer turno."
 
-#: src/OpenGoldBox/godot/scenes/character_creation.tscn:1258 src/OpenGoldBox/godot/scenes/character_creation.tscn:1645 src/OpenGoldBox/godot/scenes/character_creation.tscn:1779 src/OpenGoldBox/party_preview.cpp:1436
+#: src/OpenGoldBox/godot/scenes/character_creation.tscn:1258 src/OpenGoldBox/godot/scenes/character_creation.tscn:1645 src/OpenGoldBox/godot/scenes/character_creation.tscn:1779 src/OpenGoldBox/party_preview.cpp:1434
 msgid "Add to party"
 msgstr "Añadir al grupo"
 
@@ -1587,7 +1587,7 @@ msgstr "Aplicar selección"
 msgid "Apply training"
 msgstr "Aplicar formación"
 
-#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/rolf_tour.tscn:361
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/rolf_tour.tscn:658
 msgid "Appraise"
 msgstr "Tasar"
 
@@ -1711,7 +1711,7 @@ msgstr "Brazos"
 msgid "Arms & Armor"
 msgstr "Armas y armaduras"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:447
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:336
 msgid "Arrow: party & facing\nGold: doors   Teal: visited"
 msgstr "Flecha: grupo y orientación\nDorado: puertas   Turquesa: visitado"
 
@@ -3151,7 +3151,7 @@ msgstr "Champions of Krynn"
 msgid "Chance"
 msgstr "Probabilidad"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:524
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:413
 msgid "Change [C]"
 msgstr "Cambiar [C]"
 
@@ -3171,7 +3171,7 @@ msgstr "Cambiar retrato"
 msgid "Change portrait…"
 msgstr "Cambiar retrato…"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:523
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:412
 msgid "Change the game's settings: the difficulty and the other Options."
 msgstr "Cambia los ajustes del juego: la dificultad y las demás Opciones."
 
@@ -4265,7 +4265,7 @@ msgstr "Contingencia: {spell} surte efecto en {name}."
 msgid "Continue"
 msgstr "Continuar"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:374
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:671
 msgid "Continue  [Enter]"
 msgstr "Continuar  [Enter]"
 
@@ -4702,11 +4702,11 @@ msgid_plural "Deduct the remaining {count} points to continue."
 msgstr[0] "Resta el punto restante para continuar."
 msgstr[1] "Resta los {count} puntos restantes para continuar."
 
-#: src/OpenGoldBox/party_preview.cpp:2368
+#: src/OpenGoldBox/party_preview.cpp:2367
 msgid "Defeat"
 msgstr "Derrota"
 
-#: src/OpenGoldBox/party_preview.cpp:2453
+#: src/OpenGoldBox/party_preview.cpp:2452
 msgid "Defeat test"
 msgstr "Prueba de derrota"
 
@@ -4802,7 +4802,7 @@ msgstr "Clases deseadas"
 msgid "Destruction"
 msgstr "Destrucción"
 
-#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/rolf_tour.tscn:354
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/rolf_tour.tscn:651
 msgid "Detect"
 msgstr "Detectar"
 
@@ -5936,7 +5936,7 @@ msgstr "Exhalar (Aliento de dragón)"
 msgid "Exit"
 msgstr "Salir"
 
-#: src/OpenGoldBox/party_preview.cpp:2376
+#: src/OpenGoldBox/party_preview.cpp:2375
 msgid "Exit to OS"
 msgstr "Salir del juego"
 
@@ -6278,7 +6278,7 @@ msgstr "Estilo de combate"
 msgid "Fill all six boxes to continue.\nAssigned scores include bonuses."
 msgstr "Completa las seis casillas para continuar.\nLas puntuaciones incluyen bonificaciones."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:341 src/OpenGoldBox/rolf_tour_view.cpp:591
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:638 src/OpenGoldBox/rolf_tour_view.cpp:591
 msgid "Filter"
 msgstr "Filtro"
 
@@ -6327,7 +6327,7 @@ msgstr "Termina las elecciones de conjuros del descanso largo antes de modificar
 msgid "Finish Long Rest spell choices before combat"
 msgstr "Termina las elecciones de conjuros del descanso largo antes del combate"
 
-#: src/OpenGoldBox/party_preview.cpp:2145
+#: src/OpenGoldBox/party_preview.cpp:2144
 msgid "Finish combat, dialogue or shopping before returning to the party."
 msgstr "Termina el combate, el diálogo o las compras antes de volver al grupo."
 
@@ -6511,35 +6511,35 @@ msgstr "Volar  /  flechas, teclado numérico para diagonales"
 msgid "Fly at once"
 msgstr "Volar al momento"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:579
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:468
 msgid "Fly east (Right, keypad 6)."
 msgstr "Volar al este (Derecha, teclado 6)."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:546
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:435
 msgid "Fly north (Up, keypad 8)."
 msgstr "Volar al norte (Arriba, teclado 8)."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:554
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:443
 msgid "Fly north-east (Page Up, keypad 9)."
 msgstr "Volar al nordeste (Re Pág, teclado 9)."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:538
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:427
 msgid "Fly north-west (Home, keypad 7)."
 msgstr "Volar al noroeste (Inicio, teclado 7)."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:595
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:484
 msgid "Fly south (Down, keypad 2)."
 msgstr "Volar al sur (Abajo, teclado 2)."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:603
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:492
 msgid "Fly south-east (Page Down, keypad 3)."
 msgstr "Volar al sudeste (Av Pág, teclado 3)."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:587
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:476
 msgid "Fly south-west (End, keypad 1)."
 msgstr "Volar al sudoeste (Fin, teclado 1)."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:562
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:451
 msgid "Fly west (Left, keypad 4)."
 msgstr "Volar al oeste (Izquierda, teclado 4)."
 
@@ -6799,7 +6799,7 @@ msgstr "Asustado de la momia hasta el final de su siguiente turno."
 msgid "From Hard: monsters use their potions, wands and scrolls, and temples cast no Resurrection. Each monster ability below has its own lowest difficulty."
 msgstr "Desde Difícil: los monstruos usan sus pociones, varitas y pergaminos, y los templos no lanzan Resurrección. Cada habilidad de monstruo de abajo tiene su propia dificultad mínima."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:183
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:185
 msgid "Front Rank"
 msgstr "Primera fila"
 
@@ -6815,7 +6815,7 @@ msgstr "Escalofrío de la escarcha"
 msgid "Frost's Chill: Speed reduced by 10 feet."
 msgstr "Escalofrío de la escarcha: Velocidad reducida en 10 pies."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:413 src/OpenGoldBox/rolf_tour_solar_map.cpp:422 src/OpenGoldBox/ship_combat_view.cpp:56
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:302 src/OpenGoldBox/rolf_tour_solar_map.cpp:422 src/OpenGoldBox/ship_combat_view.cpp:56
 msgid "Fuel"
 msgstr "Combustible"
 
@@ -8153,7 +8153,7 @@ msgstr "Plaga de insectos"
 msgid "Insight"
 msgstr "Perspicacia"
 
-#: src/OpenGoldBox/party_preview.cpp:2144
+#: src/OpenGoldBox/party_preview.cpp:2143
 msgid "Inspect your party and equipment."
 msgstr "Examina tu grupo y su equipo."
 
@@ -8281,7 +8281,7 @@ msgstr "El terreno de invocación de la partida de combate no es válido"
 msgid "Invalid wrapped summoning checkpoint"
 msgstr "Los datos de combate de la partida de invocación no son válidos"
 
-#: src/OpenGoldBox/character_sheet_data.cpp:241 src/OpenGoldBox/character_sheet_text.cpp:297 src/OpenGoldBox/character_sheet_text.cpp:531 src/OpenGoldBox/creation_sheet.cpp:161 src/OpenGoldBox/godot/scenes/character_creation.tscn:1533 src/OpenGoldBox/godot/scenes/party_inventory.tscn:6 src/OpenGoldBox/godot/scenes/party_panel.tscn:202 src/OpenGoldBox/godot/scenes/rolf_tour.tscn:474
+#: src/OpenGoldBox/character_sheet_data.cpp:241 src/OpenGoldBox/character_sheet_text.cpp:297 src/OpenGoldBox/character_sheet_text.cpp:531 src/OpenGoldBox/creation_sheet.cpp:161 src/OpenGoldBox/godot/scenes/character_creation.tscn:1533 src/OpenGoldBox/godot/scenes/party_inventory.tscn:6 src/OpenGoldBox/godot/scenes/party_panel.tscn:202 src/OpenGoldBox/godot/scenes/rolf_tour.tscn:363
 msgid "Inventory"
 msgstr "Inventario"
 
@@ -8827,7 +8827,7 @@ msgstr "Abandonar la Forma salvaje"
 msgid "Leave it behind"
 msgstr "Dejarlo atrás"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:368 src/OpenGoldBox/rolf_tour_view.cpp:3481
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:665 src/OpenGoldBox/rolf_tour_view.cpp:3481
 msgid "Leave shop"
 msgstr "Salir de la tienda"
 
@@ -9195,7 +9195,7 @@ msgstr "Cargar"
 msgid "Load Character"
 msgstr "Cargar personaje"
 
-#: src/OpenGoldBox/party_preview.cpp:2372
+#: src/OpenGoldBox/party_preview.cpp:2371
 msgid "Load a saved game to continue."
 msgstr "Carga una partida guardada para continuar."
 
@@ -10206,7 +10206,7 @@ msgstr "Mover el Santuario natural"
 msgid "Move Silently"
 msgstr "Moverse en silencio"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:510 src/OpenGoldBox/rolf_tour_solar_map.cpp:397
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:399 src/OpenGoldBox/rolf_tour_solar_map.cpp:397
 msgid "Move [M]"
 msgstr "Mover [M]"
 
@@ -10243,7 +10243,7 @@ msgstr "Subir"
 msgid "Move up to {feet} feet without Opportunity Attacks or spending normal movement. Other pending effects wait."
 msgstr "Puedes moverte hasta {feet} pies sin provocar ataques de oportunidad ni gastar tu movimiento normal. Los demás efectos pendientes se resolverán después."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:509
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:398
 msgid "Move: the pad and the arrow keys fly the rocket until Done."
 msgstr "Mover: el panel y las flechas vuelan el cohete hasta Hecho."
 
@@ -12194,11 +12194,11 @@ msgstr "Elfo qualinesti"
 msgid "Quarterstaff"
 msgstr "Bastón"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:700
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:704
 msgid "Quest items"
 msgstr "Objetos de misión"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:484
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:373
 msgid "Quest items [I]"
 msgstr "Objetos de misión [I]"
 
@@ -12665,7 +12665,7 @@ msgstr "Equipar {item}"
 msgid "Ready: Open Level-Up uses the game's real dialog and rules."
 msgstr "Listo: Abrir subida de nivel usa el diálogo y las reglas reales del juego."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:189
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:191
 msgid "Rear Rank"
 msgstr "Última fila"
 
@@ -12800,7 +12800,7 @@ msgstr "Talento fiable: el d20 de {roll} de {name} cuenta como 10."
 msgid "Religion"
 msgstr "Religión"
 
-#: src/OpenGoldBox/party_preview.cpp:2376
+#: src/OpenGoldBox/party_preview.cpp:2375
 msgid "Reload a Saved Game"
 msgstr "Cargar una partida"
 
@@ -12948,7 +12948,7 @@ msgstr "¿Reemplazar el grupo actual por este grupo de DOS?"
 msgid "Replacement limit"
 msgstr "Límite de sustituciones"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:667
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:557
 msgid "Replay tour"
 msgstr "Repetir recorrido"
 
@@ -13437,7 +13437,7 @@ msgstr "Cohete ({x}, {y})   {heading}"
 msgid "Rocket Jock"
 msgstr "Piloto de cohete"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:517
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:406
 msgid "Rocket [R]"
 msgstr "Cohete [R]"
 
@@ -15058,7 +15058,7 @@ msgstr "Destello estelar"
 msgid "Start"
 msgstr "Empezar"
 
-#: src/OpenGoldBox/godot/scenes/character_creation.tscn:467 src/OpenGoldBox/party_preview.cpp:1435
+#: src/OpenGoldBox/godot/scenes/character_creation.tscn:467 src/OpenGoldBox/party_preview.cpp:1433
 msgid "Start over"
 msgstr "Empezar de nuevo"
 
@@ -15133,7 +15133,7 @@ msgstr "Sigilo"
 msgid "Steel"
 msgstr "Acero"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:624
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:514
 msgid "Step forward with Up or numpad 8."
 msgstr "Avanza con la flecha arriba o el 8 del teclado numérico."
 
@@ -15920,7 +15920,7 @@ msgstr "Los muertos no pueden leer"
 msgid "The dead rise when the minute of casting ends."
 msgstr "Los muertos se alzan cuando termina el minuto de lanzamiento."
 
-#: src/OpenGoldBox/party_preview.cpp:2201
+#: src/OpenGoldBox/party_preview.cpp:2200
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "The default party could not be made: {problem}"
 msgstr "No se pudo crear el grupo predeterminado: {problem}"
@@ -16330,7 +16330,7 @@ msgstr "El grupo aborda la nave {ship}."
 msgid "The team rests a day."
 msgstr "El equipo descansa un día."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:516
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:405
 msgid "The team's ship: its systems as they are now and whole."
 msgstr "Nave del grupo: estado actual de cada sistema y valor máximo."
 
@@ -17020,15 +17020,15 @@ msgstr "Tsunami (vertical)"
 msgid "Turn Undead"
 msgstr "Expulsar muertos vivientes"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:649
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:539
 msgid "Turn around with Down or numpad 2."
 msgstr "Da media vuelta con la flecha abajo o el 2 del teclado numérico."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:639
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:529
 msgid "Turn left with Left or numpad 4."
 msgstr "Gira a la izquierda con la flecha izquierda o el 4 del teclado numérico."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:659
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:549
 msgid "Turn right with Right or numpad 6."
 msgstr "Gira a la derecha con la flecha derecha o el 6 del teclado numérico."
 
@@ -17036,7 +17036,7 @@ msgstr "Gira a la derecha con la flecha derecha o el 6 del teclado numérico."
 msgid "Turn undead"
 msgstr "Expulsar muertos vivientes"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:661
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:551
 msgid "Turn →\nNum 6"
 msgstr "Girar →\nNum 6"
 
@@ -18476,7 +18476,7 @@ msgstr "Tu arma cuerpo a cuerpo es tu arma de pacto: competencia, Carisma para s
 msgid "Your party flees the battle."
 msgstr "Tu grupo huye de la batalla."
 
-#: src/OpenGoldBox/party_preview.cpp:2370
+#: src/OpenGoldBox/party_preview.cpp:2369
 msgid "Your party has been defeated."
 msgstr "Tu grupo ha sido derrotado."
 
@@ -23486,7 +23486,7 @@ msgstr "{who} toma el timón."
 msgid "{who} takes {damage} damage."
 msgstr "{who} recibe {damage} de daño."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:641
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:531
 msgid "← Turn\nNum 4"
 msgstr "← Girar\nNum 4"
 
@@ -23498,7 +23498,7 @@ msgstr "← O\nNum 4"
 msgid "↑ N\nNum 8"
 msgstr "↑ N\nNum 8"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:626
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:516
 msgid "↑ Step\nNum 8"
 msgstr "↑ Avanzar\nNum 8"
 
@@ -23510,7 +23510,7 @@ msgstr "→ E\nNum 6"
 msgid "↓ S\nNum 2"
 msgstr "↓ S\nNum 2"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:651
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:541
 msgid "↓ Turn around\nNum 2"
 msgstr "↓ Media vuelta\nNum 2"
 

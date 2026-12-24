@@ -702,13 +702,12 @@ void RolfTourView::check_district_labels(const TourSnapshot &s)
         return;
     }
     const String district = place_name(application_settings(*this).chosen_game(), session_.get());
-    const auto &location = required_node<Label>(*this, "%Location");
+    const bool location_visible = required_node<Label>(*this, "%Location").is_visible();
     const String speaker = required_node<Label>(*this, "%Speaker").get_text();
     const bool speaker_shows_district =
         s.tour_finished && s.phase != TourPhase::shopping && s.phase != TourPhase::treasure;
     const String title = required_node<Label>(*this, "%Title").get_text();
-    if (location.is_visible() || (speaker_shows_district && speaker != district) ||
-        title != district)
+    if (location_visible || (speaker_shows_district && speaker != district) || title != district)
     {
         throw std::runtime_error("Exploration heading does not name area " +
                                  std::to_string(s.area_id) + ": " +
