@@ -10,6 +10,7 @@ const WRAP := TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextSer
 var _rows: Array = []
 var _stats := PackedStringArray()
 var _buttons: Array[Button] = []
+var _shortcut_slots: Array[int] = []
 var _acting_slot := -1
 var _actor_scroll_pending := false
 var _front_rank: Label
@@ -29,12 +30,15 @@ func _ready() -> void:
         cards.add_child(button)
         cards.move_child(button, slot)
         cards.get_node("PartyHP%d" % slot).reparent(button, false)
-        for label_name in ["Name", "Detail"]:
+        for label_name in ["Name", "Detail", "Shortcut"]:
             var label := Label.new()
             label.name = label_name
             label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-            label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-            label.add_theme_constant_override("line_spacing", 0)
+            if label_name == "Shortcut":
+                label.theme_type_variation = &"LabelText16"
+            else:
+                label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+                label.add_theme_constant_override("line_spacing", 0)
             button.add_child(label)
         var portrait := TextureRect.new()
         portrait.name = "Portrait"
@@ -65,6 +69,13 @@ func _card_input(event: InputEvent, slot: int) -> void:
     if click and click.button_index == MOUSE_BUTTON_LEFT and click.pressed and click.double_click:
         _buttons[slot].accept_event()
         member_opened.emit(slot)
+
+
+func select_number(number: int) -> bool:
+    if number < 1 or number > _shortcut_slots.size():
+        return false
+    member_selected.emit(_shortcut_slots[number - 1])
+    return true
 
 
 func _rank_label(heading: String) -> Label:
@@ -156,6 +167,7 @@ func _measure() -> void:
             _buttons[slot].hide()
     order.sort_custom(func(first: int, second: int) -> bool:
         return _rows[first].get("rank_order", first) < _rows[second].get("rank_order", second))
+    _shortcut_slots = order
     var front_count := ceili(order.size() / 2.0)
     _front_rank.visible = not order.is_empty()
     _rear_rank.visible = order.size() > front_count
@@ -173,6 +185,7 @@ func _measure() -> void:
         var hp := button.get_child(0) as RichTextLabel
         var title := button.get_node("Name") as Label
         var detail := button.get_node("Detail") as Label
+        var shortcut := button.get_node("Shortcut") as Label
         var portrait := button.get_node("Portrait") as TextureRect
         var bar := button.get_node("HealthBar") as ColorRect
         var fill := bar.get_node("Fill") as ColorRect
@@ -183,7 +196,10 @@ func _measure() -> void:
         var bar_height := _metric("combat_party_hp_height")
         var portrait_width := floorf(cards.size.x / 3)
         var x := portrait_left + portrait_width + 8
-        var title_width := maxf(1, cards.size.x - x - 5)
+        shortcut.text = str(placed + 1)
+        shortcut.size = shortcut.get_minimum_size()
+        shortcut.position = Vector2(cards.size.x - shortcut.size.x - 5, 4)
+        var title_width := maxf(1, shortcut.position.x - x - 6)
         var name_size := int(_metric("combat_name_font_size"))
         var detail_size := int(_metric("combat_detail_font_size"))
         title.text = _name(entry)
@@ -203,7 +219,7 @@ func _measure() -> void:
         title.size = Vector2(title_width, name_height)
         var stats_left := 6.0 if large_text else x
         var stats_width := maxf(1, cards.size.x - stats_left - 5)
-        var title_end := title.position.y + name_height
+        var title_end := title.position.y + maxf(name_height, shortcut.size.y)
         var large_portrait_height := minf(portrait_width, size.y / 6)
         if large_text:
             title_end = maxf(title_end, portrait_top + large_portrait_height + bar_gap + bar_height)

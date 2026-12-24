@@ -20,6 +20,7 @@ var _preferred_height := 0.0
 var _party_slot := -1
 var _drop_source := -1
 var _name_label: Label
+var _shortcut: Label
 var _large_text: RichTextLabel
 
 
@@ -29,6 +30,11 @@ func _ready() -> void:
     _name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
     _name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     add_child(_name_label)
+    _shortcut = Label.new()
+    _shortcut.name = "Shortcut"
+    _shortcut.theme_type_variation = &"LabelText16"
+    _shortcut.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    add_child(_shortcut)
     _large_text = RichTextLabel.new()
     _large_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
     _large_text.fit_content = true
@@ -53,6 +59,10 @@ func show_member(portrait: Texture2D, identity: PackedStringArray, health: Packe
     accessibility_name = identity[0] if not identity.is_empty() else ""
     accessibility_description = "".join(health)
     _format_card()
+
+
+func set_shortcut_number(number: int) -> void:
+    _shortcut.text = str(number)
 
 
 func set_highlight(active: bool) -> void:
@@ -148,10 +158,13 @@ func _layout_card() -> void:
     var arrow_size := arrow.get_combined_minimum_size() if arrow else Vector2.ZERO
     # Level up stands beside the whole name, or on a line of its own under it
     # when both do not fit: the name never narrows to make room.
-    var beside := arrow != null and name_width + PORTRAIT_GAP + arrow_size.x <= width
-    _name_label.size.x = clampf(name_width, 1.0, width)
-    var heading_height := _name_label.get_minimum_size().y
-    _name_label.size.y = heading_height
+    _shortcut.size = _shortcut.get_minimum_size()
+    _shortcut.position = Vector2(size.x - right - _shortcut.size.x, top)
+    var heading_width := maxf(1, width - _shortcut.size.x - PORTRAIT_GAP)
+    var beside := arrow != null and name_width + PORTRAIT_GAP + arrow_size.x <= heading_width
+    _name_label.size.x = clampf(name_width, 1.0, heading_width)
+    _name_label.size.y = _name_label.get_minimum_size().y
+    var heading_height := maxf(_name_label.size.y, _shortcut.size.y)
     if arrow:
         arrow.size = arrow_size
         if beside:

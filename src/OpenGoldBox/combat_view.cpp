@@ -2953,6 +2953,17 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
     {
         return;
     }
+    if (key.is_valid() && key->is_pressed() && !key->is_echo() && !key->is_ctrl_pressed() &&
+        !key->is_meta_pressed() && key->get_keycode() >= Key::KEY_1 &&
+        key->get_keycode() <= Key::KEY_8)
+    {
+        const auto number = static_cast<int>(key->get_keycode()) - static_cast<int>(Key::KEY_1) + 1;
+        if (bool(required_node<Control>(*this, "PartyRowsBounds").call("select_number", number)))
+        {
+            get_viewport()->set_input_as_handled();
+            return;
+        }
+    }
     // Copies, only while choosing an effect's target: act() changes the
     // combat, which drops the cached snapshot and commands.
     if (demo_->has_combat() && demo_.snapshot().effect_targeting &&

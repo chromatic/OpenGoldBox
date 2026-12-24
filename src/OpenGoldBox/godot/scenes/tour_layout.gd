@@ -155,6 +155,7 @@ func fit_party_columns() -> void:
     var fitted := floorf((party.size.y - ranks_height - gap * row_count) / maxi(1, row_count))
     for index in members.size():
         var card := members[index]
+        card.set_shortcut_number(index + 1)
         card.set_preferred_height(clampf(fitted, 0.0, CARD_HEIGHT))
         card.focus_previous = card.get_path_to(members[index - 1]) if index > 0 else NodePath()
         card.focus_next = card.get_path_to(members[index + 1]) if index + 1 < members.size() else NodePath()

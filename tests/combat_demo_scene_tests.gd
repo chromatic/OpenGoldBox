@@ -275,6 +275,17 @@ func check_demo() -> void:
         acting_hp.get_parsed_text().contains("/"), "The actor's full HP and AC are in view at 200%%: %s in %s at scroll %d, %s" % [
             acting_hp.get_global_rect(), party_rows.get_global_rect(), party_rows.scroll_vertical,
             acting_hp.get_parsed_text()])
+    var roster_scroll := party_rows.get_v_scroll_bar()
+    require(roster_scroll.visible, "The compact combat roster scrolls")
+    var right_edge := minf(roster_scroll.get_global_rect().position.x, party_rows.get_global_rect().end.x)
+    for member: Button in members:
+        var number: Label = member.get_node("Shortcut")
+        var text_width := number.get_theme_font("font").get_string_size(number.text,
+            HORIZONTAL_ALIGNMENT_LEFT, -1, number.get_theme_font_size("font_size")).x
+        require(not number.text.is_empty() and number.size.x >= text_width
+            and number.get_global_rect().end.x <= right_edge + 0.5,
+            "The combat shortcut stays clear of the scrollbar at 200%%: %s in %s" %
+                [number.get_global_rect(), roster_scroll.get_global_rect()])
     # The turn line names everything the active character has left, even in
     # Spanish on the smallest window: a line too wide for it wraps.
     var header: Label = combat.get_node("%LogHeader")

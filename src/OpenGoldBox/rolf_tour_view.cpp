@@ -2531,13 +2531,25 @@ void RolfTourView::respond_to_input(const Ref<InputEvent> &event)
     }
     const bool listing = session_ && (session_->snapshot().phase == TourPhase::shopping ||
                                       session_->snapshot().phase == TourPhase::treasure);
-    if (listing && campaign_ &&
-        (key->get_keycode() == Key::KEY_TAB ||
-         (key->get_keycode() >= Key::KEY_1 && key->get_keycode() <= Key::KEY_8)))
+    const auto code = key->get_keycode();
+    const bool party_number = !key->is_ctrl_pressed() && !key->is_meta_pressed() &&
+                              code >= Key::KEY_1 && code <= Key::KEY_8;
+    if (listing && campaign_ && (code == Key::KEY_TAB || party_number))
     {
-        buyer_key(key->get_keycode());
+        buyer_key(code);
         get_viewport()->set_input_as_handled();
         return;
+    }
+    if (party_number && campaign_ && session_ && session_->can_select_member())
+    {
+        const auto slots = occupied_slots();
+        const auto row = static_cast<std::size_t>(code) - static_cast<std::size_t>(Key::KEY_1);
+        if (row < slots.size())
+        {
+            party_selected(slots[row]);
+            get_viewport()->set_input_as_handled();
+            return;
+        }
     }
     // Pool of Radiance's STING (chargen.pas, MainMenu): launched with --sting,
     // J at a training hall's menu trains for nothing.

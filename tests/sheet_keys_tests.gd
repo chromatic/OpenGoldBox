@@ -156,6 +156,12 @@ func check_selection() -> void:
 	require(dialog().visible and shown_text().contains(member_name(other)), "Enter again opens that member's sheet")
 	await check_escape(other, "The other member's sheet")
 	await check_town_inventory()
+	var first: Button = rows().filter(func(row: Button) -> bool: return row.get_node("Shortcut").text == "1")[0]
+	var second: Button = rows().filter(func(row: Button) -> bool: return row.get_node("Shortcut").text == "2")[0]
+	await tap(KEY_1)
+	require(selected_row() == first, "In exploration, 1 selects the card labeled 1")
+	await tap(KEY_2)
+	require(selected_row() == second, "In exploration, 2 selects the card labeled 2")
 
 # Enter plays the opening on, as a player's does: a window the opening opens
 # (a rest's spell choices) takes the key first.
@@ -190,6 +196,20 @@ func check_fight() -> void:
 		elif end.is_visible_in_tree(): end.pressed.emit()
 		await settle(2)
 	require(view.is_visible_in_tree() and not initiative.visible, "The fight offers View for the selected member")
+	# The first two keys use the number shown on each card, including when the
+	# battlefield rank order differs from the campaign slot order.
+	var cards := combat().get_node("PartyRowsBounds/Cards").get_children()
+	var before: Dictionary = {}
+	for number in [1, 2]:
+		var found := cards.filter(func(card: Node) -> bool:
+			return card is Button and card.visible and card.get_node("Shortcut").text == str(number))
+		require(found.size() == 1, "Exactly one combat card shows %d" % number)
+		if found.size() != 1: return
+		found[0].pressed.emit(); await settle()
+		before[number] = combat().selected_character_id()
+	for number in [1, 2]:
+		await tap(KEY_0 + number)
+		require(combat().selected_character_id() == before[number], "Combat number %d selects its card" % number)
 	var processing := combat().is_processing()
 	var focus: Button = combat().get_node("%End") if combat().get_node("%End").is_visible_in_tree() else view
 	focus.grab_focus(); await settle()
