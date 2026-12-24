@@ -4295,7 +4295,7 @@ void CombatView::refresh()
     }
     items_quiet.unblock();
     const bool show_items = s.outcome == Outcome::ongoing && !item_verbs_.empty();
-    for (const char *name : {"%ItemActionLabel", "%ItemAction", "%UseItemAction"})
+    for (const char *name : {"%Items", "%ItemActionLabel", "%ItemAction", "%UseItemAction"})
     {
         required_node<Control>(*this, name).set_visible(show_items);
     }

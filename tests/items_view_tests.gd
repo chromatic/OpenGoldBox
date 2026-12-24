@@ -100,6 +100,15 @@ func run_checks() -> void:
             require(oil == tr("{action} ({count} left)").format({"action": tr("Throw Oil"), "count": 1}), "Flasks show how many are left: " + oil)
             require(prompt() == tr("Selected: {action}. Click a highlighted square to move or an enemy to attack.").format({"action": tr("Move")}), "Move asks for a square: " + prompt())
             require(button.get_global_rect().end.y <= root.get_visible_rect().size.y and items.get_global_rect().end.x <= button.get_global_rect().position.x, "Items controls fit without overlap")
+            var end_turn: Button = current_scene.get_node("%End")
+            var turn_row: Control = end_turn.get_parent()
+            var battlefield: Control = current_scene.get_node("BattlefieldScroll")
+            require(items.get_parent().get_parent() == turn_row and button.get_parent() == items.get_parent()
+                and turn_row.global_position.y >= battlefield.get_global_rect().end.y,
+                "Items and Use share the turn controls below the battlefield")
+            if size.x == 1920:
+                require(absf(items.get_global_rect().get_center().y - end_turn.get_global_rect().get_center().y) < 2.0,
+                    "At the reference size Items and End Turn are horizontally aligned")
             require(not current_scene.get_node("%ThrownWeapon").visible or not items.get_global_rect().intersects(current_scene.get_node("%ThrownWeapon").get_global_rect()), "Items row sits apart from the thrown-weapon row")
             require(current_scene.get_node("%Log").get_global_rect().position.y >= items.get_rect().end.y, "Combat log moves below the Items row")
             require(current_scene.get_node("%Log").get_global_rect().end.y <= current_scene.get_node("%Footer").global_position.y, "Combat log remains above footer")
