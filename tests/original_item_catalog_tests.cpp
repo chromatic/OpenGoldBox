@@ -3849,14 +3849,14 @@ void every_entry_is_known(const Shelf &shelf)
     for (const auto &item : shelf.items)
     {
         const int kind = item.special[1];
-        const bool fires = item.special[2] != 0 && kind >= 5 && kind <= 12;
+        const bool fires_projectile = item.special[2] != 0 && kind >= 5 && kind <= 12;
         const bool area = shelf.row(item).weapon_class >= rocket_launcher;
         expect(item.special[0] == 0, describe(shelf, item) + " has a first special byte");
-        expect(fires || kind == 0 || (kind == 17 && item.type == sonic_stunner),
+        expect(fires_projectile || kind == 0 || (kind == 17 && item.type == sonic_stunner),
                describe(shelf, item) + " has a special byte with no case");
-        expect(!fires || (area && shelf.row(item).slot == weapon_slot),
+        expect(!fires_projectile || (area && shelf.row(item).slot == weapon_slot),
                describe(shelf, item) + " fires a projectile and is no area weapon");
-        expect(original::projectile_kind(item) == (fires ? kind : 0),
+        expect(original::projectile_kind(item) == (fires_projectile ? kind : 0),
                describe(shelf, item) + " fires another projectile");
     }
 }

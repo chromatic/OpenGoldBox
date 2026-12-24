@@ -919,7 +919,7 @@ void torch_case()
 {
     const auto &module = shared_rules();
     const auto info = module.equipment_info("torch");
-    check(info.slot == EquipmentSlot::weapon && info.hands == 1 && info.weight_hundredths == 100 &&
+    check(info.slot == EquipmentSlot::weapon && info.hands == 1 && info.weight_hundredths == 100U &&
               module.can_use_item(wizard().sheet(), "torch"),
           "A Torch is a Simple weapon of one pound for one hand");
     for (const std::string enemy : {"dummy", "proof-fire"})
@@ -2759,7 +2759,7 @@ void thrown_gear()
     for (const auto &item : catalog::thrown_gear_items)
     {
         const auto info = shared_rules().equipment_info(item.key);
-        check(info.slot == EquipmentSlot::carried && info.weight_hundredths == 100,
+        check(info.slot == EquipmentSlot::carried && info.weight_hundredths == 100U,
               std::string(item.key) + " is a pound of carried gear");
     }
     run_cases("Thrown gear", keys_of(catalog::thrown_gear_items),

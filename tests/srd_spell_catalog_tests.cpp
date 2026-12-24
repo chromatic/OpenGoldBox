@@ -1500,10 +1500,6 @@ void check_cost(const Listed &spell)
 // Damage against a saving throw.
 // ---------------------------------------------------------------------------
 
-constexpr auto strength = Ability::strength, dexterity = Ability::dexterity,
-               constitution = Ability::constitution, intelligence = Ability::intelligence,
-               wisdom = Ability::wisdom, charisma = Ability::charisma;
-
 // Where the struck creature stands from the caster.
 enum class Aim
 {
@@ -1538,17 +1534,18 @@ struct SaveDamage
 };
 
 constexpr std::array save_damage_spells{
-    SaveDamage{"inflict_wounds", "", Aim::near, constitution, {2, 10}, "Necrotic", true, 1},
-    SaveDamage{"burning_hands", "", Aim::near, dexterity, {3, 6}, "Fire", true, 1},
-    SaveDamage{"thunderwave", "", Aim::near, constitution, {2, 8}, "Thunder", true, 1},
-    SaveDamage{"shatter", "", Aim::far, constitution, {3, 8}, "Thunder", true, 1},
-    SaveDamage{"mind_spike", "", Aim::far, wisdom, {3, 8}, "Psychic", true, 1},
-    SaveDamage{"dissonant_whispers", "", Aim::far, wisdom, {3, 6}, "Psychic", true, 1},
-    SaveDamage{"moonbeam", "", Aim::far, constitution, {2, 10}, "Radiant", true, 1},
+    SaveDamage{
+        "inflict_wounds", "", Aim::near, Ability::constitution, {2, 10}, "Necrotic", true, 1},
+    SaveDamage{"burning_hands", "", Aim::near, Ability::dexterity, {3, 6}, "Fire", true, 1},
+    SaveDamage{"thunderwave", "", Aim::near, Ability::constitution, {2, 8}, "Thunder", true, 1},
+    SaveDamage{"shatter", "", Aim::far, Ability::constitution, {3, 8}, "Thunder", true, 1},
+    SaveDamage{"mind_spike", "", Aim::far, Ability::wisdom, {3, 8}, "Psychic", true, 1},
+    SaveDamage{"dissonant_whispers", "", Aim::far, Ability::wisdom, {3, 6}, "Psychic", true, 1},
+    SaveDamage{"moonbeam", "", Aim::far, Ability::constitution, {2, 10}, "Radiant", true, 1},
     SaveDamage{"flaming_sphere",
                "",
                Aim::far,
-               dexterity,
+               Ability::dexterity,
                {2, 6},
                "Fire",
                true,
@@ -1560,7 +1557,7 @@ constexpr std::array save_damage_spells{
     SaveDamage{"conjure_animals",
                "",
                Aim::far,
-               dexterity,
+               Ability::dexterity,
                {3, 10},
                "Slashing",
                false,
@@ -1569,11 +1566,11 @@ constexpr std::array save_damage_spells{
                "",
                0,
                Strikes::turn_end},
-    SaveDamage{"wind_wall", "_vertical", Aim::far, strength, {4, 8}, "Bludgeoning"},
+    SaveDamage{"wind_wall", "_vertical", Aim::far, Ability::strength, {4, 8}, "Bludgeoning"},
     SaveDamage{"spirit_guardians",
                "",
                Aim::near,
-               wisdom,
+               Ability::wisdom,
                {3, 8},
                "Radiant",
                true,
@@ -1582,20 +1579,29 @@ constexpr std::array save_damage_spells{
                "",
                0,
                Strikes::turn_end},
-    SaveDamage{"fireball", "", Aim::far, dexterity, {8, 6}, "Fire", true, 1},
-    SaveDamage{"lightning_bolt", "", Aim::far, dexterity, {8, 6}, "Lightning", true, 1},
-    SaveDamage{"call_lightning", "", Aim::far, dexterity, {3, 10}, "Lightning", true, 1},
-    SaveDamage{"blight", "", Aim::far, constitution, {8, 8}, "Necrotic", true, 1},
+    SaveDamage{"fireball", "", Aim::far, Ability::dexterity, {8, 6}, "Fire", true, 1},
+    SaveDamage{"lightning_bolt", "", Aim::far, Ability::dexterity, {8, 6}, "Lightning", true, 1},
+    SaveDamage{"call_lightning", "", Aim::far, Ability::dexterity, {3, 10}, "Lightning", true, 1},
+    SaveDamage{"blight", "", Aim::far, Ability::constitution, {8, 8}, "Necrotic", true, 1},
+    SaveDamage{"ice_storm",
+               "",
+               Aim::far,
+               Ability::dexterity,
+               {2, 10},
+               "Bludgeoning",
+               true,
+               1,
+               {4, 6},
+               "Cold"},
+    SaveDamage{"phantasmal_killer", "", Aim::far, Ability::wisdom, {4, 10}, "Psychic", true, 1},
+    SaveDamage{"vitriolic_sphere", "", Aim::far, Ability::dexterity, {10, 4}, "Acid", true, 2},
     SaveDamage{
-        "ice_storm", "", Aim::far, dexterity, {2, 10}, "Bludgeoning", true, 1, {4, 6}, "Cold"},
-    SaveDamage{"phantasmal_killer", "", Aim::far, wisdom, {4, 10}, "Psychic", true, 1},
-    SaveDamage{"vitriolic_sphere", "", Aim::far, dexterity, {10, 4}, "Acid", true, 2},
-    SaveDamage{"wall_of_fire", "_vertical_east", Aim::far, dexterity, {5, 8}, "Fire", true, 1},
-    SaveDamage{"black_tentacles", "", Aim::far, strength, {3, 6}, "Bludgeoning", false},
+        "wall_of_fire", "_vertical_east", Aim::far, Ability::dexterity, {5, 8}, "Fire", true, 1},
+    SaveDamage{"black_tentacles", "", Aim::far, Ability::strength, {3, 6}, "Bludgeoning", false},
     SaveDamage{"faithful_hound",
                "",
                Aim::far,
-               dexterity,
+               Ability::dexterity,
                {4, 8},
                "Force",
                false,
@@ -1607,7 +1613,7 @@ constexpr std::array save_damage_spells{
     SaveDamage{"conjure_woodland_beings",
                "",
                Aim::near,
-               wisdom,
+               Ability::wisdom,
                {5, 8},
                "Force",
                true,
@@ -1616,16 +1622,26 @@ constexpr std::array save_damage_spells{
                "",
                0,
                Strikes::turn_end},
-    SaveDamage{"contagion", "_strength", Aim::near, constitution, {11, 8}, "Necrotic", false},
     SaveDamage{
-        "flame_strike", "", Aim::far, dexterity, {5, 6}, "Fire", true, 1, {5, 6}, "Radiant", 1},
-    SaveDamage{"insect_plague", "", Aim::far, constitution, {4, 10}, "Piercing", true, 1},
-    SaveDamage{"cone_of_cold", "", Aim::near, constitution, {8, 8}, "Cold", true, 1},
-    SaveDamage{"cloudkill", "", Aim::afar, constitution, {5, 8}, "Poison", true, 1},
+        "contagion", "_strength", Aim::near, Ability::constitution, {11, 8}, "Necrotic", false},
+    SaveDamage{"flame_strike",
+               "",
+               Aim::far,
+               Ability::dexterity,
+               {5, 6},
+               "Fire",
+               true,
+               1,
+               {5, 6},
+               "Radiant",
+               1},
+    SaveDamage{"insect_plague", "", Aim::far, Ability::constitution, {4, 10}, "Piercing", true, 1},
+    SaveDamage{"cone_of_cold", "", Aim::near, Ability::constitution, {8, 8}, "Cold", true, 1},
+    SaveDamage{"cloudkill", "", Aim::afar, Ability::constitution, {5, 8}, "Poison", true, 1},
     SaveDamage{"conjure_elemental",
                "_air",
                Aim::far,
-               dexterity,
+               Ability::dexterity,
                {8, 8},
                "Lightning",
                false,
@@ -1634,22 +1650,23 @@ constexpr std::array save_damage_spells{
                "",
                0,
                Strikes::turn_start},
-    SaveDamage{"blade_barrier", "_vertical", Aim::far, dexterity, {6, 10}, "Force"},
-    SaveDamage{"harm", "", Aim::far, constitution, {14, 6}, "Necrotic"},
-    SaveDamage{"sunbeam", "", Aim::far, constitution, {6, 8}, "Radiant"},
-    SaveDamage{"chain_lightning", "", Aim::far, dexterity, {10, 8}, "Lightning"},
-    SaveDamage{"circle_of_death", "", Aim::far, constitution, {8, 8}, "Necrotic", true, 2},
-    SaveDamage{"disintegrate", "", Aim::far, dexterity, {10, 6, 40}, "Force", false, 3},
-    SaveDamage{"freezing_sphere", "", Aim::far, constitution, {10, 6}, "Cold", true, 1},
-    SaveDamage{"wall_of_ice", "_vertical", Aim::far, dexterity, {10, 6}, "Cold", true, 2},
-    SaveDamage{"wall_of_thorns", "_vertical", Aim::far, dexterity, {7, 8}, "Piercing", true, 1},
-    SaveDamage{"conjure_celestial", "", Aim::far, dexterity, {6, 12}, "Radiant", true, 1},
-    SaveDamage{"fire_storm", "", Aim::far, dexterity, {7, 10}, "Fire"},
-    SaveDamage{"finger_of_death", "", Aim::far, constitution, {7, 8, 30}, "Necrotic"},
-    SaveDamage{"sunburst", "", Aim::far, constitution, {12, 6}, "Radiant"},
-    SaveDamage{"incendiary_cloud", "", Aim::afar, dexterity, {10, 8}, "Fire"},
-    SaveDamage{"tsunami", "_vertical", Aim::far, strength, {6, 10}, "Bludgeoning"},
-    SaveDamage{"befuddlement", "", Aim::far, intelligence, {10, 12}, "Psychic"},
+    SaveDamage{"blade_barrier", "_vertical", Aim::far, Ability::dexterity, {6, 10}, "Force"},
+    SaveDamage{"harm", "", Aim::far, Ability::constitution, {14, 6}, "Necrotic"},
+    SaveDamage{"sunbeam", "", Aim::far, Ability::constitution, {6, 8}, "Radiant"},
+    SaveDamage{"chain_lightning", "", Aim::far, Ability::dexterity, {10, 8}, "Lightning"},
+    SaveDamage{"circle_of_death", "", Aim::far, Ability::constitution, {8, 8}, "Necrotic", true, 2},
+    SaveDamage{"disintegrate", "", Aim::far, Ability::dexterity, {10, 6, 40}, "Force", false, 3},
+    SaveDamage{"freezing_sphere", "", Aim::far, Ability::constitution, {10, 6}, "Cold", true, 1},
+    SaveDamage{"wall_of_ice", "_vertical", Aim::far, Ability::dexterity, {10, 6}, "Cold", true, 2},
+    SaveDamage{
+        "wall_of_thorns", "_vertical", Aim::far, Ability::dexterity, {7, 8}, "Piercing", true, 1},
+    SaveDamage{"conjure_celestial", "", Aim::far, Ability::dexterity, {6, 12}, "Radiant", true, 1},
+    SaveDamage{"fire_storm", "", Aim::far, Ability::dexterity, {7, 10}, "Fire"},
+    SaveDamage{"finger_of_death", "", Aim::far, Ability::constitution, {7, 8, 30}, "Necrotic"},
+    SaveDamage{"sunburst", "", Aim::far, Ability::constitution, {12, 6}, "Radiant"},
+    SaveDamage{"incendiary_cloud", "", Aim::afar, Ability::dexterity, {10, 8}, "Fire"},
+    SaveDamage{"tsunami", "_vertical", Aim::far, Ability::strength, {6, 10}, "Bludgeoning"},
+    SaveDamage{"befuddlement", "", Aim::far, Ability::intelligence, {10, 12}, "Psychic"},
 };
 
 constexpr Cell caster_square{8, 5};
@@ -2014,33 +2031,33 @@ constexpr unsigned laid_low = cannot_act | cannot_move | is_prone | struck_easil
 constexpr unsigned blinded = attacks_poorly | struck_easily;
 
 constexpr std::array afflictions{
-    Affliction{"blindness", "", constitution, blinded},
-    Affliction{"hold_person", "", wisdom, paralyzed},
-    Affliction{"hold_monster", "", wisdom, paralyzed},
-    Affliction{"wand_of_paralysis", "", constitution, paralyzed},
-    Affliction{"entangle", "", strength, restrained},
-    Affliction{"web", "", dexterity, restrained},
-    Affliction{"black_tentacles", "", strength, restrained},
-    Affliction{"flesh_to_stone", "", constitution, restrained, cannot_move},
-    Affliction{"telekinesis", "", strength, restrained},
-    Affliction{"hideous_laughter", "", wisdom, laid_low},
-    Affliction{"color_spray", "", constitution, blinded},
-    Affliction{"faerie_fire", "", dexterity, struck_easily},
-    Affliction{"charm_person", "", wisdom, spares_caster},
-    Affliction{"charm_monster", "", wisdom, spares_caster},
-    Affliction{"hypnotic_pattern", "", wisdom, cannot_act | cannot_move},
-    Affliction{"fear", "", wisdom, cannot_act | must_flee},
-    Affliction{"stinking_cloud", "", constitution, cannot_act},
-    Affliction{"grease", "", dexterity, is_prone | attacks_poorly | struck_easily},
+    Affliction{"blindness", "", Ability::constitution, blinded},
+    Affliction{"hold_person", "", Ability::wisdom, paralyzed},
+    Affliction{"hold_monster", "", Ability::wisdom, paralyzed},
+    Affliction{"wand_of_paralysis", "", Ability::constitution, paralyzed},
+    Affliction{"entangle", "", Ability::strength, restrained},
+    Affliction{"web", "", Ability::dexterity, restrained},
+    Affliction{"black_tentacles", "", Ability::strength, restrained},
+    Affliction{"flesh_to_stone", "", Ability::constitution, restrained, cannot_move},
+    Affliction{"telekinesis", "", Ability::strength, restrained},
+    Affliction{"hideous_laughter", "", Ability::wisdom, laid_low},
+    Affliction{"color_spray", "", Ability::constitution, blinded},
+    Affliction{"faerie_fire", "", Ability::dexterity, struck_easily},
+    Affliction{"charm_person", "", Ability::wisdom, spares_caster},
+    Affliction{"charm_monster", "", Ability::wisdom, spares_caster},
+    Affliction{"hypnotic_pattern", "", Ability::wisdom, cannot_act | cannot_move},
+    Affliction{"fear", "", Ability::wisdom, cannot_act | must_flee},
+    Affliction{"stinking_cloud", "", Ability::constitution, cannot_act},
+    Affliction{"grease", "", Ability::dexterity, is_prone | attacks_poorly | struck_easily},
     // Nobody sees anybody in the storm, so its attack rolls are even.
-    Affliction{"sleet_storm", "", dexterity, is_prone},
-    Affliction{"irresistible_dance", "", wisdom, cannot_move | attacks_poorly | struck_easily,
-               cannot_move},
-    Affliction{"eyebite", "_asleep", wisdom, laid_low},
-    Affliction{"eyebite", "_panicked", wisdom, cannot_act | must_flee},
-    Affliction{"eyebite", "_sickened", wisdom, attacks_poorly},
-    Affliction{"ray_of_enfeeblement", "", constitution, attacks_poorly, attacks_poorly},
-    Affliction{"banishment", "", charisma, is_gone},
+    Affliction{"sleet_storm", "", Ability::dexterity, is_prone},
+    Affliction{"irresistible_dance", "", Ability::wisdom,
+               cannot_move | attacks_poorly | struck_easily, cannot_move},
+    Affliction{"eyebite", "_asleep", Ability::wisdom, laid_low},
+    Affliction{"eyebite", "_panicked", Ability::wisdom, cannot_act | must_flee},
+    Affliction{"eyebite", "_sickened", Ability::wisdom, attacks_poorly},
+    Affliction{"ray_of_enfeeblement", "", Ability::constitution, attacks_poorly, attacks_poorly},
+    Affliction{"banishment", "", Ability::charisma, is_gone},
 };
 
 // The caster and its ally with the creature between them.
@@ -2085,9 +2102,9 @@ struct SaveCantrip
 };
 
 constexpr std::array save_cantrips{
-    SaveCantrip{"sacred_flame", 'C', dexterity, 8, "Radiant"},
-    SaveCantrip{"vicious_mockery", 'B', wisdom, 6, "Psychic"},
-    SaveCantrip{"acid_splash", 'S', dexterity, 6, "Acid"},
+    SaveCantrip{"sacred_flame", 'C', Ability::dexterity, 8, "Radiant"},
+    SaveCantrip{"vicious_mockery", 'B', Ability::wisdom, 6, "Psychic"},
+    SaveCantrip{"acid_splash", 'S', Ability::dexterity, 6, "Acid"},
 };
 
 // One die, two from level 5; all of it on a failed save, nothing on a success.
@@ -3915,12 +3932,12 @@ void check_domination(const std::string &verb, Ability save, const std::string &
 
 void dominate_person()
 {
-    check_domination("dominate_person_innate", wisdom, "wolfish");
+    check_domination("dominate_person_innate", Ability::wisdom, "wolfish");
 }
 
 void dominate_monster()
 {
-    check_domination("dominate_monster_innate", wisdom);
+    check_domination("dominate_monster_innate", Ability::wisdom);
     const auto c =
         fight({creature(caster, "mage", {2, 5}, Side::party), creature(target, "spirit", {6, 5})});
     check(offered(*c, "dominate_monster_innate", target), "Any creature will do");
@@ -3939,7 +3956,7 @@ void dominate_beast()
 // Magic Jar: the caster's body lies helpless while it rides the Humanoid.
 void magic_jar()
 {
-    check_domination("magic_jar_innate", charisma, "wolfish");
+    check_domination("magic_jar_innate", Ability::charisma, "wolfish");
     const auto c = fight({creature(caster, "mage", {2, 5}, Side::party),
                           creature(target, "inept_5", {6, 5}), creature(other, "weak", {7, 5})});
     cast(*c, "magic_jar_innate", target);
@@ -6315,9 +6332,9 @@ struct Breath
 
 constexpr std::array breaths{
     // Adult Bronze Dragon, SRD 5.2.1: DC 19, a 90-foot Line 5 feet wide.
-    Breath{"lightning_breath", "bronze_like", "Lightning", dexterity, {10, 10}, 19, 90},
+    Breath{"lightning_breath", "bronze_like", "Lightning", Ability::dexterity, {10, 10}, 19, 90},
     // Ankheg: DC 12, a 30-foot Line 5 feet wide.
-    Breath{"acid_spray", "ankheg_like", "Acid", dexterity, {4, 6}, 12, 30},
+    Breath{"acid_spray", "ankheg_like", "Acid", Ability::dexterity, {4, 6}, 12, 30},
 };
 
 // All the dice on a failed save, half on a success; the last square in reach is

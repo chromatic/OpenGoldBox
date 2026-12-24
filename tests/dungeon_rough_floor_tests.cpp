@@ -1008,7 +1008,8 @@ void treasures_fights_take_their_weather_and_surprise()
     settle(session);
     using enum rules::Weather;
     for (const auto &[cell, expected] :
-         {std::pair{0U, snow}, std::pair{1U, rain}, std::pair{2U, clear}})
+         {std::pair{std::uint16_t{0}, snow}, std::pair{std::uint16_t{1}, rain},
+          std::pair{std::uint16_t{2}, clear}})
     {
         test::TourAccess::set_variable(session, weather, cell);
         test::TourAccess::run_from(session, 27, 0x8210);
