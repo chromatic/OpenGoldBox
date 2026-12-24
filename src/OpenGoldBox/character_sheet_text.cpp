@@ -574,7 +574,8 @@ PartyGear party_gear(const CampaignParty &party, const PartyMember &member,
     String weapons, armor, shield;
     if (combatant && combatant->equipment_destroyed)
     {
-        return {i18n::text(N_("No weapon")), i18n::text(N_("No armor"))};
+        const auto no_armor = i18n::text(N_("No armor"));
+        return {i18n::text(N_("No weapon")), no_armor, no_armor};
     }
     const auto &equipped =
         combatant && combatant->readied_items ? *combatant->readied_items : member.equipped;
@@ -620,9 +621,11 @@ PartyGear party_gear(const CampaignParty &party, const PartyMember &member,
             break;
         }
     }
+    auto compact_armor = gs(character_sheet::compact_armor_name(armor.utf8().get_data()));
     if (!shield.is_empty())
     {
         armor += (armor.is_empty() ? String() : String(", ")) + shield;
+        compact_armor += (compact_armor.is_empty() ? String() : String(", ")) + shield;
     }
     if (combatant && !combatant->weapon_in_hand_name.empty())
     {
@@ -631,10 +634,12 @@ PartyGear party_gear(const CampaignParty &party, const PartyMember &member,
     if (combatant && combatant->armor_in_use_name)
     {
         armor = i18n::text(*combatant->armor_in_use_name);
+        compact_armor = armor;
         weapons = i18n::text(combatant->weapon_in_hand_name);
     }
     return {weapons.is_empty() ? i18n::text(N_("No weapon")) : weapons,
-            armor.is_empty() ? i18n::text(N_("No armor")) : armor};
+            armor.is_empty() ? i18n::text(N_("No armor")) : armor,
+            compact_armor.is_empty() ? i18n::text(N_("No armor")) : compact_armor};
 }
 
 std::string krynn_moons_text(const std::array<int, 3> &phases)

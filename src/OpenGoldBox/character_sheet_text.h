@@ -19,7 +19,7 @@ namespace presentation
 // Equipped weapon and armor for a roster card, with in-combat changes if present.
 struct PartyGear
 {
-    godot::String weapons, armor;
+    godot::String weapons, armor, compact_armor;
 };
 
 [[nodiscard]] PartyGear party_gear(const opengold::CampaignParty &party,

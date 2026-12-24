@@ -3810,14 +3810,14 @@ void RolfTourView::show_party_rows()
         arrow->set_visible(embedded_party_ && campaign_->can_advance(id) && session_->can_leave());
         arrow->set_tooltip_text(
             i18n::format("Level up {name}", {{"name", String::utf8(cs.name.c_str())}}));
-        button->call(
-            "show_member",
-            portraits_->texture(m.character.appearance(), m.character.creation_data()),
-            PackedStringArray({name, i18n::text(cs.race) + "   " + i18n::class_summary(cs, true),
-                               i18n::format(N_("Weapon: {weapon}"), {{"weapon", gear.weapons}}),
-                               i18n::format(N_("Armor: {armor}"), {{"armor", gear.armor}})}),
-            health, StringName(presentation::hp_color_name(m.vitals.hit_points, maximum)),
-            PackedStringArray(), leader, session_ && session_->turns_on_party(id));
+        button->call("show_member",
+                     portraits_->texture(m.character.appearance(), m.character.creation_data()),
+                     PackedStringArray(
+                         {name, i18n::text(cs.race) + "   " + i18n::class_summary(cs, true),
+                          i18n::format(N_("Weapon: {weapon}"), {{"weapon", gear.weapons}}),
+                          i18n::format(N_("Armor: {armor}"), {{"armor", gear.compact_armor}})}),
+                     health, StringName(presentation::hp_color_name(m.vitals.hit_points, maximum)),
+                     PackedStringArray(), leader, session_ && session_->turns_on_party(id));
         button->set_tooltip_text(String("\n").join(PackedStringArray(
             {name, i18n::class_summary(cs), i18n::text(cs.race), i18n::text(cs.gender),
              String().join(health), gear.weapons, gear.armor})));

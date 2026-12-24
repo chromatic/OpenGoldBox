@@ -1425,6 +1425,16 @@ void bracers_as_armor()
 // A save for the view checks and captures (OPENGOLD_SHEET_FIXTURES names
 // the folder): Mira, hurt for 4, leading a human fighter with a shield, a
 // long bow and a long name, with 42 gold in the party's purse.
+void compact_roster_armor_names()
+{
+    check(compact_armor_name("Studded Leather Armor") == "Studded Leather",
+          "An exploration card omits Armor from Studded Leather Armor");
+    check(compact_armor_name("Elfin Chain Mail +2") == "Elfin Chain +2",
+          "An exploration card omits Mail and keeps the variant and bonus");
+    check(compact_armor_name("Plate armor +1") == "Plate +1", "Lowercase armor is omitted");
+    check(compact_armor_name("Breastplate") == "Breastplate", "The rest of the name stays intact");
+}
+
 void write_view_fixture(const std::filesystem::path &folder)
 {
     auto party = pool_party();
@@ -1500,6 +1510,7 @@ int main()
         strength_only_where_the_weapon_takes_it();
         a_deity_in_the_thac0();
         bracers_as_armor();
+        compact_roster_armor_names();
     }
     catch (const std::exception &error)
     {

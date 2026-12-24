@@ -10,6 +10,8 @@
 #include "opengold/sheet_display.h"
 #include <algorithm>
 #include <array>
+#include <cctype>
+#include <sstream>
 #include <optional>
 #include <span>
 #include <stdexcept>
@@ -916,6 +918,28 @@ CharacterSheet member_sheet(const CampaignParty &party, const PartyMember &membe
         sheet,
         original::krynn_moons(original::krynn_calendar_day(party.state().time_minutes)).phases);
     return result;
+}
+
+std::string compact_armor_name(std::string_view name)
+{
+    std::istringstream words{std::string(name)};
+    std::string compact;
+    for (std::string word; words >> word;)
+    {
+        auto lower = word;
+        std::ranges::transform(lower, lower.begin(),
+                               [](unsigned char letter)
+                               {
+                                   return static_cast<char>(std::tolower(letter));
+                               });
+        if (lower == "mail" || lower == "armor")
+        {
+            continue;
+        }
+        compact += (compact.empty() ? "" : " ") + word;
+    }
+    // A custom item can be named simply "Armor". Keep its name in that case.
+    return compact.empty() ? std::string(name) : compact;
 }
 
 std::optional<Message> armor_name(const CampaignParty &party, const PartyMember &member)

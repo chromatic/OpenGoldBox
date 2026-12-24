@@ -180,6 +180,7 @@ struct CharacterSheet
 // What a party member's sheet names as its armor, the first part of its
 // defense: the readied item its Armor Class counts as armor, its body armor
 // or bracers where they are better. None where nothing readied counts.
+[[nodiscard]] std::string compact_armor_name(std::string_view name);
 [[nodiscard]] std::optional<Message> armor_name(const opengold::CampaignParty &party,
                                                 const opengold::PartyMember &member);
 
