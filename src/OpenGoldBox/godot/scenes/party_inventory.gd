@@ -42,6 +42,8 @@ func show_inventory(member: int, heading: String, entries: Array, strategy: Dict
     _items.clear()
     _items.set_column_title(0, tr("Item"))
     _items.set_column_title(1, tr("Status"))
+    for column in _items.columns:
+        _items.set_column_title_alignment(column, HORIZONTAL_ALIGNMENT_LEFT)
     _items.set_column_expand_ratio(0, 3)
     var top := _items.create_item()
     var selected: TreeItem
@@ -49,6 +51,8 @@ func show_inventory(member: int, heading: String, entries: Array, strategy: Dict
         var row := _items.create_item(top)
         row.set_text(0, line.name)
         row.set_text(1, line.status)
+        for column in _items.columns:
+            row.set_text_alignment(column, HORIZONTAL_ALIGNMENT_LEFT)
         row.set_metadata(0, line.id)
         row.set_metadata(1, line)
         row.set_autowrap_mode(0, TextServer.AUTOWRAP_WORD_SMART)

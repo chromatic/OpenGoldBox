@@ -72,6 +72,10 @@ func run_checks() -> void:
     var close_button: Button = dialog.get_node("%Close")
     require(items.has_focus() and action.text == "Unequip selected" and items.get_selected().get_metadata(0) == 1,
         "The item list has focus, and the equipped item offers Unequip")
+    for column in items.columns:
+        require(items.get_column_title_alignment(column) == HORIZONTAL_ALIGNMENT_LEFT
+            and items.get_selected().get_text_alignment(column) == HORIZONTAL_ALIGNMENT_LEFT,
+            "The heading and rows share the same left alignment in each inventory column")
     var first_row_height := items.get_item_area_rect(items.get_selected(), 0).size.y
     require(first_row_height > 0 and items.size.y >= first_row_height * 4,
         "At 200% text size the inventory displays several rows below the heading")

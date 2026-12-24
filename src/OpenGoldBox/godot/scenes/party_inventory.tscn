@@ -92,6 +92,7 @@ size_flags_vertical = 3
 theme_type_variation = &"PartyInventoryTree"
 columns = 2
 column_titles_visible = true
+hide_folding = true
 hide_root = true
 select_mode = 1
 scroll_horizontal_enabled = false
