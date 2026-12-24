@@ -98,7 +98,7 @@ mouse_filter = 2
 metadata/aspect = 0.833333
 metadata/center_shape = true
 
-[node name="ControlsSpacer" type="Control" parent="Layout/Page/Body/SceneColumn"]
+[node name="AboveTurns" type="Control" parent="Layout/Page/Body/SceneColumn"]
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
@@ -159,6 +159,11 @@ autowrap_mode = 3
 tooltip_text = "Turn right with Right or numpad 6."
 clip_text = true
 text = "Turn →\nNum 6"
+
+[node name="BelowTurns" type="Control" parent="Layout/Page/Body/SceneColumn"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
 
 [node name="ExplorationActions" type="HFlowContainer" parent="Layout/Page/Body/SceneColumn"]
 unique_name_in_owner = true

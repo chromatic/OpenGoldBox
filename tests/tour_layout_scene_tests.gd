@@ -104,6 +104,10 @@ func run_checks() -> void:
                     or absf(action_row.end.y - (window.end.y - bottom_margin)) > 1.0:
                 return fail("Exploration controls must sit above the bottom edge below the 3D view: %s %s %s in %s" %
                     [view, turns, action_row, window])
+            var controls_center := (view.end.y + action_row.position.y) * 0.5
+            if absf(turns.get_center().y - controls_center) > 1.0:
+                return fail("Movement controls are off center between the 3D view and actions at %s: %s %s %s" %
+                    [dimensions, view, turns, action_row])
             var preceding := Rect2()
             for action in ["Cast", "Search", "Look", "Camp", "Menu"]:
                 if (scene.get_node("%" + action) as Button).get_parent() != toolbar:
