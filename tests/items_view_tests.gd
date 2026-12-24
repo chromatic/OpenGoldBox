@@ -45,12 +45,15 @@ func item_index(label: String) -> int:
         if items.get_item_text(i).contains(tr(label)): return i
     return -1
 
-func use(label: String) -> void:
+func use(label: String, shortcut := false) -> void:
     var items: OptionButton = current_scene.get_node("%ItemAction")
     var index := item_index(label)
     require(index >= 0, label + " is listed under Items")
     items.select(index); items.item_selected.emit(index); await settle()
-    current_scene.get_node("%UseItemAction").pressed.emit(); await settle()
+    if shortcut:
+        await key(KEY_U)
+    else:
+        current_scene.get_node("%UseItemAction").pressed.emit(); await settle()
 
 func click(cell: Vector2i) -> void:
     var canvas: Control = current_scene.get_node("BattlefieldScroll/Canvas")
@@ -101,7 +104,7 @@ func run_checks() -> void:
             require(current_scene.get_node("%Log").get_global_rect().position.y >= items.get_rect().end.y, "Combat log moves below the Items row")
             require(current_scene.get_node("%Log").get_global_rect().end.y <= current_scene.get_node("%Footer").global_position.y, "Combat log remains above footer")
             require(button.get_rect().end.x <= current_scene.get_node("BattlefieldScroll").get_rect().end.x, "Items row stays inside combat column")
-            await use("Torch attack")
+            await use("Torch attack", true)
             require(prompt() == tr("Selected: {action}. Click a highlighted creature.").format({"action": tr("Torch attack")}), "A targeted item asks for a creature: " + prompt())
             await key(KEY_ESCAPE)
             for i in range(40):

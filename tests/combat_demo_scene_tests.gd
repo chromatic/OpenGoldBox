@@ -226,6 +226,15 @@ func check_demo() -> void:
     require(is_equal_approx(combat.get_node("BattlefieldScroll").size.y, (combat.size.y - 180) * 0.85),
         "Demo uses the shorter shared battlefield layout")
     require(combat.get_node("%ZoomLevel").text == "100%", "Demo shows the combat zoom level")
+    for step in [[KEY_EQUAL, false, "110%"], [KEY_EQUAL, true, "210%"],
+            [KEY_MINUS, false, "200%"], [KEY_MINUS, true, "100%"]]:
+        var event := InputEventKey.new()
+        event.keycode = step[0]
+        event.shift_pressed = step[1]
+        event.pressed = true
+        root.push_input(event)
+        await process_frame
+        require(combat.get_node("%ZoomLevel").text == step[2], "Zoom shortcut reaches " + step[2])
     var party_rows: ScrollContainer = combat.get_node("PartyRowsBounds")
     var first := party_rows.get_node("Cards/Member0") as Button
     require(first.is_visible_in_tree() and first.focus_mode == Control.FOCUS_ALL and not first.disabled,

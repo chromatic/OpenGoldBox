@@ -2072,6 +2072,15 @@ None of these work with Ctrl held.
 | A | Choose the next action. |
 | Space | Use the chosen action: at once for one without a target (Rage, Wild Shape), otherwise on the selected creature. |
 | Z | Switch between the first and second spell slot. |
+| D | Show or hide the movement and attack dots. |
+| - / =, or numpad - / + | Decrease or increase battlefield zoom by 10 percentage points. Hold Shift for 100 points. |
+| F | Flee with the party. |
+| T | Choose a target for the selected thrown weapon. |
+| U | Use the selected item or begin targeting. |
+| Shift+D / Shift+C | Dash or cast the selected cantrip. |
+| Shift+S / Shift+W / Shift+J | Action Surge, Second Wind, or Adrenaline Rush when offered. |
+| Shift+G / Shift+H / Shift+T | Use the selected Bonus Action, stand up, or stabilize an ally. |
+| Shift+R / Shift+E / Shift+N | Take the offered opportunity attack, decline the reaction, or choose the offered Nick attack. |
 | Enter | Continue past the encounter text; otherwise end the turn. |
 | Q | Put the selected member on Quick. |
 | Shift+Q | Put the whole party on Quick (the computer fights for it). |

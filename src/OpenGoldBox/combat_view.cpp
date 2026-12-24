@@ -681,6 +681,64 @@ bool CombatView::quick_key(Key key, bool shift)
     return false;
 }
 
+bool CombatView::command_key(Key key, bool shift)
+{
+    const bool out = key == Key::KEY_MINUS || key == Key::KEY_KP_SUBTRACT;
+    const bool in = key == Key::KEY_EQUAL || key == Key::KEY_PLUS || key == Key::KEY_KP_ADD;
+    if (in || out)
+    {
+        adjust_zoom((in ? 1 : -1) * (shift ? 100 : 10));
+        return true;
+    }
+
+    const auto &state = demo_.snapshot();
+    if (state.outcome != Outcome::ongoing || state.free_movement || state.effect_targeting ||
+        state.area_targeting || state.spell_targeting)
+    {
+        return false;
+    }
+
+    struct Binding
+    {
+        Key key;
+        bool shift;
+        const char *button;
+    };
+
+    static constexpr Binding bindings[]{
+        {Key::KEY_U, false, "%UseItemAction"},
+        {Key::KEY_F, false, "%Flee"},
+        {Key::KEY_T, false, "%Throw"},
+        {Key::KEY_D, true, "%ActionChoices/Dash"},
+        {Key::KEY_C, true, "%ActionChoices/Spells/CastCantrip"},
+        {Key::KEY_S, true, "%ActionChoices/ActionSurge"},
+        {Key::KEY_W, true, "SecondWind"},
+        {Key::KEY_G, true, "%UseCunningAction"},
+        {Key::KEY_H, true, "%StandUp"},
+        {Key::KEY_T, true, "%Stabilize"},
+        {Key::KEY_R, true, "%React"},
+        {Key::KEY_E, true, "%Decline"},
+        {Key::KEY_N, true, "%Nick"},
+        {Key::KEY_J, true, "%ActionChoices/AdrenalineRush"},
+    };
+    const auto binding = std::ranges::find_if(bindings,
+                                              [&](const auto &entry)
+                                              {
+                                                  return entry.key == key && entry.shift == shift;
+                                              });
+    if (binding == std::end(bindings))
+    {
+        return false;
+    }
+    auto &button = required_node<Button>(*this, binding->button);
+    if (button.is_visible_in_tree() && !button.is_disabled())
+    {
+        button.emit_signal("pressed");
+        return true;
+    }
+    return false;
+}
+
 void CombatView::flee()
 {
     flee_mode_ = true;
@@ -3070,7 +3128,8 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
     // These guards precede square targeting so Enter cannot launch while
     // either control is focused.
     if (key.is_valid() &&
-        (required_node<OptionButton>(*this, "%ItemAction").has_focus() ||
+        ((required_node<OptionButton>(*this, "%ItemAction").has_focus() &&
+          key->get_keycode() != Key::KEY_U) ||
          required_node<OptionButton>(*this, "%ItemAction").get_popup()->is_visible() ||
          (required_node<Button>(*this, "%UseItemAction").has_focus() &&
           (key->get_keycode() == Key::KEY_ENTER || key->get_keycode() == Key::KEY_KP_ENTER ||
@@ -3085,7 +3144,8 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
         return;
     }
     if (key.is_valid() && key->is_pressed() && !key->is_echo() && !key->is_ctrl_pressed() &&
-        !key->is_alt_pressed() && !key->is_meta_pressed() && key->get_keycode() == Key::KEY_D)
+        !key->is_alt_pressed() && !key->is_meta_pressed() && !key->is_shift_pressed() &&
+        key->get_keycode() == Key::KEY_D)
     {
         if (settings::save_show_available_moves(!show_moves_))
         {
@@ -3205,7 +3265,8 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
             return;
         }
         if (!key->is_alt_pressed() && !key->is_meta_pressed() &&
-            quick_key(key->get_keycode(), key->is_shift_pressed()))
+            (quick_key(key->get_keycode(), key->is_shift_pressed()) ||
+             command_key(key->get_keycode(), key->is_shift_pressed())))
         {
             get_viewport()->set_input_as_handled();
             return;
