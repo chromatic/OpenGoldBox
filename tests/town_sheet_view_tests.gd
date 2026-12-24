@@ -445,7 +445,7 @@ func check_portrait() -> void:
 func check_town_card_health() -> void:
 	for slot in [0, 1]:
 		var text: RichTextLabel = member(slot).get("_large_text")
-		var health := "AC 4 / HP 20/24" if slot == 0 else "HP 27/27"
+		var health := "AC 4   HP 20/24" if slot == 0 else "HP 27/27"
 		require(text.get_parsed_text().contains(health),
 			"The exploration card includes the exact health: " + text.get_parsed_text())
 		require(text.size.y + 1 >= text.get_content_height() and

@@ -3826,7 +3826,7 @@ PackedStringArray armor_and_hit_points(int armor_class, int current, int maximum
     // A private-use character no message holds marks the current hit points.
     const auto marker = String::chr(0xE000);
     const auto line =
-        i18n::format("AC {ac} / HP {current}/{maximum}",
+        i18n::format(N_("AC {ac}   HP {current}/{maximum}"),
                      {{"ac", armor_class}, {"current", marker}, {"maximum", maximum}});
     const auto at = line.find(marker);
     return {line.substr(0, at), String::num_int64(current), line.substr(at + marker.length())};
@@ -3876,9 +3876,9 @@ void RolfTourView::show_party_rows()
         button->call(
             "show_member",
             portraits_->texture(m.character.appearance(), m.character.creation_data()),
-            PackedStringArray({name, i18n::text(cs.race) + " / " + i18n::class_summary(cs, true),
-                               i18n::format(N_("Weapon: {weapon} · Armor: {armor}"),
-                                            {{"weapon", gear.weapons}, {"armor", gear.armor}})}),
+            PackedStringArray({name, i18n::text(cs.race) + "   " + i18n::class_summary(cs, true),
+                               i18n::format(N_("Weapon: {weapon}"), {{"weapon", gear.weapons}}),
+                               i18n::format(N_("Armor: {armor}"), {{"armor", gear.armor}})}),
             health, StringName(presentation::hp_color_name(m.vitals.hit_points, maximum)),
             PackedStringArray(), leader, session_ && session_->turns_on_party(id));
         button->set_tooltip_text(String("\n").join(PackedStringArray(

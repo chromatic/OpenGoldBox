@@ -510,9 +510,11 @@ func check_party_cards(where: String) -> void:
 		cards += 1
 		var drawn: PackedStringArray = row.get("_identity")
 		var lines: PackedStringArray = (row as Button).tooltip_text.split("\n")
-		if drawn.size() != 3 or not drawn[1].contains(" / ") or not drawn[2].begins_with("Weapon: ") or not (row.get("_condition") as PackedStringArray).is_empty() \
-				or lines.size() != 7 or not lines[4].begins_with("AC "):
-			bug("a party card " + where + " is not name, race / class, AC / HP", " | ".join(drawn) + " || " + " | ".join(lines))
+		if drawn.size() != 4 or not drawn[1].contains("   ") or drawn[1].contains(" / ") \
+				or not drawn[2].begins_with("Weapon: ") or not drawn[3].begins_with("Armor: ") \
+				or drawn[2].contains("·") or not (row.get("_condition") as PackedStringArray).is_empty() \
+				or lines.size() != 7 or not lines[4].begins_with("AC ") or not lines[4].contains("   HP "):
+			bug("a party card " + where + " does not separate race, class, AC, HP, weapon and armor", " | ".join(drawn) + " || " + " | ".join(lines))
 		var four_rows: float = (row as Control).size.y * 4 + rows.get_theme_constant("v_separation") * 3
 		if four_rows + rows.get_node("FrontRank").size.y > party.size.y + 1 and not party.get_v_scroll_bar().visible:
 			bug("the party list " + where + " has no room for two NPCs", str(four_rows) + " needed, " + str(party.size.y) + " tall")
