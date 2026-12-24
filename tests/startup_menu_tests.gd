@@ -984,12 +984,12 @@ func check_ua() -> void:
 	await answer_town(town, "Rest")
 	var rested: String = town.find_child("Dialogue", true, false).get_parsed_text()
 	require(rested.contains("The party rests."), "The party rests in the hall: " + rested)
-	require(town.get_node("%Coordinates").text.begins_with("Party (2, 2)"), "The party stands on the design's start")
+	require(town.get_node("%Coordinates").text.begins_with("Location 2, 2 "), "The party stands on the design's start")
 	var forward: Button = town.get_node("%Forward")
 	require(not forward.disabled, "The party may step once the words end")
 	forward.pressed.emit()
 	await settle()
-	require(town.get_node("%Coordinates").text.begins_with("Party (3, 2)"), "A step takes the party east: " + town.get_node("%Coordinates").text)
+	require(town.get_node("%Coordinates").text.begins_with("Location 3, 2 "), "A step takes the party east: " + town.get_node("%Coordinates").text)
 	# Opening the cure for a healthy party member must leave the weekly charge
 	# available until the player confirms. Exercise the actual Cast controls.
 	town.get_node("%Cast").pressed.emit()
@@ -1114,7 +1114,7 @@ func check_ua() -> void:
 	require(current_scene != null and current_scene.name == "CharacterCreation", "Continue opens the design's game")
 	await press("PartyPanel/ActionRow2/Explore")
 	town = current_scene.get_node("CampaignTown")
-	require(town.get_node("%Coordinates").text.begins_with("Party (3, 2)"),
+	require(town.get_node("%Coordinates").text.begins_with("Location 3, 2 "),
 		"The loaded party stands where it was saved: " + town.get_node("%Coordinates").text)
 	require(not town.get_node("%Continue").visible, "No event runs again on loading")
 	require((town.tour_visuals()["wall_image"] as Image).get_data() == north_view, "It faces as it did")

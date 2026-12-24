@@ -563,8 +563,8 @@ func treasure(items: Array, at: int) -> int:
 
 func pose() -> Vector2i:
     var text: String = (town().get_node("%Coordinates") as Label).text
-    var numbers := text.get_slice("(", 1).get_slice(")", 0).split(",")
-    return Vector2i(int(numbers[0]), int(numbers[1]))
+    var found := RegEx.create_from_string("(\\d+), (\\d+)").search(text)
+    return Vector2i(int(found.get_string(1)), int(found.get_string(2))) if found else Vector2i(-1, -1)
 
 func facing() -> int:
     return int(town().call("tour_visuals").get("facing", 0))

@@ -27,6 +27,8 @@ func check_ranks(scene: Control) -> void:
             (rows.get_node("Member%d" % index) as Button).visible = index < count
         scene.get_node("Layout").call("fit_party_columns")
         await settle()
+        var readout: Label = scene.get_node("%Coordinates")
+        var map := rect(scene, "MapBounds")
         var front: Label = rows.get_node("FrontRank")
         var rear: Label = rows.get_node("RearRank")
         var half := count >> 1
@@ -38,6 +40,12 @@ func check_ranks(scene: Control) -> void:
             return
         if not front.visible or not rear.visible:
             fail("A populated party must label both ranks")
+            return
+        var top_card: Button = rows.get_node("Member0")
+        if absf(readout.get_global_rect().position.y - front.get_global_rect().position.y) > 1.0 \
+                or absf(map.position.y - top_card.get_global_rect().position.y) > 1.0:
+            fail("Minimap %s and readout %s must align with card %s and heading %s" %
+                [map, readout.get_global_rect(), top_card.get_global_rect(), front.get_global_rect()])
             return
         if rows.columns == 2:
             for index in range(half):

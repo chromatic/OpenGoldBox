@@ -31,7 +31,7 @@ func settle() -> bool:
 
 func position() -> Vector2i:
     var coordinates: Label = town().get_node("%Coordinates")
-    var found := RegEx.create_from_string("\\((\\d+), (\\d+)\\)").search(coordinates.text)
+    var found := RegEx.create_from_string("(\\d+), (\\d+)").search(coordinates.text)
     return Vector2i(int(found.get_string(1)), int(found.get_string(2))) if found else Vector2i(-1, -1)
 
 func tap(key: Key) -> void:

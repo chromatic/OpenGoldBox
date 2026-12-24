@@ -54,7 +54,7 @@ func run_checks() -> void:
         await press("Party")
         await press("PartyPanel/Load"); await open_slot(SLOT)
         await press("PartyPanel/ActionRow2/Explore")
-        require(label("Coordinates").contains("(8, 10)"), "The party stands outside the jeweler")
+        require(label("Coordinates").contains(" 8, 10 "), "The party stands outside the jeweler")
         await open_shop()
         var stock: ItemList = town().get_node("%Choices")
         var marker := "/ cannot be equipped" if locale == "en" else "/ no se puede equipar"

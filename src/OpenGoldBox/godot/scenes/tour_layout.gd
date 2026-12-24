@@ -15,6 +15,7 @@ var _show_flight_keys := false
 func _ready() -> void:
     var party: Control = get_node("%PartyList")
     party.resized.connect(fit_party_columns)
+    get_node("%Coordinates").minimum_size_changed.connect(fit_party_columns, CONNECT_DEFERRED)
     theme_changed.connect(fit_party_columns, CONNECT_DEFERRED)
     party.resized.connect(_scroll_to_shown_card)
     var tools: ScrollContainer = get_node("%ToolsScroll")
@@ -30,6 +31,8 @@ func _ready() -> void:
 
 
 func _fit_upper_area() -> void:
+    if not is_inside_tree():
+        return
     var dialogue: Control = get_node("%DialogueBounds")
     var upper: Control = get_node("%Top")
     var column: VBoxContainer = dialogue.get_parent()
@@ -146,7 +149,9 @@ func fit_party_columns() -> void:
     for index in shown.size():
         if shown[index].get_index() != index:
             rows.move_child(shown[index], index)
-    var ranks_height := front.get_minimum_size().y
+    var coordinates: Label = get_node("%Coordinates")
+    front.custom_minimum_size.y = coordinates.get_minimum_size().y
+    var ranks_height := front.get_combined_minimum_size().y
     if rows.columns == 1 and rear.visible:
         ranks_height += rear.get_minimum_size().y
     # The dialogue is below the same eight-slot roster with or without hirelings.

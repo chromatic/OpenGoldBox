@@ -3373,14 +3373,14 @@ void RolfTourView::refresh()
     map_title.set_visible(map_hidden);
     required_node<Label>(*this, "%Title").set_text(shop_name.is_empty() ? district : shop_name);
     auto coordinates =
-        i18n::format("Party ({x}, {y})   {direction}",
+        i18n::format(N_("Location {x}, {y} {direction}"),
                      {{"x", s.pose.x},
                       {"y", s.pose.y},
                       {"direction", i18n::text(direction_name[index(s.pose.facing)])}});
     if (opengold::is_buck_rogers(game) && s.overland && !s.solar_map)
     {
         coordinates = i18n::format(
-            "Party ({x}, {y})   {direction}",
+            N_("Location {x}, {y} {direction}"),
             {{"x", s.overland_x},
              {"y", s.overland_y},
              {"direction", i18n::text(wilderness_direction_name[s.overland_direction % 8])}});
@@ -3391,7 +3391,7 @@ void RolfTourView::refresh()
         !opengold::is_buck_rogers(game))
     {
         coordinates =
-            i18n::format(N_("Party facing {direction}"),
+            i18n::format(N_("Facing {direction}"),
                          {{"direction", i18n::text(direction_name[index(s.pose.facing)])}});
     }
     if (s.searching)
@@ -3403,7 +3403,7 @@ void RolfTourView::refresh()
         const auto time = dax()->adventure_time();
         if (!time.empty())
         {
-            coordinates += String("   ") + String::utf8(time.c_str());
+            coordinates += String(". ") + String::utf8(time.c_str());
         }
     }
     required_node<Label>(*this, "%Coordinates").set_text(coordinates);

@@ -54,7 +54,7 @@ func _initialize() -> void:
 	hp_pattern.compile("HP (-?\\d+)/(\\d+)")
 	gold_pattern.compile("party (\\d+) gp")
 	offer_pattern.compile("The shop offers (\\d+) gp for ")
-	place_pattern.compile("Party (\\(\\d+, \\d+\\))\\s+(North|East|South|West)")
+	place_pattern.compile("(\\d+, \\d+)\\s+(North|East|South|West)")
 	sale_line_pattern.compile(" / sells for (\\d+) gp$")
 	buyer_pattern.compile("buying for (.+): party (\\d+) gp, carrying (\\d+)/(\\d+) lb")
 	for arg in OS.get_cmdline_user_args():
@@ -267,7 +267,7 @@ func click_choice(index: int) -> void:
 		root.push_input(click, true)
 	await settle()
 
-# Where the party stands: "(13, 9)" and its facing, from the town's
+# Where the party stands: "13, 9" and its facing, from the town's
 # coordinates line.
 func party_place() -> Array:
 	var found := place_pattern.search(town().get_node("%Coordinates").text)
@@ -885,7 +885,7 @@ func check_inn(x: int, y: int, party: String) -> void:
 var place := Vector2i()
 
 func position() -> Vector2i:
-	var found := RegEx.create_from_string("\\((\\d+), (\\d+)\\)").search(town().get_node("%Coordinates").text)
+	var found := RegEx.create_from_string("(\\d+), (\\d+)").search(town().get_node("%Coordinates").text)
 	return Vector2i(int(found.get_string(1)), int(found.get_string(2))) if found else Vector2i(-1, -1)
 
 # Through the door; already inside after a night, out into the street and

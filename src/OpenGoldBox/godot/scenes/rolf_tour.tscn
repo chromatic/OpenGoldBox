@@ -265,17 +265,18 @@ script = ExtResource("5_party_row")
 [node name="Side" type="Container" parent="Layout/Page/Body/Main/Top"]
 layout_mode = 2
 mouse_filter = 2
-theme_type_variation = &"VBoxContainerGap10"
+theme_type_variation = &"VBoxContainerGap8"
 script = ExtResource("6_rule_box")
 vertical = true
 metadata/share = 28.0
 metadata/min_length = 220.0
 metadata/max_length = 430.0
 
-[node name="MapTitle" type="Label" parent="Layout/Page/Body/Main/Top/Side"]
+[node name="Coordinates" type="Label" parent="Layout/Page/Body/Main/Top/Side"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"LabelText19"
+theme_type_variation = &"LabelText16"
+autowrap_mode = 3
 
 [node name="MapBounds" type="Control" parent="Layout/Page/Body/Main/Top/Side"]
 unique_name_in_owner = true
@@ -284,10 +285,10 @@ layout_mode = 2
 mouse_filter = 2
 metadata/aspect = 1.0
 
-[node name="Coordinates" type="Label" parent="Layout/Page/Body/Main/Top/Side"]
+[node name="MapTitle" type="Label" parent="Layout/Page/Body/Main/Top/Side"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"LabelTealText18"
+theme_type_variation = &"LabelText19"
 
 [node name="SolarFuel" type="HBoxContainer" parent="Layout/Page/Body/Main/Top/Side"]
 unique_name_in_owner = true

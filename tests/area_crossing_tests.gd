@@ -100,7 +100,7 @@ func explore_fixture() -> void:
 func require_at(district: String, coordinates: String, direction: String) -> void:
     require(label("Title") == district,
         "The exploration heading names the current district: " + label("Title"))
-    require(label("Coordinates").begins_with("Party (" + coordinates + ")   " + direction),
+    require(label("Coordinates").begins_with("Location " + coordinates + " " + direction),
         "The party stands at (" + coordinates + "): " + label("Coordinates"))
 
 func run_checks() -> void:
