@@ -15,35 +15,15 @@ using opengold::rules::Message;
 
 namespace
 {
-struct AppraisalText
+// Early appraisal tables use gold values. Later games use their native coin.
+unsigned sale_price(unsigned value, const CampaignParty &party, GoldBoxGame game)
 {
-    const char *gem, *jewelry, *sale, *sold, *unit;
-};
-
-const AppraisalText &appraisal_text(GoldBoxGame game)
-{
-    static constexpr AppraisalText gold{"The gem is valued at {value} gp.",
-                                        "The jewelry is valued at {value} gp.",
-                                        "Sell for {platinum} pp", "Sold for {platinum} pp.", " gp"};
-    static constexpr AppraisalText platinum{
-        "The gem is valued at {value} pp.", "The jewelry is valued at {value} pp.",
-        "Sell for {platinum} pp", "Sold for {platinum} pp.", " pp"};
-    static constexpr AppraisalText steel{
-        "The gem is valued at {value} steel.", "The jewelry is valued at {value} steel.",
-        "Sell for {platinum} steel", "Sold for {platinum} steel.", " steel"};
-    if (krynn_game(game))
-    {
-        return steel;
-    }
-    return vga_engine(game) ? platinum : gold;
-}
-
-// Early games and Secret quote gold and pay one platinum per five gold.
-unsigned sale_price(unsigned value, GoldBoxGame game)
-{
-    return pool_appraisal_table(game) || game == GoldBoxGame::secret_of_the_silver_blades
-               ? value / 5
-               : value;
+    const auto rates = party.coin_rates();
+    const auto authored_unit = vga_engine(game) && !krynn_game(game)
+                                   ? static_cast<std::size_t>(Coin::platinum)
+                                   : rates.price_coin;
+    return static_cast<unsigned>(whole_coins(value * rates.worth[authored_unit],
+                                             rates.worth[rates.price_coin], CoinRounding::up));
 }
 
 // The most items a character carries (C_Item.MAX_CARRIED_ITEMS).
@@ -100,13 +80,16 @@ void AppraisalService::show(TownServiceHost &host, std::vector<Message> notice)
     std::vector<Message> labels;
     if (appraised_)
     {
-        const auto value = std::to_string(appraised_->value);
-        const auto &text = appraisal_text(host.game());
-        dialogue.push_back(
-            {appraised_->kind == Coin::gems ? text.gem : text.jewelry, {{"value", value}}});
+        const auto value = std::to_string(sale_price(appraised_->value, party, host.game()));
+        const bool steel =
+            party.coin_rates().price_coin == static_cast<std::size_t>(Coin::platinum);
+        const char *gem =
+            steel ? "The gem is valued at {value} steel." : "The gem is valued at {value} gp.";
+        const char *jewelry = steel ? "The jewelry is valued at {value} steel."
+                                    : "The jewelry is valued at {value} gp.";
+        dialogue.push_back({appraised_->kind == Coin::gems ? gem : jewelry, {{"value", value}}});
         labels.push_back(
-            {text.sale,
-             {{"platinum", std::to_string(sale_price(appraised_->value, host.game()))}}});
+            {steel ? "Sell for {value} steel" : "Sell for {value} gp", {{"value", value}}});
         choices_.push_back(Choice::sell);
         const auto keeper = party.selected();
         if (can_keep(party, keeper))
@@ -157,17 +140,19 @@ bool AppraisalService::choose(TownServiceHost &host, std::size_t choice)
         const auto kind = choices_.at(choice) == Choice::gem ? Coin::gems : Coin::jewelry;
         appraised_ = Appraised{kind, party.appraise_gem(kind, host.game())};
         host.log_player("has " + std::string(kind == Coin::gems ? "a gem" : "a piece of jewelry") +
-                        " appraised at " + std::to_string(appraised_->value) +
-                        appraisal_text(host.game()).unit);
+                        " appraised at " +
+                        std::to_string(sale_price(appraised_->value, party, host.game())));
         show(host, {});
         return true;
     }
     case Choice::sell:
     {
-        const auto platinum = sale_price(appraised_->value, host.game());
-        party.add_coins(Coin::platinum, platinum);
+        const auto value = sale_price(appraised_->value, party, host.game());
+        const auto coin = static_cast<Coin>(party.coin_rates().price_coin);
+        party.add_coins(coin, value);
         appraised_.reset();
-        show(host, {{appraisal_text(host.game()).sold, {{"platinum", std::to_string(platinum)}}}});
+        show(host, {{coin == Coin::platinum ? "Sold for {value} steel." : "Sold for {value} gp.",
+                     {{"value", std::to_string(value)}}}});
         return true;
     }
     case Choice::keep:

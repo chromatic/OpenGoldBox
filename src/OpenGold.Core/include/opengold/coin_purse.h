@@ -68,9 +68,26 @@ struct CoinRates
 
 inline constexpr CoinRates srd_coin_rates{{2, 20, 100, 200, 2000}};
 
+enum class CoinRounding
+{
+    down,
+    up
+};
+
+[[nodiscard]] constexpr std::uint64_t whole_coins(std::uint64_t value, std::uint64_t unit,
+                                                  CoinRounding rounding = CoinRounding::down)
+{
+    return value / unit + (rounding == CoinRounding::up && value % unit != 0 ? 1 : 0);
+}
+
 // What the purse's coins are worth in whole gold pieces at these rates; gems
 // and jewelry are not coins.
-[[nodiscard]] std::uint64_t gold_value(const Purse &purse, const CoinRates &rates = srd_coin_rates);
+[[nodiscard]] std::uint64_t gold_value(const Purse &purse, const CoinRates &rates = srd_coin_rates,
+                                       CoinRounding rounding = CoinRounding::down);
+// A receipt is converted as a single amount and credited in the campaign's
+// price coin. Gems and jewelry are carried over unchanged. An oversized
+// receipt is rejected so it can remain unclaimed.
+[[nodiscard]] std::optional<Purse> coin_receipt(const Purse &purse, const CoinRates &rates);
 // gold_value, at most what a 32-bit count holds.
 [[nodiscard]] std::uint32_t spendable_gold(const Purse &purse,
                                            const CoinRates &rates = srd_coin_rates);
@@ -100,5 +117,10 @@ inline constexpr CoinRates srd_coin_rates{{2, 20, 100, 200, 2000}};
 // than the purse is worth.
 [[nodiscard]] SettledPurse settle_script_coins(const Purse &purse, const Purse &after_script,
                                                const CoinRates &rates = srd_coin_rates);
+
+// Shared-purse scripts still read and write native coin fields. Settle their
+// combined change as one transaction in the campaign's price coin.
+[[nodiscard]] SettledPurse settle_script_gold(const Purse &purse, const Purse &after_script,
+                                              const CoinRates &rates);
 } // namespace opengold
 #endif

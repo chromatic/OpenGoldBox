@@ -3525,18 +3525,18 @@ void original_loot()
     scroll.stored.type = 62;
     scroll.stored.magic_bonus = 1;
     scroll.stored.stack_size = 1;
-    check(party.award_loot({0, 96, 0, 0, 0, 0, 0}, {scroll}, "test:loot"),
+    check(party.award_loot({70, 3, 5, 0, 0, 0, 0}, {scroll}, "test:loot"),
           "Collect original coins and item");
-    check(party.state().wealth[1] == 65626,
-          "The party purse holds more than an original 16-bit purse");
+    check(party.state().wealth == Purse{0, 65530, 0, 4, 0, 0, 0},
+          "Mixed loot rounds up once and leaves legacy coins in the purse");
     check(party.member(first).item_sources.size() == 1 &&
               party.member(first).character.inventory().items()[0].definition_id ==
                   "por:unsupported:62",
           "Magic loot retains provenance without inventing a rules conversion");
-    check(party.award_loot({0, 96, 0, 0, 0, 0, 0}, {scroll}, "test:loot") &&
-              party.state().wealth[1] == 65626,
+    check(party.award_loot({70, 3, 5, 0, 0, 0, 0}, {scroll}, "test:loot") &&
+              party.state().wealth == Purse{0, 65530, 0, 4, 0, 0, 0},
           "Duplicate loot cannot pay twice");
-    party.set_wealth({0, purse_limit, 0, 0, 0, 0, 0});
+    party.set_wealth({0, 0, 0, purse_limit, 0, 0, 0});
     const auto before = party.checkpoint();
     check(!party.award_loot({0, 1, 0, 0, 0, 0, 0}, {scroll}, "test:overflow"),
           "A full party purse retains pending loot");
@@ -3569,14 +3569,14 @@ void npcs_take_shares_by_the_leaders_charisma()
               takings[0].coins[3] == 1000 / 6 * 3 * percent / 100 && takings[1].member == guard &&
               takings[1].coins[3] == 1000 / 6 * percent / 100,
           "Each NPC takes its weight's shares, scaled by the leader's Charisma");
-    check(
-        npc_taking_text(GoldBoxGame::pool_of_radiance, "Guard", {0, 1, 0, 12, 0, 2, 0}) ==
-                "Guard takes 1 silver, 12 gold and 2 gems." &&
-            npc_taking_text(GoldBoxGame::dark_queen_of_krynn, "Guard", {0, 0, 0, 0, 5, 0, 0}) ==
-                "Guard takes 5 steel." &&
-            npc_taking_text(GoldBoxGame::champions_of_krynn, "Guard", {1, 2, 3, 4, 5, 6, 7}) ==
-                "Guard takes 1 silver, 2 copper, 3 bronze, 4 platinum, 5 steel, 6 gems and 7 jewelry.",
-        "The game says what each NPC took, in its own coins");
+    const CoinRates krynn_rates{{1, 5, 10, 25, 50}, 4};
+    check(npc_taking_text(party.coin_rates(), "Guard", {0, 1, 0, 12, 0, 2, 0}) ==
+                  "Guard takes 12 gp and 2 gems." &&
+              npc_taking_text(krynn_rates, "Guard", {0, 0, 0, 0, 5, 0, 0}) ==
+                  "Guard takes 5 steel." &&
+              npc_taking_text(krynn_rates, "Guard", {1, 2, 3, 4, 5, 6, 7}) ==
+                  "Guard takes 7 steel, 6 gems and 7 jewelry.",
+          "The game says what each NPC took in the purse's unit");
 }
 
 // The originals pay every fight's loot and experience however many fights a

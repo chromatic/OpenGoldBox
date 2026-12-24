@@ -1662,7 +1662,11 @@ void pool_and_shops_by_game()
                              : krynn_game(game) || game == secret_of_the_silver_blades ? 100U
                                                                                        : 200U;
         const auto coin = platinum || krynn_game(game) ? Coin::platinum : Coin::gold;
-        check(party.identification_fee() == fee &&
+        const auto rates = party.coin_rates();
+        const auto purse_coin = static_cast<Coin>(rates.price_coin);
+        const auto fee_in_gold =
+            fee * rates.worth[static_cast<std::size_t>(coin)] / rates.worth[rates.price_coin];
+        check(party.identification_fee() == fee_in_gold &&
                   party.shop_currency() == (platinum           ? ShopCurrency::platinum
                                             : krynn_game(game) ? ShopCurrency::steel
                                                                : ShopCurrency::gold),
@@ -1685,7 +1689,7 @@ void pool_and_shops_by_game()
                   throws(
                       [&]
                       {
-                          party.purchase(id, blade, fee);
+                          party.purchase(id, blade, static_cast<unsigned>(fee_in_gold));
                       }) &&
                   party.state().wealth == short_by_one &&
                   party.member(id).character.inventory().items().size() == 1 &&
@@ -1696,14 +1700,14 @@ void pool_and_shops_by_game()
               title + " accepts exact payment");
         const auto offer = party.sale_offer(id, item, {});
         check(offer && party.sell(id, item, {}) == offer && party.shop_balance() == offer &&
-                  coins(party.state().wealth, coin) == offer &&
+                  coins(party.state().wealth, purse_coin) == offer &&
                   party.member(id).character.inventory().empty(),
               title + " pays the full offer in the listed coin");
         const auto sold = encode_campaign(party, nullptr, "pool", game,
                                           game == unlimited_adventures ? &design : nullptr);
         auto after_sale = decode_campaign(sold, *rules, party.rule_module(), "pool", nullptr);
         party.restore(std::move(after_sale.party));
-        check(coins(party.state().wealth, coin) == offer &&
+        check(coins(party.state().wealth, purse_coin) == offer &&
                   party.member(id).character.inventory().empty(),
               title + " keeps the sale and its payment after reloading");
         party.purchase(id, blade, offer);
@@ -1712,11 +1716,13 @@ void pool_and_shops_by_game()
         {
             blade.stored.stack_size = 3;
             blade.stored.value = 15;
-            check(por::ShopService::platinum_price(blade, 8) == 21 &&
-                      por::ShopService::platinum_price(blade, 16) == 45 &&
-                      por::ShopService::platinum_price(blade, 32) == 90 &&
-                      por::ShopService::platinum_price(blade, 1) == 1,
-                  title + " scales before multiplying and clamping");
+            const auto platinum_worth = rates.worth[static_cast<std::size_t>(Coin::platinum)] /
+                                        rates.worth[rates.price_coin];
+            check(por::ShopService::platinum_price(blade, 8, rates) == 45 * platinum_worth / 2 &&
+                      por::ShopService::platinum_price(blade, 16, rates) == 45 * platinum_worth &&
+                      por::ShopService::platinum_price(blade, 32, rates) == 90 * platinum_worth &&
+                      por::ShopService::platinum_price(blade, 1, rates) == 45 * platinum_worth / 16,
+                  title + " converts the discounted stack's price before rounding once");
         }
     }
 }

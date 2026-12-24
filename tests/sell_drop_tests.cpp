@@ -128,9 +128,9 @@ void sell()
     party.set_wealth({0, 0, 0, 100, 0, 0, 0});
     const auto sword = buy(party, id, item(long_sword, 15));
     (void)party.equip(id, sword);
-    check(gold(party) == 85 && party.sale_offer(id, sword, town.at(armory)) == 7,
-          "A shop offers half a Long Sword's price, rounded down");
-    check(party.sell(id, sword, town.at(armory)) == 7 && gold(party) == 92 &&
+    check(gold(party) == 85 && party.sale_offer(id, sword, town.at(armory)) == 8,
+          "A shop offers half a Long Sword's price, rounded up");
+    check(party.sell(id, sword, town.at(armory)) == 8 && gold(party) == 93 &&
               !carries(party, id, sword) && party.member(id).equipped.empty(),
           "Selling a worn sword takes it off, and the party gets the offer");
 }
@@ -152,10 +152,10 @@ void shop_price_and_charisma()
 {
     const auto monster_sword = item(short_sword, 3);
     check(offer(monster_sword, 10, armory) == 4, "A monster's Short Sword fetches half of 8 gp");
-    check(offer(monster_sword, 8, armory) == 3, "Charisma 8 (-1) takes 10% off: 3.6 gp");
-    check(offer(monster_sword, 16, armory) == 5, "Charisma 16 (+3) adds 30%: 5.2 gp");
-    check(offer(monster_sword, 3, armory) == 2, "Charisma 3 (-4) pays 60%: 2.4 gp");
-    check(offer(monster_sword, 18, armory) == 5, "Charisma 18 (+4) pays 140%: 5.6 gp");
+    check(offer(monster_sword, 8, armory) == 4, "Charisma 8 (-1) takes 10% off: 3.6 gp");
+    check(offer(monster_sword, 16, armory) == 6, "Charisma 16 (+3) adds 30%: 5.2 gp");
+    check(offer(monster_sword, 3, armory) == 3, "Charisma 3 (-4) pays 60%: 2.4 gp");
+    check(offer(monster_sword, 18, armory) == 6, "Charisma 18 (+4) pays 140%: 5.6 gp");
 }
 
 // A shop that sells nothing of an item's base type pays 25% less.
@@ -199,7 +199,7 @@ void unidentified()
 {
     auto hidden_sword = named(item(long_sword, 2000), {0, plus_one, long_sword}, 1);
     hidden_sword.stored.hidden_name_words = 6;
-    check(!hidden_sword.identified() && offer(hidden_sword, 10, armory) == 3,
+    check(!hidden_sword.identified() && offer(hidden_sword, 10, armory) == 4,
           "An unidentified Long Sword +1 fetches half of a Long Sword's 7 gp");
     auto hidden_ring = named(item(ring, 5000), {205, 167, 66}, 3);
     hidden_ring.stored.hidden_name_words = 6;
@@ -217,10 +217,10 @@ void leader_bargains()
     party.make_leader(leader);
     party.take_item(seller, item(short_sword, 3));
     const auto sword = party.member(seller).character.inventory().items().back().id;
-    check(party.sale_offer(seller, sword, town.at(armory)) == 5,
+    check(party.sale_offer(seller, sword, town.at(armory)) == 6,
           "A leader with Charisma 16 bargains for a seller with 8");
     party.make_leader(seller);
-    check(party.sale_offer(seller, sword, town.at(armory)) == 3,
+    check(party.sale_offer(seller, sword, town.at(armory)) == 4,
           "Leading herself, the seller gets her own price");
 }
 
@@ -239,8 +239,8 @@ void shares()
               8,
           "Charisma 30 sells a Short Sword for what the shop asks");
     check(shop_offer(item(short_sword, 3), 1, -4, town.at(armory), GoldBoxGame::pool_of_radiance) ==
-              2,
-          "Charisma 3 sells a Short Sword for 2 gp");
+              3,
+          "Charisma 3 sells a Short Sword for 3 gp");
 }
 
 // A dropped item is gone, and nothing is paid for it.

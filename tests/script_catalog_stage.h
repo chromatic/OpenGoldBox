@@ -425,12 +425,23 @@ inline std::optional<RunEnd> Player::step()
     case por::TourPhase::awaiting_continue:
         return answer_menu();
     case por::TourPhase::awaiting_input:
+    {
         ++answers_;
-        if (!session.input(ticket, now.number_input ? "1" : "A"))
+        if (session.input(ticket, now.number_input ? "1" : "A"))
         {
-            return refuse("The script takes neither 1 nor A");
+            return std::nullopt;
         }
-        return std::nullopt;
+        constexpr std::string_view gold_step = "Enter a gold amount in multiples of ";
+        if (now.number_input && now.diagnostic.starts_with(gold_step))
+        {
+            const auto amount = now.diagnostic.substr(gold_step.size());
+            if (session.input(ticket, amount.substr(0, amount.find(' '))))
+            {
+                return std::nullopt;
+            }
+        }
+        return refuse("The script rejected its test input");
+    }
     case por::TourPhase::treasure:
         treasure_lies(session.treasure_pile());
         if (!session.leave_treasure(ticket))

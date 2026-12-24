@@ -1179,8 +1179,8 @@ void UaSession::take_npc_shares()
             treasure_wealth_[coin] -= std::min(treasure_wealth_[coin], taking.coins[coin]);
         }
         say_kit({"{text}",
-                 {{"text", npc_taking_text(GoldBoxGame::unlimited_adventures,
-                                           member_name(taking.member), taking.coins)}}});
+                 {{"text", npc_taking_text(party_->coin_rates(), member_name(taking.member),
+                                           taking.coins)}}});
     }
 }
 

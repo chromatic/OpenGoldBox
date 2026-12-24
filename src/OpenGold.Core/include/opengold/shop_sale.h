@@ -2,6 +2,7 @@
 #define OPENGOLD_SHOP_SALE_H
 
 #include "opengold/equipment.h"
+#include "opengold/coin_purse.h"
 #include <span>
 #include <vector>
 
@@ -16,7 +17,7 @@ struct SaleMarket
     std::span<const std::vector<por::Equipment>> town;
 };
 
-// What a shopkeeper pays for `item`, in shop currency, rounded down (SELL-1):
+// What a shopkeeper pays for `item` in the purse's unit, rounded up once:
 // - half the town's price for the same item, or half its own stored value when
 //   no shop sells it;
 // - 10% of that more or less for each point of `charisma_modifier`;
@@ -25,7 +26,8 @@ struct SaleMarket
 // `quantity_left` is how much of the item's stack or charges is still carried;
 // `game` is the game whose items and shops these are.
 [[nodiscard]] unsigned shop_offer(const por::Equipment &item, unsigned quantity_left,
-                                  int charisma_modifier, const SaleMarket &market,
-                                  GoldBoxGame game);
+                                  int charisma_modifier, const SaleMarket &market, GoldBoxGame game,
+                                  const CoinRates &rates = srd_coin_rates,
+                                  std::size_t stock_coin = static_cast<std::size_t>(Coin::gold));
 } // namespace opengold
 #endif

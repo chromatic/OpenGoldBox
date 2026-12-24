@@ -18,7 +18,8 @@ set(settings "${WORK}/home/settings.cfg")
 set(ENV{OPENGOLD_SETTINGS_FILE} "${settings}")
 set(ENV{OPENGOLD_LANG} en)
 file(TO_CMAKE_PATH "$ENV{OPENGOLD_GAME_DIR}" game_folder)
-file(WRITE "${settings}" "[game]\npath=\"${game_folder}\"\n\n${found_games_settings}\n[interface]\nlanguage=\"en\"\n")
+# Easy mode keeps the fixture's dice on load, so the fighter's first turn is reproducible.
+file(WRITE "${settings}" "[game]\npath=\"${game_folder}\"\ndifficulty=\"easy\"\n\n${found_games_settings}\n[interface]\nlanguage=\"en\"\n")
 
 set(fixture "${WORK}/treasure-camp.ogs")
 set(ENV{OPENGOLD_TREASURE_CAMP_FIXTURE} "${fixture}")

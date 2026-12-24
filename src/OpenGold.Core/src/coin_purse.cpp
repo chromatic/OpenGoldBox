@@ -27,6 +27,23 @@ void add_coins(Purse &purse, std::size_t coin, std::uint64_t count)
     purse[coin] = static_cast<std::uint32_t>(purse[coin] + count);
 }
 
+void settle_valuables(Purse &purse, const Purse &before_script, const Purse &after_script)
+{
+    for (const auto valuable : {Coin::gems, Coin::jewelry})
+    {
+        const auto shown = coins(before_script, valuable);
+        const auto left = coins(after_script, valuable);
+        if (left >= shown)
+        {
+            add_coins(purse, static_cast<std::size_t>(valuable), left - shown);
+        }
+        else
+        {
+            coins(purse, valuable) -= shown - left;
+        }
+    }
+}
+
 // Change comes back as gold, silver and copper, the coins players expect.
 void give_change(Purse &purse, Coins &change, std::uint64_t copper, const CoinRates &rates)
 {
@@ -67,9 +84,23 @@ void pay(Purse &purse, CoinExchange &exchange, std::uint64_t copper, const CoinR
 }
 } // namespace
 
-std::uint64_t gold_value(const Purse &purse, const CoinRates &rates)
+std::uint64_t gold_value(const Purse &purse, const CoinRates &rates, CoinRounding rounding)
 {
-    return coin_value(purse, rates) / rates.worth.at(rates.price_coin);
+    return whole_coins(coin_value(purse, rates), rates.worth.at(rates.price_coin), rounding);
+}
+
+std::optional<Purse> coin_receipt(const Purse &purse, const CoinRates &rates)
+{
+    const auto amount = gold_value(purse, rates, CoinRounding::up);
+    if (amount > purse_limit)
+    {
+        return std::nullopt;
+    }
+    Purse receipt{};
+    receipt[rates.price_coin] = static_cast<std::uint32_t>(amount);
+    coins(receipt, Coin::gems) = coins(purse, Coin::gems);
+    coins(receipt, Coin::jewelry) = coins(purse, Coin::jewelry);
+    return receipt;
 }
 
 std::uint32_t spendable_gold(const Purse &purse, const CoinRates &rates)
@@ -137,19 +168,7 @@ SettledPurse settle_script_coins(const Purse &purse, const Purse &after_script,
     auto &settled = result.purse;
     // Gems and jewelry change as the script changed them. The script was shown
     // no more than the purse holds, so a loss always comes out of the purse.
-    for (const auto valuable : {Coin::gems, Coin::jewelry})
-    {
-        const auto shown = coins(before_script, valuable);
-        const auto left = coins(after_script, valuable);
-        if (left >= shown)
-        {
-            add_coins(settled, static_cast<std::size_t>(valuable), left - shown);
-        }
-        else
-        {
-            coins(settled, valuable) -= shown - left;
-        }
-    }
+    settle_valuables(settled, before_script, after_script);
     Coins owed{};
     for (std::size_t coin = 0; coin < rates.worth.size(); ++coin)
     {
@@ -181,6 +200,33 @@ SettledPurse settle_script_coins(const Purse &purse, const Purse &after_script,
     }
     pay(settled, exchange, unpaid, rates);
     result.exchange = exchange;
+    return result;
+}
+
+SettledPurse settle_script_gold(const Purse &purse, const Purse &after_script,
+                                const CoinRates &rates)
+{
+    const auto before_script = script_coins(purse, rates);
+    const auto before = coin_value(before_script, rates);
+    const auto after = coin_value(after_script, rates);
+    const auto unit = rates.worth[rates.price_coin];
+    SettledPurse result{purse, {}};
+    if (after >= before)
+    {
+        add_coins(result.purse, rates.price_coin,
+                  whole_coins(after - before, unit, CoinRounding::up));
+    }
+    else if (const auto charge = whole_coins(before - after, unit); charge)
+    {
+        result = pay_gold(purse, charge, rates);
+        if (!result.exchange)
+        {
+            result.exchange.emplace();
+            result.exchange->paid[rates.price_coin] = static_cast<std::uint32_t>(charge);
+        }
+        result.exchange->owed[rates.price_coin] = static_cast<std::uint32_t>(charge);
+    }
+    settle_valuables(result.purse, before_script, after_script);
     return result;
 }
 } // namespace opengold

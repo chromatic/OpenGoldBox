@@ -510,35 +510,29 @@ a [deviation](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc528
 Every member a script reads shows the party purse, and every payment comes from
 it.
 
-A new party carries gold and silver, so taken literally these scripts could
-never be paid. Approved policy (issue #17), **make change automatically**:
+Prices, loot, and shared purse totals appear in gold pieces. Krynn uses steel,
+and Buck Rogers uses credits. Each campaign keeps its own exchange rates.
+For example, in Pool of Radiance one platinum piece is worth 5 GP under
+Original Rules and 10 GP under SRD rules.
 
-- The script sees, in each coin cell (`6BBB` cp, `6BBD` sp, `6BBF` ep, `6BC1` gp,
-  `6BC3` pp), what the party's whole coin purse can afford at SRD rates
-  (1 / 10 / 50 / 100 / 1,000 cp), up to 65,535 of each, the most a cell holds.
-  145 gp and 96 sp show as 15 pp, 154 gp, and so on.
-- When the script stores the character, the change from that view is applied to
-  the real purse exactly once. Coins the script adds are added as given. Coins it
-  takes come from that denomination first; the rest is paid from the largest
-  coins that do not overpay, then by breaking one larger coin, with change back
-  in gold, silver and copper. Afterwards the script is shown the settled purse.
+- The script sees the value of the party's purse in each coin cell at the
+  current exchange rates, up to 65,535 of each denomination. This keeps the
+  original payment checks working, including with coins held in older saves.
+- When the script stores the character, the engine combines the changes to
+  its coin fields into one transaction. Receipts round up and charges round
+  down to the nearest whole gold piece. The script then sees the settled
+  purse. Shops use the quoted amount when they charge or credit the purse.
 - Gems and jewelry (cells `6BC5`, `6BC7`) are not coins and are never converted.
   The script's change to them is applied to the purse.
-- Prices are unchanged and no money is granted. A script that takes more than
-  the purse is worth fails and the event rolls back.
-- The exchange is logged under the script's text, for example
-  "Arden pays 10 gp for 1 pp." (localized), naming the member the script read.
+- A charge exceeding the purse's value rolls back the event. Successful
+  charges appear under the script text, for example “The party pays 10 gp.”
+- A script that only reads the purse leaves its contents intact.
 
-Reads that change nothing leave the purse alone.
-
-Every price is in gold and takes any coin (the user's decision, 2026-11-04):
-shops, temples, the training halls, identifying and offerings pay with gold
-when the party's gold covers the price, otherwise with the largest coins that
-do not overpay and then one larger coin, with change in gold, silver and
-copper (`pay_gold`, `coin_purse.h`). The town shows the party's money as what
-all its coins are worth in gold, so a party holding Ohlo's 150 pp shows
-1,500 gp more and can spend it. The item goes to the chosen buyer. Robbery other than a share of the coins remains unsupported and rolls back
-([ECL command coverage](PROJECT-REFERENCE.md#docs-ecl-coverage)).
+Shops, temples, training halls and other services charge the shared purse.
+Older saves can hold other coins. The game spends them at the campaign's
+exchange rates when there is insufficient gold. Transfers into and out of a
+vault preserve the full value of the deposited coins. The selected buyer
+receives the purchased item.
 Native coverage: `tests/expedition_tests.cpp` (exchange rules, one charge across
 repeated reads, and the installed inn route: decline, refusal, payment, rest).
 
@@ -4214,7 +4208,7 @@ its win for `opengold_winner_bank_matrix_from_countdown`.
 ### Save versions and migration
 
 A campaign save (`.ogs`) starts with its format version, followed by the
-checksum of the body. The current writer uses version 64. Versions 59 through 64 load for every game.
+checksum of the body. The current writer uses version 66. Versions 59 through 66 load for every game.
 When loading a pre-62 Original Dark Queen save, each owner of an ordinary bow
 or crossbow receives one native starter bundle of forty +2 arrows or bolts if
 that owner has none of the matching ammunition. If the matching launcher is
@@ -4272,7 +4266,10 @@ goes on from). The records the
 rules modules keep as text include the SRD's `SRD13` with `FX9` effects,
 Original AD&D's `combatant14` and `combatant15`, the `combatant16`,
 `combatant17` and `rested2` forms retaining DOS effect IDs, and Buck Rogers'
-`OGBUCKROGERS 3`. An Unlimited Adventures design uses `UA-STATE 4`. The schema
+`OGBUCKROGERS 3`. An Unlimited Adventures design uses `UA-STATE 5`, which
+keeps all the vault's denominations. A version 65 save keeps its original
+vault holdings and converts the saved donation total from platinum to gold.
+The schema
 lists the tags from `srd5::saved_record_formats`, `original::saved_record_formats`
 and `ua::UaSession::saved_state_format`.
 `opengold_save_tests` fails when the layout it generates differs from the

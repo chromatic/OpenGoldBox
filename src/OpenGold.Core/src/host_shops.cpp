@@ -184,49 +184,56 @@ void ShopService::step_back(TownServiceHost &host)
 
 namespace
 {
-std::uint32_t scaled_price(std::uint32_t worth, std::uint16_t level) noexcept
+std::uint32_t price_in_sixteenths(std::uint32_t worth, std::uint16_t level) noexcept
 {
     switch (level)
     {
     case 0x01:
-        return worth / 16;
-    case 0x02:
-        return worth / 8;
-    case 0x04:
-        return worth / 4;
-    case 0x08:
-        return worth / 2;
-    case 0x20:
-        return worth * 2;
-    case 0x40:
-        return worth * 4;
-    case 0x80:
-        return worth * 8;
-    default:
         return worth;
+    case 0x02:
+        return worth * 2;
+    case 0x04:
+        return worth * 4;
+    case 0x08:
+        return worth * 8;
+    case 0x20:
+        return worth * 32;
+    case 0x40:
+        return worth * 64;
+    case 0x80:
+        return worth * 128;
+    default:
+        return worth * 16;
     }
 }
 
 } // namespace
 
-std::uint32_t ShopService::platinum_price(const Equipment &item, std::uint16_t level) noexcept
+std::uint32_t ShopService::platinum_price(const Equipment &item, std::uint16_t level,
+                                          const CoinRates &rates) noexcept
 {
-    const auto units = std::max(1U, static_cast<unsigned>(item.stored.stack_size));
-    return std::max(1U, scaled_price(item.stored.value, level) * units);
+    const auto quantity = std::max(1U, static_cast<unsigned>(item.stored.stack_size));
+    const auto price =
+        std::max(16ULL, 1ULL * price_in_sixteenths(item.stored.value, level) * quantity);
+    return static_cast<std::uint32_t>(
+        whole_coins(price * rates.worth[static_cast<std::size_t>(Coin::platinum)],
+                    16 * rates.worth[rates.price_coin]));
 }
 
-std::uint32_t ShopService::price(const Equipment &item) const noexcept
+std::uint32_t ShopService::price(const Equipment &item, const CampaignParty *party) const noexcept
 {
-    if (!price_level_)
+    const auto rates = party ? party->coin_rates() : srd_coin_rates;
+    if (price_level_ && platinum_store_)
     {
-        return item.stored.value;
+        return platinum_price(item, *price_level_, rates);
     }
-    if (platinum_store_)
-    {
-        return platinum_price(item, *price_level_);
-    }
+    const auto stock_coin = party ? party->shop_rates().price_coin : rates.price_coin;
+    const auto value = static_cast<unsigned>(item.stored.value);
     // Secret, Curse and Gateway raise a zero value before scaling.
-    return scaled_price(std::max(1U, static_cast<unsigned>(item.stored.value)), *price_level_);
+    const auto scaled =
+        price_level_ ? price_in_sixteenths(std::max(1U, value), *price_level_) : value * 16;
+    return static_cast<std::uint32_t>(
+        whole_coins(scaled * rates.worth[stock_coin], 16 * rates.worth[rates.price_coin]));
 }
 
 bool ShopService::buy(TownServiceHost &host, std::uint64_t ticket, std::size_t item)
@@ -245,7 +252,8 @@ bool ShopService::buy(TownServiceHost &host, std::uint64_t ticket, std::size_t i
         const auto before = host.held_items();
         try
         {
-            host.campaign()->purchase(host.campaign()->selected(), offered, price(offered));
+            host.campaign()->purchase(host.campaign()->selected(), offered,
+                                      price(offered, host.campaign()));
             host.screen().diagnostic = "Bought " + offered.label();
         }
         catch (const std::exception &e)
@@ -258,7 +266,7 @@ bool ShopService::buy(TownServiceHost &host, std::uint64_t ticket, std::size_t i
         ++host.screen().revision;
         return true;
     }
-    const auto asked = price(offered);
+    const auto asked = price(offered, nullptr);
     if (host.town_party().inventory.size() >= 16 || gold_value(host.town_party().wealth) < asked)
     {
         host.screen().diagnostic = host.town_party().inventory.size() >= 16

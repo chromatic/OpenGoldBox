@@ -76,8 +76,8 @@ void monster_gear(const RolfTourSession &town)
           "The armory pays half its 8 gp for a monster's Short Sword");
     check(shop_offer(cheap_sword, 1, 0, general_store, GoldBoxGame::pool_of_radiance) == 3,
           "The general store pays 25% less for it");
-    check(shop_offer(cheap_sword, 1, 3, armory, GoldBoxGame::pool_of_radiance) == 5,
-          "Charisma +3 gets 5 gp for it");
+    check(shop_offer(cheap_sword, 1, 3, armory, GoldBoxGame::pool_of_radiance) == 6,
+          "Charisma +3 gets 6 gp for it");
 
     // A creature's magic gear comes with its "+N" hidden.
     const auto found_leather = carried(
@@ -89,7 +89,7 @@ void monster_gear(const RolfTourSession &town)
         },
         "Leather Armor +1");
     check(!found_leather.identified() &&
-              shop_offer(found_leather, 1, 0, rogue_shop, GoldBoxGame::pool_of_radiance) == 1,
+              shop_offer(found_leather, 1, 0, rogue_shop, GoldBoxGame::pool_of_radiance) == 2,
           "Unidentified, it fetches half of plain leather's 2.5 gp");
     auto known_leather = found_leather;
     known_leather.identify();
@@ -131,7 +131,7 @@ void unidentified(const RolfTourSession &town)
             sword.stored = std::move(record);
             check(!sword.identified(), "Random treasure's Long Sword comes unidentified");
             check(shop_offer(sword, 1, 0, market_at(town, "phlan-arms-13-08"),
-                             GoldBoxGame::pool_of_radiance) == 3,
+                             GoldBoxGame::pool_of_radiance) == 4,
                   "An unidentified Long Sword fetches half of a Long Sword's 7 gp");
             return;
         }

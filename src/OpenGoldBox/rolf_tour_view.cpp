@@ -1367,10 +1367,10 @@ namespace
 {
 String shop_amount(const opengold::CampaignParty &party, std::uint64_t amount)
 {
-    const auto currency = party.shop_currency();
-    return i18n::format(currency == opengold::ShopCurrency::steel      ? N_("{amount} steel")
-                        : currency == opengold::ShopCurrency::platinum ? N_("{amount} platinum")
-                                                                       : N_("{amount} gp"),
+    return i18n::format(party.coin_rates().price_coin ==
+                                static_cast<std::size_t>(opengold::Coin::platinum)
+                            ? N_("{amount} steel")
+                            : N_("{amount} gp"),
                         {{"amount", amount}});
 }
 } // namespace
@@ -2856,49 +2856,19 @@ String choice_label(const std::string &resource, const std::string &choice)
     return i18n::campaign(resource + "/choices", choice);
 }
 
-String coin_list(const opengold::Coins &coins,
-                 opengold::GoldBoxGame game = opengold::GoldBoxGame::pool_of_radiance)
+String coin_amount(std::uint64_t amount, const opengold::CoinRates &rates)
 {
-    static constexpr std::array<const char *, 5> amounts{
-        N_("{count} cp"), N_("{count} sp"), N_("{count} ep"), N_("{count} gp"), N_("{count} pp")};
-    static constexpr std::array<const char *, 5> champions_amounts{
-        N_("{count} silver"), N_("{count} copper"), N_("{count} bronze"), N_("{count} platinum"),
-        N_("{count} steel")};
-    const auto &labels = opengold::krynn_game(game) ? champions_amounts : amounts;
-    String result;
-    for (std::size_t coin = coins.size(); coin-- > 0;)
-    {
-        if (!coins[coin])
-        {
-            continue;
-        }
-        if (!result.is_empty())
-        {
-            result += ", ";
-        }
-        result += i18n::format(labels[coin], {{"count", coins[coin]}});
-    }
-    return result;
+    const auto steel = static_cast<std::size_t>(opengold::Coin::platinum);
+    return i18n::format(rates.price_coin == steel ? N_("{amount} steel") : N_("{amount} gp"),
+                        {{"amount", amount}});
 }
 
 } // namespace
 
-String payment_notice(const CoinPayment &payment, opengold::GoldBoxGame game)
+String payment_notice(const CoinPayment &payment, const opengold::CoinRates &rates)
 {
-    const auto &coins = payment.coins;
-    const auto name = String::utf8(payment.payer.c_str());
-    if (coins.change == opengold::Coins{})
-    {
-        return i18n::format("{name} pays {paid} for {owed}.",
-                            {{"name", name},
-                             {"paid", coin_list(coins.paid, game)},
-                             {"owed", coin_list(coins.owed, game)}});
-    }
-    return i18n::format("{name} pays {paid} for {owed} and receives {change} in change.",
-                        {{"name", name},
-                         {"paid", coin_list(coins.paid, game)},
-                         {"owed", coin_list(coins.owed, game)},
-                         {"change", coin_list(coins.change, game)}});
+    return i18n::format("The party pays {amount}.",
+                        {{"amount", coin_amount(payment.coins.owed[rates.price_coin], rates)}});
 }
 
 namespace
@@ -2994,15 +2964,12 @@ String carried_weight_text(const opengold::CampaignParty &party, opengold::Membe
 [[maybe_unused]] constexpr std::array shop_refusals{N_("Not enough money"),
                                                     N_("Too heavy to carry")};
 
-String loot_notice(const LootTaken &loot,
-                   opengold::GoldBoxGame game = opengold::GoldBoxGame::pool_of_radiance)
+String loot_notice(const LootTaken &loot, const opengold::CoinRates &rates)
 {
     PackedStringArray parts;
-    const auto coins = coin_list(
-        {loot.wealth[0], loot.wealth[1], loot.wealth[2], loot.wealth[3], loot.wealth[4]}, game);
-    if (!coins.is_empty())
+    if (const auto amount = opengold::gold_value(loot.wealth, rates); amount)
     {
-        parts.push_back(coins);
+        parts.push_back(coin_amount(amount, rates));
     }
     const auto gems = loot.wealth[static_cast<std::size_t>(opengold::Coin::gems)];
     if (gems)
@@ -3144,7 +3111,7 @@ String secret_door_search_notice(const SecretDoorSearch &search)
 // Script dialogue followed by the coins the party's purses exchanged for it,
 // any checks made against a locked door and any search for a secret door.
 String event_dialogue(const std::string &resource, const TourSnapshot &s,
-                      opengold::GoldBoxGame game = opengold::GoldBoxGame::pool_of_radiance)
+                      opengold::GoldBoxGame game, const opengold::CoinRates &rates)
 {
     // Our campaign host's own dialogue, such as a training hall's, is
     // translated from its messages; the script's text is original.
@@ -3152,11 +3119,11 @@ String event_dialogue(const std::string &resource, const TourSnapshot &s,
         s.host_dialogue.empty() ? rest_notice(resource, s.dialogue) : i18n::render(s.host_dialogue);
     for (const auto &payment : s.payments)
     {
-        result += "\n" + payment_notice(payment, game);
+        result += "\n" + payment_notice(payment, rates);
     }
     for (const auto &loot : s.loot_taken)
     {
-        const auto notice = loot_notice(loot, game);
+        const auto notice = loot_notice(loot, rates);
         if (!notice.is_empty())
         {
             result += (result.is_empty() ? "" : "\n") + notice;
@@ -3461,12 +3428,13 @@ void RolfTourView::refresh()
     }
     const auto resource =
         "por/area/" + std::to_string(s.area_id) + "/script/" + std::to_string(s.script_id);
-    String passage = faulted ? (loaded ? i18n::text(s.diagnostic) : error_)
-                     : s.dialogue.empty() && s.host_dialogue.empty() &&
-                             s.secret_door_searches.empty() && s.loot_taken.empty() &&
-                             s.door_checks.empty() && s.payments.empty()
-                         ? (s.tour_finished ? String() : i18n::text("Following Rolf..."))
-                         : event_dialogue(resource + "/dialogue", s, game);
+    String passage =
+        faulted ? (loaded ? i18n::text(s.diagnostic) : error_)
+        : s.dialogue.empty() && s.host_dialogue.empty() && s.secret_door_searches.empty() &&
+                s.loot_taken.empty() && s.door_checks.empty() && s.payments.empty()
+            ? (s.tour_finished ? String() : i18n::text("Following Rolf..."))
+            : event_dialogue(resource + "/dialogue", s, game,
+                             campaign_ ? campaign_->coin_rates() : opengold::srd_coin_rates);
     required_node<Button>(*this, "%Continue")
         .set_disabled(fight_waits_on_picture_ || (!waiting && !shopping && !answer));
     required_node<Button>(*this, "%Continue")
@@ -3693,7 +3661,8 @@ void RolfTourView::refresh()
         {
             if (line.is_empty())
             {
-                line = loot_notice(loot, game);
+                line = loot_notice(loot,
+                                   campaign_ ? campaign_->coin_rates() : opengold::srd_coin_rates);
             }
         }
         // The dark red note follows the coins or the prompt, not a take or
@@ -3720,7 +3689,9 @@ void RolfTourView::refresh()
     }
     if (waiting && !s.diagnostic.empty())
     {
-        passage = i18n::text(s.diagnostic) + "\n" + event_dialogue(resource + "/dialogue", s, game);
+        passage = i18n::text(s.diagnostic) + "\n" +
+                  event_dialogue(resource + "/dialogue", s, game,
+                                 campaign_ ? campaign_->coin_rates() : opengold::srd_coin_rates);
     }
     if (const auto *campaign = dax())
     {

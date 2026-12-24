@@ -190,10 +190,12 @@ func run_checks() -> void:
 		"The save's character shows with its class and level: " + str(shown))
 	await pick(members, 0)
 	var status: Label = dialog.get_node("Margin/Rows/Status")
-	require(status.text.contains("share of the party's platinum"), "With the option on, its money comes along: " + status.text)
+	require(status.text.contains("share of the party's money"), "With the option on, its money comes along: " + status.text)
 	await press(dialog, "Margin/Rows/Buttons/Add")
 	var add: Button = dialog.get_node("Margin/Rows/Buttons/Add")
 	require(add.disabled and status.text == "Brought into the party.", "A character is brought in once: " + status.text)
+	await press(dialog, "Margin/Rows/Buttons/Close")
+	require(not dialog.visible, "Close puts the dialog away")
 
 	# The party screen shows the fighter as Treasures took it in: its battle
 	# axe, unreadied, and the Gateway save's money in the party's purse.
@@ -205,9 +207,7 @@ func run_checks() -> void:
 	var items := preload("party_inventory_helpers.gd").read(screen)
 	require(items.size() == 1 and items[0].to_lower().contains("axe"), "The fighter brings its battle axe: " + str(items))
 	# 1,234 platinum are worth 6,170 gold; Treasures' own 200 would be 1,000.
-	require(sheet.contains("Party funds 1,234 pp"), "The save's 1,234 platinum comes along:\n" + sheet)
-	await press(dialog, "Margin/Rows/Buttons/Close")
-	require(not dialog.visible, "Close puts the dialog away")
+	require(sheet.contains("Party funds 6,170 gp"), "The save's 6,170 GP comes along:\n" + sheet)
 	if not found_import.is_empty():
 		print("Treasures from Gateway passed: found folder ", found_import)
 	print("Treasures from Gateway passed: the save's character, brought in with its axe and its money.")

@@ -69,21 +69,27 @@ npc_takings(const CampaignParty &party, const WonCoins &won,
     return takings;
 }
 
-std::string npc_taking_text(GoldBoxGame game, const std::string &name, const WonCoins &coins)
+std::string npc_taking_text(const CoinRates &rates, const std::string &name, const WonCoins &coins)
 {
-    static constexpr std::array<const char *, 7> names{"copper",   "silver", "electrum", "gold",
-                                                       "platinum", "gems",   "jewelry"};
-    static constexpr std::array<const char *, 7> krynn_names{
-        "silver", "copper", "bronze", "platinum", "steel", "gems", "jewelry"};
+    const auto gold = gold_value(coins, rates);
     std::vector<std::string> parts;
-    for (std::size_t coin = 0; coin < coins.size(); ++coin)
+    if (gold)
     {
-        if (coins[coin] == 0)
-        {
-            continue;
-        }
-        const char *kind = (krynn_game(game) ? krynn_names : names)[coin];
-        parts.push_back(std::to_string(coins[coin]) + " " + kind);
+        parts.push_back(
+            std::to_string(gold) +
+            (rates.price_coin == static_cast<std::size_t>(Coin::platinum) ? " steel" : " gp"));
+    }
+    if (const auto gems = opengold::coins(coins, Coin::gems); gems)
+    {
+        parts.push_back(std::to_string(gems) + (gems == 1 ? " gem" : " gems"));
+    }
+    if (const auto jewelry = opengold::coins(coins, Coin::jewelry); jewelry)
+    {
+        parts.push_back(std::to_string(jewelry) + " jewelry");
+    }
+    if (parts.empty())
+    {
+        return name + " takes a share of the treasure.";
     }
     std::string text = name + " takes ";
     for (std::size_t at = 0; at < parts.size(); ++at)

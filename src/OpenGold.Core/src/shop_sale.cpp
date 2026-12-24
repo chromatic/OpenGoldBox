@@ -116,7 +116,8 @@ bool sells_base_type(const por::Equipment &item, const SaleMarket &market)
 } // namespace
 
 unsigned shop_offer(const por::Equipment &item, unsigned quantity_left, int charisma_modifier,
-                    const SaleMarket &market, GoldBoxGame game)
+                    const SaleMarket &market, GoldBoxGame game, const CoinRates &rates,
+                    std::size_t stock_coin)
 {
     // An item not yet identified could be cursed: the shop pays half what it
     // would for the unenchanted version, and nothing when it sells none. A
@@ -131,7 +132,7 @@ unsigned shop_offer(const por::Equipment &item, unsigned quantity_left, int char
     }
 
     // Half the price; 10% of that per point of Charisma modifier; 25% less at
-    // a shop that does not sell the base type. Rounded down once, at the end.
+    // a shop that does not sell the base type.
     const std::uint64_t charisma_tenths =
         static_cast<std::uint64_t>(std::max(0, 10 + charisma_modifier));
     const std::uint64_t shop_quarters = sells_base_type(item, market) ? 4 : 3;
@@ -139,6 +140,8 @@ unsigned shop_offer(const por::Equipment &item, unsigned quantity_left, int char
     const std::uint64_t paid = price->gold * quantity_left * charisma_tenths * shop_quarters;
     const std::uint64_t whole = std::uint64_t{price->quantity} * 2 * 10 * 4 * unidentified_halving;
 
-    return static_cast<unsigned>(paid / whole);
+    return static_cast<unsigned>(std::min<std::uint64_t>(
+        purse_limit, whole_coins(paid * rates.worth[stock_coin],
+                                 whole * rates.worth[rates.price_coin], CoinRounding::up)));
 }
 } // namespace opengold

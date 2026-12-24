@@ -195,12 +195,17 @@ void CharacterPoolDialog::select(std::int64_t index)
     }
     else if (const auto &start = character.sheet().original)
     {
-        status.set_text(
-            start->platinum || krynn_game(game)
-                ? i18n::format(krynn_game(game) ? N_("Starts with {amount} steel.")
-                                                : N_("Starts with {amount} platinum."),
-                               {{"amount", start->platinum}})
-                : i18n::format("Starts with {amount} gold.", {{"amount", start->gold}}));
+        const auto rates = campaign_().coin_rates();
+        const Purse purse{0,
+                          0,
+                          0,
+                          static_cast<std::uint32_t>(std::max(start->gold, 0)),
+                          static_cast<std::uint32_t>(std::max(start->platinum, 0)),
+                          0,
+                          0};
+        status.set_text(i18n::format(krynn_game(game) ? N_("Starts with {amount} steel.")
+                                                      : N_("Starts with {amount} gold."),
+                                     {{"amount", gold_value(purse, rates)}}));
     }
     else
     {

@@ -31,7 +31,7 @@ npc_takings(const CampaignParty &party, const WonCoins &won,
             const std::function<unsigned(const PartyMember &)> &record_weight);
 
 // "Krevish takes 12 gold and 3 gems.", by the coins' names in the game.
-[[nodiscard]] std::string npc_taking_text(GoldBoxGame game, const std::string &name,
+[[nodiscard]] std::string npc_taking_text(const CoinRates &rates, const std::string &name,
                                           const WonCoins &coins);
 } // namespace opengold
 #endif

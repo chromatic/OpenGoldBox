@@ -75,8 +75,12 @@ func run_checks() -> void:
     var items: ItemList = panel.get_node("%Items")
     var header: String = panel.get_node("%Header").text
     var fee: String = panel.get_node("%Identify").text
-    var unit := "steel" if game in ["COK", "DKK", "DQK"] else "platinum" if game in ["DARKNESS", "TREASURE", "UA"] else "gp"
-    var amount := 20 if game == "DQK" or unit == "platinum" else 100 if game in ["COK", "DKK", "SECRET"] else 200
+    var unit := "steel" if game in ["COK", "DKK", "DQK"] else "gp"
+    var amount := 200
+    if game == "DQK":
+        amount = 20
+    elif game in ["COK", "DKK", "SECRET", "DARKNESS", "TREASURE"]:
+        amount = 100
     require(header.ends_with(" " + unit) and not header.to_lower().contains("credits"), game + " inventory funds: " + header)
     require(fee == "ID (%d %s)" % [amount, unit], game + " identification fee: " + fee)
     if scribe:

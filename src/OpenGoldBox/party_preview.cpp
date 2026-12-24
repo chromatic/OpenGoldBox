@@ -722,8 +722,10 @@ String starting_funds_hint(const CampaignParty &party)
     {
         return i18n::text("The design sets each character's starting money and equipment.");
     }
-    return i18n::format("Each new character brings {amount} platinum.",
-                        {{"amount", original::starting_platinum(game)}});
+    const Purse purse{0, 0, 0, 0, static_cast<std::uint32_t>(original::starting_platinum(game)),
+                      0, 0};
+    return i18n::format("Each new character brings {amount} gold.",
+                        {{"amount", gold_value(purse, party.coin_rates())}});
 }
 } // namespace
 

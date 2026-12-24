@@ -131,8 +131,12 @@ std::string UaSession::saved_state() const
     out << back.x << ' ' << back.y << ' ' << por::index(back.facing) << '\n';
     out << started_ << ' ' << snapshot_.searching << ' ' << snapshot_.footsteps << ' '
         << clock_minutes_ << ' ' << dice_ << '\n';
-    out << donated_ << ' ' << vault_[0] << ' ' << vault_[1] << ' ' << vault_[2] << ' '
-        << tavern_tale_next_ << ' ' << drunkenness_ << '\n';
+    out << donated_;
+    for (const auto amount : vault_)
+    {
+        out << ' ' << amount;
+    }
+    out << ' ' << tavern_tale_next_ << ' ' << drunkenness_ << '\n';
     for (const auto flag : quest_flags_)
     {
         out << unsigned{flag} << ' ';
@@ -164,7 +168,9 @@ UaSession UaSession::resume(DesignFiles files, std::string_view state)
     in.imbue(std::locale::classic());
     std::string tag;
     std::getline(in, tag);
-    require(tag == saved_state_format, "The saved design's state is not one this build reads");
+    const bool old_platinum_vault = tag == "UA-STATE 4";
+    require(tag == saved_state_format || old_platinum_vault,
+            "The saved design's state is not one this build reads");
     auto session = start(std::move(files));
     const auto area = next<unsigned>(in);
     if (area != session.area_.number)
@@ -190,10 +196,24 @@ UaSession UaSession::resume(DesignFiles files, std::string_view state)
     session.snapshot_.footsteps = next<decltype(session.snapshot_.footsteps)>(in);
     session.clock_minutes_ = next<std::uint64_t>(in);
     session.dice_ = next<std::uint32_t>(in);
-    session.donated_ = next<std::uint32_t>(in);
-    for (auto &stored : session.vault_)
+    session.donated_ = next<std::uint64_t>(in);
+    if (old_platinum_vault)
     {
-        stored = next<std::uint32_t>(in);
+        // Version 4 saved the donated total and the vault's balance in platinum.
+        constexpr auto ua_platinum_rate = 10;
+        require(session.donated_ <= purse_limit, "Invalid saved donation total");
+        session.donated_ *= ua_platinum_rate;
+        for (const auto coin : {Coin::platinum, Coin::gems, Coin::jewelry})
+        {
+            coins(session.vault_, coin) = next<std::uint32_t>(in);
+        }
+    }
+    else
+    {
+        for (auto &stored : session.vault_)
+        {
+            stored = next<std::uint32_t>(in);
+        }
     }
     session.tavern_tale_next_ = next<unsigned>(in);
     session.drunkenness_ = next<unsigned>(in);

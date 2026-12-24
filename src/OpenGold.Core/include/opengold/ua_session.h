@@ -185,7 +185,7 @@ class UaSession final : public ExplorationSession
 
     // The first line of a saved state, naming its layout, which the save
     // version covers (docs/CAMPAIGN-GUIDE.md): a new tag needs a new save version.
-    static constexpr std::string_view saved_state_format = "UA-STATE 4";
+    static constexpr std::string_view saved_state_format = "UA-STATE 5";
     // What a saved game keeps of the design's play: the area and pose, the
     // quest flags, the events done, the clock, the vault and the tithe. A game
     // is saved only while nothing waits for the player (can_leave), so no
@@ -408,7 +408,7 @@ class UaSession final : public ExplorationSession
     [[nodiscard]] bool member_active(MemberId id) const;
     // The party's purse pays a price in platinum; false when it cannot.
     bool pay_platinum(unsigned amount);
-    [[nodiscard]] std::uint32_t platinum_in_gold(unsigned amount) const;
+    [[nodiscard]] std::uint64_t platinum_in_gold(unsigned amount) const;
     void wait_for_return(std::function<void()> then);
     void ask(std::vector<std::string> choices, std::function<void(std::size_t)> then);
     void ask_yes_no(std::function<void(bool)> then);
@@ -681,13 +681,13 @@ class UaSession final : public ExplorationSession
     std::vector<unsigned> shop_stock_;
     std::uint64_t shop_menu_ticket_{};
     // Platinum given to temples toward a tithe's goal, kept for the game.
-    std::uint32_t donated_{};
+    std::uint64_t donated_{};
     // A successful tithe's child is dispatched when the current visit ends.
     unsigned temple_child_on_leave_{};
 
     // The vault's platinum, gems and jewelry, and the items left in it (50
     // at most), kept for the game.
-    std::array<std::uint32_t, 3> vault_{};
+    Purse vault_{};
     std::vector<por::ItemRecord> vault_items_;
     // A guided tour's two texts, once each at their step.
     std::array<bool, 2> tour_text_shown_{};

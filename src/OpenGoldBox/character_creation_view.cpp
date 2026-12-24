@@ -1362,19 +1362,25 @@ void CharacterCreationView::show_rolled_character(const CharacterSheet *sheet)
     // One line beside Roll; the SRD's hint wraps by words (refresh()). By name:
     // the game's Godot class list leaves TextServer out.
     required_node<Label>(*this, "SwapHint").set("autowrap_mode", autowrap_off);
-    required_node<Label>(*this, "SwapHint")
-        .set_text(!rolled ? String()
-                  : sheet->original->platinum > 0
-                      ? i18n::format(krynn_game(original::game_of(sheet->identity))
-                                         ? N_("Hit Points {hp}   Age {age}   Steel {pp}")
-                                         : N_("Hit Points {hp}   Age {age}   Platinum {pp}"),
-                                     {{"hp", sheet->hit_points},
-                                      {"age", sheet->original->age},
-                                      {"pp", sheet->original->platinum}})
-                      : i18n::format("Hit Points {hp}   Age {age}   Gold {gold}",
-                                     {{"hp", sheet->hit_points},
-                                      {"age", sheet->original->age},
-                                      {"gold", sheet->original->gold}}));
+    String summary;
+    if (rolled)
+    {
+        const auto rates = campaign_->coin_rates();
+        const Purse coins{0,
+                          0,
+                          0,
+                          static_cast<std::uint32_t>(std::max(sheet->original->gold, 0)),
+                          static_cast<std::uint32_t>(std::max(sheet->original->platinum, 0)),
+                          0,
+                          0};
+        summary = i18n::format(krynn_game(original::game_of(sheet->identity))
+                                   ? N_("Hit Points {hp}   Age {age}   Steel {amount}")
+                                   : N_("Hit Points {hp}   Age {age}   Gold {amount}"),
+                               {{"hp", sheet->hit_points},
+                                {"age", sheet->original->age},
+                                {"amount", gold_value(coins, rates)}});
+    }
+    required_node<Label>(*this, "SwapHint").set_text(summary);
 }
 
 void CharacterCreationView::_draw()

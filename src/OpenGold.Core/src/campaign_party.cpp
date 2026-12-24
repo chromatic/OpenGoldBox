@@ -2405,40 +2405,39 @@ CoinRates CampaignParty::shop_rates() const
 
 std::uint64_t CampaignParty::shop_balance() const
 {
-    return gold_value(state_.wealth, shop_rates());
+    return gold_value(state_.wealth, coin_rates());
 }
 
 unsigned CampaignParty::identification_fee() const
 {
-    switch (original::game_of(identity()))
-    {
-    case GoldBoxGame::secret_of_the_silver_blades:
-    case GoldBoxGame::champions_of_krynn:
-    case GoldBoxGame::death_knights_of_krynn:
-        return 100;
-    case GoldBoxGame::dark_queen_of_krynn:
-    case GoldBoxGame::pools_of_darkness:
-    case GoldBoxGame::treasures_of_the_savage_frontier:
-    case GoldBoxGame::unlimited_adventures:
-        return 20;
-    default:
-        return 200;
-    }
+    const auto game = original::game_of(identity());
+    const auto currency = shop_currency();
+    const auto fee =
+        currency == ShopCurrency::platinum || game == GoldBoxGame::dark_queen_of_krynn ? 20U
+        : currency == ShopCurrency::steel || game == GoldBoxGame::secret_of_the_silver_blades
+            ? 100U
+            : 200U;
+    const auto rates = coin_rates();
+    return static_cast<unsigned>(
+        whole_coins(fee * rates.worth[shop_rates().price_coin], rates.worth[rates.price_coin]));
 }
 
 void CampaignParty::purchase(MemberId id, const por::Equipment &item)
 {
-    purchase(id, item, item.stored.value);
+    const auto rates = coin_rates();
+    const auto price = whole_coins(item.stored.value * rates.worth[shop_rates().price_coin],
+                                   rates.worth[rates.price_coin]);
+    purchase(id, item, price);
 }
 
-void CampaignParty::purchase(MemberId id, const por::Equipment &item, std::uint32_t price)
+void CampaignParty::purchase(MemberId id, const por::Equipment &item, std::uint64_t price)
 {
     editable();
     if (shop_balance() < price)
     {
         throw std::runtime_error("Not enough money");
     }
-    const auto paid = pay_gold(state_.wealth, price, shop_rates()).purse;
+    const auto paid = pay_gold(state_.wealth, price, coin_rates()).purse;
     take_item(id, item, ItemAcquisition::shop_or_loot);
     state_.wealth = paid;
     reconcile_wealth(state_);
@@ -2785,7 +2784,7 @@ bool CampaignParty::identify_at_shop(MemberId id, std::uint64_t item)
     }
     auto holder = member(id);
     const bool revealed = identify_item(holder, item);
-    state_.wealth = pay_gold(state_.wealth, identify_fee, shop_rates()).purse;
+    state_.wealth = pay_gold(state_.wealth, identify_fee, coin_rates()).purse;
     edit(id) = std::move(holder);
     reconcile_wealth(state_);
     return revealed;
@@ -2809,13 +2808,14 @@ unsigned CampaignParty::sale_offer(MemberId id, std::uint64_t item, const SaleMa
                                   : charisma_modifier(id);
     return shop_offer(source->second, carried->get().quantity, bargainer, market,
                       // The original rules' offers stay as they were, by Pool's numbers.
-                      rules_->plays_original_records() ? GoldBoxGame::pool_of_radiance : game());
+                      rules_->plays_original_records() ? GoldBoxGame::pool_of_radiance : game(),
+                      coin_rates(), shop_rates().price_coin);
 }
 
 unsigned CampaignParty::sell(MemberId id, std::uint64_t item, const SaleMarket &market)
 {
     const auto offer = sale_offer(id, item, market);
-    sell_for(id, item, shop_currency() == ShopCurrency::gold ? Coin::gold : Coin::platinum, offer);
+    sell_for(id, item, static_cast<Coin>(coin_rates().price_coin), offer);
     return offer;
 }
 
@@ -3522,14 +3522,19 @@ bool CampaignParty::award_loot(const std::array<unsigned, 7> &wealth,
     {
         return false;
     }
+    const auto receipt = coin_receipt(wealth, coin_rates());
+    if (!receipt)
+    {
+        return false;
+    }
     for (unsigned coin = 0; coin < 7; ++coin)
     {
         auto &purse = next.wealth[coin];
-        if (wealth[coin] > purse_limit - purse)
+        if ((*receipt)[coin] > purse_limit - purse)
         {
             return false;
         }
-        purse += wealth[coin];
+        purse += (*receipt)[coin];
     }
     reconcile_wealth(next);
     for (const auto &item : items)
@@ -5817,7 +5822,7 @@ std::optional<CoinExchange> CampaignParty::read_character(PartySlot slot, const 
         throw std::runtime_error("Finish Short Rest spending before changing the party");
     }
     auto settled =
-        personal ? SettledPurse{} : settle_script_coins(state_.wealth, after_script, coin_rates());
+        personal ? SettledPurse{} : settle_script_gold(state_.wealth, after_script, coin_rates());
     auto &m = edit(id);
     auto vitals = m.vitals;
     if (stood_up)

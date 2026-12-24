@@ -12,6 +12,11 @@
 #include <utility>
 #include <vector>
 
+namespace opengold
+{
+class CampaignParty;
+}
+
 namespace opengold::por
 {
 struct PhlanResources;
@@ -65,9 +70,10 @@ class ShopService
     void enter_shop(TownServiceHost &host, std::uint64_t request,
                     std::optional<std::uint16_t> price_level);
     // The same quote drives the listing, affordability, hover and purchase.
-    [[nodiscard]] static std::uint32_t platinum_price(const Equipment &item,
-                                                      std::uint16_t level) noexcept;
-    [[nodiscard]] std::uint32_t price(const Equipment &item) const noexcept;
+    [[nodiscard]] static std::uint32_t platinum_price(const Equipment &item, std::uint16_t level,
+                                                      const CoinRates &rates) noexcept;
+    [[nodiscard]] std::uint32_t price(const Equipment &item,
+                                      const CampaignParty *party) const noexcept;
     // OpenGoldBox's shop on the party's square opens (SECRET-1).
     void open_own_shop(TownServiceHost &host);
     // The open shop steps aside for a menu of its own (Gateway's Appraise),

@@ -1176,8 +1176,9 @@ void the_design_loads_and_plays(const std::filesystem::path &kit)
               menu() == std::vector<std::string>{"Money", "Items", "Exit"},
           "Take asks for the money or the items");
     choose_choice(session, "Money");
-    check(party->state().wealth[4] == before[4] + 50 && party->state().wealth[5] == before[5] + 3,
-          "The party's purse takes the chest's 50 platinum and 3 gems");
+    check(party->state().wealth[4] == before[4] && party->state().wealth[3] == before[3] + 500 &&
+              party->state().wealth[5] == before[5] + 3,
+          "The party's purse takes the chest's 500 gp and 3 gems");
     check(session.continue_dialogue(session.snapshot().continue_ticket) &&
               session.snapshot().dialogue == "Items:" && menu().size() == 3,
           "With the money taken, Take lists the two items");
@@ -2515,23 +2516,23 @@ void the_town_serves_the_party(const std::filesystem::path &kit)
     }
     {
         const auto entering = party->checkpoint();
-        party->set_wealth({0, 0, 0, 0, 3391, 0, 0});
+        party->set_wealth({0, 0, 0, 0, 199999, 0, 0});
         session.place(7, 5, 3, MapDirection::north);
         session.look();
         choose_choice(session, "Buy");
         const auto quote = session.snapshot().choices.front();
-        check(quote.ends_with(" / 200000 platinum"), "UA displays the full shop quote: " + quote);
+        check(quote.ends_with(" / 2000000 gp"), "UA displays the full shop quote: " + quote);
         const auto before = pieces();
         choose_choice(session, quote);
         check(session.snapshot().dialogue.find("Not enough money.") != std::string::npos &&
-                  party->purse_gold() == 33910 && pieces() == before,
-              "The wrapped checkout still requires exactly 3,392 platinum");
+                  party->purse_gold() == 1999990 && pieces() == before,
+              "The full checkout requires exactly 2,000,000 gp");
         player.answers = {"Exit"};
         player.play();
         party->add_coins(opengold::Coin::platinum, 1);
         visit(5, 3, {"Buy", quote, "Exit"});
         check(player.heard("FIGHTER 1 buys") && party->purse_gold() == 0 && pieces() > before,
-              "An accepted 200,000 platinum quote costs 3,392 at DOS checkout");
+              "An accepted 2,000,000 gp quote charges exactly that amount");
         party->restore(entering);
     }
     {
@@ -2621,7 +2622,7 @@ void the_town_serves_the_party(const std::filesystem::path &kit)
               "The shop refuses an intact bundle without quoting or charging");
 
         offer("Sell", id);
-        check(session.snapshot().dialogue.find("250 platinum") != std::string::npos,
+        check(session.snapshot().dialogue.find("2500 gp") != std::string::npos,
               "Sale quotes half the native 500 platinum value");
         choose_choice(session, "No");
         finish();
@@ -2679,8 +2680,8 @@ void the_town_serves_the_party(const std::filesystem::path &kit)
         wounded.roster.front().vitals.hit_points = maximum - 1;
         party->restore(std::move(wounded));
         party->set_wealth({0, 0, 0, 0, 150, 0, 0});
-        visit(4, 1, {"Donate", "Heal", "Cure Light Wounds / 20 platinum", "FIGHTER 1", "Yes", "Leave"},
-              {"100"});
+        visit(4, 1, {"Donate", "Heal", "Cure Light Wounds / 200 gp", "FIGHTER 1", "Yes", "Leave"},
+              {"1000"});
         check(player.heard("Thank you for your generous donation.") &&
                   player.heard("FIGHTER 1 is cured.") && player.heard("THE PRIESTS BLESS YOU.") &&
                   party->purse_gold() == 300 && party->member(first).vitals.hit_points == maximum &&
@@ -2689,14 +2690,14 @@ void the_town_serves_the_party(const std::filesystem::path &kit)
         visit(4, 1, {"Donate", "Leave"}, {"0"});
         check(!player.heard("THE PRIESTS BLESS YOU.") && party->purse_gold() == 300,
               "A canceled donation cannot retrigger the teleport");
-        visit(4, 1, {"Donate", "Leave"}, {"100"});
+        visit(4, 1, {"Donate", "Leave"}, {"1000"});
         check(player.heard("Not enough money.") && !player.heard("THE PRIESTS BLESS YOU.") &&
                   party->purse_gold() == 300, "An unaffordable donation earns no threshold credit");
         party->set_wealth({0, 0, 0, 0, 100, 0, 0});
-        visit(4, 1, {"Donate", "Leave"}, {"99"});
-        check(!player.heard("THE PRIESTS BLESS YOU.") && party->purse_gold() == 10 &&
+        visit(4, 1, {"Donate", "Leave"}, {"999"});
+        check(!player.heard("THE PRIESTS BLESS YOU.") && party->purse_gold() == 1 &&
                   session.snapshot().pose.x == 4 && session.snapshot().pose.y == 1,
-              "Leaving one platinum below the threshold retains the counter without teleporting");
+              "Leaving one gold piece below the threshold retains the counter without teleporting");
         visit(4, 1, {"Donate", "Donate", "Leave"}, {"1", "0"});
         check(player.heard("THE PRIESTS BLESS YOU.") && party->purse_gold() == 0 &&
                   session.snapshot().pose.x == 7 && session.snapshot().pose.y == 13,
@@ -2713,12 +2714,12 @@ void the_town_serves_the_party(const std::filesystem::path &kit)
     party->add_coins(opengold::Coin::platinum, 1500);
     const auto before_restoration =
         opengold::gold_value(party->state().wealth, party->coin_rates());
-    visit(4, 1, {"Heal", "Restoration / 1500 platinum", "FIGHTER 1", "No", "Leave"});
-    check(player.heard("Restoration costs 1500 platinum. Pay for the cure?") &&
+    visit(4, 1, {"Heal", "Restoration / 15000 gp", "FIGHTER 1", "No", "Leave"});
+    check(player.heard("Restoration costs 15000 gp. Pay for the cure?") &&
               party->purse_gold() == before_restoration &&
               party->member(first).character.sheet().level == level_before_drain - 1,
           "Declining an eligible paid cure preserves the purse and the patient's condition");
-    visit(4, 1, {"Heal", "Restoration / 1500 platinum", "FIGHTER 1", "Yes", "Leave"});
+    visit(4, 1, {"Heal", "Restoration / 15000 gp", "FIGHTER 1", "Yes", "Leave"});
     check(player.heard("FIGHTER 1 is cured.") &&
               party->member(first).character.sheet().level == level_before_drain,
           "The temple's Restoration gives the drained level back");
@@ -2753,7 +2754,7 @@ void the_town_serves_the_party(const std::filesystem::path &kit)
             visit(fifth_level ? 3 : 4, fifth_level ? 3 : 1, std::move(answers));
         };
         const auto elf = healthy.slots[1];
-        for (const auto &service : {"Raise Dead / 1100 platinum", "Resurrection / 2000 platinum"})
+        for (const auto &service : {"Raise Dead / 11000 gp", "Resurrection / 20000 gp"})
         {
             die(elf);
             party->set_wealth({0, 0, 0, 0, 2000, 0, 0});
@@ -2801,8 +2802,9 @@ void the_town_serves_the_party(const std::filesystem::path &kit)
             party->restore(std::move(state));
             const unsigned fee = dead ? 200 : 400;
             party->set_wealth({0, 0, 0, 0, fee - 1, 0, 0});
-            const std::vector<std::string> answers{"Heal", "Neutralize Poison / " + std::to_string(fee) +
-                                                  " platinum", "FIGHTER 1", "Yes", "Leave"};
+            const std::vector<std::string> answers{
+                "Heal", "Neutralize Poison / " + std::to_string(fee * 10) + " gp", "FIGHTER 1",
+                "Yes", "Leave"};
             visit(4, dead ? 1 : 3, answers);
             check(party->member(first).vitals.resources == original::rested_state(conditions) &&
                       party->state().wealth[4] == fee - 1, "Unaffordable poison treatment leaves the patient alone");
@@ -2819,12 +2821,12 @@ void the_town_serves_the_party(const std::filesystem::path &kit)
         party->restore(healthy);
         die(first);
         party->set_wealth({0, 0, 0, 0, 1999, 0, 0});
-        visit_for("Resurrection / 2000 platinum", "FIGHTER 1", true);
+        visit_for("Resurrection / 20000 gp", "FIGHTER 1", true);
         check(party->member(first).vitals.dead && party->state().wealth[4] == 1999 &&
                   player.heard("Not enough money."),
               "The temple refuses an underpaid Resurrection");
         party->add_coins(Coin::platinum, 1);
-        visit_for("Resurrection / 2000 platinum", "FIGHTER 1", true);
+        visit_for("Resurrection / 20000 gp", "FIGHTER 1", true);
         reload();
         const auto &raised = party->member(first);
         check(!raised.vitals.dead && raised.vitals.hit_points == sheet.hit_points &&
@@ -2842,7 +2844,7 @@ void the_town_serves_the_party(const std::filesystem::path &kit)
         }
         die(first);
         party->set_wealth({0, 0, 0, 0, 1100, 0, 0});
-        visit_for("Raise Dead / 1100 platinum", "FIGHTER 1", true);
+        visit_for("Raise Dead / 11000 gp", "FIGHTER 1", true);
         reload();
         const auto &raised_again = party->member(first);
         check(!raised_again.vitals.dead && raised_again.vitals.hit_points == 1 &&
@@ -2852,7 +2854,7 @@ void the_town_serves_the_party(const std::filesystem::path &kit)
               "Raise Dead takes the last point of Constitution and returns the patient at one HP");
         die(first);
         party->set_wealth({0, 0, 0, 0, 2000, 0, 0});
-        for (const auto &service : {"Raise Dead / 1100 platinum", "Resurrection / 2000 platinum"})
+        for (const auto &service : {"Raise Dead / 11000 gp", "Resurrection / 20000 gp"})
         {
             visit_for(service, "FIGHTER 1", false);
             check(party->member(first).vitals.dead && party->state().wealth[4] == 2000,
@@ -2860,7 +2862,7 @@ void the_town_serves_the_party(const std::filesystem::path &kit)
         }
         party->restore(healthy);
         die(first);
-        visit(2, 3, {"Heal", "Raise Dead / 0 platinum", "FIGHTER 1", "Leave"});
+        visit(2, 3, {"Heal", "Raise Dead / 0 gp", "FIGHTER 1", "Leave"});
         check(!party->member(first).vitals.dead && party->state().wealth == healthy.wealth &&
                   !player.heard("Pay for the cure?"),
               "A free service cures immediately and returns to the temple menu");
@@ -2899,9 +2901,10 @@ void the_town_serves_the_party(const std::filesystem::path &kit)
         }
         party->restore(healthy);
     }
+    party->add_coins(opengold::Coin::gold, 1);
     const auto purse = party->state().wealth;
     visit(5, 1, {"Money", "Exit"});
-    check(party->state().wealth[4] == 0 && party->state().wealth[5] == 0, "The vault keeps money");
+    check(party->state().wealth == opengold::Purse{}, "The vault keeps gold and legacy coins");
     visit(5, 1, {"Take", "Exit"});
     check(party->state().wealth == purse, "The vault gives it back");
     // Appraise at the shop: a gem sold for its value in platinum, a jewel
@@ -2916,7 +2919,7 @@ void the_town_serves_the_party(const std::filesystem::path &kit)
               player.heard("The jewel is valued at"),
           "The shop appraises a gem and a jewel");
     check(appraised[5] == before_appraisal[5] - 1 && appraised[6] == before_appraisal[6] - 1 &&
-              appraised[4] >= before_appraisal[4] + 5,
+              appraised[3] >= before_appraisal[3] + 50,
           "The gem is sold and the jewel kept");
     const auto kept_jewel = [&party, first]
     {
@@ -3597,7 +3600,20 @@ void a_game_saves_and_loads(const std::filesystem::path &kit)
     first.place(5, 4, 9, MapDirection::north);
     check(first.explore(ExplorationCommand::turn_right), "The party turns");
     const opengold::DesignSave saved_design{design.string(), first.saved_state()};
-    // Only the current layout of a design's state loads: an older one is refused.
+    // A version 4 vault stored just platinum, gems and jewelry. Keep all
+    // of its contents and translate the accumulated tithe into gold.
+    auto legacy = saved_design.state;
+    legacy.replace(0, ua::UaSession::saved_state_format.size(), "UA-STATE 4");
+    std::size_t ledger = 0;
+    for (unsigned line = 0; line < 4; ++line)
+    {
+        ledger = legacy.find('\n', ledger) + 1;
+    }
+    legacy.replace(ledger, legacy.find('\n', ledger) - ledger, "11 5 2 3 0 0");
+    auto migrated = ua::UaSession::resume(files, legacy);
+    check(migrated.saved_state().find("\n110 0 0 0 0 5 2 3 0 0\n") != std::string::npos,
+          "A legacy save keeps every vault coin and the value of the running donation total");
+    // Version 3 used an older incompatible design layout.
     auto older_state = saved_design.state;
     older_state.replace(0, ua::UaSession::saved_state_format.size(), "UA-STATE 3");
     bool older_refused = false;

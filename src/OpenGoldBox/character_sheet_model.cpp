@@ -123,51 +123,22 @@ std::vector<Message> identity_of(const rules::CharacterSheet &sheet)
             translated(sheet.alignment)};
 }
 
-// The coin a title's money is kept in, which an empty purse shows none of:
-// Krynn's steel, which its records keep where the others keep platinum; the
-// platinum that is the only coin of the 256-color games and the kit; gold.
-Coin main_coin(GoldBoxGame game)
+std::vector<Message> holdings_of(const Purse &purse, const CoinRates &rates, GoldBoxGame game)
 {
-    return krynn_game(game) || vga_engine(game) || game == GoldBoxGame::unlimited_adventures
-               ? Coin::platinum
-               : Coin::gold;
-}
-
-// Each kind of money held, as the purse stores it and under the name its
-// game gives that place (gdconsts.pas, moneyNames): the largest coin first,
-// then gems and jewelry. No worth is worked out.
-std::vector<Message> holdings_of(const Purse &purse, GoldBoxGame game)
-{
-    static constexpr std::array<const char *, 7> realms{
-        N_("{count} cp"), N_("{count} sp"),   N_("{count} ep"),     N_("{count} gp"),
-        N_("{count} pp"), N_("Gems {count}"), N_("Jewelry {count}")};
-    static constexpr std::array<const char *, 7> krynn{
-        N_("{count} silver"), N_("{count} copper"), N_("{count} bronze"), N_("{count} platinum"),
-        N_("{count} steel"),  N_("Gems {count}"),   N_("Jewelry {count}")};
-    const auto &names = krynn_game(game) ? krynn : realms;
-    const auto held = [&](std::size_t kind) -> Message
+    const auto currency = is_buck_rogers(game) ? N_("{count} credits")
+                          : rates.price_coin == static_cast<std::size_t>(Coin::platinum)
+                              ? N_("{count} steel")
+                              : N_("{count} gp");
+    std::vector<Message> holdings{
+        {currency, {{"count", grouped_text(gold_value(purse, rates)), false}}, {}, {}}};
+    if (const auto gems = coins(purse, Coin::gems); gems)
     {
-        return {names[kind], {{"count", grouped_text(purse[kind]), false}}, {}, {}};
-    };
-    constexpr std::size_t coin_kinds = 5;
-    std::vector<Message> holdings;
-    for (std::size_t kind = coin_kinds; kind-- > 0;)
-    {
-        if (purse[kind] > 0)
-        {
-            holdings.push_back(held(kind));
-        }
+        holdings.push_back({N_("Gems {count}"), {{"count", grouped_text(gems), false}}, {}, {}});
     }
-    if (holdings.empty())
+    if (const auto jewelry = coins(purse, Coin::jewelry); jewelry)
     {
-        holdings.push_back(held(static_cast<std::size_t>(main_coin(game))));
-    }
-    for (std::size_t kind = coin_kinds; kind < purse.size(); ++kind)
-    {
-        if (purse[kind] > 0)
-        {
-            holdings.push_back(held(kind));
-        }
+        holdings.push_back(
+            {N_("Jewelry {count}"), {{"count", grouped_text(jewelry), false}}, {}, {}});
     }
     return holdings;
 }
@@ -893,11 +864,12 @@ CharacterSheet member_sheet(const CampaignParty &party, const PartyMember &membe
     {
         result.conditions.push_back(effect.name);
     }
-    result.money.push_back({text(N_("Party funds")), holdings_of(party.state().wealth, game)});
+    result.money.push_back(
+        {text(N_("Party funds")), holdings_of(party.state().wealth, party.coin_rates(), game)});
     if (party.uses_personal_wealth())
     {
-        result.money.push_back(
-            {text(N_("Personal money")), holdings_of(member.personal_wealth, game)});
+        result.money.push_back({text(N_("Personal money")),
+                                holdings_of(member.personal_wealth, party.coin_rates(), game)});
     }
     // An NPC takes its share of a won fight's coins, scaled by the leader's
     // Charisma (npc_takings).
@@ -1008,7 +980,8 @@ CharacterSheet character_sheet(const rules::RulesModule &rules, const Character 
     Purse own{};
     coins(own, Coin::gold) = static_cast<std::uint32_t>(std::max(numbers.gold, 0));
     coins(own, Coin::platinum) = static_cast<std::uint32_t>(std::max(numbers.platinum, 0));
-    result.money.push_back({text(N_("Money")), holdings_of(own, game)});
+    result.money.push_back(
+        {text(N_("Money")), holdings_of(own, {rules.coin_worth(), rules.price_coin()}, game)});
     // A character in no party is under no calendar, so no moon is shown.
     result.campaign = campaign_details(sheet, std::nullopt);
     return result;

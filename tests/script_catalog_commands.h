@@ -1243,7 +1243,8 @@ inline void gives_treasure(Bench &bench)
         return static_cast<unsigned>(state.wealth.at(coin));
     };
     bench.reset();
-    const auto before = total(platinum);
+    const auto rates = bench.party().coin_rates();
+    const auto before = total(rates.price_coin);
     const auto none = number(0), some = number(amount);
     auto script = bench.script();
     if (is_buck_rogers(bench.game()))
@@ -1262,7 +1263,10 @@ inline void gives_treasure(Bench &bench)
         script.op("TREASURE", {none, none, none, none, some, none, none, number(255)});
     }
     bench.run_on(script.op("COMBAT").op("EXIT"));
-    expect(total(platinum) - before, amount, "TREASURE's platinum");
+    const auto converted = whole_coins(amount * rates.worth[platinum],
+                                       rates.worth[rates.price_coin], CoinRounding::up);
+    expect(total(rates.price_coin) - before, static_cast<unsigned>(converted),
+           "TREASURE's converted coin reward");
 }
 
 inline CommandCase opens(std::string name, por::TourPhase phase, std::vector<Bytes> operands)

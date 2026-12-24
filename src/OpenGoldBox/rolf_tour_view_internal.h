@@ -13,9 +13,8 @@
 [[nodiscard]] godot::String place_name(opengold::GoldBoxGame game,
                                        const opengold::ExplorationSession *session);
 
-// What a payer paid, for what was owed, and the change.
-[[nodiscard]] godot::String
-payment_notice(const opengold::por::CoinPayment &payment,
-               opengold::GoldBoxGame game = opengold::GoldBoxGame::pool_of_radiance);
+// The amount deducted from the shared party purse.
+[[nodiscard]] godot::String payment_notice(const opengold::por::CoinPayment &payment,
+                                           const opengold::CoinRates &rates);
 
 #endif

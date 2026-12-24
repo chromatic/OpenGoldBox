@@ -742,11 +742,11 @@ void shops_appraise_gems_and_jewelry()
     check(value == 10 || value == 50 || value == 100 || value == 500 || value == 1000 ||
               value == 5000,
           "A gem is worth one of the table's values: " + std::to_string(value));
-    const auto platinum = opengold::coins(party.state().wealth, opengold::Coin::platinum);
-    choose("Sell for " + std::to_string(value / 5) + " pp");
-    check(opengold::coins(party.state().wealth, opengold::Coin::platinum) == platinum + value / 5 &&
+    const auto gold = opengold::coins(party.state().wealth, opengold::Coin::gold);
+    choose("Sell for " + std::to_string(value) + " gp");
+    check(opengold::coins(party.state().wealth, opengold::Coin::gold) == gold + value &&
               opengold::coins(party.state().wealth, opengold::Coin::gems) == 1,
-          "The sale pays a fifth of the value in platinum");
+          "The sale credits the displayed gold value");
     choose("Appraise a piece of jewelry");
     check(session.snapshot().dialogue.find("The jewelry is valued at ") != std::string::npos,
           "The jewelry is valued: " + session.snapshot().dialogue);
@@ -786,13 +786,13 @@ void temples_appraise_gems()
     };
     choose("Appraise gems and jewelry");
     choose("Appraise a gem");
-    const auto platinum = opengold::coins(party.state().wealth, opengold::Coin::platinum);
+    const auto gold = opengold::coins(party.state().wealth, opengold::Coin::gold);
     const auto choices = session.snapshot().choices;
     check(!choices.empty() && choices.front().starts_with("Sell for "),
           "The gem may be sold: " + session.snapshot().dialogue);
     choose(choices.front());
     check(opengold::coins(party.state().wealth, opengold::Coin::gems) == 0 &&
-              opengold::coins(party.state().wealth, opengold::Coin::platinum) > platinum,
+              opengold::coins(party.state().wealth, opengold::Coin::gold) > gold,
           "The temple buys the gem");
     check(session.snapshot().dialogue.find("no gems or jewelry") != std::string::npos,
           "None are left: " + session.snapshot().dialogue);

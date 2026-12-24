@@ -1031,7 +1031,7 @@ void RolfTourView::check_recovery()
         const String shown =
             required_node<RichTextLabel>(*this, "%Dialogue").call("current_passage");
         if (payments.size() != 1 || payments[0].coins.paid != opengold::Coins{0, 0, 0, 10, 0} ||
-            !shown.contains(payment_notice(payments[0])))
+            !shown.contains(payment_notice(payments[0], campaign_->coin_rates())))
         {
             throw std::runtime_error("The inn's change-making payment must be shown");
         }

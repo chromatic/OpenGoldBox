@@ -259,10 +259,12 @@ void accumulated_vga_grants(GoldBoxGame game, const std::shared_ptr<CampaignPart
 {
     const auto memory = por::ecl_memory(game);
     const auto target = memory.origin + 21;
+    const auto rates = party->coin_rates();
     for (const bool clear : {false, true})
     {
         auto start = initial;
-        start.wealth = {0, 0, 0, 0, purse_limit, 0, 0};
+        start.wealth = {};
+        start.wealth[rates.price_coin] = purse_limit;
         party->restore(std::move(start));
         std::vector<std::uint8_t> bytes(memory.record_header_size, 0);
         for (int n = 0; n < 5; ++n)
@@ -324,10 +326,12 @@ void accumulated_vga_grants(GoldBoxGame game, const std::shared_ptr<CampaignPart
         advance(restored);
         // Starting the second event first pays the earlier deferred grant into
         // the pack. Its own separate COMBAT puts a fresh grant onto the floor.
-        check(party->state().wealth[4] == 2 * (clear ? 2u : 3u) &&
+        const auto award = whole_coins((clear ? 2U : 3U) * rates.worth[4],
+                                       rates.worth[rates.price_coin], CoinRounding::up);
+        check(party->state().wealth[rates.price_coin] == 2 * award &&
                   party->state().wealth[5] == 2 * (clear ? 3u : 5u) &&
                   party->state().wealth[6] == 2 * (clear ? 4u : 7u),
-              "The deferred and new awards each pay their own three native currency sums");
+              "The deferred and new awards each pay their converted coins, gems and jewelry");
         const auto &claimed = restored.snapshot().loot_taken;
         check(!claimed.empty() && claimed.front().items.size() == (clear ? 2u : 3u),
               "Returning with room grants every stored item from the earlier event");

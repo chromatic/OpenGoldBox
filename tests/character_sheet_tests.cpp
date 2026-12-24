@@ -706,9 +706,8 @@ std::string needed(const CharacterSheet &sheet, std::size_t line = 0)
     return english(sheet.advancement.lines.at(line).experience_needed);
 }
 
-// Money reads as the purse holds it: each coin under its own name, never a
-// worth in another coin, with the gems and the jewelry.
-void money_as_held()
+// Money reads in the campaign's currency, together with gems and jewelry.
+void money_in_campaign_currency()
 {
     auto pool = pool_party();
     const auto pool_member =
@@ -717,7 +716,7 @@ void money_as_held()
     pool->add_coins(Coin::platinum, 5);
     pool->add_coins(Coin::gems, 3);
     const auto mixed = money_of(member_sheet(*pool, pool->member(pool_member)), "Party funds");
-    check(mixed == "5 pp 42 gp Gems 3", "Each coin held shows as held, then the gems: " + mixed);
+    check(mixed == "67 gp Gems 3", "Mixed coins show as gold, followed by gems: " + mixed);
     // An NPC's sheet shows the part of its share it takes, by the leader's
     // Charisma (npc_takings; the owner, 2026-12-20).
     const auto hireling = pool->recruit(
@@ -734,13 +733,13 @@ void money_as_held()
             test::sheet_character(*darkness, fighter(original::Race::human, 1, 0));
         const auto &own = *character.sheet().original;
         const auto alone = money_of(character_sheet(darkness->rule_module(), character), "Money");
-        check(own.gold == 0 && own.platinum > 0 && alone == std::to_string(own.platinum) + " pp",
-              "A Pools of Darkness character's platinum is not gold: " + alone);
+        check(own.gold == 0 && own.platinum > 0 && alone == grouped(5 * own.platinum) + " gp",
+              "A Pools of Darkness character's platinum is displayed as gold: " + alone);
         const auto id = darkness->add_pc(character);
         const auto banked = darkness->state().wealth;
         const auto funds = money_of(member_sheet(*darkness, darkness->member(id)), "Party funds");
-        check(funds == std::to_string(coins(banked, Coin::platinum)) + " pp",
-              "The party's platinum reads as platinum: " + funds);
+        check(funds == grouped(5 * coins(banked, Coin::platinum)) + " gp",
+              "The party's platinum reads as its value in gold: " + funds);
         darkness->add_coins(Coin::jewelry, 2);
         check(money_of(member_sheet(*darkness, darkness->member(id)), "Party funds") ==
                   funds + " Jewelry 2",
@@ -751,8 +750,8 @@ void money_as_held()
         const auto character = test::sheet_character(*curse, fighter(original::Race::human, 1, 0));
         const auto &own = *character.sheet().original;
         const auto alone = money_of(character_sheet(curse->rule_module(), character), "Money");
-        check(own.gold == 0 && alone == std::to_string(own.platinum) + " pp",
-              "A Curse character with platinum only shows no 0 gp: " + alone);
+        check(own.gold == 0 && alone == grouped(5 * own.platinum) + " gp",
+              "A Curse character's platinum reads as its value in gold: " + alone);
     }
     if (auto knights = party_of(GoldBoxGame::death_knights_of_krynn, "Death Knights"))
     {
@@ -1495,7 +1494,7 @@ int main()
         a_game_cap();
         other_states();
         the_display_agrees_with_the_engine();
-        money_as_held();
+        money_in_campaign_currency();
         a_thrown_melee_weapon();
         advancement_causes();
         a_dual_class_human();

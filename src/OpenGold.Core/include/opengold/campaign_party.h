@@ -496,7 +496,7 @@ class CampaignParty
     void purchase(MemberId id, const por::Equipment &item);
     // As above at `price` in shop currency, a shop's own price for the item (Secret's
     // price levels), the item keeping its value.
-    void purchase(MemberId id, const por::Equipment &item, std::uint32_t price);
+    void purchase(MemberId id, const por::Equipment &item, std::uint64_t price);
     // The member picks up `item` for nothing, from a treasure. Throws when
     // it would take the member past its carrying capacity.
     void take_item(MemberId id, const por::Equipment &item,

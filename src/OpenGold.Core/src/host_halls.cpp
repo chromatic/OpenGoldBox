@@ -294,12 +294,10 @@ bool HallService::choose_at_hall(TownServiceHost &host, std::size_t choice)
 
 namespace
 {
-// Treasures' price for the classes it would train: "Pay 400 platinum for
-// training?" (chargen.pas, TrainingMenu), five gold to the platinum.
+// Treasures' native training fee is converted to gold by its offer.
 Message treasures_fee(std::uint32_t gold)
 {
-    constexpr std::uint32_t gold_a_platinum = 5;
-    return {"Training costs {fee} platinum.", {{"fee", std::to_string(gold / gold_a_platinum)}}};
+    return {"Training costs {fee} gp.", {{"fee", std::to_string(gold)}}};
 }
 
 // What the original's hall says when it turns a member away (chargen.pas,

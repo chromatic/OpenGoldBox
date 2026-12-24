@@ -427,7 +427,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 autowrap_mode = 3
 theme_type_variation = &"LabelMuted"
-text = "Treasures of the Savage Frontier. On: a character brought from Gateway keeps its own platinum, gems and jewelry. Off: it starts with Treasures' 200 platinum."
+text = "Treasures of the Savage Frontier. On: a character brought from Gateway keeps its own money, gems and jewelry. Off: it starts with 1,000 gp."
 
 [node name="GatewayGhoulsLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2

@@ -234,6 +234,7 @@ add_library(opengold_core STATIC
     src/OpenGold.Core/src/json_document.cpp
     src/OpenGold.Core/src/creature_art.cpp src/OpenGold.Core/src/monster_bundle.cpp
     src/OpenGold.Core/src/coin_purse.cpp
+    src/OpenGold.Core/src/script_money.cpp
     src/OpenGold.Core/src/diagnostic_log.cpp
     src/OpenGold.Core/src/training_hall.cpp
     src/OpenGold.Core/src/campaign_rest.cpp
@@ -419,6 +420,10 @@ if(OPENGOLD_BUILD_TESTS)
     target_compile_definitions(opengold_scripted_npc_tests PRIVATE
         OPENGOLD_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
     add_test(NAME opengold_scripted_npc_tests COMMAND opengold_scripted_npc_tests)
+    add_executable(opengold_script_money_tests tests/script_money_tests.cpp)
+    target_include_directories(opengold_script_money_tests PRIVATE src/OpenGold.Core/src)
+    target_link_libraries(opengold_script_money_tests PRIVATE opengold_core)
+    add_test(NAME opengold_script_money_tests COMMAND opengold_script_money_tests)
     # Gateway to the Savage Frontier's campaign, played on the real files.
     add_executable(opengold_gateway_tests tests/gateway_tests.cpp)
     target_link_libraries(opengold_gateway_tests PRIVATE opengold_core opengold_rules_srd5

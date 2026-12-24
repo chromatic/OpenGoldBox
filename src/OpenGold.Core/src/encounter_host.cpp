@@ -359,7 +359,7 @@ void take_npc_shares(TourHost &tour, std::optional<PendingLoot> &loot)
             treasure.stage(std::move(staged));
         }
         tour.screen().dialogue +=
-            "\n" + npc_taking_text(tour.game(),
+            "\n" + npc_taking_text(tour.campaign()->coin_rates(),
                                    tour.campaign()->member(taking.member).character.sheet().name,
                                    taking.coins);
     }

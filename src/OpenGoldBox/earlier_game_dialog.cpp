@@ -172,15 +172,15 @@ EarlierGameTexts texts_of(GoldBoxGame earlier)
             N_("Add character from Secret of the Silver Blades"),
             N_("Choose a Secret of the Silver Blades save, then a character to bring into the party."),
             N_("No Secret of the Silver Blades game saved under the original rules was found."),
-            N_("Brings its levels, experience, spells and items, and its share of the party's platinum, gems and jewelry.")};
+            N_("Brings its levels, experience, spells and items, and its share of the party's money, gems and jewelry.")};
     case GoldBoxGame::gateway_to_the_savage_frontier:
         return {
             N_("Add character from Gateway to the Savage Frontier"),
             N_("Choose a Gateway to the Savage Frontier save, then a character to bring into the party."),
             N_("No Gateway to the Savage Frontier game saved under the original rules was found."),
             settings::gateway_money_kept()
-                ? N_("Brings its levels, experience and the items Treasures knows, and its share of the party's platinum, gems and jewelry.")
-                : N_("Brings its levels, experience and the items Treasures knows, and 200 platinum; its money stays behind.")};
+                ? N_("Brings its levels, experience and the items Treasures knows, and its share of the party's money, gems and jewelry.")
+                : N_("Brings its levels, experience and the items Treasures knows, and 1,000 gp. Its previous money stays behind.")};
     case GoldBoxGame::champions_of_krynn:
         return {
             N_("Add character from Champions of Krynn"),
@@ -205,7 +205,7 @@ EarlierGameTexts texts_of(GoldBoxGame earlier)
             N_("Add character from Pool of Radiance or Curse"),
             N_("Choose a Pool of Radiance save, or an original game's saved characters, then a character to bring into the party."),
             N_("No Pool of Radiance game saved under the original rules was found."),
-            N_("Brings its levels, experience and items, and 300 platinum; its money stays behind.")};
+            N_("Brings its levels, experience and items, and 1,500 gp. Its previous money stays behind.")};
     }
 }
 } // namespace

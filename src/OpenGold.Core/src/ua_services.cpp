@@ -268,10 +268,10 @@ bool UaSession::pay_platinum(unsigned amount)
     return true;
 }
 
-std::uint32_t UaSession::platinum_in_gold(unsigned amount) const
+std::uint64_t UaSession::platinum_in_gold(unsigned amount) const
 {
     const auto rates = party_->coin_rates();
-    return static_cast<std::uint32_t>(std::uint64_t{amount} * rates.worth[4] / rates.worth[3]);
+    return std::uint64_t{amount} * rates.worth[4] / rates.worth[rates.price_coin];
 }
 
 // How a service event ends on its own: its step back (byte 7, bit 2) and
@@ -314,7 +314,8 @@ void UaSession::training_event(const EventRecord &event, bool in_town, const Ser
 void UaSession::hall_menu(const EventRecord &event, const ServiceEnd &end)
 {
     const auto fee = rated_price(1000, event[9]);
-    say_kit({"Training costs {fee} platinum. Who will train?", {{"fee", std::to_string(fee)}}});
+    say_kit({"Training costs {fee} gp. Who will train?",
+             {{"fee", std::to_string(platinum_in_gold(fee))}}});
 
     struct Action
     {
@@ -429,7 +430,7 @@ void UaSession::train_member(const EventRecord &event, const ServiceEnd &end, un
     }
     else if (!pay_platinum(fee))
     {
-        say_kit({"Training costs {fee} platinum.", {{"fee", std::to_string(fee)}}});
+        say_kit({"Training costs {fee} gp.", {{"fee", std::to_string(platinum_in_gold(fee))}}});
     }
     else
     {
@@ -690,8 +691,9 @@ void UaSession::shop_buy(const EventRecord &event, const ServiceEnd &end)
             continue;
         }
         const auto price = shop_price(*item, event[5]);
-        choices.push_back({"{item} / {price} platinum",
-                           {{"item", item->label()}, {"price", std::to_string(price)}}});
+        choices.push_back(
+            {"{item} / {price} gp",
+             {{"item", item->label()}, {"price", std::to_string(platinum_in_gold(price))}}});
         wares.push_back(std::move(*item));
     }
     choices.push_back({"Exit", {}});
@@ -713,10 +715,9 @@ void UaSession::shop_buy(const EventRecord &event, const ServiceEnd &end)
                 }
                 const auto &item = wares[choice];
                 const auto buyer = party_->selected();
-                // DOS shop_buy stores the quoted long in an unsigned 16-bit price.
-                const auto price = static_cast<std::uint16_t>(shop_price(item, event[5]));
-                if (gold_value(party_->state().wealth, party_->coin_rates()) <
-                    platinum_in_gold(price))
+                // Charge the full displayed price, including when it exceeds a DOS word.
+                const auto quote = platinum_in_gold(shop_price(item, event[5]));
+                if (party_->shop_balance() < quote)
                 {
                     say_kit({"Not enough money.", {}});
                     back();
@@ -724,7 +725,7 @@ void UaSession::shop_buy(const EventRecord &event, const ServiceEnd &end)
                 }
                 try
                 {
-                    party_->take_item(buyer, item, ItemAcquisition::shop_or_loot);
+                    party_->purchase(buyer, item, quote);
                 }
                 catch (const std::runtime_error &)
                 {
@@ -732,7 +733,6 @@ void UaSession::shop_buy(const EventRecord &event, const ServiceEnd &end)
                     back();
                     return;
                 }
-                (void)pay_platinum(price);
                 say_kit({"{name} buys {item}.",
                          {{"name", member_name(buyer)}, {"item", item.label()}}});
                 back();
@@ -797,22 +797,23 @@ void UaSession::quote_shop_service(const EventRecord &event, const ServiceEnd &e
             wait_for_return(back);
             return;
         }
-        say_kit({"Identify {item} for 20 platinum?", {{"item", name}}});
+        say_kit({"Identify {item} for {price} gp?",
+                 {{"item", name}, {"price", std::to_string(party_->identification_fee())}}});
     }
     else
     {
         if (found != holder.item_sources.end() && found->second.stored.value != 0 &&
             found->second.stored.cursed_raw == 0)
         {
-            offer = rated_price(found->second.stored.value * carried->get().quantity, event[5]);
-            if (offer > 1)
-            {
-                offer /= 2;
-            }
+            const auto price =
+                rated_price(found->second.stored.value * carried->get().quantity, event[5]);
+            const auto gold = platinum_in_gold(price);
+            offer = static_cast<unsigned>(std::min<std::uint64_t>(
+                purse_limit, price > 1 ? whole_coins(gold, 2, CoinRounding::up) : gold));
         }
         if (offer)
         {
-            say_kit({"Sell {item} for {price} platinum?",
+            say_kit({"Sell {item} for {price} gp?",
                      {{"item", name}, {"price", std::to_string(offer)}}});
         }
         else
@@ -848,8 +849,8 @@ void UaSession::quote_shop_service(const EventRecord &event, const ServiceEnd &e
         {
             try
             {
-                party_->sell_for(seller, item, Coin::platinum, offer);
-                say_kit({"Sold for {price} platinum.", {{"price", std::to_string(offer)}}});
+                party_->sell_for(seller, item, Coin::gold, offer);
+                say_kit({"Sold for {price} gp.", {{"price", std::to_string(offer)}}});
             }
             catch (const std::runtime_error &error)
             {
@@ -954,9 +955,9 @@ void UaSession::temple_heal(const EventRecord &event, bool in_town, const Servic
         if (offer.level <= event[4])
         {
             const auto price = rated_price(offer.price, event[5]);
-            choices.push_back(
-                {"{service} / {price} platinum",
-                 {{"service", std::string(offer.name), true}, {"price", std::to_string(price)}}});
+            choices.push_back({"{service} / {price} gp",
+                               {{"service", std::string(offer.name), true},
+                                {"price", std::to_string(platinum_in_gold(price))}}});
             offered.push_back(offer);
         }
     }
@@ -991,9 +992,9 @@ void UaSession::temple_heal(const EventRecord &event, bool in_town, const Servic
                         // temple.c, temple_pay: free treatment needs no payment confirmation.
                         if (id && price && party_->temple_service_helps(id, offer.service))
                         {
-                            say_kit({"{service} costs {price} platinum. Pay for the cure?",
+                            say_kit({"{service} costs {price} gp. Pay for the cure?",
                                      {{"service", std::string(offer.name), true},
-                                      {"price", std::to_string(price)}}});
+                                      {"price", std::to_string(platinum_in_gold(price))}}});
                             ask_yes_no(finish);
                         }
                         else
@@ -1016,13 +1017,13 @@ void UaSession::cure(rules::TempleService service, unsigned price, MemberId id)
         say_kit({"Not enough money.", {}});
         return;
     }
-    party_->temple_service(id, service, platinum_in_gold(price));
+    party_->temple_service(id, service, static_cast<unsigned>(platinum_in_gold(price)));
     say_kit({"{name} is cured.", {{"name", member_name(id)}}});
 }
 
 void UaSession::donate(const EventRecord &event, bool in_town, const ServiceEnd &end)
 {
-    say_kit({"How much platinum do you donate?", {}});
+    say_kit({"How much gold do you donate?", {}});
     type_answer(true,
                 [this, event, in_town, end](std::string_view typed)
                 {
@@ -1034,10 +1035,13 @@ void UaSession::donate(const EventRecord &event, bool in_town, const ServiceEnd 
                             amount = amount * 10 + static_cast<unsigned>(c - '0');
                         }
                     }
-                    if (amount != 0 && pay_platinum(amount))
+                    const auto rates = party_->coin_rates();
+                    if (amount != 0 && gold_value(party_->state().wealth, rates) >= amount)
                     {
+                        party_->set_wealth(pay_gold(party_->state().wealth, amount, rates).purse);
                         donated_ += amount;
-                        if (!in_town && event[0xC] != 0 && donated_ >= long_at(event, 8))
+                        if (!in_town && event[0xC] != 0 &&
+                            donated_ >= std::uint64_t{long_at(event, 8)} * platinum_in_gold(1))
                         {
                             donated_ = 0;
                             temple_child_on_leave_ = event[0xC];
@@ -1158,9 +1162,9 @@ void UaSession::appraise_one(bool gem, std::function<void()> back)
                                                 });
         value = row.base + roll(row.span) - 1;
     }
-    const auto valued = std::to_string(value);
-    say_kit({gem ? "The gem is valued at {value} platinum."
-                 : "The jewel is valued at {value} platinum.",
+    const auto gold = platinum_in_gold(value);
+    const auto valued = std::to_string(gold);
+    say_kit({gem ? "The gem is valued at {value} gp." : "The jewel is valued at {value} gp.",
              {{"value", valued}}});
     por::ItemRecord stored;
     stored.type = kept_gem_type;
@@ -1178,7 +1182,7 @@ void UaSession::appraise_one(bool gem, std::function<void()> back)
         choices.push_back({"Keep", {}});
     }
     ask_kit(std::move(choices),
-            [this, value, kept, keeper, back = std::move(back)](std::size_t choice)
+            [this, gold, kept, keeper, back = std::move(back)](std::size_t choice)
             {
                 if (choice == 1)
                 {
@@ -1186,7 +1190,7 @@ void UaSession::appraise_one(bool gem, std::function<void()> back)
                 }
                 else
                 {
-                    party_->add_coins(Coin::platinum, value);
+                    party_->add_coins(Coin::gold, static_cast<unsigned>(gold));
                 }
                 appraise(back);
             });
@@ -1210,7 +1214,22 @@ namespace
 {
 
 // The vault's coins, by the party's purse.
-constexpr std::array<Coin, 3> vault_coins{Coin::platinum, Coin::gems, Coin::jewelry};
+// Both directions transfer all denominations and valuables atomically.
+bool transfer_vault_money(Purse &from, Purse &to)
+{
+    auto combined = to;
+    for (std::size_t i = 0; i < combined.size(); ++i)
+    {
+        if (from[i] > purse_limit - combined[i])
+        {
+            return false;
+        }
+        combined[i] += from[i];
+    }
+    to = combined;
+    from = {};
+    return true;
+}
 // The most items a vault holds (charview.c, the vault's Items).
 constexpr std::size_t vault_capacity = 50;
 
@@ -1221,10 +1240,10 @@ constexpr std::size_t vault_capacity = 50;
 // holds.
 void UaSession::vault_menu(const ServiceEnd &end)
 {
-    say_kit({"The vault holds {platinum} platinum, {gems} gems and {jewelry} jewelry.",
-             {{"platinum", std::to_string(vault_[0])},
-              {"gems", std::to_string(vault_[1])},
-              {"jewelry", std::to_string(vault_[2])}}});
+    say_kit({"The vault holds {amount} gp, {gems} gems and {jewelry} jewelry.",
+             {{"amount", std::to_string(gold_value(vault_, party_->coin_rates()))},
+              {"gems", std::to_string(coins(vault_, Coin::gems))},
+              {"jewelry", std::to_string(coins(vault_, Coin::jewelry))}}});
     if (!vault_items_.empty())
     {
         say_kit({"And {count} items.", {{"count", std::to_string(vault_items_.size())}}});
@@ -1248,13 +1267,14 @@ void UaSession::vault_menu(const ServiceEnd &end)
                     return;
                 }
                 auto wealth = party_->state().wealth;
-                for (std::size_t n = 0; n < vault_coins.size(); ++n)
+                if (transfer_vault_money(wealth, vault_))
                 {
-                    auto &carried = wealth[static_cast<std::size_t>(vault_coins[n])];
-                    vault_[n] += carried;
-                    carried = 0;
+                    party_->set_wealth(wealth);
                 }
-                party_->set_wealth(wealth);
+                else
+                {
+                    say_kit({"There is no room for that money.", {}});
+                }
                 vault_menu(end);
             });
 }
@@ -1314,12 +1334,14 @@ void UaSession::vault_take(const ServiceEnd &end)
     const auto take_money = [this]
     {
         auto wealth = party_->state().wealth;
-        for (std::size_t n = 0; n < vault_coins.size(); ++n)
+        if (transfer_vault_money(vault_, wealth))
         {
-            wealth[static_cast<std::size_t>(vault_coins[n])] += vault_[n];
-            vault_[n] = 0;
+            party_->set_wealth(wealth);
         }
-        party_->set_wealth(wealth);
+        else
+        {
+            say_kit({"There is no room for that money.", {}});
+        }
     };
     if (vault_items_.empty())
     {

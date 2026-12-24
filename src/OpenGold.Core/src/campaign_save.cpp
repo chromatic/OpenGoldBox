@@ -30,6 +30,10 @@ std::optional<unsigned> readable_version(std::string_view header)
     {
         return save_version;
     }
+    if (header == "65")
+    {
+        return 65;
+    }
     if (header == "64")
     {
         return 64;

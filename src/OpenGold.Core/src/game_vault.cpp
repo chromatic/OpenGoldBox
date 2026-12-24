@@ -20,11 +20,8 @@ namespace
 {
 constexpr std::array every_coin{Coin::copper,   Coin::silver, Coin::electrum, Coin::gold,
                                 Coin::platinum, Coin::gems,   Coin::jewelry};
-// The money the later originals' characters carry, and so their vaults keep:
-// platinum, gems and jewelry (Pools of Darkness's and Treasures' money.pas,
-// Death Knights' coins 4 to 6, The Dark Queen's pool). Krynn calls the
-// purse's fifth coin steel.
-constexpr std::array three_coins{Coin::platinum, Coin::gems, Coin::jewelry};
+constexpr auto currency_coins = std::span{every_coin}.first<5>();
+constexpr std::array valuables{Coin::gems, Coin::jewelry};
 // The Dark Queen's original vault holds 50 items (charview.c, Deposit); the
 // others' as many as the disk does.
 constexpr std::size_t dark_queen_vault_capacity = 50;
@@ -50,28 +47,6 @@ VaultMenuStyle menu_style(GoldBoxGame game) noexcept
     default:
         return VaultMenuStyle::later;
     }
-}
-
-// The coins a game's vault keeps.
-std::span<const Coin> kept_coins(GoldBoxGame game)
-{
-    if (menu_style(game) == VaultMenuStyle::later)
-    {
-        return three_coins;
-    }
-    return every_coin;
-}
-
-// A kind of coin as the game names it on a menu.
-const char *coin_name(GoldBoxGame game, Coin coin)
-{
-    static constexpr std::array<const char *, 7> names{"Copper",   "Silver", "Electrum", "Gold",
-                                                       "Platinum", "Gems",   "Jewelry"};
-    if (krynn_game(game) && coin == Coin::platinum)
-    {
-        return "Steel";
-    }
-    return names.at(static_cast<std::size_t>(coin));
 }
 
 // The file a vault kept outside the saved game lives in, or none for one kept
@@ -158,41 +133,17 @@ void move_coins(Purse &from, Purse &to, std::span<const Coin> kinds)
 }
 
 // What the vault's home menu says it holds.
-rules::Message vault_notice(const VaultContents &held, GoldBoxGame game)
+rules::Message vault_notice(const VaultContents &held, const CoinRates &rates)
 {
-    const auto count = [&](Coin coin)
-    {
-        return std::to_string(held.money[static_cast<std::size_t>(coin)]);
-    };
-    const auto items = std::to_string(held.items.size());
-    if (menu_style(game) == VaultMenuStyle::later)
-    {
-        if (krynn_game(game))
-        {
-            return {
-                "The vault holds {steel} steel, {gems} gems, {jewelry} jewelry and {items} items.",
-                {{"steel", count(Coin::platinum)},
-                 {"gems", count(Coin::gems)},
-                 {"jewelry", count(Coin::jewelry)},
-                 {"items", items}}};
-        }
-        return {"The vault holds {platinum} platinum, {gems} gems, {jewelry} jewelry and {items} "
-                "items.",
-                {{"platinum", count(Coin::platinum)},
-                 {"gems", count(Coin::gems)},
-                 {"jewelry", count(Coin::jewelry)},
-                 {"items", items}}};
-    }
-    return {"The vault holds {copper} copper, {silver} silver, {electrum} electrum, {gold} gold, "
-            "{platinum} platinum, {gems} gems, {jewelry} jewelry and {items} items.",
-            {{"copper", count(Coin::copper)},
-             {"silver", count(Coin::silver)},
-             {"electrum", count(Coin::electrum)},
-             {"gold", count(Coin::gold)},
-             {"platinum", count(Coin::platinum)},
-             {"gems", count(Coin::gems)},
-             {"jewelry", count(Coin::jewelry)},
-             {"items", items}}};
+    const auto coin = static_cast<Coin>(rates.price_coin);
+    return {
+        coin == Coin::platinum
+            ? "The vault holds {amount} steel, {gems} gems, {jewelry} jewelry and {items} items."
+            : "The vault holds {amount} gp, {gems} gems, {jewelry} jewelry and {items} items.",
+        {{"amount", std::to_string(gold_value(held.money, rates))},
+         {"gems", std::to_string(coins(held.money, Coin::gems))},
+         {"jewelry", std::to_string(coins(held.money, Coin::jewelry))},
+         {"items", std::to_string(held.items.size())}}};
 }
 } // namespace
 
@@ -256,8 +207,8 @@ void VaultService::show_vault(TownServiceHost &host, PoolMenu menu,
     };
     const auto &party = *host.campaign();
     const auto &wealth = party.state().wealth;
-    const bool party_has_money = holds_any(wealth, kept_coins(game));
-    const bool vault_has_money = holds_any(held.money, kept_coins(game));
+    const bool party_has_money = holds_any(wealth, every_coin);
+    const bool vault_has_money = holds_any(held.money, every_coin);
     // Each member's items that can be left, as (owner, item).
     std::vector<std::pair<MemberId, const InventoryItem *>> deposits;
     for (const auto id : party.state().slots)
@@ -277,11 +228,18 @@ void VaultService::show_vault(TownServiceHost &host, PoolMenu menu,
     }
     const auto add_coins = [&](const Purse &purse, PoolAction action)
     {
-        for (const auto coin : kept_coins(game))
+        const auto currency = static_cast<Coin>(party.coin_rates().price_coin);
+        if (holds_any(purse, currency_coins))
         {
-            if (purse[static_cast<std::size_t>(coin)] > 0)
+            add({currency == Coin::platinum ? "Steel" : "Gold", {}},
+                {action, 0, static_cast<std::uint64_t>(currency)});
+        }
+        for (const auto coin : valuables)
+        {
+            if (coins(purse, coin) > 0)
             {
-                add({coin_name(game, coin), {}}, {action, 0, static_cast<std::uint64_t>(coin)});
+                add({coin == Coin::gems ? "Gems" : "Jewelry", {}},
+                    {action, 0, static_cast<std::uint64_t>(coin)});
             }
         }
     };
@@ -301,7 +259,7 @@ void VaultService::show_vault(TownServiceHost &host, PoolMenu menu,
     }
     else if (menu == PoolMenu::home)
     {
-        notice.push_back(vault_notice(held, game));
+        notice.push_back(vault_notice(held, party.coin_rates()));
         switch (menu_style(game))
         {
         case VaultMenuStyle::secret:
@@ -499,14 +457,14 @@ void VaultService::act_at_vault(TownServiceHost &host, const PoolChoice &picked)
     case PoolAction::pool:
         // The original's Pool puts every member's money in the vault
         // (money.pas, PoolMoney); OpenGoldBox's party has one purse.
-        move_coins(wealth, held.money, kept_coins(host.game()));
+        move_coins(wealth, held.money, every_coin);
         party.set_wealth(wealth);
         host.log_player("pools the party's money in the vault");
         break;
     case PoolAction::share:
         // Gateway's Share divides the vault's money among the members
         // (money.pas, ShareMoney), which here is the party's one purse.
-        move_coins(held.money, wealth, kept_coins(host.game()));
+        move_coins(held.money, wealth, every_coin);
         party.set_wealth(wealth);
         host.log_player("shares the vault's money");
         break;
@@ -515,7 +473,9 @@ void VaultService::act_at_vault(TownServiceHost &host, const PoolChoice &picked)
         // The original leaves coins of one kind (viewchar.pas,
         // DropMoneyMenu): here all the party's coins of that kind.
         const std::array kind{static_cast<Coin>(picked.item)};
-        move_coins(wealth, held.money, kind);
+        move_coins(wealth, held.money,
+                   kind[0] == Coin::gems || kind[0] == Coin::jewelry ? std::span<const Coin>{kind}
+                                                                     : currency_coins);
         party.set_wealth(wealth);
         host.log_player("leaves money in the vault");
         break;
@@ -539,7 +499,9 @@ void VaultService::act_at_vault(TownServiceHost &host, const PoolChoice &picked)
         // The original asks how many (money.pas, TakeMoneyMenu); here all of
         // that kind.
         const std::array kind{static_cast<Coin>(picked.item)};
-        move_coins(held.money, wealth, kind);
+        move_coins(held.money, wealth,
+                   kind[0] == Coin::gems || kind[0] == Coin::jewelry ? std::span<const Coin>{kind}
+                                                                     : currency_coins);
         party.set_wealth(wealth);
         host.log_player("takes money from the vault");
         break;

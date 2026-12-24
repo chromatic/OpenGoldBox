@@ -701,6 +701,25 @@ void script_payment_tests()
     check(party->state().wealth == Purse{0, 96, 0, 135, 0, 0, 0} &&
               reading.snapshot().payments.empty(),
           "Events that only read coins never change the purse");
+
+    const CoinRates original_rates{{1, 10, 100, 200, 1000}};
+    const Purse legacy{140, 13, 0, 6, 1, 0, 0};
+    auto written = script_coins(legacy, original_rates);
+    written[0] += 30;
+    written[1] += 4;
+    check(settle_script_gold(legacy, written, original_rates).purse ==
+              Purse{140, 13, 0, 7, 1, 0, 0},
+          "Two fractional script rewards are combined and credited as one gold piece");
+    written = script_coins(legacy, original_rates);
+    written[0] -= 50;
+    written[1] -= 4;
+    check(settle_script_gold(legacy, written, original_rates).purse == legacy,
+          "A combined script charge below one gold piece costs zero");
+    written[2] -= 2;
+    const auto rounded = settle_script_gold(legacy, written, original_rates);
+    check(rounded.purse == Purse{140, 13, 0, 5, 1, 0, 0} && rounded.exchange &&
+              rounded.exchange->owed == Coins{0, 0, 0, 1, 0},
+          "A mixed script charge is rounded down once and reports the amount taken");
 }
 
 // Runs a synthetic event until it waits or ends, acknowledging a rollback
@@ -964,11 +983,11 @@ void script_treasure_tests()
     party->select(PartySlot{0});
     check(look(town), "The retried event completes");
     const auto paid = party->checkpoint();
-    check(paid.wealth == Purse{0, 0, 0, 0, 150, 0, 1} &&
+    check(paid.wealth == Purse{0, 0, 0, 1500, 0, 0, 1} &&
               claims_starting(paid, synthetic_treasure) == 1 &&
               town.script_variable(por::EclAddress{0x4A04}) == 255 &&
               paid.roster[0].experience == 0,
-          "The party receives 150 pp and the jewelry once, with no XP");
+          "The party receives 1,500 gp and the jewelry once, with no XP");
     const auto &arden = paid.roster[0];
     check(arden.character.inventory().items().size() == 1 && arden.item_sources.size() == 1 &&
               paid.roster[1].character.inventory().items().empty(),
@@ -1005,7 +1024,7 @@ void script_treasure_tests()
     settle_synthetic(repeat);
     check(look(repeat), "The unguarded treasure pays");
     const auto once = other->checkpoint();
-    check(look(repeat) && party_purse(other->checkpoint())[4] == 2 * party_purse(once)[4] &&
+    check(look(repeat) && party_purse(other->checkpoint())[3] == 2 * party_purse(once)[3] &&
               other->state().claimed_rewards.size() == once.claimed_rewards.size() + 1 &&
               repeat.script_diagnostics().empty(),
           "An unguarded treasure reached again pays again under an identity of its own");
@@ -1197,7 +1216,7 @@ void deferred_treasure_tests()
 {
     auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
     const auto arden = party->add_pc(character("Arden"));
-    party->set_wealth({0, 0, 0, 0, purse_limit - 100, 0, 0});
+    party->set_wealth({0, 0, 0, purse_limit - 100, 0, 0, 0});
     const auto script = treasure_program(true, false);
     auto resources = std::make_shared<por::PhlanResources>();
     resources->programs.emplace(0, script);
@@ -1206,11 +1225,11 @@ void deferred_treasure_tests()
     settle_synthetic(town);
 
     check(look(town) && town.script_variable(por::EclAddress{0x4A04}) == 255 &&
-              party->state().wealth == Purse{0, 0, 0, 0, purse_limit - 100, 0, 0} &&
+              party->state().wealth == Purse{0, 0, 0, purse_limit - 100, 0, 0, 0} &&
               claims_starting(party->checkpoint(), synthetic_treasure) == 0 &&
               town.snapshot().dialogue.find("Loot is retained") != std::string::npos,
           "A party purse without room defers the whole award and the quest still completes");
-    check(look(town) && party->state().wealth == Purse{0, 0, 0, 0, purse_limit - 100, 0, 0},
+    check(look(town) && party->state().wealth == Purse{0, 0, 0, purse_limit - 100, 0, 0, 0},
           "The award stays pending while there is no room");
 
     const auto rules = module();
@@ -1230,11 +1249,11 @@ void deferred_treasure_tests()
     {
         return reloaded->member(arden).character.inventory().items().size();
     };
-    check(look(restored) && reloaded->state().wealth == Purse{0, 0, 0, 0, 250, 0, 1} &&
+    check(look(restored) && reloaded->state().wealth == Purse{0, 0, 0, 1500, 100, 0, 1} &&
               items() == 1 && reloaded->member(arden).item_sources.size() == 1 &&
               claims_starting(reloaded->checkpoint(), synthetic_treasure) == 1,
           "Once there is room the deferred treasure and its item are collected exactly once");
-    check(look(restored) && reloaded->state().wealth == Purse{0, 0, 0, 0, 250, 0, 1} &&
+    check(look(restored) && reloaded->state().wealth == Purse{0, 0, 0, 1500, 100, 0, 1} &&
               items() == 1,
           "Collected treasure is not collected again");
 }
@@ -2660,6 +2679,7 @@ void defeat_four_orcs(Expedition &trip)
               in_slums.visited.count() == 1,
           "The Slums bring their own map, wall art and map memory");
     // The route passes (13,1), where the orcs argue over their papers.
+    const auto purse_before = party->state().wealth;
     walk_to(town, party, 12, 1);
     check(town.script_variable(por::ecl_slums_orc_victory) == 255 && orc_rewards(*party) == 2,
           "The four-orc victory sets its original flag and claims XP and loot once");
@@ -2667,7 +2687,12 @@ void defeat_four_orcs(Expedition &trip)
     {
         check(member.experience == 300, "Every fighter earns the victory XP");
     }
-    check(party->state().wealth[1] == 96, "The orcs' original silver is collected");
+    Purse raw_loot{};
+    coins(raw_loot, Coin::silver) = 96;
+    check(party->state().wealth[1] == purse_before[1] &&
+              party->state().wealth[3] ==
+                  purse_before[3] + gold_value(raw_loot, party->coin_rates(), CoinRounding::up),
+          "The orcs' silver is collected as whole gold");
     walk_to(town, party, 15, 4);
     step(town, party, 1);
     check(town.snapshot().area_id == 0 && posed(town, 0, 4, por::MapDirection::east),
@@ -3376,10 +3401,11 @@ void npc_treasure_share(const std::filesystem::path &directory)
         const unsigned gold = 140 / shares * weight * percent / 100,
                        platinum = 13 / shares * weight * percent / 100;
         auto paid = before;
-        coins(paid, Coin::gold) += 140 - gold;
-        coins(paid, Coin::platinum) += 13 - platinum;
-        const auto said = "Hireling takes " + std::to_string(gold) + " gold" +
-                          (platinum ? " and " + std::to_string(platinum) + " platinum" : "") + ".";
+        const auto platinum_worth =
+            static_cast<unsigned>(party->coin_rates().worth[4] / party->coin_rates().worth[3]);
+        coins(paid, Coin::gold) += 140 - gold + (13 - platinum) * platinum_worth;
+        const auto said =
+            "Hireling takes " + std::to_string(gold + platinum * platinum_worth) + " gp.";
         check(party->state().wealth == paid &&
                   site.snapshot().dialogue.find(said) != std::string::npos,
               "A hired NPC takes its share of a won fight's coins, and says how much");
@@ -3434,7 +3460,7 @@ void rest_at_inn(Expedition &trip)
           "The party pays exactly ten gold for the platinum, once");
     const auto &payments = town.snapshot().payments;
     check(payments.size() == 1 && payments[0].payer == "Arden" &&
-              payments[0].coins.owed == Coins{0, 0, 0, 0, 1} &&
+              payments[0].coins.owed == Coins{0, 0, 0, 10, 0} &&
               payments[0].coins.paid == Coins{0, 0, 0, 10, 0} &&
               payments[0].coins.change == Coins{},
           "The exchange is reported to the player");
@@ -3595,8 +3621,9 @@ void check_ohlo_reward(const PartyState &before, const PartyState &after)
     auto claims = before.claimed_rewards;
     claims.emplace_back(ohlo_reward);
     check(after.claimed_rewards == claims, "The hand-in claims only Ohlo's reward");
-    check(after.wealth[4] == before.wealth[4] + 150 && after.wealth[6] == before.wealth[6] + 1,
-          "The party receives Ohlo's 150 pp and jewelry");
+    check(after.wealth[3] == before.wealth[3] + 1500 && after.wealth[4] == before.wealth[4] &&
+              after.wealth[6] == before.wealth[6] + 1,
+          "The party receives Ohlo's reward as 1,500 gp and jewelry");
     const auto original_items = [](const PartyState &state)
     {
         std::size_t count = 0;
@@ -4615,10 +4642,11 @@ void city_hall_rewards(const std::filesystem::path &directory)
         const auto before = party->state().wealth;
         walk_to(town, party, 5, 5, clerk);
         auto paid = before;
-        coins(paid, Coin::gold) += 250;
-        coins(paid, Coin::platinum) += 200;
+        const auto platinum_worth =
+            static_cast<unsigned>(party->coin_rates().worth[4] / party->coin_rates().worth[3]);
+        coins(paid, Coin::gold) += 250 + 200 * platinum_worth;
         check(praised && party->state().wealth == paid && town.script_variable(flag) == 255,
-              "City Hall's clerk pays 250 gp and 200 pp for Podol Plaza");
+              "City Hall's clerk credits the full gold value for Podol Plaza");
         walk_to(town, party, 4, 5);
         walk_to(town, party, 5, 5, clerk);
         check(party->state().wealth == paid, "City Hall pays for Podol Plaza only once");
@@ -5319,10 +5347,10 @@ void play_kovel_mansion(Expedition &trip, const std::filesystem::path &directory
           "The three cabinets are opened and emptied");
     check(knocked && heard.find("NO ONE IN THE PARTY HAS THE KNOCK SPELL") == std::string::npos,
           "The wizard casts Knock on cabinet A");
-    check(party->state().wealth[std::size_t(Coin::silver)] >=
-                  wealth[std::size_t(Coin::silver)] + 1500 &&
-              party->state().wealth[std::size_t(Coin::gold)] >= wealth[std::size_t(Coin::gold)] + 1800,
-          "Cabinets B and C hold 1,500 silver and 1,800 gold pieces");
+    const Purse cabinet_money{0, 1500, 0, 1800, 0, 0, 0};
+    check(party->state().wealth[std::size_t(Coin::gold)] >=
+              wealth[std::size_t(Coin::gold)] + gold_value(cabinet_money, party->coin_rates()),
+          "Cabinets B and C pay the combined value of their silver and gold in GP");
 
     // North off the map: the wilderness at the city's northern edge.
     const auto north = edge_opening(town.map(), town.snapshot().pose, 0);

@@ -3,6 +3,7 @@
 #include "dark_queen_campaign.h"
 #include "host_services.h"
 #include "script_damage.h"
+#include "script_money.h"
 #include "opengold/original_spells.h"
 #include "opengold/krynn_calendar.h"
 #include "opengold/original_game.h"
@@ -20,6 +21,7 @@
 #include "opengold/companions.h"
 #include "opengold/game_traits.h"
 #include <algorithm>
+#include <charconv>
 #include <cstdint>
 #include <iterator>
 #include <optional>
@@ -2944,6 +2946,25 @@ bool RolfTourSession::input(std::uint64_t ticket, std::string_view value)
     if (snapshot_.taking_credits)
     {
         return buck_rogers_menus_.input_credits(*this, value);
+    }
+    std::string native_amount;
+    const auto &pending = machine_.pending_request();
+    if (campaign_ && snapshot_.number_input && pending && pending->instruction &&
+        takes_platinum_input(game(), current_script_, pending->instruction->address))
+    {
+        const auto exchange = platinum_in_purse_units(game(), campaign_->coin_rates());
+        unsigned amount{};
+        const auto parsed = std::from_chars(value.data(), value.data() + value.size(), amount);
+        if (parsed.ec != std::errc{} || parsed.ptr != value.data() + value.size() ||
+            amount % exchange != 0)
+        {
+            snapshot_.diagnostic =
+                "Enter a gold amount in multiples of " + std::to_string(exchange) + " gp.";
+            ++snapshot_.revision;
+            return false;
+        }
+        native_amount = std::to_string(amount / exchange);
+        value = native_amount;
     }
     if (!machine_.resume_input(menu_request_, value))
     {

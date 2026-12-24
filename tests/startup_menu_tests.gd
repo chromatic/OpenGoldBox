@@ -359,7 +359,7 @@ func run_checks() -> void:
 	await create_new_party(true)
 	require(current_scene != null and current_scene.name == "CharacterCreation", "Curse's button must lead on to the party")
 	# Curse's own creation under the original rules: a human may be a paladin
-	# or ranger, and starts trained up from 25,000 experience with 300 platinum.
+	# or ranger, and starts trained up from 25,000 experience with 1,500 GP.
 	var name: LineEdit = current_scene.get_node("Name")
 	name.text = "Taliesin"
 	name.text_changed.emit(name.text)
@@ -373,7 +373,7 @@ func run_checks() -> void:
 	await press("Next")
 	await press("Attributes/Main/Scroll/Body/Tables/ScoresColumn/Budget/Roll")
 	var rolled: String = current_scene.get_node("SwapHint").text
-	require(rolled.contains("Platinum 300"), "A Curse character starts with 300 platinum: " + rolled)
+	require(rolled.contains("Gold 1500"), "A Curse character starts with 1,500 GP: " + rolled)
 	# The exploration screen plays the chosen game's campaign: Curse's opening.
 	change_scene_to_file("res://scenes/rolf_tour.tscn")
 	var dialogue := ""

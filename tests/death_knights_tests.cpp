@@ -1689,12 +1689,12 @@ void gargaths_bank_opens_the_original_vault()
     check(bank.snapshot().choices == std::vector<std::string>{"Steel", "Gems", "Jewelry", "Back"},
           "Money asks which kind of coin to leave");
     choose_labelled(bank, "Steel");
-    check(party->state().wealth[4] == 0 && party->state().wealth[5] == 3,
-          "Money leaves the steel alone");
+    check(party->state().wealth[4] == 0 && party->state().wealth[0] == 0 &&
+              party->state().wealth[5] == 3,
+          "The Steel entry deposits all coin denominations and leaves gems in the purse");
     choose_labelled(bank, "Pool");
-    check(party->state().wealth[5] == 0 && party->state().wealth[6] == 0 &&
-              party->state().wealth[0] == 7,
-          "Pool leaves the gems and jewelry; the vault keeps no other coin");
+    check(party->state().wealth[5] == 0 && party->state().wealth[6] == 0,
+          "Pool deposits the remaining gems and jewelry");
     choose_labelled(bank, "Items");
     choose_labelled(bank, bank.snapshot().choices.front());
     check(party->member(hero).character.inventory().items().size() + 1 == held,

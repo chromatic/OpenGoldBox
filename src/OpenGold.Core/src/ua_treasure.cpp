@@ -156,14 +156,26 @@ void UaSession::take_treasure()
 // The party's one purse takes all the money.
 void UaSession::take_treasure_money()
 {
-    static constexpr std::array<Coin, 3> money{Coin::platinum, Coin::gems, Coin::jewelry};
-    for (std::size_t n = 0; n < money.size(); ++n)
+    const Purse offered{0, 0, 0, 0, pile_money_[0], pile_money_[1], pile_money_[2]};
+    const auto receipt = coin_receipt(offered, party_->coin_rates());
+    auto wealth = party_->state().wealth;
+    if (!receipt)
     {
-        if (pile_money_[n] != 0)
-        {
-            party_->add_coins(money[n], pile_money_[n]);
-        }
+        say_kit({"There is no room for that money.", {}});
+        treasure_menu();
+        return;
     }
+    for (std::size_t coin = 0; coin < wealth.size(); ++coin)
+    {
+        if ((*receipt)[coin] > purse_limit - wealth[coin])
+        {
+            say_kit({"There is no room for that money.", {}});
+            treasure_menu();
+            return;
+        }
+        wealth[coin] += (*receipt)[coin];
+    }
+    party_->set_wealth(wealth);
     pile_money_ = {};
     say_kit({"The party takes the money.", {}});
     wait_for_return(

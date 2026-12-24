@@ -28,10 +28,11 @@ func _initialize() -> void:
 			fight_save = true
 	call_deferred("run_checks")
 
-func require(condition: bool, message: String) -> void:
+func require(condition: bool, message: String) -> bool:
 	if not condition:
 		push_error(message)
 		quit(1)
+	return condition
 
 func settle(frames := 8) -> void:
 	for frame in range(frames): await process_frame
@@ -158,26 +159,39 @@ func readable() -> Array[int]:
 
 # In a fight the fighter reads its paper and its map from the Items list, on
 # its own turn alone, and may read again and act after it (viewchar.pas, UseItem).
-func read_in_a_fight() -> void:
-	var give_up := Time.get_ticks_msec() + 60000
-	while fight() == null and Time.get_ticks_msec() < give_up:
+func read_in_a_fight() -> bool:
+	var inputs := 0
+	while fight() == null and inputs < 80:
 		var go_on: Button = town().get_node("%Continue")
 		if exploring():
 			for step in ["Forward", "TurnAround"]:
-				if exploring() and fight() == null: await press("CampaignTown/%" + step)
+				if exploring() and fight() == null:
+					inputs += 1
+					await press("CampaignTown/%" + step)
 		elif go_on.is_visible_in_tree() and not go_on.disabled:
+			inputs += 1
 			go_on.pressed.emit()
 		await settle(4)
-	require(fight() != null, "Pacing the tunnels meets a fight")
+	if not require(fight() != null, "Pacing the tunnels meets a fight"):
+		return false
 	var others := 0
-	give_up = Time.get_ticks_msec() + 60000
-	while readable().is_empty() and Time.get_ticks_msec() < give_up:
+	var fighter_turn := false
+	while fight() != null and others < 8:
 		var end: Button = fight().get_node("%End")
 		if end.is_visible_in_tree() and not end.disabled:
+			var party_rows := fight().get_node("PartyRowsBounds")
+			var slot: int = party_rows.get("_acting_slot")
+			var rows: Array = party_rows.get("_rows")
+			if slot >= 0 and String(rows[slot]["name"]).nocasecmp_to("Fighter") == 0:
+				fighter_turn = true
+				break
+			if not require(readable().is_empty(), "Only the fighter's turn offers the lucky paper and map"):
+				return false
 			others += 1
 			end.pressed.emit()
 		await settle(4)
-	require(readable().size() == 2, "The fighter's turn offers both items, others' none: " + str(readable().size()) + " after " + str(others) + " other turns")
+	if not require(fighter_turn and readable().size() == 2, "The fighter's first turn offers both items"):
+		return false
 	var items: OptionButton = fight().get_node("%ItemAction")
 	var page: AcceptDialog = fight().get_node("%ItemPage")
 	for n in range(2):
@@ -187,16 +201,19 @@ func read_in_a_fight() -> void:
 		await settle()
 		await press("CampaignCombat/%UseItemAction")
 		var shows_map: bool = n == 1
-		require(page.visible and page.get_node("Rows/Map").visible == shows_map and page.get_node("Rows/Text").visible != shows_map,
-			"Use shows " + ("the map" if shows_map else "the lucky paper"))
-		if not shows_map:
-			require(page.get_node("Rows/Text").text.contains("@"), "The green crystal's letters are hidden")
+		if not require(page.visible and page.get_node("Rows/Map").visible == shows_map and page.get_node("Rows/Text").visible != shows_map,
+			"Use shows " + ("the map" if shows_map else "the lucky paper")):
+			return false
+		if not shows_map and not require(page.get_node("Rows/Text").text.contains("@"), "The green crystal's letters are hidden"):
+			return false
 		if OS.get_cmdline_user_args().has("--capture"):
 			await settle(20)
 			root.get_texture().get_image().save_png(camp_save + (".map.png" if shows_map else ".paper.png"))
 		page.hide()
 		await settle()
-		require(readable().size() == 2, "Reading takes no action: the fighter's turn goes on")
+		if not require(readable().size() == 2, "Reading takes no action: the fighter's turn goes on"):
+			return false
+	return true
 
 func run_checks() -> void:
 	place_save()
@@ -204,9 +221,9 @@ func run_checks() -> void:
 	await settle()
 	await continue_treasures()
 	if fight_save:
-		await read_in_a_fight()
-		print("Treasures fight passed: the lucky paper and the map are read on their bearer's turn, which goes on.")
-		quit(0)
+		if await read_in_a_fight():
+			print("Treasures fight passed: the lucky paper and the map are read on their bearer's turn, which goes on.")
+			quit(0)
 		return
 	await read_items()
 

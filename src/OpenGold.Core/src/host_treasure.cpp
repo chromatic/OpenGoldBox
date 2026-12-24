@@ -49,11 +49,17 @@ void TreasureService::claim_loot(TownServiceHost &host)
     }
     for (auto it = pending_loot_.begin(); it != pending_loot_.end();)
     {
+        if (std::ranges::find(campaign->state().claimed_rewards, it->reward_id) !=
+            campaign->state().claimed_rewards.end())
+        {
+            it = pending_loot_.erase(it);
+            continue;
+        }
         const auto before = host.held_items();
         if (campaign->award_loot(it->wealth, it->items, it->reward_id))
         {
             host.equip_gained(before);
-            LootTaken taken{.wealth = it->wealth};
+            LootTaken taken{.wealth = coin_receipt(it->wealth, campaign->coin_rates()).value()};
             for (const auto &item : it->items)
             {
                 taken.items.push_back(item.label());
@@ -88,7 +94,8 @@ void TreasureService::pile_loot(TownServiceHost &host)
         }
         if (!repeat)
         {
-            host.screen().loot_taken.push_back({.wealth = it->wealth});
+            host.screen().loot_taken.push_back(
+                {.wealth = coin_receipt(it->wealth, campaign->coin_rates()).value()});
             for (auto &item : it->items)
             {
                 treasure_pile_.push_back(std::move(item));

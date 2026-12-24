@@ -136,10 +136,12 @@ func run_checks() -> void:
 		"The save's character shows with its class and level: " + str(shown))
 	await pick(members, 0)
 	var status: Label = dialog.get_node("Margin/Rows/Status")
-	require(status.text.contains("share of the party's platinum"), "Its money comes along: " + status.text)
+	require(status.text.contains("share of the party's money"), "Its money comes along: " + status.text)
 	await press(dialog, "Margin/Rows/Buttons/Add")
 	var add: Button = dialog.get_node("Margin/Rows/Buttons/Add")
 	require(add.disabled and status.text == "Brought into the party.", "A character is brought in once: " + status.text)
+	await press(dialog, "Margin/Rows/Buttons/Close")
+	require(not dialog.visible, "Close puts the dialog away")
 
 	# The party screen shows the veteran as Pools of Darkness took it in: its
 	# dagger, boots and cloak, not the bundle, and the Secret save's money in
@@ -151,8 +153,6 @@ func run_checks() -> void:
 	var items := preload("party_inventory_helpers.gd").read(screen)
 	require(items.size() == 3, "The veteran brings its dagger, boots and cloak: " + str(items))
 	# 1,234 platinum are worth 6,170 gold; Pools of Darkness's own 200 would be 1,000.
-	require(sheet.contains("Party funds 1,234 pp"), "The save's 1,234 platinum comes along:\n" + sheet)
-	await press(dialog, "Margin/Rows/Buttons/Close")
-	require(not dialog.visible, "Close puts the dialog away")
+	require(sheet.contains("Party funds 6,170 gp"), "The save's 6,170 GP comes along:\n" + sheet)
 	print("Pools of Darkness from Secret passed: the save's character, brought in with its items and its money.")
 	quit(0)

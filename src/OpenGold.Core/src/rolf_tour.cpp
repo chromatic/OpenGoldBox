@@ -1,6 +1,7 @@
 #include "dark_queen_campaign.h"
 #include "archive_io.h"
 #include "area_loading.h"
+#include "script_money.h"
 #include "opengold/path_text.h"
 #include "opengold/diagnostic_log.h"
 #include "opengold/authored_items.h"
@@ -840,7 +841,7 @@ const std::vector<Equipment> &RolfTourSession::shop_stock() const noexcept
 
 std::uint32_t RolfTourSession::shop_price(std::size_t item) const
 {
-    return shop_service_.price(shop_service_.shop_stock().at(item));
+    return shop_service_.price(shop_service_.shop_stock().at(item), campaign_.get());
 }
 
 const std::vector<Equipment> &RolfTourSession::treasure_pile() const noexcept
@@ -1573,6 +1574,12 @@ void RolfTourSession::advance(double seconds)
             {
                 // Cleared text keeps a rune scroll on screen until the next
                 // pause, as the original drew its runes above the text.
+                if (campaign_ && request.instruction)
+                {
+                    request.text =
+                        gold_script_text(game(), current_script_, request.instruction->address,
+                                         std::move(request.text), campaign_->coin_rates());
+                }
                 if (request.clear)
                 {
                     snapshot_.dialogue = rune_scroll_;

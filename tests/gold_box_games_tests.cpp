@@ -3387,6 +3387,9 @@ const std::vector<RouteBeat> &secret_story()
         for (auto beat = route.begin() + crevasses; beat != route.end(); ++beat)
         {
             beat->reload_event = true;
+            // Reload optional patrols in the castle hall so the party still
+            // has its casters for the required fights with Oswulf.
+            beat->avoiding |= beat->map == 82 && beat->y == 8;
         }
         // Oswulf's rear guard and the Black Circle's charge (15,15) are fought
         // back to back, and the casters have spent their spells on the way.
@@ -23683,9 +23686,9 @@ bool CensusWalk::run(GoldBoxGame game) const
                             const unsigned fights_before_event = fights_fought;
                             const unsigned defeated_before_event = fights_defeated;
                             rejected_boss_win = false;
-                            reload_optional_encounter = earned_secret && beat.map == 82 &&
-                                                        beat.avoiding && beat.reload_event &&
-                                                        reload < 20;
+                            reload_optional_encounter =
+                                game == GoldBoxGame::secret_of_the_silver_blades &&
+                                beat.map == 82 && beat.avoiding && beat.reload_event && reload < 20;
                             if (earned)
                             {
                                 check(!(earned_secret || earned_gateway || earned_treasure ||
@@ -24157,7 +24160,8 @@ bool CensusWalk::run(GoldBoxGame game) const
                             // reloads a meeting that costs a member.
                             const bool lost_to_castle_guard =
                                 game == GoldBoxGame::secret_of_the_silver_blades &&
-                                !earned_secret && beat.map == 82 && beat.x == 1 && beat.y == 1 &&
+                                !earned_secret && beat.map == 82 &&
+                                ((beat.x == 1 && beat.y == 1) || beat.avoiding) &&
                                 fights_lost != lost_before;
                             const bool failed = interrupted || lost_member() || lost_healers ||
                                                 lost_to_castle_guard ||

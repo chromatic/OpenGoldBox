@@ -697,17 +697,22 @@ void appraisal(GoldBoxGame game, const std::filesystem::path &fixture_folder)
                                 : roll <= 99 ? 1000
                                              : 5000) /
                                (early ? 1 : 2);
-        const unsigned payout =
-            early || game == GoldBoxGame::secret_of_the_silver_blades ? value / 5 : value;
+        const auto rates = party->coin_rates();
+        const auto unit = static_cast<Coin>(rates.price_coin);
+        const auto multiplier = vga_engine(game) && !krynn_game(game)
+                                    ? rates.worth[4] / rates.worth[rates.price_coin]
+                                    : 1;
+        const auto payout = value * multiplier;
         choose(site, "Appraise a gem");
-        choose(site, "Sell for " + std::to_string(payout) + (krynn_game(game) ? " steel" : " pp"));
-        check(party->state().wealth[4] == payout && party->state().wealth[5] == 0,
-              "The native sale amount is paid");
+        choose(site,
+               "Sell for " + std::to_string(payout) + (unit == Coin::platinum ? " steel" : " gp"));
+        check(coins(party->state().wealth, unit) == payout && party->state().wealth[5] == 0,
+              "The displayed sale amount is paid");
         choose(site, "Appraise a piece of jewelry");
         const auto statement = site.snapshot().dialogue;
         const auto at = statement.find("valued at ");
         check(at != std::string::npos, "The appraiser quotes a value");
-        const auto jewel = std::stoul(statement.substr(at + 10));
+        const auto jewel = std::stoul(statement.substr(at + 10)) / multiplier;
         const unsigned tier = roll_die(random, 100);
         const std::array<std::array<unsigned, 3>, 7> jewelry{{{10, 100, 900},
                                                               {20, 200, 1000},
