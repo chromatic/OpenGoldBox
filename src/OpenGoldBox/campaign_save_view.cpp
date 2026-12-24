@@ -495,6 +495,7 @@ void CharacterCreationView::load_campaign_bytes(const std::string &bytes)
     }
     roster_index_ = 0;
     party_open_ = true;
+    loaded_campaign_ = true;
     required_node<Button>(*this, "ReturnParty").hide();
     required_node<Control>(*this, "PartyPanel").show();
     error_ = i18n::text("Campaign loaded.");
@@ -616,6 +617,11 @@ void CharacterCreationView::load_checkpoint_check()
     {
         auto path = directory / (std::string(name) + ".ogs");
         load_campaign(path);
+        if (required_node<Button>(*this, "PartyPanel/ActionRow2/Explore").get_text() !=
+            i18n::text(N_("Resume Adventuring")))
+        {
+            throw std::runtime_error("The loaded roster must offer Resume Adventuring");
+        }
         auto *town = &required_node<RolfTourView>(*this, "CampaignTown");
         const auto before = encoded_campaign(application_settings(*this), *campaign_, town);
         if (before != read_campaign_file(path))

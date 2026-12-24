@@ -252,6 +252,7 @@ class CharacterCreationView : public godot::Control
     std::shared_ptr<opengold::CampaignParty> campaign_;
     std::size_t roster_index_{};
     bool party_open_{}, added_to_party_{}, party_check_{};
+    bool loaded_campaign_{};
     bool equipment_art_check_{};
     void equipment_art_check();
     unsigned party_check_stage_{};

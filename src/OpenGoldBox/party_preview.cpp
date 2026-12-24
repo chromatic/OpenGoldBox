@@ -792,6 +792,9 @@ void CharacterCreationView::refresh_party()
         required_node<Button>(*this, gs(std::string("PartyPanel/ActionRow2/") + name))
             .set_disabled(state.roster.empty());
     }
+    required_node<Button>(*this, "PartyPanel/ActionRow2/Explore")
+        .set_text(
+            i18n::text(loaded_campaign_ ? N_("Resume Adventuring") : N_("Begin Adventuring")));
     // Curse adds characters from Pool of Radiance and its own original
     // saves, Secret from Curse,
     // Treasures from Gateway, Pools of Darkness from Secret, the Krynn games
@@ -1873,6 +1876,11 @@ void CharacterCreationView::party_check()
         break;
     }
     case 1:
+        if (required_node<Button>(*this, "PartyPanel/ActionRow2/Explore").get_text() !=
+            i18n::text(N_("Begin Adventuring")))
+        {
+            throw std::runtime_error("The newly created roster must offer Begin Adventuring");
+        }
         press("PartyPanel/ActionRow2/Explore");
         ++party_check_stage_;
         break;

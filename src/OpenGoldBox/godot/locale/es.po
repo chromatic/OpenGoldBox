@@ -13259,6 +13259,10 @@ msgstr "Apresado (Telaraña)"
 msgid "Restrained until it escapes or the spell ends."
 msgstr "Apresado hasta que escape o termine el conjuro."
 
+#: src/OpenGoldBox/party_preview.cpp:796
+msgid "Resume Adventuring"
+msgstr "Reanudar la aventura"
+
 #: src/OpenGold.Rules.Original/src/spells.cpp:218 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Resurrection"
 msgstr "Resurrección"
