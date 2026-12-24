@@ -72,7 +72,7 @@ func run_checks() -> void:
             var hint: Label = current_scene.get_node("Prompt" if demo else "%Footer")
             require("10" in hint.text, "Arrow movement spends five feet of free allowance")
             await key(root, KEY_ESCAPE)
-            require(finish.text == ("End turn" if locale == "en" else "Terminar turno") and not finish.disabled, "Escape completes free move without ending turn")
+            require(finish.text == ("End turn (Enter)" if locale == "en" else "Terminar turno (Intro)") and not finish.disabled, "Escape completes free move without ending turn")
             await load_fixture()
             var point: Vector2
             if demo:
@@ -89,5 +89,5 @@ func run_checks() -> void:
             require("10" in hint.text, "Clicking a legal battlefield destination spends free movement")
             await load_fixture()
             finish.grab_focus(); await key(root, KEY_SPACE)
-            require(finish.text == ("End turn" if locale == "en" else "Terminar turno"), "Finish supports standard keyboard activation")
+            require(finish.text == ("End turn (Enter)" if locale == "en" else "Terminar turno (Intro)"), "Finish supports standard keyboard activation")
     cleanup(); print("Champion controls passed"); quit()

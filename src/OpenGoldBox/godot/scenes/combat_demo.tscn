@@ -560,25 +560,34 @@ theme_type_variation = &"HFlowContainerGap10x8"
 [node name="End" type="Button" parent="CommandScroll/Rows/TurnCommands"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(174, 36)
-text = "End turn"
+tooltip_text = "End the current turn and give up remaining movement and actions (Enter)."
+text = "End turn (Enter)"
 [node name="TakeControl" type="Button" parent="CommandScroll/Rows/TurnCommands"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(174, 36)
+tooltip_text = "Return control of the party to the player (Space during a Quick turn)."
 text = "Take control"
 [node name="Quick" type="Button" parent="CommandScroll/Rows/TurnCommands"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(130, 36)
-text = "Quick"
+tooltip_text = "Let the computer control the selected party member (Q)."
+text = "Quick (Q)"
+[node name="QuickAll" type="Button" parent="CommandScroll/Rows/TurnCommands"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(130, 36)
+tooltip_text = "Let the computer control the whole party (Shift+Q)."
+text = "Quick All (Shift+Q)"
 [node name="QuickMagic" type="Button" parent="CommandScroll/Rows/TurnCommands"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(184, 36)
+tooltip_text = "Allow the computer to cast spells on Quick turns (M)."
 text = "Quick magic: Off"
 [node name="View" type="Button" parent="CommandScroll/Rows/TurnCommands"]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(130, 36)
 tooltip_text = "The selected member's character sheet (V)."
-text = "View"
+text = "View (V)"
 [node name="Flee" type="Button" parent="CommandScroll/Rows/TurnCommands"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(174, 36)
@@ -726,6 +735,7 @@ visible = false
 unique_name_in_owner = true
 custom_minimum_size = Vector2(110, 36)
 visible = false
+tooltip_text = "Perform the selected item action, or choose its target."
 text = "Use"
 
 [node name="ItemPage" parent="." instance=ExtResource("97_item_page")]

@@ -588,14 +588,28 @@ void CombatView::set_member_quick(EntityId id)
     }
 }
 
-// The on-screen Quick button applies to the acting member.
+// Quick applies to the selected member, or the acting member if no one is selected.
 void CombatView::quick()
 {
     if (!demo_ || !demo_->has_combat())
     {
         return;
     }
-    set_member_quick(demo_.snapshot().actor);
+    set_member_quick(selected_ ? selected_ : demo_.snapshot().actor);
+    error_.clear();
+    refresh();
+}
+
+void CombatView::quick_all()
+{
+    if (!demo_ || !demo_->has_combat() || demo_.snapshot().outcome != Outcome::ongoing)
+    {
+        return;
+    }
+    for (const auto &member : demo_.snapshot().combatants)
+    {
+        set_member_quick(member.id);
+    }
     error_.clear();
     refresh();
 }
@@ -646,17 +660,12 @@ bool CombatView::quick_key(Key key, bool shift)
     {
         if (shift)
         {
-            for (const auto &member : state.combatants)
-            {
-                set_member_quick(member.id);
-            }
+            quick_all();
         }
         else
         {
-            set_member_quick(selected_ ? selected_ : state.actor);
+            quick();
         }
-        error_.clear();
-        refresh();
         return true;
     }
     if (key == Key::KEY_M)
@@ -940,6 +949,8 @@ void CombatView::_ready()
         .connect("pressed", presentation::guarded(this, &CombatView::flee));
     required_node<Button>(*this, "%Quick")
         .connect("pressed", presentation::guarded(this, &CombatView::quick));
+    required_node<Button>(*this, "%QuickAll")
+        .connect("pressed", presentation::guarded(this, &CombatView::quick_all));
     required_node<Button>(*this, "%TakeControl")
         .connect("pressed", presentation::guarded(this, &CombatView::take_control));
     required_node<Button>(*this, "%QuickMagic")
@@ -3929,7 +3940,7 @@ void CombatView::refresh()
         .set_text(i18n::text(s.effect_targeting                      ? N_("Skip effect")
                              : s.spell_targeting || s.area_targeting ? N_("Cast spell")
                              : s.free_movement                       ? "Finish free move"
-                                                                     : "End turn"));
+                                                                     : "End turn (Enter)"));
     if (s.free_movement)
     {
         mode_ = "move";
@@ -4228,6 +4239,8 @@ void CombatView::refresh()
             loaded && s.outcome == Outcome::ongoing && s.reaction_pending && player;
         required_node<Button>(*this, "%End").set_visible(party_turn && !reaction && !flee_mode_);
         required_node<Button>(*this, "%Quick").set_visible(party_turn && !reaction && !flee_mode_);
+        required_node<Button>(*this, "%QuickAll")
+            .set_visible(party_turn && !reaction && !flee_mode_);
         required_node<Button>(*this, "%TakeControl").set_visible(computer);
         // M switches it on any turn; the button shows while the computer plays.
         required_node<Button>(*this, "%QuickMagic").set_visible(computer);

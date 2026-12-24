@@ -58,7 +58,7 @@ func run_checks() -> void:
         await load_fixture("quick-party")
         require(current_scene.ally_controls().size() == 1, "The second party combatant is present")
         var computer := tr("{name} fights under computer control (Quick). Space or Take control: play the party yourself.").format({"name": "Hero"})
-        require(shown("Quick") and not shown("TakeControl") and not shown("QuickMagic"),
+        require(shown("Quick") and shown("QuickAll") and not shown("TakeControl") and not shown("QuickMagic"),
             "A member's turn offers Quick: " + locale)
         current_scene.get_node("%Quick").pressed.emit(); await settle()
         require(prompt() == computer and shown("TakeControl") and not shown("Quick") and
@@ -76,6 +76,13 @@ func run_checks() -> void:
         await key(KEY_Q, true)
         require(shown("TakeControl") and current_scene.ally_controls()[0]["quick"],
             "Shift+Q puts the entire party on Quick")
+        await key(KEY_SPACE)
+        var quick_all: Button = current_scene.get_node("%QuickAll")
+        require(quick_all.tooltip_text.contains("Shift+Q") and quick_all.text.contains("Shift+Q"),
+            "Quick All explains its keyboard shortcut")
+        quick_all.pressed.emit(); await settle()
+        require(shown("TakeControl") and current_scene.ally_controls()[0]["quick"],
+            "Clicking Quick All matches Shift+Q")
         var log: String = current_scene.get_node("%Log").get_parsed_text()
         current_scene.set_process(true)
         for frame in range(240):

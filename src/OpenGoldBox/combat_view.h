@@ -272,6 +272,7 @@ class CombatView : public godot::Control
     [[nodiscard]] godot::Array ally_controls() const;
     [[nodiscard]] bool quick_magic() const;
     void quick();
+    void quick_all();
     void take_control();
     void toggle_quick_magic();
     [[nodiscard]] bool quick_turn(const opengold::rules::Snapshot &state) const;
