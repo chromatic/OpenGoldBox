@@ -1103,6 +1103,7 @@ struct CombatantView
     // A character's weapon in hand, by item key; empty with none. Its sprite shows
     // this and its shield, so what it holds and what it shows cannot differ.
     std::string weapon_in_hand;
+    std::string weapon_in_hand_name; // Display name of the item actually held.
     // The art a monster shows, which has weapon sets rather than items (#274).
     WeaponSetShown weapon_set_shown{WeaponSetShown::staged};
     // The computer plays it whatever the player chose: a Treasures lover in a

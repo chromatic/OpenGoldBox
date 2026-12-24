@@ -3511,81 +3511,38 @@ void CombatView::update_hover(const Vector2 &pointer)
     {
         return;
     }
-    const auto npc = [&](EntityId id) -> std::optional<std::reference_wrapper<const PartyMember>>
-    {
-        if (!campaign_)
-        {
-            return {};
-        }
-        const auto &roster = campaign_->state().roster;
-        const auto member =
-            std::find_if(roster.begin(), roster.end(),
-                         [&](const auto &candidate)
-                         {
-                             return candidate.id == id && !candidate.npc_source.empty();
-                         });
-        return member == roster.end() ? std::nullopt : std::optional{std::cref(*member)};
-    };
-    const auto found = std::find_if(state.combatants.begin(), state.combatants.end(),
-                                    [&](const auto &actor)
-                                    {
-                                        return !actor.dead && !actor.fled && !actor.surrendered &&
-                                               rules::covers(actor.cell, actor.footprint, cell) &&
-                                               (actor.side == rules::Side::opposition ||
-                                                npc(actor.id).has_value());
-                                    });
+    const auto found =
+        std::ranges::find_if(state.combatants,
+                             [&](const CombatantView &actor)
+                             {
+                                 return !actor.dead && !actor.fled && !actor.surrendered &&
+                                        !actor.banished && actor.status != "waiting" &&
+                                        rules::covers(actor.cell, actor.footprint, cell);
+                             });
     if (found == state.combatants.end())
     {
         return;
     }
-    const auto npc_member = npc(found->id);
-    const auto closest = std::min_element(
-        state.combatants.begin(), state.combatants.end(),
-        [&](const auto &a, const auto &b)
-        {
-            const auto distance = [&](const CombatantView &target)
-            {
-                if (target.side != rules::Side::party || !target.conscious)
-                {
-                    return std::numeric_limits<int>::max();
-                }
-                return std::max(std::abs(target.cell.x - cell.x), std::abs(target.cell.y - cell.y));
-            };
-            return distance(a) < distance(b);
-        });
-    const bool adjacent =
-        closest != state.combatants.end() && closest->side == rules::Side::party &&
-        closest->conscious &&
-        std::max(std::abs(closest->cell.x - cell.x), std::abs(closest->cell.y - cell.y)) <= 1;
-    const auto &weapon =
-        adjacent || !found->ranged_attack_available ? found->melee_weapon : found->ranged_weapon;
-    String type = found->type_name.empty() ? gs(found->name) : i18n::text(found->type_name);
-    String weapon_name = weapon.empty() ? i18n::text("Unspecified") : i18n::text(weapon);
-    if (npc_member)
+    String weapon = i18n::text(found->weapon_in_hand_name);
+    if (weapon.is_empty() && found->weapon_in_hand.empty())
     {
-        type = gs(found->name) + " (" + i18n::text("NPC") + ")";
-        weapon_name = i18n::text("Unarmed");
-        for (const auto id : npc_member->get().equipped)
-        {
-            if (const auto item = npc_member->get().character.inventory().find(id))
-            {
-                const auto key = opengold::rules::base_item_key(item->get().definition_id);
-                if (key == "longsword" || key == "shortsword" || key == "short_sword" ||
-                    key == "dagger" || key == "mace" || key == "quarterstaff" ||
-                    key == "scimitar" || key == "shortbow" || key == "longbow")
-                {
-                    weapon_name = gs(item->get().name);
-                    break;
-                }
-            }
-        }
+        // An authored monster's weapons follow the set it last used for its
+        // sprite. An undecided set starts with its known melee weapon.
+        const bool ranged = found->weapon_set_shown == rules::WeaponSetShown::ranged ||
+                            (found->weapon_set_shown == rules::WeaponSetShown::staged &&
+                             found->melee_weapon.empty());
+        weapon = i18n::text(ranged ? found->ranged_weapon : found->melee_weapon);
     }
-    auto details = i18n::format("{type}\nAC {ac}  HP {hp}/{maximum}\nWeapon: {weapon}",
-                                {{"type", type},
-                                 {"ac", found->armor_class},
-                                 {"hp", found->hit_points},
-                                 {"maximum", found->max_hit_points},
-                                 {"weapon", weapon_name}});
+    auto details = i18n::format(
+        "{type}\nAC {ac}  HP {hp}/{maximum}",
+        {{"type", found->name.empty() ? i18n::text(found->type_name) : gs(found->name)},
+         {"ac", found->armor_class},
+         {"hp", found->hit_points},
+         {"maximum", found->max_hit_points}});
+    if (!weapon.is_empty())
+    {
+        details += "\n" + i18n::format(N_("Weapon: {weapon}"), {{"weapon", weapon}});
+    }
     // Every status effect, such as Burning or Hold Person, and what it does,
     // so a player can see them on an enemy.
     if (!found->status_effects.empty())

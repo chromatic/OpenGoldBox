@@ -1,4 +1,5 @@
 #include "session.h"
+#include "equipment_rules.h"
 #include <array>
 #include <cctype>
 #include <string>
@@ -709,6 +710,10 @@ Snapshot Session::snapshot() const
         view.disengaged = a.disengaged;
         view.shield_off = a.shield_off;
         view.weapon_in_hand = weapon_in_hand(a);
+        if (!view.weapon_in_hand.empty())
+        {
+            view.weapon_in_hand_name = weapon_label(view.weapon_in_hand);
+        }
         view.weapon_set_shown = a.weapon_set_shown;
         // Each rated by its attacks a turn too: Martial Arts' bonus strike
         // counts for a Monk's melee.

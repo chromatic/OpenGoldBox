@@ -82,8 +82,13 @@ func check() -> void:
         finish(1)
         return
     hover_cell(canvas, tile, Vector2(7, 5))
-    if tooltip.visible:
-        push_error("Party sprite incorrectly showed monster tooltip")
+    details = combat.get_node("HoverInfo/Details").text
+    var cleric: Button = combat.get_node("PartyRowsBounds/Cards/Member2")
+    var cleric_name: String = cleric.get_node("Name").text.get_slice("  ·  ", 0)
+    if not tooltip.visible or not details.begins_with(cleric_name) \
+            or not details.contains("AC ") or not details.contains("HP ") \
+            or not details.contains("Weapon: Mace"):
+        push_error("The player character hover omitted its name, AC, HP, or readied mace: " + details)
         finish(1)
         return
     hover_cell(canvas, tile, Vector2(1, 1))

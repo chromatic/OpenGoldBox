@@ -8631,6 +8631,7 @@ rules::Snapshot Session::snapshot() const
             if (const auto weapon = readied_in(weapon_slot); weapon != held.end())
             {
                 view.weapon_in_hand = por::original_item_key(weapon->carried.item);
+                view.weapon_in_hand_name = weapon->name;
             }
             view.shield_off = readied_in(shield_slot) == held.end();
             std::vector<std::pair<int, std::uint64_t>> readied;
