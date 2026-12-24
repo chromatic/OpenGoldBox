@@ -32,6 +32,40 @@ if(check_name MATCHES "^(action_surge_view|champion_view|opportunity_view|combat
         AND DEFINED ENV{OPENGOLD_SETTINGS_FILE} AND NOT EXISTS "$ENV{OPENGOLD_SETTINGS_FILE}")
     file(WRITE "$ENV{OPENGOLD_SETTINGS_FILE}" "[interface]\nunits=\"imperial\"\n")
 endif()
+# These checks exercise fixed map cells and expect the whole board to be
+# visible. Combat view's zoom check starts from the product's default instead.
+set(full_battlefield_checks
+    action_surge_view_tests
+    bless_view_tests
+    buck_combat_view_tests
+    champion_view_tests
+    command_view_tests
+    combat_death_scene_tests
+    combat_demo_scene_tests
+    combat_hover_scene_tests
+    divine_spark_view_tests
+    encounter_view_tests
+    ensnaring_view_tests
+    entangle_view_tests
+    hunters_mark_view_tests
+    inflict_view_tests
+    items_view_tests
+    lay_on_hands_view_tests
+    medicine_view_tests
+    opportunity_view_tests
+    optional_mastery_view_tests
+    party_shot_view_tests
+    poison_view_tests
+    sacred_view_tests
+    sacred_weapon_view_tests
+    smite_view_tests
+    sorcerer_view_tests
+    spell_effects_view_tests
+    thrown_view_tests)
+list(FIND full_battlefield_checks "${check_name}" full_battlefield_check)
+if(NOT full_battlefield_check EQUAL -1 AND DEFINED ENV{OPENGOLD_SETTINGS_FILE})
+    file(APPEND "$ENV{OPENGOLD_SETTINGS_FILE}" "\n[combat]\ncombat_zoom=100\n")
+endif()
 execute_process(
     COMMAND ${virtual_display} "${GODOT}" ${display_arguments} ${GODOT_ARGS}
         --path "${PROJECT}" --script "${SCRIPT}" -- ${ARGS}

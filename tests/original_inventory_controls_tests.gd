@@ -57,8 +57,8 @@ func run_checks() -> void:
     await press(current_scene.get_node("PartyPanel/ActionRow2/Explore"))
     var town := current_scene.get_node("CampaignTown")
     var rows: Node = town.get_node("%PartyList/Rows")
-    var selected := rows.get_children().filter(func(row: Button) -> bool:
-        return row.visible and row.theme_type_variation == &"SelectedMemberRow")
+    var selected := rows.get_children().filter(func(row: Node) -> bool:
+        return row is Button and row.visible and row.theme_type_variation == &"SelectedMemberRow")
     require(selected.size() == 1, "The saved party reopens with its selected member")
     if selected.size() != 1: return
     var record: Window = current_scene.get_node("TownSheet")

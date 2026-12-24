@@ -9,6 +9,8 @@ namespace opengold
 namespace
 {
 constexpr std::uint64_t day_minutes = 24 * 60;
+// Native health fits in a word, the most points a healing rest can need.
+constexpr unsigned healing_rest_days = std::numeric_limits<std::uint16_t>::max();
 
 rules::RestPolicy policy(const rules::RestRules &rules, RestKind kind)
 {
@@ -115,7 +117,7 @@ std::optional<RestResult> CampaignParty::rest(RestKind kind)
     return rest_for(kind, std::nullopt);
 }
 
-std::optional<RestResult> CampaignParty::rest(std::chrono::minutes length)
+std::optional<RestResult> CampaignParty::rest(std::chrono::minutes length, bool automatic_healing)
 {
     if (!rules_->rests_any_length())
     {
@@ -124,7 +126,9 @@ std::optional<RestResult> CampaignParty::rest(std::chrono::minutes length)
     // The original's rest menu keeps 99 days at most (gametime.pas,
     // ValidateRestTime) and counts in five-minute steps.
     constexpr std::chrono::minutes step{5}, longest{99 * 24 * 60 + 23 * 60 + 55};
-    if (length < step || length > longest)
+    const auto limit =
+        automatic_healing ? std::chrono::minutes{healing_rest_days * day_minutes} : longest;
+    if (length < step || length > limit)
     {
         throw std::runtime_error("A rest lasts from 5 minutes to 99 days, 23 hours and 55 minutes");
     }
@@ -157,6 +161,51 @@ std::chrono::minutes CampaignParty::proposed_rest() const
         }
     }
     return longest.count() > 0 ? longest : std::chrono::minutes{day_minutes};
+}
+
+std::chrono::minutes CampaignParty::proposed_healing_rest() const
+{
+    unsigned longest = 0;
+    for (const auto &info : rest_info(RestKind::long_rest))
+    {
+        if (info.denial != RestDenial::none)
+        {
+            continue;
+        }
+        const auto &m = member(info.id);
+        const auto &sheet = m.character.sheet();
+        const int maximum = rules_->hit_point_maximum(sheet, m.vitals);
+        if (m.vitals.hit_points >= maximum)
+        {
+            continue;
+        }
+        const auto after = [&](unsigned days)
+        {
+            auto projected = m.vitals;
+            rules_->recover_days(projected, sheet, days);
+            return projected.hit_points;
+        };
+        const int limit = after(healing_rest_days);
+        if (limit <= m.vitals.hit_points)
+        {
+            continue;
+        }
+        unsigned first = 1, last = healing_rest_days;
+        while (first < last)
+        {
+            const unsigned middle = first + (last - first) / 2;
+            if (after(middle) >= maximum)
+            {
+                last = middle;
+            }
+            else
+            {
+                first = middle + 1;
+            }
+        }
+        longest = std::max(longest, first);
+    }
+    return std::chrono::minutes{longest * day_minutes};
 }
 
 std::optional<RestResult> CampaignParty::rest_for(RestKind kind,

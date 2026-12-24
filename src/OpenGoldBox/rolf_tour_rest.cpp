@@ -99,7 +99,11 @@ void RolfTourView::setup_rest()
     kind->connect("item_selected", presentation::guarded(this, &RolfTourView::rest_selected));
     // Under the original rules the camp rests for a time the player sets in
     // days, hours and five minutes (gametime.pas, CampRestMenu) instead.
-    presentation::dialog_control<Label>(*w, "LengthLabel")->set_text(i18n::text(N_("Rest time")));
+    auto *length = presentation::dialog_control<OptionButton>(*w, "LengthLabel");
+    length->add_item(i18n::text(N_("Rest time")));
+    length->add_item(i18n::text(N_("Until fully healed")));
+    length->set_fit_to_longest_item(false);
+    length->connect("item_selected", presentation::guarded(this, &RolfTourView::rest_selected));
     for (const auto &[name, unit, count, step] :
          {std::tuple{"Days", N_("{count} days"), 100, 1},
           std::tuple{"Hours", N_("{count} hours"), 24, 1},
@@ -183,6 +187,7 @@ void RolfTourView::show_camp_dialog()
         const auto proposed =
             std::min<std::int64_t>(campaign_->proposed_rest().count(), 99 * day + 23 * hour + 55);
         const auto rounded = (proposed + step - 1) / step * step;
+        presentation::required_node<OptionButton>(*w, "LengthLabel").select(0);
         presentation::required_node<OptionButton>(*w, "Days")
             .select(static_cast<int>(rounded / day));
         presentation::required_node<OptionButton>(*w, "Hours")
@@ -192,7 +197,7 @@ void RolfTourView::show_camp_dialog()
     }
     refresh_rest();
     w->popup_centered();
-    presentation::required_node<OptionButton>(*w, any_length ? "Days" : "Kind").grab_focus();
+    presentation::required_node<OptionButton>(*w, any_length ? "LengthLabel" : "Kind").grab_focus();
 }
 
 std::chrono::minutes RolfTourView::rest_length() const
@@ -249,9 +254,12 @@ void RolfTourView::refresh_rest()
     {
         presentation::required_node<Control>(*w, name).set_visible(!any_length);
     }
-    for (const char *name : {"LengthLabel", "Days", "Hours", "Minutes"})
+    auto &length = presentation::required_node<OptionButton>(*w, "LengthLabel");
+    length.set_visible(any_length);
+    const bool custom_time = any_length && length.get_selected() == 0;
+    for (const char *name : {"Days", "Hours", "Minutes"})
     {
-        presentation::required_node<Control>(*w, name).set_visible(any_length);
+        presentation::required_node<Control>(*w, name).set_visible(custom_time);
     }
     if (spending)
     {
@@ -416,17 +424,25 @@ void RolfTourView::rest_start()
             presentation::required_node<OptionButton>(*w, "Kind").get_selected_id() == 0
                 ? opengold::RestKind::short_rest
                 : opengold::RestKind::long_rest;
-        if (session_ && campaign_ && campaign_->rule_module().rests_any_length() &&
-            rest_length() < std::chrono::minutes{5})
+        const bool timed = session_ && campaign_ && campaign_->rule_module().rests_any_length();
+        const bool healing =
+            timed &&
+            presentation::required_node<OptionButton>(*w, "LengthLabel").get_selected() == 1;
+        const auto length = healing ? campaign_->proposed_healing_rest() : rest_length();
+        if (healing && length.count() <= 0)
+        {
+            throw std::runtime_error(N_("No party member can regain hit points by resting now."));
+        }
+        if (timed && length < std::chrono::minutes{5})
         {
             throw std::runtime_error(
                 N_("A rest lasts from 5 minutes to 99 days, 23 hours and 55 minutes"));
         }
         w->hide();
         rest_result_ = String();
-        if (session_ && campaign_ && campaign_->rule_module().rests_any_length())
+        if (timed)
         {
-            session_->camp_for(rest_length());
+            session_->camp_for(length, healing);
         }
         else if (session_)
         {

@@ -45,10 +45,8 @@ func require(condition: bool, message: String) -> void:
 
 # Games without an area-name table still name their own campaign everywhere.
 func check_game_title_fallback(town: Control, title: String) -> void:
-	require((town.get_node("%Location") as Label).text.begins_with(title + " / "),
-		"The viewpoint names the selected game: " + title)
-	require((town.get_node("%MapTitle") as Label).text == title + "    N ↑",
-		"The map title names the selected game: " + title)
+	require(not town.get_node("%Location").visible and not town.get_node("%MapTitle").visible,
+		"The exploration view and map leave the location to the main heading")
 	require((town.get_node("%Title") as Label).text == title,
 		"The exploration header names the selected game: " + title)
 	require((town.get_node("%Speaker") as Label).text == title,
@@ -388,8 +386,8 @@ func run_checks() -> void:
 		var shown: RichTextLabel = current_scene.find_child("Dialogue", true, false)
 		print("Exploration shows: ", shown.get_parsed_text() if shown else "no dialogue", " in ", current_scene.name if current_scene else "no scene")
 	require(dialogue.contains("YOU AWAKEN IN A SMALL ROOM"), "Curse's opening must play on the exploration screen")
-	var location: String = current_scene.get_node("%Location").text
-	require(location.begins_with("Tilverton / "), "The exploration screen names Curse's first map: " + location)
+	var location: String = current_scene.get_node("%Title").text
+	require(location == "Tilverton", "The exploration screen names Curse's first map: " + location)
 	if not captures.is_empty():
 		RenderingServer.force_draw(false)
 		await process_frame
@@ -649,14 +647,14 @@ func check_secret(menu: Window) -> void:
 		await process_frame
 		var dialogue: String = town.find_child("Dialogue", true, false).get_parsed_text()
 		if dialogue.contains("GLACIER"): vision = dialogue
-		location = town.get_node("%Location").text
-		if location.begins_with("New Verdigris / "): break
+		location = town.get_node("%Title").text
+		if location == "New Verdigris": break
 		var continue_button: Button = town.get_node("%Continue")
 		if continue_button.visible and not continue_button.disabled:
 			continue_button.pressed.emit()
 			await settle()
 	require(not vision.is_empty(), "Secret's opening vision must play on the exploration screen")
-	require(location.begins_with("New Verdigris / "), "The vision ends in New Verdigris, named on the screen: " + location)
+	require(location == "New Verdigris", "The vision ends in New Verdigris, named on the screen: " + location)
 	if not captures.is_empty():
 		RenderingServer.force_draw(false)
 		await process_frame
@@ -963,8 +961,8 @@ func check_ua() -> void:
 			welcome = dialogue
 			break
 	require(welcome.contains("WELCOME TO THE TEST HALL, Vala."), "The design's welcome names the selected member: " + welcome)
-	var location: String = town.get_node("%Location").text
-	require(location.begins_with("THE TEST HALL / "), "The screen names the design's area: " + location)
+	var location: String = town.get_node("%Title").text
+	require(location == "THE TEST HALL", "The screen names the design's area: " + location)
 	var visuals: Dictionary = town.tour_visuals()
 	require(visuals.has("wall_image") and (visuals["wall_image"] as Image).get_size() == Vector2i(88, 88),
 		"The design's 3D view is drawn")

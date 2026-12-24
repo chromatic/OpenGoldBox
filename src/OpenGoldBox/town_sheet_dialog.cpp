@@ -236,10 +236,16 @@ void TownSheetDialog::show_sheet(const presentation::ItemNotice &notice)
     const auto portrait =
         portraits_->texture(m.character.appearance(), m.character.creation_data());
     const bool character_sheet = has_character_sheet(campaign);
+    const auto native =
+        opengold::is_buck_rogers(opengold::original::game_of(campaign.identity()))
+            ? opengold::original::buck_rogers_record_of(campaign.game_record(member_))
+            : std::nullopt;
+    const bool inventory_dialog = !native && !read_only_ && static_cast<bool>(open_inventory_);
     auto &text = required_node<RichTextLabel>(*this, "Text");
     auto &sheet = required_node<Control>(*this, "Sheet");
     text.set_visible(!character_sheet);
     sheet.set_visible(character_sheet);
+    sheet.set("show_inventory", !inventory_dialog);
     auto &layout = required_node<Node>(*this, "WindowLayout");
     layout.set("layout_kind", character_sheet ? "full_view" : "sheet");
     set_flag(FLAG_BORDERLESS, character_sheet);
@@ -277,8 +283,8 @@ void TownSheetDialog::show_sheet(const presentation::ItemNotice &notice)
     }
     else
     {
-        const auto sections =
-            presentation::sheet_sections(application_settings(*this), campaign, m);
+        const auto sections = presentation::sheet_sections(application_settings(*this), campaign, m,
+                                                           !inventory_dialog);
         text.call("render_with_portrait", portrait, sections.beside_portrait,
                   sections.below_portrait);
     }
@@ -291,12 +297,7 @@ void TownSheetDialog::show_sheet(const presentation::ItemNotice &notice)
     required_node<Button>(*this, "LevelUp")
         .set_visible(!character_sheet && !read_only_ && advancement_allowed_ &&
                      advancement_allowed_(m.id));
-    const auto native =
-        opengold::is_buck_rogers(opengold::original::game_of(campaign.identity()))
-            ? opengold::original::buck_rogers_record_of(campaign.game_record(member_))
-            : std::nullopt;
-    required_node<Button>(*this, "Inventory")
-        .set_visible(!native && !read_only_ && static_cast<bool>(open_inventory_));
+    required_node<Button>(*this, "Inventory").set_visible(inventory_dialog);
     auto &gear = required_node<Button>(*this, "CrewGear");
     gear.set_visible(native && !native->items.empty() && !read_only_);
     gear.set_disabled(!native || !crew_menu_(member_, CrewAction::gear_available));
@@ -304,7 +305,8 @@ void TownSheetDialog::show_sheet(const presentation::ItemNotice &notice)
     trade.set_visible(native && opengold::original::may_trade_gear(native->creature) &&
                       !read_only_);
     trade.set_disabled(!native || !crew_menu_(member_, CrewAction::trade_available));
-    const bool auto_equip = !native && !character_sheet && settings::auto_equip() && !read_only_;
+    const bool auto_equip =
+        !native && !inventory_dialog && !character_sheet && settings::auto_equip() && !read_only_;
     required_node<Label>(*this, "GearPreferenceLabel").set_visible(auto_equip);
     auto &preference = required_node<OptionButton>(*this, "GearPreference");
     preference.set_visible(auto_equip);

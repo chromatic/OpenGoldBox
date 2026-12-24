@@ -484,6 +484,13 @@ then exercised against the installed ECL and item records. Dialogue, stock
 counts and item prices are taken from those records, not copied from the guide.
 
 
+### Ammunition in Original Rules
+
+OpenGoldBox departs from the original ammunition rules in Pool of Radiance
+and the Krynn campaigns. Bows, crossbows, and slings use unlimited ammunition,
+and shops omit arrows, quarrels, and sling shot. Thrown weapons still use the
+weapon from the character's inventory.
+
 <a id="phlan-coin-payments"></a>
 ### Coin payments
 

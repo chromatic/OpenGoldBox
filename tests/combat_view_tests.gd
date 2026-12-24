@@ -48,7 +48,11 @@ func run_checks() -> void:
     var combat := current_scene
     var scroll: ScrollContainer = combat.get_node("BattlefieldScroll")
     var canvas: Control = scroll.get_node("Canvas")
-    require(ProjectSettings.get_setting("opengold/combat_zoom") == 100, "Combat zoom defaults to 100 in project config")
+    require(ProjectSettings.get_setting("opengold/combat_zoom") == 300, "Combat zoom defaults to 300 in project config")
+    require(combat.get_node("%ZoomLevel").text == "300%", "Combat opens at 300% without a saved preference")
+    combat.get_node("%ZoomOut100").pressed.emit()
+    combat.get_node("%ZoomOut100").pressed.emit()
+    await settle()
     require(scroll.size.x > combat.size.x * 0.7, "Battlefield viewport fills the left side")
     require(is_equal_approx(scroll.position.y, 16.0), "Battlefield begins at the top of the screen")
     require(is_equal_approx(scroll.size.y, (combat.size.y - 180) * 0.85),
@@ -148,9 +152,13 @@ func run_checks() -> void:
     require(scroll.scroll_horizontal == 80 and scroll.scroll_vertical == 90, "Middle drag must pan both axes")
     await settle()
     require(scroll.scroll_horizontal == 80 and scroll.scroll_vertical == 90, "Manual pan must persist during the same turn")
+    mouse_button(point, MOUSE_BUTTON_WHEEL_UP, true)
+    require(combat.get_node("%ZoomLevel").text == "210%", "Wheel up zooms in")
     mouse_button(point, MOUSE_BUTTON_WHEEL_DOWN, true)
-    mouse_button(point, MOUSE_BUTTON_WHEEL_DOWN, false)
-    require(scroll.scroll_vertical > 90, "Mouse wheel must scroll vertically")
+    require(combat.get_node("%ZoomLevel").text == "200%" and saved_zoom(config_path) == 200,
+        "Wheel down zooms out and saves the result")
+    await settle()
+    scroll.scroll_horizontal = 80
     mouse_button(point, MOUSE_BUTTON_WHEEL_DOWN, true, true)
     mouse_button(point, MOUSE_BUTTON_WHEEL_DOWN, false, true)
     require(scroll.scroll_horizontal > 80, "Shift-wheel must scroll horizontally")
@@ -167,7 +175,8 @@ func run_checks() -> void:
     require(scroll.scroll_horizontal <= canvas.size.x and scroll.scroll_vertical <= canvas.size.y, "Scrolling must clamp to battlefield bounds")
     var before := Vector2(scroll.scroll_horizontal, scroll.scroll_vertical)
     mouse_button(combat.get_node("StatusStack/Turn").global_position, MOUSE_BUTTON_WHEEL_UP, true)
-    require(Vector2(scroll.scroll_horizontal, scroll.scroll_vertical) == before, "Wheel outside battlefield must not pan it")
+    require(Vector2(scroll.scroll_horizontal, scroll.scroll_vertical) == before and
+        combat.get_node("%ZoomLevel").text == "200%", "Wheel outside the battlefield keeps its zoom and pan")
     combat.get_node("%ZoomOut100").pressed.emit()
     await settle()
     root.size = Vector2i(1120, 800)
@@ -232,15 +241,21 @@ func run_checks() -> void:
     require(not combat.get_node("%End").disabled,
         "Enemy AI finishes its retained turn and returns control to the player")
     var config := ConfigFile.new()
-    config.set_value("combat", "combat_zoom", 300)
-    require(config.save(config_path) == OK, "Prepare portable combat zoom setting")
+    config.set_value("combat", "show_available_moves", "on")
+    require(config.save(config_path) == OK, "Prepare an older settings file without combat zoom")
     change_scene_to_file("res://scenes/combat_demo.tscn")
     await settle()
     var alternate_scroll: ScrollContainer = current_scene.get_node("BattlefieldScroll")
     var alternate_canvas: Control = alternate_scroll.get_node("Canvas")
     base_tile = (1490.0 / 12.0) * maxf(1, DisplayServer.screen_get_scale(root.current_screen)) / root.get_stretch_transform().get_scale().x
     require(alternate_canvas.custom_minimum_size.is_equal_approx(Vector2(12, 9) * base_tile * 3),
-        "Combat reads 300% from settings.cfg")
+        "Combat uses 300% for an older settings file without a zoom")
+    movement_key(KEY_D)
+    require(config.load(config_path) == OK and config.get_value("combat", "show_available_moves") == "off",
+        "D hides the movement dots")
+    movement_key(KEY_D)
+    require(config.load(config_path) == OK and config.get_value("combat", "show_available_moves") == "on",
+        "D restores the movement dots")
     # A zoom set with the buttons is the next fight's zoom.
     current_scene.get_node("%ZoomIn10").pressed.emit()
     await settle()

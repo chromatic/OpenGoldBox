@@ -1,5 +1,7 @@
 extends SceneTree
 
+const EXPLORATION_INPUT = preload("exploration_test_input.gd")
+
 # New Phlan's shops, temples and inns through the real town screen. Each save
 # in --fixtures (written by opengold_expedition_tests,
 # OPENGOLD_TOWN_SERVICE_FIXTURES) is a party one step from a place's door,
@@ -81,10 +83,14 @@ func town() -> Node:
 
 func press(path: String) -> bool:
 	var button: Button = node(path)
-	if button == null or not button.is_visible_in_tree() or button.disabled:
+	if button == null or button.disabled:
 		return false
-	trail.append("[" + path.get_file() + "]")
-	button.pressed.emit()
+	var action := path.get_file().trim_prefix("%")
+	if button.is_visible_in_tree():
+		button.pressed.emit()
+	elif not EXPLORATION_INPUT.move(root, button.name):
+		return false
+	trail.append("[" + action + "]")
 	await settle()
 	return true
 
@@ -209,7 +215,7 @@ func load_records() -> void:
 # three columns; and each item's hover: its name, a weapon's roll to hit AC 13
 # and damage or armor's Armor Class for the buyer, then price and weight.
 func check_shop_layout(record: Dictionary, stock: Array) -> void:
-	var heading: String = town().get_node("%Location").text
+	var heading: String = town().get_node("%Title").text
 	if not record.is_empty() and heading != record["shopkeeper"] + " - " + record["type"]:
 		bug("a shop's heading is not its shopkeeper and type", "'" + heading + "'")
 	if town().get_node("%Title").text != heading:
@@ -244,6 +250,18 @@ func double_click(index: int) -> void:
 			click.global_position = at
 			root.push_input(click, true)
 			await process_frame
+	await settle()
+
+func click_choice(index: int) -> void:
+	var list: ItemList = town().get_node("%Choices")
+	var at := list.get_global_transform_with_canvas() * list.get_item_rect(index).get_center()
+	for pressed in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = pressed
+		click.position = at
+		click.global_position = at
+		root.push_input(click, true)
 	await settle()
 
 # Where the party stands: "(13, 9)" and its facing, from the town's
@@ -290,8 +308,7 @@ func check_shop(x: int, y: int, party: String) -> void:
 		bug("a shop door has no shop record", "(" + str(x) + "," + str(y) + ") sells the original list of " + str(stock.size()))
 	else:
 		# The fixtures' parties play SRD rules, which have no ammunition: the
-		# shop leaves out the arrows and quarrels its record keeps for the
-		# original rules (AMMO-UNLIMITED, ShopService::shops).
+		# shop leaves out the arrows and quarrels in the shipped stock records.
 		var expected := []
 		for offering in record["offerings"]:
 			if int(offering["quantity"]) != 0 and not int(offering["item_type"]) in POOL_AMMUNITION:
@@ -490,20 +507,49 @@ func check_party_cards(where: String) -> void:
 		bug("the party list is not two cards wide " + where, str(rows.columns) + " columns")
 	var cards := 0
 	for row in rows.get_children():
-		if not (row as Control).visible: continue
+		if not (row is Button and row.visible): continue
 		cards += 1
 		var drawn: PackedStringArray = row.get("_identity")
 		var lines: PackedStringArray = (row as Button).tooltip_text.split("\n")
-		if drawn.size() != 2 or not drawn[1].contains(" / ") or not (row.get("_condition") as PackedStringArray).is_empty() \
+		if drawn.size() != 3 or not drawn[1].contains(" / ") or not drawn[2].begins_with("Weapon: ") or not (row.get("_condition") as PackedStringArray).is_empty() \
 				or lines.size() != 7 or not lines[4].begins_with("AC "):
 			bug("a party card " + where + " is not name, race / class, AC / HP", " | ".join(drawn) + " || " + " | ".join(lines))
 		var four_rows: float = (row as Control).size.y * 4 + rows.get_theme_constant("v_separation") * 3
-		if four_rows > party.size.y + 1:
+		if four_rows + rows.get_node("FrontRank").size.y > party.size.y + 1 and not party.get_v_scroll_bar().visible:
 			bug("the party list " + where + " has no room for two NPCs", str(four_rows) + " needed, " + str(party.size.y) + " tall")
 	if cards == 0:
 		bug("the party list " + where + " shows no card", "")
 	root.size = window_size
 	await settle()
+
+# The layout uses slot order even when the ranks are drawn side by side.
+func check_roster_drop() -> void:
+	var rows := town().get_node("%PartyList/Rows")
+	var members: Array[Button] = []
+	for slot in range(8):
+		var card: Button = rows.get_node("Member%d" % slot)
+		if card.visible:
+			members.append(card)
+	var rear := ceili(members.size() / 2.0)
+	if rear >= members.size():
+		bug("the fixture has no rear rank to reorder", str(members.size()))
+		return
+	var moved := members[0].accessibility_name.trim_prefix("★ ")
+	var previous := members.map(func(card: Button) -> String: return card.accessibility_name)
+	var data := {"exploration_member_slot": 0}
+	if not members[rear]._can_drop_data(Vector2.ZERO, data):
+		bug("the rear rank does not accept a party member", moved)
+		return
+	members[rear]._drop_data(Vector2.ZERO, data)
+	await settle()
+	if members[rear].accessibility_name.trim_prefix("★ ") != moved:
+		bug("dropping into the rear rank does not move the member",
+			"%s → %s (slots %s → %s)" % [moved, members[rear].accessibility_name,
+				members[0].get("_party_slot"), members[rear].get("_party_slot")])
+	members[0]._drop_data(Vector2.ZERO, {"exploration_member_slot": rear})
+	await settle()
+	if members.map(func(card: Button) -> String: return card.accessibility_name) != previous:
+		bug("the second drop does not return the party to its original order", moved)
 
 # Each filter lists only its kind: armor and shields tell an Armor Class on
 # hover, weapons a roll to hit, other goods neither; All lists the whole stock.
@@ -513,6 +559,10 @@ func check_filter(stock: Array) -> void:
 		bug("a shop's filter is missing or not on All", str(filter.is_visible_in_tree()))
 		return
 	var list: ItemList = town().get_node("%Choices")
+	for index in range(6):
+		if filter.get_item_text(index) != ["All Armor", "All Weapons", "Other", "All", "Usable Armor", "Usable Weapons"][index]:
+			bug("a shop's filter name differs", filter.get_item_text(index))
+	var usable := [[], []]
 	var listed := 0
 	for kind in [0, 1, 2]:
 		filter.select(kind)
@@ -520,11 +570,23 @@ func check_filter(stock: Array) -> void:
 		await settle()
 		listed += list.item_count
 		for i in range(list.item_count):
+			if kind < 2 and not list.get_item_custom_fg_color(i).is_equal_approx(Color(0.78, 0.22, 0.22)):
+				usable[kind].append(list.get_item_text(i))
 			var hover := list.get_item_tooltip(i)
 			var armor := hover.contains("\nArmor Class: ")
 			var weapon := hover.contains("\nTo hit AC ")
 			if [armor, weapon, not armor and not weapon][kind] == false:
 				bug("a shop's filter lists another kind", filter.get_item_text(kind) + ": " + list.get_item_text(i))
+	for kind in [0, 1]:
+		filter.select(kind + 4)
+		filter.item_selected.emit(kind + 4)
+		await settle()
+		var expected: Array = usable[kind].duplicate()
+		expected.sort()
+		var actual := choices()
+		actual.sort()
+		if actual != expected:
+			bug("a usable filter differs from the buyer's legal gear", str(actual) + " instead of " + str(expected))
 	filter.select(3)
 	filter.item_selected.emit(3)
 	await settle()
@@ -619,10 +681,14 @@ func check_sell_and_drop() -> void:
 		await press("CampaignTown/InventoryPanel/%Close")
 		return
 	check_party_summary(count)
-	# In a shop, every line already says what it sells for.
+	# In a shop, each visual row has a separate price and equipment status.
+	var columns: Array = items.get("_rows")
 	for index in range(count):
-		if not sale_line_pattern.search(items.get_item_text(index)):
-			bug("an inventory line in a shop has no sale price", "'" + items.get_item_text(index) + "'")
+		var price := sale_line_pattern.search(items.get_item_text(index))
+		var row: PackedStringArray = columns[index]
+		if not price or row.size() != 3 or row[0].contains("sells for") \
+				or row[1] != price.get_string(1) + " gp" or row[2] not in ["Equipped", "Not equipped"]:
+			bug("an inventory row in a shop lacks distinct price and status columns", str(row))
 	var listed := sale_line_pattern.search(items.get_item_text(0))
 	var gold := party_gold()
 	items.select(0)
@@ -892,11 +958,27 @@ func check_watch() -> void:
 		if node("CampaignCombat") != null and node("CampaignCombat").is_visible_in_tree(): break
 		if exploring(): break
 		var list := choices()
-		if list.has("STAY"): await choose("STAY")
+		if list.has("STAY"):
+			await click_choice(list.find("STAY"))
 		elif not list.is_empty(): await choose(list[0])
 		elif not await press("CampaignTown/%Continue"): await settle()
 	if node("CampaignCombat") == null or not node("CampaignCombat").is_visible_in_tree():
 		bug("staying when the city watch comes starts no fight", "'" + seen_text.strip_edges().replace("\n", " / ") + "'")
+
+	else:
+		var roster: ScrollContainer = node("CampaignCombat/PartyRowsBounds")
+		var front: Label = roster.get("_front_rank")
+		var rear: Label = roster.get("_rear_rank")
+		var cards := roster.get_node("Cards").get_children().filter(func(row: Node) -> bool:
+			return row is Button and row.visible)
+		var split := ceili(cards.size() / 2.0)
+		if cards.size() < 2 or not front.visible or not rear.visible \
+				or cards[split - 1].get_rect().end.y > rear.position.y \
+				or rear.get_rect().end.y > cards[split].position.y:
+			bug("combat ranks do not follow the shared party order", str(cards.size()))
+		for card: Button in cards:
+			if card.get_script() != null:
+				bug("an active combat card offers reordering", str(card.name))
 
 # --- The plan -----------------------------------------------------------------
 
@@ -920,6 +1002,7 @@ func run() -> void:
 		check_hit_point_colors()
 		if places == 1:
 			await check_party_cards("while exploring")
+			await check_roster_drop()
 			await check_portrait_change()
 			await check_other_versions_refused(file)
 			await check_new_art_folder(file)

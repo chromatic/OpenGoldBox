@@ -11,10 +11,14 @@ var _stats := PackedStringArray()
 var _buttons: Array[Button] = []
 var _acting_slot := -1
 var _actor_scroll_pending := false
+var _front_rank: Label
+var _rear_rank: Label
 @onready var cards: Control = $Cards
 
 
 func _ready() -> void:
+    _front_rank = _rank_label("Front Rank")
+    _rear_rank = _rank_label("Rear Rank")
     for slot in 8:
         var button := Button.new()
         button.name = "Member%d" % slot
@@ -51,6 +55,15 @@ func _ready() -> void:
     zoom.resized.connect(_fit_below.bind(zoom))
     _fit_below(zoom)
     _measure()
+
+
+func _rank_label(heading: String) -> Label:
+    var label := Label.new()
+    label.theme_type_variation = &"LabelGoldText16"
+    label.text = heading
+    label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    cards.add_child(label)
+    return label
 
 
 func _fit_below(zoom: Control) -> void:
@@ -134,11 +147,23 @@ func _measure() -> void:
     var display := get_node_or_null("/root/DisplayLayout")
     var large_text: bool = display != null and display.percent > 125
     var total := 0.0
-    for slot in range(_rows.size(), _buttons.size()):
-        _buttons[slot].hide()
-    for slot in _rows.size():
-        var entry: Dictionary = _rows[slot]
+    var members := _rows.filter(func(entry: Dictionary) -> bool: return not entry.is_empty()).size()
+    var front_count := ceili(members / 2.0)
+    _front_rank.visible = members > 0
+    _rear_rank.visible = members > front_count
+    var placed := 0
+    for slot in _buttons.size():
         var button := _buttons[slot]
+        if slot >= _rows.size() or _rows[slot].is_empty():
+            button.hide()
+            continue
+        var heading := _front_rank if placed == 0 else _rear_rank if placed == front_count else null
+        if heading:
+            heading.position = Vector2(5, total)
+            heading.size = Vector2(cards.size.x - 5, heading.get_minimum_size().y)
+            total += heading.size.y + 4
+        placed += 1
+        var entry: Dictionary = _rows[slot]
         var hp := button.get_child(0) as RichTextLabel
         var title := button.get_node("Name") as Label
         var detail := button.get_node("Detail") as Label

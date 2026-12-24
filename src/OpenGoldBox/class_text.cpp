@@ -68,7 +68,7 @@ original_levels(const opengold::rules::CharacterSheet &sheet)
 // "Fighter 3 / Thief 4", or the class's label alone for one.
 godot::String summary_of(const std::vector<std::pair<std::string, int>> &held,
                          const std::function<godot::String(std::string_view)> &label,
-                         const godot::String &separator)
+                         const godot::String &separator, bool show_levels = true)
 {
     if (held.size() == 1)
     {
@@ -81,7 +81,11 @@ godot::String summary_of(const std::vector<std::pair<std::string, int>> &held,
         {
             result += separator;
         }
-        result += label(id) + " " + godot::String::num_int64(levels);
+        result += label(id);
+        if (show_levels)
+        {
+            result += " " + godot::String::num_int64(levels);
+        }
     }
     return result;
 }
@@ -153,24 +157,23 @@ godot::String class_summary(std::span<const std::string> level_classes,
         separator);
 }
 
-godot::String class_summary(const opengold::rules::CharacterSheet &sheet)
+godot::String class_summary(const opengold::rules::CharacterSheet &sheet, bool compact)
 {
-    if (!sheet.original)
-    {
-        return sheet.level_classes.empty() ? text(sheet.character_class)
-                                           : class_summary(sheet.level_classes);
-    }
     const auto game = opengold::original::game_of(sheet.identity);
-    const auto label = [game](std::string_view id)
+    const auto label = [game, &sheet](std::string_view id)
     {
-        return class_label(id, game);
+        return sheet.original ? class_label(id, game) : class_label(id);
     };
     // A Buck Rogers character's career keeps no AD&D class levels.
-    if (const auto held = original_levels(sheet); !held.empty() && !opengold::is_buck_rogers(game))
+    if (sheet.original && !opengold::is_buck_rogers(game))
     {
-        return summary_of(held, label, " / ");
+        if (const auto held = original_levels(sheet); !held.empty())
+        {
+            return summary_of(held, label, compact ? "/" : " / ", !compact);
+        }
     }
-    return sheet.level_classes.empty() ? text(sheet.character_class)
-                                       : summary_of(counted(sheet.level_classes), label, " / ");
+    return sheet.level_classes.empty()
+               ? text(sheet.character_class)
+               : summary_of(counted(sheet.level_classes), label, compact ? "/" : " / ", !compact);
 }
 } // namespace i18n

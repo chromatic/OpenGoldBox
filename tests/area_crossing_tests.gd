@@ -1,5 +1,7 @@
 extends "save_fixture.gd"
 
+const EXPLORATION_INPUT = preload("exploration_test_input.gd")
+
 # Original-data integration: OPENGOLD_GAME_DIR must point at the installed game the
 # fixture was written for. The fixture is the campaign saved at New Phlan's west
 # gate after the four orcs (OPENGOLD_GATE_FIXTURE from opengold_expedition_tests).
@@ -26,7 +28,11 @@ func settle() -> void:
 func press(path: String) -> void:
     var b: Button = current_scene.get_node(path)
     require(not b.disabled, "Disabled control: " + path)
-    b.pressed.emit(); await settle()
+    if b.is_visible_in_tree():
+        b.pressed.emit()
+    else:
+        require(EXPLORATION_INPUT.move(root, b.name), "Unavailable control: " + path)
+    await settle()
 
 func town() -> Control:
     return current_scene.get_node("CampaignTown")
@@ -47,7 +53,7 @@ func save_as(slot: String, copy: String) -> void:
 
 func face(direction: String) -> void:
     for turn in range(4):
-        if label("Location").ends_with(direction + " view"): return
+        if label("Coordinates").ends_with(direction): return
         await press("CampaignTown/%Right")
     require(false, "The party faces " + direction)
 
@@ -71,21 +77,13 @@ func step_forward() -> bool:
     return false
 
 func check_turn_around() -> void:
-    var event := InputEventKey.new()
-    event.keycode = KEY_KP_2
-    event.pressed = true
-    root.push_input(event, true)
+    var back: Button = town().get_node("%TurnAround")
+    require(not back.is_visible_in_tree() and not back.disabled, "Turning uses the keyboard in town")
+    EXPLORATION_INPUT.tap(root, KEY_KP_2)
     await settle()
     require_at("New Phlan", "0, 4", "West")
-    var back: Button = town().get_node("%TurnAround")
-    require(back.is_visible_in_tree() and not back.disabled, "Turn around is available in the town")
-    for pressed in [true, false]:
-        var click := InputEventMouseButton.new()
-        click.button_index = MOUSE_BUTTON_LEFT
-        click.pressed = pressed
-        click.position = back.get_global_rect().get_center()
-        root.push_input(click, true)
-        await settle()
+    EXPLORATION_INPUT.tap(root, KEY_DOWN)
+    await settle()
     require_at("New Phlan", "0, 4", "East")
 
 func in_combat() -> bool:
@@ -100,8 +98,8 @@ func explore_fixture() -> void:
     require_at("New Phlan", "0, 4", "East")
 
 func require_at(district: String, coordinates: String, direction: String) -> void:
-    require(label("Location") == district + " / " + direction + " view",
-        "The party is in " + district + " facing " + direction + ": " + label("Location"))
+    require(label("Title") == district,
+        "The exploration heading names the current district: " + label("Title"))
     require(label("Coordinates").begins_with("Party (" + coordinates + ")   " + direction),
         "The party stands at (" + coordinates + "): " + label("Coordinates"))
 
@@ -129,12 +127,12 @@ func run_checks() -> void:
         print("Wandering monsters met the party in the Slums; loading the fixture again")
     require(crossed, "The party enters the Slums without a wandering fight")
     require_at("Slums", "15, 4", "West")
-    require(label("MapTitle").begins_with("Slums"), "The map is the Slums': " + label("MapTitle"))
+    require(not town().get_node("%MapTitle").visible, "The Slums map shares the main location heading")
 
     await face("East")
     require(await step_forward(), "The party walks back to New Phlan")
     require_at("New Phlan", "0, 4", "East")
-    require(label("MapTitle").begins_with("New Phlan"), "The map is the town's: " + label("MapTitle"))
+    require(not town().get_node("%MapTitle").visible, "The town map shares the main location heading")
     await save_as(CROSSED_SLOT, "crossed.ogs")
     restore_files()
     print("Area crossing route passed")

@@ -735,8 +735,10 @@ class CampaignParty
     // A long rest of `length`, for rules that rest any length
     // (rests_any_length): five minutes to 99 days, 23 hours and 55 minutes.
     // It goes on as its members scribe and memorize (choose_spells). Throws
-    // for other rules or lengths.
-    [[nodiscard]] std::optional<RestResult> rest(std::chrono::minutes length);
+    // for other rules or lengths. The automatic healing plan can run
+    // longer than the manual menu allows.
+    [[nodiscard]] std::optional<RestResult> rest(std::chrono::minutes length,
+                                                 bool automatic_healing = false);
     // The rest whose spells are being chosen is interrupted `since_start`
     // after it began, under rules that rest any length: it goes on no
     // later, and a member gets only the spells its preparation finished by
@@ -754,6 +756,8 @@ class CampaignParty
     // the spells its members cast (camp.pas, RestForSpellPrep), or a day
     // when there is none to make.
     [[nodiscard]] std::chrono::minutes proposed_rest() const;
+    // Whole days required by the members able to regain hit points by resting.
+    [[nodiscard]] std::chrono::minutes proposed_healing_rest() const;
 
     // How long, from its start, the last rest whose spells were chosen went
     // on for them (rests_any_length), so a camp rolls its encounters over

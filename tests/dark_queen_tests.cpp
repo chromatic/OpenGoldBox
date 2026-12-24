@@ -2352,9 +2352,9 @@ void installed_records_decode()
     }
     (void)party->equip(hero, bow);
     auto archer = opengold::original::Combatant::decode(party->profile(hero).data);
-    check(archer && archer->missile && !archer->missile->loaded &&
-              !archer->missile->needs_no_ammunition,
-          "An ordinary native bow requires readied arrows");
+    check(archer && archer->missile && archer->missile->loaded &&
+              archer->missile->needs_no_ammunition,
+          "A Dark Queen bow works without a ready arrow stack");
     const auto pre_migration =
         opengold::encode_campaign(*party, nullptr, "Original ammunition", game);
     const auto old_save = [&](const std::string &save, unsigned version)
@@ -2404,18 +2404,18 @@ void installed_records_decode()
     party->take_item(hero, definitions.at(91));
     auto bolts = party->member(hero).character.inventory().items().back().id;
     (void)party->equip(hero, bolts);
-    check(!opengold::original::Combatant::decode(party->profile(hero).data)->missile->loaded,
-          "Quarrels cannot load an ordinary bow");
+    check(opengold::original::Combatant::decode(party->profile(hero).data)->missile->loaded,
+          "Quarrels cannot prevent the bow from firing with unlimited ammunition");
     party->unequip(hero, bolts);
     party->take_item(hero, definitions.at(80));
     auto arrows = party->member(hero).character.inventory().items().back().id;
     (void)party->equip(hero, arrows);
     archer = opengold::original::Combatant::decode(party->profile(hero).data);
     check(archer && archer->missile && archer->missile->loaded &&
-              !archer->missile->needs_no_ammunition,
-          "The native bow shoots the readied +2 arrows");
-    // A carried crossbow needs its own matching supply. An existing arrow stack
-    // keeps its actual count, even though it is smaller than a new starter stack.
+              archer->missile->needs_no_ammunition,
+          "Readying legacy +2 arrows leaves the bow usable with unlimited ammunition");
+    // The old-save migration restores the native crossbow's former matching stock.
+    // An existing arrow stack keeps its identity and count.
     const auto crossbow =
         std::ranges::find_if(definitions,
                              [](const auto &entry)

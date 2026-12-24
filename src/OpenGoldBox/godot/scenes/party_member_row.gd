@@ -4,8 +4,9 @@ extends Button
 # so the full Armor Class and HP remain available at every text size.
 signal opened
 signal inventory_requested
+signal member_reordered(source: int, destination: int)
 
-const PORTRAIT_SIDE := 100.0
+const PORTRAIT_SIDE := 128.0
 const PORTRAIT_GAP := 10.0
 
 var _portrait: Texture2D
@@ -16,6 +17,8 @@ var _condition := PackedStringArray()
 var _leader := false
 var _hostile := false
 var _preferred_height := 0.0
+var _party_slot := -1
+var _drop_source := -1
 var _name_label: Label
 var _large_text: RichTextLabel
 
@@ -96,12 +99,12 @@ func _name_color() -> Color:
 
 func _preferred_portrait_side() -> float:
     var font := get_theme_font("font")
-    return minf(PORTRAIT_SIDE, ceilf(font.get_height(get_theme_font_size("font_size")) * 3))
+    return minf(PORTRAIT_SIDE, maxf(_preferred_height - 14, ceilf(font.get_height(get_theme_font_size("font_size")) * 4)))
 
 
 func _portrait_side() -> float:
     var inner_width := size.x - get_theme_stylebox("normal").get_minimum_size().x
-    return clampf(inner_width / 4.0, 0.0, _preferred_portrait_side())
+    return clampf(inner_width * 0.4, 0.0, _preferred_portrait_side())
 
 
 # The Level up button, while the member may use it.
@@ -180,9 +183,50 @@ func _gui_input(event: InputEvent) -> void:
         opened.emit()
 
 
+func set_reorder_slot(slot: int) -> void:
+    _party_slot = slot
+
+
+func _get_drag_data(_position: Vector2) -> Variant:
+    if _party_slot < 0:
+        return null
+    var preview := TextureRect.new()
+    preview.texture = _portrait
+    preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+    preview.size = Vector2.ONE * _portrait_side()
+    preview.modulate = get_theme_color("drag_preview", "OpenGoldPalette")
+    set_drag_preview(preview)
+    return {"exploration_member_slot": _party_slot}
+
+
+func _can_drop_data(_position: Vector2, data: Variant) -> bool:
+    var source: int = int(data.get("exploration_member_slot", -1)) if data is Dictionary else -1
+    _drop_source = source if _party_slot >= 0 and source != _party_slot else -1
+    queue_redraw()
+    return _drop_source >= 0
+
+
+func _drop_data(_position: Vector2, data: Variant) -> void:
+    _drop_source = -1
+    member_reordered.emit(int(data["exploration_member_slot"]), _party_slot)
+    queue_redraw()
+
+
+func _notification(what: int) -> void:
+    if what == NOTIFICATION_DRAG_END or what == NOTIFICATION_MOUSE_EXIT:
+        _drop_source = -1
+        queue_redraw()
+
+
 func _draw() -> void:
     if _portrait:
         var side := _portrait_side()
         var style := get_theme_stylebox("normal")
-        draw_texture_rect(_portrait, Rect2(Vector2(style.get_margin(SIDE_LEFT), style.get_margin(SIDE_TOP)),
-            Vector2(side, side)), false)
+        var source := _portrait.get_size()
+        var painted := source * (side / maxf(source.x, source.y))
+        var upper_left := Vector2(style.get_margin(SIDE_LEFT), style.get_margin(SIDE_TOP))
+        draw_texture_rect(_portrait, Rect2(upper_left + (Vector2.ONE * side - painted) / 2, painted), false)
+    if _drop_source >= 0:
+        var y := size.y - 2 if _drop_source < _party_slot else 2.0
+        draw_line(Vector2(0, y), Vector2(size.x, y), get_theme_color("gold", "OpenGoldPalette"), 3.0)

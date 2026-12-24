@@ -1,5 +1,7 @@
 extends SceneTree
 
+const EXPLORATION_INPUT = preload("exploration_test_input.gd")
+
 # Play-test of the Slums' set encounters in the game window, played like a
 # person would: loads campaign saves written by opengold_expedition_tests
 # (OPENGOLD_SLUMS_FIXTURES: beside the arguing hobgoblins, beside the monster
@@ -57,10 +59,14 @@ func key(code: Key, shift := false) -> void:
 
 func press(path: String) -> bool:
     var b: Button = current_scene.get_node(path)
-    if b.disabled or not b.is_visible_in_tree():
+    if b.disabled:
         report.append("  CONTROL NOT AVAILABLE: " + path)
         return false
-    b.pressed.emit(); await settle()
+    if b.is_visible_in_tree():
+        b.pressed.emit()
+    elif not EXPLORATION_INPUT.move(root, b.name):
+        return false
+    await settle()
     return true
 
 func town() -> Control:
@@ -95,7 +101,7 @@ func load_fixture(name: String) -> void:
         report.append("FAILED: Slums save " + name + " did not load")
         finish(1)
         await create_timer(60).timeout
-    report.append("Loaded " + name + ": " + town().get_node("%Location").text + " / " + town().get_node("%Coordinates").text)
+    report.append("Loaded " + name + ": " + town().get_node("%Title").text + " / " + town().get_node("%Coordinates").text)
 
 func in_combat() -> bool:
     return current_scene.has_node("CampaignCombat") and current_scene.get_node("CampaignCombat").is_visible_in_tree()

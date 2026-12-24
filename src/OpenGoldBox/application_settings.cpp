@@ -34,6 +34,7 @@ namespace
 // settings, and still play at with a volume slider at its top.
 constexpr double full_sound_volume = 0.125;
 constexpr int full_volume_percent = 100;
+constexpr int default_combat_zoom = 300;
 
 const char *volume_key(settings::SoundKind kind)
 {
@@ -67,7 +68,7 @@ bool save_config(const std::function<void(ConfigFile &)> &change)
     change(**config);
     if (!config->has_section_key("combat", "combat_zoom"))
     {
-        config->set_value("combat", "combat_zoom", 100);
+        config->set_value("combat", "combat_zoom", default_combat_zoom);
     }
     for (const char *key : {"walls", "combat", "portraits"})
     {
@@ -301,16 +302,16 @@ int combat_zoom_percent()
     config.instantiate();
     if (config->load(path()) == OK)
     {
-        const Variant value = config->get_value("combat", "combat_zoom", 100);
+        const Variant value = config->get_value("combat", "combat_zoom", default_combat_zoom);
         if (value.get_type() == Variant::INT)
         {
             return std::clamp(static_cast<int>(value), 10, 1000);
         }
     }
     const Variant fallback =
-        ProjectSettings::get_singleton()->get_setting("opengold/combat_zoom", 100);
+        ProjectSettings::get_singleton()->get_setting("opengold/combat_zoom", default_combat_zoom);
     return fallback.get_type() == Variant::INT ? std::clamp(static_cast<int>(fallback), 10, 1000)
-                                               : 100;
+                                               : default_combat_zoom;
 }
 
 unsigned encounter_challenge()

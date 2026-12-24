@@ -1588,6 +1588,20 @@ void RolfTourSession::advance(double seconds)
             }
             else if (request.kind == EclRequestKind::menu)
             {
+                // Pool's proclamation event calls the same Continue routine as
+                // other dialogues. Acknowledge only the call from the wall notice.
+                const auto &trace = machine_.trace();
+                if (game() == GoldBoxGame::pool_of_radiance && current_area_ == 0 &&
+                    current_script_ == 0 && request.choices.size() == 1 && request.instruction &&
+                    request.instruction->address == 0xAF1F && trace.size() >= 2 &&
+                    trace[trace.size() - 2] == 0xAC21)
+                {
+                    if (!machine_.resume(request.id, 0))
+                    {
+                        throw EclError("Proclamation notice acknowledgement rejected");
+                    }
+                    continue;
+                }
                 // Countdown has no engine WinGame call. Its final authored
                 // continue prompt follows Wilma's "your mission is over"
                 // (ECL6:98 9F2Dh), before the script returns to Salvation.
@@ -1970,10 +1984,10 @@ bool RolfTourSession::camp(RestKind kind)
     return start_camp(kind, std::nullopt);
 }
 
-bool RolfTourSession::camp(std::chrono::minutes length)
+bool RolfTourSession::camp(std::chrono::minutes length, bool automatic_healing)
 {
     return campaign_ && campaign_->rule_module().rests_any_length() &&
-           start_camp(RestKind::long_rest, length);
+           start_camp(RestKind::long_rest, length, automatic_healing);
 }
 
 bool RolfTourSession::open_camp()
@@ -1998,7 +2012,8 @@ bool RolfTourSession::can_camp() const
            !campaign_->state().training_rest;
 }
 
-bool RolfTourSession::start_camp(RestKind kind, std::optional<std::chrono::minutes> length)
+bool RolfTourSession::start_camp(RestKind kind, std::optional<std::chrono::minutes> length,
+                                 bool automatic_healing)
 {
     if (kind != RestKind::short_rest && kind != RestKind::long_rest)
     {
@@ -2008,7 +2023,7 @@ bool RolfTourSession::start_camp(RestKind kind, std::optional<std::chrono::minut
     {
         return false;
     }
-    camp_service_.start(kind, length);
+    camp_service_.start(kind, length, automatic_healing);
     log_player(kind == RestKind::long_rest ? "camps for a Long Rest" : "camps for a Short Rest");
     // The camp's outcome is the news, not what the last event said.
     snapshot_.dialogue.clear();

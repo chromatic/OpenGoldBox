@@ -47,7 +47,7 @@ locale/fallback="en"
 
 [opengold]
 
-combat_zoom=100
+combat_zoom=300
 
 [rendering]
 

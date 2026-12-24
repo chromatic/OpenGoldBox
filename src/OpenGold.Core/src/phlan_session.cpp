@@ -2327,7 +2327,8 @@ void RolfTourSession::finish_event()
                 // (gametime.pas, CampRest); otherwise an interrupted rest
                 // grants nothing and leaves nothing to resume.
                 const auto granted =
-                    any_length ? campaign_->rest(std::chrono::minutes{*rested}) : std::nullopt;
+                    any_length ? camp_service_.camp_rest(*this, std::chrono::minutes{*rested})
+                               : std::nullopt;
                 if (!granted)
                 {
                     campaign_->advance_time(std::chrono::minutes{*rested});

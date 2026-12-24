@@ -702,21 +702,17 @@ void RolfTourView::check_district_labels(const TourSnapshot &s)
         return;
     }
     const String district = place_name(application_settings(*this).chosen_game(), session_.get());
-    const String location = required_node<Label>(*this, "%Location").get_text();
-    const String map_title = required_node<Label>(*this, "%MapTitle").get_text();
+    const auto &location = required_node<Label>(*this, "%Location");
     const String speaker = required_node<Label>(*this, "%Speaker").get_text();
     const bool speaker_shows_district =
         s.tour_finished && s.phase != TourPhase::shopping && s.phase != TourPhase::treasure;
     const String title = required_node<Label>(*this, "%Title").get_text();
-    if (!location.begins_with(district + String(" / ")) ||
-        map_title != i18n::format("{district}    N ↑", {{"district", district}}) ||
-        (speaker_shows_district && speaker != district) || title != district)
+    if (location.is_visible() || (speaker_shows_district && speaker != district) ||
+        title != district)
     {
-        throw std::runtime_error(
-            "District labels do not name area " + std::to_string(s.area_id) + ": " +
-            (title + String(" | ") + location + String(" | ") + map_title + String(" | ") + speaker)
-                .utf8()
-                .get_data());
+        throw std::runtime_error("Exploration heading does not name area " +
+                                 std::to_string(s.area_id) + ": " +
+                                 (title + String(" | ") + speaker).utf8().get_data());
     }
     if (s.area_id == 20)
     {

@@ -58,7 +58,7 @@ func note() -> String:
 	return town().get_node("%Movement").text
 
 func location() -> String:
-	return town().get_node("%Location").text
+	return town().get_node("%Title").text + " " + town().get_node("%Coordinates").text
 
 func quick_dialog() -> Window:
 	return current_scene.get_node("QuickLoad")

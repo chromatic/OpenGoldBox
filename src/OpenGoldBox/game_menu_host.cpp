@@ -262,7 +262,7 @@ void CharacterCreationView::game_menu_closed()
     paused_.clear();
     if (auto *combat = Object::cast_to<CombatView>(get_node_or_null("CampaignCombat")))
     {
-        combat->refresh_move_markers();
+        combat->refresh_display_settings();
     }
     if (auto *town = Object::cast_to<RolfTourView>(get_node_or_null("CampaignTown")))
     {

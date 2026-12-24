@@ -1,4 +1,6 @@
 extends SceneTree
+
+const EXPLORATION_INPUT = preload("exploration_test_input.gd")
 # The running game banks its winning party at an actual win (docs/CAMPAIGN-GUIDE.md,
 # The winning party), through the exploration screen's refresh, the host and
 # opengold::WinnerCapture. Matrix Cubed's earned route saves its team one
@@ -37,9 +39,12 @@ func town() -> Control:
 	return node("CampaignTown")
 
 func press(button: Button) -> bool:
-	if button == null or not button.is_visible_in_tree() or button.disabled:
+	if button == null or button.disabled:
 		return false
-	button.pressed.emit()
+	if button.is_visible_in_tree():
+		button.pressed.emit()
+	elif not EXPLORATION_INPUT.move(root, button.name):
+		return false
 	await settle()
 	return true
 
@@ -65,7 +70,7 @@ func run_checks() -> void:
 	require(town() != null and town().visible, "The save loads onto the exploration screen")
 	await settle()
 	require(not FileAccess.file_exists(bank), "No winning party is banked before the win")
-	await press(town().get_node("%Forward"))
+	require(await press(town().get_node("%Forward")), "The final forward key is available")
 	# The closing scene's pages pause between them; Continue takes each one.
 	var start := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - start < 120000:

@@ -27,10 +27,12 @@ void RolfTourSession::decline_camp()
     }
 }
 
-std::optional<RestResult> CampService::camp_rest(TownServiceHost &host)
+std::optional<RestResult> CampService::camp_rest(TownServiceHost &host,
+                                                 std::optional<std::chrono::minutes> interruption)
 {
     auto &campaign = *host.campaign();
-    return camp_length_ ? campaign.rest(*camp_length_) : campaign.rest(camp_kind_);
+    const auto length = interruption ? interruption : camp_length_;
+    return length ? campaign.rest(*length, automatic_healing_) : campaign.rest(camp_kind_);
 }
 
 unsigned CampService::camp_minutes(const CampaignParty &campaign) const

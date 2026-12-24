@@ -81,6 +81,8 @@ On the **Buck Rogers solar map**, **M** toggles Move mode when **Fly at once** i
 | Key | Action |
 | --- | --- |
 | A | Cycle to the next available action. |
+| D | Toggle the movement-only and move-and-attack dots. |
+| Mouse wheel over the battlefield | Scroll up to zoom in or down to zoom out. Shift+wheel pans sideways. |
 | Space | Use the chosen action, immediately for an untargeted action or on the selected creature for a targeted one. |
 | Z | Switch between spell slots 1 and 2. |
 | Enter | Continue past encounter text or end the acting character's turn. A focused command button or list takes precedence. |

@@ -478,9 +478,12 @@ class RolfTourView : public godot::Control
     // The Menu button asks the host for the in-game menu.
     void request_menu();
     void inventory();
+    [[nodiscard]] opengold::MemberId inventory_holder() const;
     void refresh_inventory();
     void inventory_selected(std::int64_t index);
-    void equip_item(bool equip);
+    void inventory_input(const godot::Ref<godot::InputEvent> &event);
+    void inventory_strategy_selected(std::int64_t index);
+    void equip_item(bool equip, bool swap);
     void change_stack(bool halve);
     void trade_item_to(std::int64_t slot);
 
@@ -506,6 +509,7 @@ class RolfTourView : public godot::Control
     void check_identification_spells();
     // A click on a party row chooses the member services go to.
     void party_selected(std::int64_t index);
+    void reorder_party_member(std::int64_t source, std::int64_t destination);
     // A double click also opens the member's sheet, as do Enter and Space on
     // the selected member's row and V while exploring.
     void open_member_sheet(std::int64_t index);

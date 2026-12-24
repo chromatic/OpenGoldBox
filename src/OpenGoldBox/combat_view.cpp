@@ -987,7 +987,7 @@ void CombatView::_ready()
         }
         required_node<Label>(*this, "Help")
             .set_text(i18n::text(N_(
-                "Teal: party | Orange: enemies\nWheel: scroll | Shift+wheel: sideways\nMiddle-drag: pan | Scrollbars: navigate")));
+                "Teal: party | Orange: enemies\nWheel: zoom | Shift+wheel: sideways\nMiddle-drag: pan | Scrollbars: navigate")));
         if (campaign_)
         {
             for (const char *name : {"Training", "Slums", "Replay", "Save", "Load", "Revisit"})
@@ -1166,12 +1166,17 @@ void CombatView::show_note(const String &note)
     refresh();
 }
 
-void CombatView::refresh_move_markers()
+void CombatView::refresh_display_settings()
 {
     const bool show = settings::show_available_moves();
-    if (show != show_moves_)
+    const int zoom = settings::combat_zoom_percent();
+    const bool markers_changed = std::exchange(show_moves_, show) != show;
+    if (zoom != static_cast<int>(std::lround(combat_zoom_ * 100)))
     {
-        show_moves_ = show;
+        apply_zoom(zoom);
+    }
+    else if (markers_changed)
+    {
         refresh();
     }
 }
@@ -1889,10 +1894,15 @@ void CombatView::adjust_zoom(int percentage_points)
     {
         return;
     }
-    followed_.reset();
-    combat_zoom_ = next / 100.0;
     // The next fight opens at this zoom, as the Options menu's would.
     settings::save_combat_zoom(next);
+    apply_zoom(next);
+}
+
+void CombatView::apply_zoom(int percent)
+{
+    followed_.reset();
+    combat_zoom_ = percent / 100.0;
     layout();
     refresh();
     // ScrollContainer applies its new child bounds during the layout pass.
@@ -2934,6 +2944,16 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
     {
         return;
     }
+    if (key.is_valid() && key->is_pressed() && !key->is_echo() && !key->is_ctrl_pressed() &&
+        !key->is_alt_pressed() && !key->is_meta_pressed() && key->get_keycode() == Key::KEY_D)
+    {
+        if (settings::save_show_available_moves(!show_moves_))
+        {
+            refresh_display_settings();
+        }
+        get_viewport()->set_input_as_handled();
+        return;
+    }
     if (key.is_valid() && key->is_pressed() && !key->is_echo() &&
         (mode_ == "stabilize" || mode_ == "throw" ||
          (mode_.starts_with("light_") || mode_.starts_with("nick_"))) &&
@@ -3256,6 +3276,14 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
         bool(required_node<Node>(*this, "CombatLayout").call("is_on_scrollbar", point)))
     {
         preview_spell(std::nullopt);
+        return;
+    }
+    if (mouse.is_valid() && mouse->is_pressed() && !mouse->is_shift_pressed() &&
+        (mouse->get_button_index() == MOUSE_BUTTON_WHEEL_UP ||
+         mouse->get_button_index() == MOUSE_BUTTON_WHEEL_DOWN))
+    {
+        get_viewport()->set_input_as_handled();
+        adjust_zoom(mouse->get_button_index() == MOUSE_BUTTON_WHEEL_UP ? 10 : -10);
         return;
     }
     if (mouse.is_valid() && mouse->get_button_index() == MouseButton::MOUSE_BUTTON_MIDDLE &&

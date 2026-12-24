@@ -50,9 +50,10 @@ class ExplorationSession
 
     // The party camps for a long rest of `length`, under rules that rest any
     // length; false when the adventure has no such camp.
-    virtual bool camp_for(std::chrono::minutes length)
+    virtual bool camp_for(std::chrono::minutes length, bool automatic_healing)
     {
         (void)length;
+        (void)automatic_healing;
         return false;
     }
     // The player left the camp without resting.
@@ -172,9 +173,9 @@ class DaxExplorationSession final : public ExplorationSession
         return session_.camp(kind);
     }
 
-    bool camp_for(std::chrono::minutes length) override
+    bool camp_for(std::chrono::minutes length, bool automatic_healing) override
     {
-        return session_.camp(length);
+        return session_.camp(length, automatic_healing);
     }
 
     void decline_camp() override

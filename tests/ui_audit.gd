@@ -1,5 +1,7 @@
 extends SceneTree
 
+const EXPLORATION_INPUT = preload("exploration_test_input.gd")
+
 # Audits the game's screens for broken layout (tests/ui_audit_checks.gd) at
 # three window sizes in English, Spanish and French, plus Spanish at 200% text in
 # the smallest window (and the Slums town, story and fight in French there).
@@ -82,9 +84,13 @@ func load_fixture(name: String) -> bool:
 
 func press(path: String) -> void:
     var button: Button = current_scene.get_node(path)
-    if button.disabled or not button.is_visible_in_tree():
+    if button.disabled:
         findings.append("cannot press " + path); return
-    button.pressed.emit(); await settle()
+    if button.is_visible_in_tree():
+        button.pressed.emit()
+    elif not EXPLORATION_INPUT.move(root, button.name):
+        return
+    await settle()
 
 func town() -> Control:
     return current_scene.get_node("CampaignTown")

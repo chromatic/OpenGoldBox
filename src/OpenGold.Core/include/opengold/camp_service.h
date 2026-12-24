@@ -37,15 +37,19 @@ class CampService
     };
 
     // A camp of `kind` begins, of `length` when one was asked for.
-    void start(RestKind kind, std::optional<std::chrono::minutes> length) noexcept
+    void start(RestKind kind, std::optional<std::chrono::minutes> length,
+               bool automatic_healing) noexcept
     {
         camp_kind_ = kind;
         camp_length_ = length;
+        automatic_healing_ = automatic_healing;
     }
 
     // The campaign's rest for the camp running: camp_kind_'s, of camp_length_
     // when one was asked for.
-    [[nodiscard]] std::optional<RestResult> camp_rest(TownServiceHost &host);
+    [[nodiscard]] std::optional<RestResult>
+    camp_rest(TownServiceHost &host,
+              std::optional<std::chrono::minutes> interruption = std::nullopt);
     // The minutes the camp running rests before an interruption, or nothing
     // when none occurs, rolled on the engine's dice every `interval` steps
     // at `chance` in 100.
@@ -108,6 +112,7 @@ class CampService
     // The length camp(std::chrono::minutes) asked for; none for a rest of
     // camp_kind_'s own length.
     std::optional<std::chrono::minutes> camp_length_;
+    bool automatic_healing_{};
     unsigned rest_checks_{};
     std::optional<CampMemorizing> camp_memorizing_;
 };

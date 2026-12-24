@@ -1237,7 +1237,7 @@ const WeaponLine &weapon_named(const CharacterSheet &sheet, std::string_view nam
 // the arrows readied: at the bow's rate of fire, which the game's ITEMS give
 // every long and short bow as 4 in two rounds, two attacks a round, in every
 // game (cbtacts.pas, RecalcAttacksLeft). Each default party's archer shows it.
-void bows_shoot_the_arrows_carried()
+void bows_show_their_available_shots()
 {
     for (const auto game :
          {GoldBoxGame::pool_of_radiance, GoldBoxGame::curse_of_the_azure_bonds,
@@ -1312,9 +1312,8 @@ void bows_shoot_the_arrows_carried()
               "Champions: a long bow with its arrows shoots twice a round: " + weapon_text(line));
     }
 
-    // A bow with no arrows cannot fire: its line says so and shows no rate
-    // or range. Arrows carried make it shoot; a bow readied without them
-    // readied shoots nothing in a fight, and its line says so too.
+    // The sheet forecasts an unlimited Pool of Radiance bow both carried
+    // and readied, even when the character has no arrow stack.
     auto party = pool_party();
     const auto types = pool_items();
     constexpr std::uint8_t pool_long_bow = 43, pool_arrows = 73;
@@ -1322,10 +1321,10 @@ void bows_shoot_the_arrows_carried()
         party->add_pc(test::sheet_character(*party, fighter(original::Race::human, 1, 0)));
     const auto bow = test::give(*party, id, test::sheet_item(types, pool_long_bow));
     const auto empty = weapon_named(member_sheet(*party, party->member(id)), "Long bow");
-    check(english(empty.status) == "Carried, no ammunition" && english(empty.attacks) == "—" &&
-              english(empty.range) == "—",
-          "A bow with no arrows says so, with no rate or range: " + weapon_text(empty) + " " +
-              english(empty.range));
+    check(english(empty.status) == "Carried" && english(empty.attacks) == "2" &&
+              english(empty.range) == "21",
+          "An unlimited bow shows a firing rate and range with no arrows: " + weapon_text(empty) +
+              " " + english(empty.range));
     test::give(*party, id, test::sheet_item(types, pool_arrows));
     const auto loaded = weapon_named(member_sheet(*party, party->member(id)), "Long bow");
     check(english(loaded.status) == "Carried" && english(loaded.attacks) == "2" &&
@@ -1334,8 +1333,9 @@ void bows_shoot_the_arrows_carried()
               english(loaded.range));
     party->equip(id, bow, rules::EquipmentOperation::equip);
     const auto readied = member_sheet(*party, party->member(id)).weapons.lines.at(0);
-    check(english(readied.status) == "Readied, no ammunition" && english(readied.attacks) == "—",
-          "A bow readied without its arrows readied says so: " + weapon_text(readied));
+    check(english(readied.status) == "Readied" && english(readied.attacks) == "2" &&
+              english(readied.range) == "21",
+          "A bow readied without arrows shows its full attack: " + weapon_text(readied));
     check(party->member(id).equipped.size() == 1, "Comparing the bow readied nothing");
 }
 
@@ -1496,7 +1496,7 @@ int main()
         a_krynn_party(GoldBoxGame::dark_queen_of_krynn, "Dark Queen");
         save_modifiers_from_conditions();
         movement_as_the_fight_has_it();
-        bows_shoot_the_arrows_carried();
+        bows_show_their_available_shots();
         strength_only_where_the_weapon_takes_it();
         a_deity_in_the_thac0();
         bracers_as_armor();

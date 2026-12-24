@@ -317,8 +317,7 @@ void RolfTourView::show_solar_map(const TourSnapshot &s, bool reading)
     auto &pad_center = required_node<Button>(*this, "%PadCenter");
     pad_center.set_flat(!solar);
     pad_center.set_text(solar ? String::utf8("○") : String());
-    required_node<Control>(*this, "Layout/Page/Body/Side/Turns")
-        .set_visible(!reading && !solar && !wilderness);
+    required_node<Control>(*this, "Layout/Page/Body/Side/Turns").hide();
     required_node<Node>(*this, "Layout").call("set_interrupted", reading);
     for (const char *name : {"%Party", "%ToolsScroll"})
     {
@@ -364,7 +363,10 @@ void RolfTourView::show_solar_map(const TourSnapshot &s, bool reading)
     required_node<Label>(*this, "%Title").set_text(i18n::text(N_("Solar map")));
     required_node<Label>(*this, "%Location")
         .set_text(i18n::format(N_("Solar system  /  {place}"), {{"place", place}}));
+    required_node<Label>(*this, "%Location").show();
     required_node<Label>(*this, "%MapTitle").set_text(place);
+    required_node<Label>(*this, "%MapTitle").show();
+    required_node<Label>(*this, "%Movement").show();
     required_node<Label>(*this, "%Coordinates")
         .set_text(i18n::format(
             N_("Rocket ({x}, {y})   {heading}"),

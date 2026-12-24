@@ -63,7 +63,7 @@ func dialog() -> Window:
 	return current_scene.get_node("TownSheet")
 
 func rows() -> Array:
-	return town().get_node("%PartyList/Rows").get_children().filter(func(row): return row.visible)
+	return town().get_node("%PartyList/Rows").get_children().filter(func(row): return row is Button and row.visible)
 
 func selected_row() -> Button:
 	for row: Button in rows():

@@ -127,6 +127,15 @@ void ShopService::shops(const PhlanResources *town, std::vector<opengold::ShopSi
 void ShopService::enter_shop(TownServiceHost &host, std::uint64_t request,
                              std::optional<std::uint16_t> price_level)
 {
+    if (opengold::original::unlimited_launcher_ammunition(host.game()))
+    {
+        const auto game = host.game();
+        std::erase_if(treasure_,
+                      [game](const Equipment &item)
+                      {
+                          return opengold::original_item::is_ammunition(game, item.stored.type);
+                      });
+    }
     // Pool's ShopBuyMenu prepares every zero-value row at one gold before purchase.
     if (host.uses_original_pool_rules())
     {

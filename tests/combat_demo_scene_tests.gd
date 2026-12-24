@@ -177,10 +177,10 @@ func check_cleared_sidebar(combat: Node) -> void:
     rows.scroll_vertical = 16
     await process_frame
     require(rows.scroll_vertical > 0, "Populated sidebar can scroll")
-    var old_position := rows.position + Vector2(8, 12)
     var first := rows.get_node("Cards/Member0") as Button
-    require(first.get_global_rect().has_point(old_position), "Old pointer %s hits the first button %s at scroll %d" % [
-        old_position, first.get_global_rect(), rows.scroll_vertical])
+    var visible_part := first.get_global_rect().intersection(rows.get_global_rect())
+    require(visible_part.has_area(), "The first card intersects the scrolled roster before clearing")
+    var old_position := visible_part.get_center()
     rows.set_rows([])
     rows.get_node("Cards").queue_redraw()
     for frame in 3: await process_frame
@@ -226,14 +226,24 @@ func check_demo() -> void:
     require(is_equal_approx(combat.get_node("BattlefieldScroll").size.y, (combat.size.y - 180) * 0.85),
         "Demo uses the shorter shared battlefield layout")
     require(combat.get_node("%ZoomLevel").text == "100%", "Demo shows the combat zoom level")
-    var party_rows: Control = combat.get_node("PartyRowsBounds")
+    var party_rows: ScrollContainer = combat.get_node("PartyRowsBounds")
     var first := party_rows.get_node("Cards/Member0") as Button
     require(first.is_visible_in_tree() and first.focus_mode == Control.FOCUS_ALL and not first.disabled,
         "Party rows remain visible and the first row is selectable")
     require(first.get_node("Name").text.contains("Liora Hallowgrove") and
         first.get_node("Portrait").texture != null, "The selectable card shows the name and portrait")
-    require(party_rows.get_node("Cards/Member7").is_visible_in_tree(),
-        "The last party slot remains visible")
+    var members := party_rows.get_node("Cards").get_children().filter(func(row: Node) -> bool:
+        return row is Button and row.visible)
+    var front: Label = party_rows.get("_front_rank")
+    var rear: Label = party_rows.get("_rear_rank")
+    require(members.size() > 1 and front.is_visible_in_tree() and rear.is_visible_in_tree(),
+        "The combat sidebar shows both occupied ranks")
+    var rank_split := ceili(members.size() / 2.0)
+    require(members[rank_split - 1].get_rect().end.y <= rear.position.y
+        and rear.get_rect().end.y <= members[rank_split].position.y,
+        "The rear heading separates the front and rear cards")
+    require(not party_rows.get_node("Cards/Member7").is_visible_in_tree(),
+        "Unused party slots collapse")
     var english_detail: String = party_rows.get("_rows")[0]["detail"]
     var display := root.get_node("DisplayLayout")
     root.size = Vector2i(1120, 800)
@@ -328,7 +338,9 @@ func check_demo() -> void:
     var click := InputEventMouseButton.new()
     click.button_index = MOUSE_BUTTON_LEFT
     click.pressed = true
-    click.position = party_rows.global_position + Vector2(8, 12)
+    party_rows.ensure_control_visible(first)
+    await process_frame
+    click.position = first.get_global_rect().intersection(party_rows.get_global_rect()).get_center()
     root.push_input(click, true)
     click.pressed = false
     root.push_input(click, true)

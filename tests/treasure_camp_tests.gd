@@ -1,5 +1,7 @@
 extends SceneTree
 
+const EXPLORATION_INPUT = preload("exploration_test_input.gd")
+
 # Treasures' camp on the real town screen (camp.pas, CampMainMenu): as the
 # camp opens, the romance's scene is told before the camp dialog shows
 # (eclvm.pas, EnterCamp; romance.pas, UpdateRelationship); the dialog names
@@ -42,8 +44,11 @@ func town() -> Node:
 
 func press(path: String) -> void:
 	var button: Button = node(path)
-	require(button != null and button.is_visible_in_tree() and not button.disabled, "Unavailable control: " + path)
-	button.pressed.emit()
+	require(button != null and not button.disabled, "Unavailable control: " + path)
+	if button.is_visible_in_tree():
+		button.pressed.emit()
+	else:
+		require(EXPLORATION_INPUT.move(root, button.name), "Unavailable control: " + path)
 	await settle()
 
 func dialogue() -> String:

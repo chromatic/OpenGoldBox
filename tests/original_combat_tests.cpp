@@ -2035,7 +2035,8 @@ void bandage_needs_a_neighbor()
 void readied_missiles_count()
 {
     namespace bit = por::item_property;
-    const auto record = kobold_record();
+    auto record = kobold_record();
+    record.game = GoldBoxGame::gateway_to_the_savage_frontier;
     por::ItemTemplate bow_type;
     bow_type.worn_location = 0;
     bow_type.range = 8;
@@ -2232,11 +2233,14 @@ void installed_launchers_use_their_titles_ammunition(GoldBoxGame game)
             return original::combatant_from_record(record, gear);
         };
         const auto loaded = profile(ammo);
-        check(loaded.missile && loaded.missile->loaded && loaded.missile->quantity == 1 &&
-                  !profile(wrong).missile->loaded,
-              "Only the matching readied missile supplies a shot");
+        const bool unlimited = original::unlimited_launcher_ammunition(game);
+        check(loaded.missile && loaded.missile->loaded &&
+                  loaded.missile->needs_no_ammunition == unlimited &&
+                  profile(wrong).missile->loaded == unlimited,
+              "Only ammunition-dependent launchers need the matching missile");
         ammo.readied_raw = 0;
-        check(!profile(ammo).missile->loaded, "An unreadied stack cannot load a launcher");
+        check(profile(ammo).missile->loaded == unlimited,
+              "An unreadied stack does not supply ammunition");
         auto supply = [&](rules::Encounter &encounter)
         {
             encounter.participants.front().inventory = {
@@ -2247,34 +2251,18 @@ void installed_launchers_use_their_titles_ammunition(GoldBoxGame game)
                               {"Ogre", rules::Side::opposition, {2, 3}, creature(999, 0)}},
                              23, {}, 100, game, false, false, supply, content.item_types);
         auto &session = *fight.session;
-        bool fired = false, exhausted = false;
-        play_until(
-            session,
-            [&](const std::string &actor)
-            {
-                if (actor == "Archer")
-                {
-                    if (!fired)
-                    {
-                        const auto shot = offered(session, "ranged", "Ogre");
-                        check(shot.has_value(), "The native launcher offers its matching shot");
-                        fired = true;
-                        return *shot;
-                    }
-                    exhausted = !offered(session, "ranged", "Ogre").has_value();
-                }
-                return order(session, "end");
-            },
-            [&]
-            {
-                return exhausted;
-            },
-            50);
-        const auto &remaining = view_of(session.snapshot(), "Archer").item_uses_left;
-        check(fired && exhausted &&
-                  std::ranges::find(remaining, std::pair<std::uint64_t, unsigned>{102, 0}) !=
-                      remaining.end(),
-              "Combat returns the exhausted matching stack to the campaign inventory");
+        until_turn_of(session, "Archer");
+        const auto shot = offered(session, "ranged", "Ogre");
+        check(shot && session.submit(*shot), "The native launcher offers a legal shot");
+        check(session.submit(order(session, "end")), "The archer can end the turn");
+        until_turn_of(session, "Archer");
+        const auto next = session.snapshot();
+        const auto &remaining = view_of(next, "Archer").item_uses_left;
+        const bool spent =
+            std::ranges::find(remaining, std::pair<std::uint64_t, unsigned>{102, 0}) !=
+            remaining.end();
+        check(offered(session, "ranged", "Ogre").has_value() == unlimited && spent != unlimited,
+              "Only ammunition-dependent launchers spend the matching stack");
     }
 }
 
@@ -2576,6 +2564,31 @@ void movement_previews_use_actual_attack_offers()
     const auto step = offered(session, "move", {}, near->destination);
     check(step && session.submit(*step) && offered(session, "melee", "Sentry").has_value(),
           "Taking the previewed move offers melee against the sentry");
+}
+
+void movement_previews_include_legal_bow_shots()
+{
+    auto walker = archer(3);
+    walker.movement = 1;
+    const rules::Cell destination{2, 3};
+    const auto run = [&](std::vector<rules::Cell> walls, bool can_shoot)
+    {
+        auto fight = arrange({{"Archer", rules::Side::party, {1, 3}, walker},
+                              {"Sentry", rules::Side::opposition, {5, 3}, creature(100, 0)}},
+                             37, walls);
+        auto &session = *fight.session;
+        until_turn_of(session, "Archer");
+        const auto moves = session.move_previews();
+        const auto marker = std::ranges::find(moves, destination, &rules::MovePreview::destination);
+        check(marker != moves.end() && marker->can_attack == can_shoot,
+              "The reachable non-adjacent square is green only with a clear shot");
+        const auto step = offered(session, "move", {}, destination);
+        check(step && session.submit(*step) &&
+                  offered(session, "ranged", "Sentry").has_value() == can_shoot,
+              "Spending the last step leaves the same bow offer promised by the marker");
+    };
+    run({}, true);
+    run({{3, 3}}, false);
 }
 
 // A fight saved with a monster in panic goes on as it would have.
@@ -14202,6 +14215,7 @@ int main()
         fleeing_off_the_field();
         gateway_escape_records_the_exit();
         movement_previews_use_actual_attack_offers();
+        movement_previews_include_legal_bow_shots();
         a_panic_survives_a_save();
         effects_come_from_the_record();
         the_helpless_are_slain();

@@ -44,6 +44,7 @@ struct SheetSections
 
 [[nodiscard]] SheetSections sheet_sections(const settings::Settings &settings,
                                            const opengold::CampaignParty &party,
-                                           const opengold::PartyMember &member);
+                                           const opengold::PartyMember &member,
+                                           bool show_inventory = true);
 } // namespace presentation
 #endif

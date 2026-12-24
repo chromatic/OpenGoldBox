@@ -51,6 +51,12 @@ enum class Race : unsigned
 
 // Each value is the gender byte OpenGoldBox writes into the original's
 // records for its scripts. The originals themselves know only male and female.
+// OpenGoldBox's launcher ammunition is abstracted in these Original campaigns.
+[[nodiscard]] constexpr bool unlimited_launcher_ammunition(GoldBoxGame game) noexcept
+{
+    return game == GoldBoxGame::pool_of_radiance || krynn_game(game);
+}
+
 enum class Gender : unsigned
 {
     male,

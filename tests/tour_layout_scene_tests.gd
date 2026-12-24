@@ -19,6 +19,33 @@ func settle() -> void:
     for frame in range(3):
         await process_frame
 
+func check_ranks(scene: Control) -> void:
+    var rows: GridContainer = scene.get_node("%PartyList/Rows")
+    for count: int in [6, 8]:
+        for index in range(8):
+            (rows.get_node("Member%d" % index) as Button).visible = index < count
+        scene.get_node("Layout").call("fit_party_columns")
+        await settle()
+        var front: Label = rows.get_node("FrontRank")
+        var rear: Label = rows.get_node("RearRank")
+        var half := count >> 1
+        if not front.visible or not rear.visible:
+            fail("A populated party must label both ranks")
+            return
+        if rows.columns == 2:
+            for index in range(half):
+                var first: Button = rows.get_node("Member%d" % index)
+                var second: Button = rows.get_node("Member%d" % (index + half))
+                if first.position.x != front.position.x or second.position.x != rear.position.x \
+                        or not is_equal_approx(first.position.y, second.position.y):
+                    fail("Exploration cards read down the Front Rank, then down the Rear Rank")
+                    return
+        elif rear.get_index() != half + 1:
+            fail("The narrow layout places the rear heading after the last front member")
+            return
+    for index in range(8):
+        (rows.get_node("Member%d" % index) as Button).hide()
+
 func run_checks() -> void:
     for dimensions in SIZES:
         root.size = dimensions
@@ -47,6 +74,7 @@ func run_checks() -> void:
             for name in ["Title", "Menu", "Footer", "Continue", "Forward", "Right", "Inventory", "PartyList", "MapBounds"]:
                 if not window.encloses(rect(scene, name)):
                     return fail("%s leaves the window at %s (shopping %s)" % [name, dimensions, shopping])
+        await check_ranks(scene)
         var box: Node = scene.get_node("%DialogueBounds")
         var choices: ItemList = scene.get_node("%Choices")
         choices.visible = true
@@ -75,6 +103,19 @@ func run_checks() -> void:
             previous = bounds
         if not inventory.get_node("%Trade") is MenuButton:
             return fail("Trade needs its recipient menu")
+        if dimensions == Vector2i(1120, 800):
+            inventory.hide()
+            var display := root.get_node("DisplayLayout")
+            display.set_text_size(200)
+            await settle()
+            var controls := rect(scene, "ToolsScroll")
+            for name in ["Cast", "Search", "Look", "Camp"]:
+                if not scene.get_node("%" + name).is_visible_in_tree() or not controls.grow(1).encloses(rect(scene, name)) \
+                        or not root.get_visible_rect().encloses(rect(scene, name)):
+                    return fail("%s is clipped at 200%%: %s in %s, window %s" % [
+                        name, rect(scene, name), controls, root.get_visible_rect()])
+            display.set_text_size(100)
+            await settle()
         scene.queue_free()
         await process_frame
     print("Tour layout scene passed")

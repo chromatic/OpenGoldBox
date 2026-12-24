@@ -70,7 +70,7 @@ class CombatView : public godot::Control
     // The Combat art setting changed: the creatures follow it at once (#274).
     void refresh_art();
     void refresh_units();
-    void refresh_move_markers();
+    void refresh_display_settings();
     // The Sound effects volume, to the fight's sounds, playing or not.
     void apply_sound_volume();
     // A note from the game around the fight, such as a refused quick save:
@@ -355,6 +355,7 @@ class CombatView : public godot::Control
     void cancel_nick();
     void nick_input(const godot::Ref<godot::InputEvent> &event);
     void adjust_zoom(int percentage_points);
+    void apply_zoom(int percent);
     unsigned spell_slot_{1};
     void training();
     void slums();

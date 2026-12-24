@@ -130,7 +130,7 @@ func see_opening() -> String:
 	var shown := ""
 	for wait in range(600):
 		await process_frame
-		shown = town().find_child("Dialogue", true, false).get_parsed_text() + "\n" + town().get_node("%Location").text
+		shown = town().find_child("Dialogue", true, false).get_parsed_text() + "\n" + town().get_node("%Title").text
 		if shown.contains(opening): return shown
 		var continue_button: Button = town().get_node("%Continue")
 		if continue_button.visible and not continue_button.disabled:

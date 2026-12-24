@@ -466,7 +466,7 @@ std::string identity_and_attributes(const Character &character, const PartyMembe
 // `rules` with nothing readied, as the party will count it.
 std::string details(const settings::Settings &settings, const rules::RulesModule &rules,
                     const Character &character, const PartyMember *member,
-                    const CampaignParty *party, bool roster = false)
+                    const CampaignParty *party, bool roster = false, bool show_inventory = true)
 {
     const auto &s = character.sheet();
     if (const auto record = buck_rogers_record(character, member, party))
@@ -526,7 +526,7 @@ std::string details(const settings::Settings &settings, const rules::RulesModule
         text += "\n" + i18n::formatted("{heading}: {names}",
                                        {{"heading", i18n::text(detail.heading)}, {"names", names}});
     }
-    if (!roster)
+    if (!roster && show_inventory)
     {
         text += "\n\n[theme_title]" + i18n::utf8("Inventory") + "[/theme_title]";
         if (character.inventory().empty())
@@ -597,9 +597,10 @@ String roster_sheet_text(const settings::Settings &settings, const CampaignParty
 }
 
 SheetSections sheet_sections(const settings::Settings &settings, const CampaignParty &party,
-                             const PartyMember &member)
+                             const PartyMember &member, bool show_inventory)
 {
     return {gs(identity_and_attributes(member.character, &member, &party)),
-            gs(details(settings, party.rule_module(), member.character, &member, &party))};
+            gs(details(settings, party.rule_module(), member.character, &member, &party, false,
+                       show_inventory))};
 }
 } // namespace presentation

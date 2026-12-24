@@ -4058,6 +4058,7 @@ void Session::equip_best(Fighter &f)
             return ammunition.shot_as_quarrel(t);
         };
         supplied = type.has(bit::thrown) || type.properties == sling ||
+                   (type.has(bit::fires_ammunition) && unlimited_launcher_ammunition(game_)) ||
                    (type.has(bit::fires_arrows) && readied_of(arrows)) ||
                    (type.has(bit::fires_quarrels) && readied_of(quarrels));
         thrown_with_strength =
@@ -9434,7 +9435,7 @@ void take_counts(Fighter &f, const std::vector<rules::CarriedEquipment> &invento
             }
         }
         auto &missile = f.numbers.missile;
-        if (!missile || f.shot_item || f.numbers.weapon_type < 0 ||
+        if (!missile || missile->needs_no_ammunition || f.shot_item || f.numbers.weapon_type < 0 ||
             static_cast<std::size_t>(f.numbers.weapon_type) >= content.item_types.size())
         {
             continue;

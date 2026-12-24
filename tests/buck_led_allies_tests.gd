@@ -1,4 +1,6 @@
 extends SceneTree
+
+const EXPLORATION_INPUT = preload("exploration_test_input.gd")
 # The allies Leadership leads, in a real campaign fight on the combat screen
 # (docs/PROJECT-REFERENCE.md): Matrix Cubed's earned route saves its team one step
 # east of the prison's surveillance room, facing it, with the prison gang
@@ -36,9 +38,12 @@ func fighting() -> bool:
 	return combat() != null and combat().is_visible_in_tree()
 
 func press(button: Button) -> bool:
-	if button == null or not button.is_visible_in_tree() or button.disabled:
+	if button == null or button.disabled:
 		return false
-	button.pressed.emit()
+	if button.is_visible_in_tree():
+		button.pressed.emit()
+	elif not EXPLORATION_INPUT.move(root, button.name):
+		return false
 	await settle()
 	return true
 
@@ -62,11 +67,13 @@ func run_checks() -> void:
 	var title := "Buck Rogers: Matrix Cubed"
 	require((town().get_node("%Title") as Label).text == title,
 		"Matrix's ground-view header names Matrix Cubed")
-	require((town().get_node("%Location") as Label).text.begins_with(title + " / ")
-		and (town().get_node("%MapTitle") as Label).text.begins_with(title + "    ")
-		and (town().get_node("%Speaker") as Label).text == title,
-		"Matrix's ground-view labels name its own campaign before the actual encounter")
-	await press(town().get_node("%Forward"))
+	var map_label: Label = town().get_node("%MapTitle")
+	require(not town().get_node("%Location").visible
+		and (not map_label.visible or map_label.text == "No map here"),
+		"Matrix's ground view removes duplicate headings while keeping a withheld map notice")
+	require((town().get_node("%Speaker") as Label).text == title,
+		"Matrix names its campaign in the dialogue speaker")
+	require(await press(town().get_node("%Forward")), "The forward key is available before the encounter")
 	for attempt in range(40):
 		if fighting(): break
 		require(await press(town().get_node("%Continue")), "The surveillance room's text reads on to its fight")

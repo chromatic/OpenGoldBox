@@ -1,5 +1,7 @@
 extends "save_fixture.gd"
 
+const EXPLORATION_INPUT = preload("exploration_test_input.gd")
+
 # Original-data integration: OPENGOLD_GAME_DIR must point at the installed game the
 # fixture was written for. The fixture is the campaign saved at Ohlo's door with
 # the potion (OPENGOLD_OHLO_FIXTURE from opengold_expedition_tests). Through the
@@ -27,7 +29,11 @@ func settle() -> void:
 func press(path: String) -> void:
     var b: Button = current_scene.get_node(path)
     require(not b.disabled, "Disabled control: " + path)
-    b.pressed.emit(); await settle()
+    if b.is_visible_in_tree():
+        b.pressed.emit()
+    else:
+        require(EXPLORATION_INPUT.move(root, b.name), "Unavailable control: " + path)
+    await settle()
 
 func town() -> Control:
     return current_scene.get_node("CampaignTown")
@@ -50,8 +56,8 @@ func save_as(slot: String, copy: String) -> void:
 func explore() -> void:
     await press("PartyPanel/ActionRow2/Explore")
     require(town().visible, "Explore shows the saved district")
-    require(label("Location").begins_with("Slums / ") and label("Speaker") == "Slums",
-        "The loaded campaign is in the Slums: " + label("Location"))
+    require(label("Title") == "Slums" and label("Speaker") == "Slums",
+        "The loaded campaign is in the Slums: " + label("Title"))
     if not label("Coordinates").begins_with("Party ("):
         await show_hidden_position()
     require(label("Coordinates").begins_with("Party (14, 10)"),
@@ -73,7 +79,7 @@ func show_hidden_position() -> void:
 
 func face_west() -> void:
     for turn in range(4):
-        if label("Location").ends_with("West view"): return
+        if label("Coordinates").ends_with("West"): return
         await press("CampaignTown/%Right")
     require(false, "The party faces west")
 

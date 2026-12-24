@@ -17,13 +17,13 @@ inline constexpr std::uint8_t renumbered_quarrels = 12, renumbered_arrows = 30;
 inline constexpr std::uint8_t treasures_fire_flask = 87, treasures_oil_word = 169;
 
 // Arrows and quarrels, plain, silver or magic, by the game's own item types.
-// OpenGoldBox has no ammunition (AMMO-UNLIMITED): bows and crossbows shoot
-// without it, so no shop, treasure or kit gives any.
+// Used to filter supplies in games and rulesets that abstract ammunition.
 [[nodiscard]] inline constexpr bool is_ammunition(GoldBoxGame game, std::uint8_t type) noexcept
 {
-    if (renumbers_item_types(game))
+    if (renumbers_item_types(game) || game == GoldBoxGame::dark_queen_of_krynn)
     {
-        return type == renumbered_quarrels || type == renumbered_arrows;
+        return type == renumbered_quarrels || type == renumbered_arrows ||
+               (game == GoldBoxGame::dark_queen_of_krynn && type == 74);
     }
     return type == quarrels || type == arrows;
 }

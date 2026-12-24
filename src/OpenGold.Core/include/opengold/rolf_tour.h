@@ -265,7 +265,7 @@ class RolfTourSession final : private TourHost
     // A long rest of `length`, under rules that rest any length
     // (CampaignParty::rest(std::chrono::minutes)), as the original's camp
     // rests for the time its rest menu shows.
-    bool camp(std::chrono::minutes length);
+    bool camp(std::chrono::minutes length, bool automatic_healing = false);
     // Treasures' camp opens as the original's does (eclvm.pas, EnterCamp):
     // the map's camp entry runs, then the romance's scene is told if one is
     // due (camp.pas, CampMainMenu, UpdateRelationship), and the snapshot's
@@ -598,7 +598,8 @@ class RolfTourSession final : private TourHost
     // offered (Pools of Darkness's captain and inn); rests in that camp keep
     // it, and a save keeps it.
     std::optional<std::uint32_t> script_after_camp_;
-    bool start_camp(RestKind kind, std::optional<std::chrono::minutes> length);
+    bool start_camp(RestKind kind, std::optional<std::chrono::minutes> length,
+                    bool automatic_healing = false);
     // The party is idle where it may camp, out of a fight and any rest.
     [[nodiscard]] bool can_camp() const;
     // The rest's encounter comes: the camp's interruption script.

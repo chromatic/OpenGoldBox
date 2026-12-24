@@ -1,4 +1,6 @@
-[gd_scene format=3]
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/tour_inventory_rows.gd" id="1_rows"]
 
 [node name="InventoryPanel" type="PanelContainer"]
 theme_type_variation = &"PanelInventory"
@@ -24,6 +26,21 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 theme_type_variation = &"ItemListText18"
+script = ExtResource("1_rows")
+
+[node name="AutoEquipRow" type="HBoxContainer" parent="Margin/Rows"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"HBoxContainerGap16"
+
+[node name="AutoEquipLabel" type="Label" parent="Margin/Rows/AutoEquipRow"]
+layout_mode = 2
+text = "Auto-equip"
+
+[node name="AutoEquipStrategy" type="OptionButton" parent="Margin/Rows/AutoEquipRow"]
+unique_name_in_owner = true
+layout_mode = 2
 
 [node name="Status" type="Label" parent="Margin/Rows"]
 unique_name_in_owner = true
@@ -56,9 +73,8 @@ layout_mode = 2
 flat = false
 text = "Trade"
 
-[node name="Buttons" type="HBoxContainer" parent="Margin/Rows"]
+[node name="Buttons" type="HFlowContainer" parent="Margin/Rows"]
 layout_mode = 2
-theme_type_variation = &"HBoxContainerGap16"
 
 [node name="Close" type="Button" parent="Margin/Rows/Buttons"]
 unique_name_in_owner = true

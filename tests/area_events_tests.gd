@@ -1,5 +1,7 @@
 extends SceneTree
 
+const EXPLORATION_INPUT = preload("exploration_test_input.gd")
+
 # Every event of a map through the real town screen. Each save in --fixtures
 # (opengold_expedition_tests: OPENGOLD_SLUMS_EVENT_FIXTURES for the Slums,
 # OPENGOLD_AREA_EVENT_FIXTURES for every other map) is a party one step from
@@ -83,9 +85,12 @@ func town() -> Node:
 
 func press(path: String) -> bool:
 	var button: Button = node(path)
-	if button == null or not button.is_visible_in_tree() or button.disabled:
+	if button == null or button.disabled:
 		return false
-	button.pressed.emit()
+	if button.is_visible_in_tree():
+		button.pressed.emit()
+	elif not EXPLORATION_INPUT.move(root, button.name):
+		return false
 	await settle()
 	return true
 

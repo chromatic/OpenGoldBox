@@ -1,5 +1,7 @@
 extends "save_fixture.gd"
 
+const EXPLORATION_INPUT = preload("exploration_test_input.gd")
+
 # Original-data integration: OPENGOLD_GAME_DIR must point at the installed game the
 # fixture was written for. The fixture is the party south of the Slums trolls'
 # room (trolls.ogs from OPENGOLD_SLUMS_FIXTURES in opengold_expedition_tests).
@@ -38,6 +40,8 @@ func write_troll_art() -> void:
 
 func remove_troll_art() -> void:
     var folder := ProjectSettings.globalize_path(TROLL_ART)
+    if not DirAccess.dir_exists_absolute(folder):
+        return
     for name in DirAccess.get_files_at(folder): DirAccess.remove_absolute(folder.path_join(name))
     DirAccess.remove_absolute(folder)
 
@@ -120,34 +124,49 @@ func check_leader() -> void:
     require(not sheet.visible and not inventory.visible, "The shortcut returns directly to exploration")
     second.pressed.emit(); await settle()
 
-# Auto-equip (EQUIP-1): turned off in the Options, "Do not equip unidentified
-# magic items" and each sheet's Maximize defense / Maximize damage hide; on
-# again they show, and a member's choice stays theirs.
+# Auto-equip (EQUIP-1): the gameplay setting controls both unidentified
+# magic equipment and the member's strategy in Inventory.
 func check_auto_equip() -> void:
     var gameplay: Control = current_scene.get_node("GameMenu/Options/Gameplay/Scroll/Page")
     var auto_equip: OptionButton = gameplay.get_node("Choices/AutoEquip")
     var member: Button = town().get_node("%PartyList/Rows/Member0")
-    var sheet: Window = current_scene.get_node("TownSheet")
-    var preference: OptionButton = sheet.get_node("GearPreference")
-    auto_equip.select(1); auto_equip.item_selected.emit(1); await settle()
-    require(not gameplay.get_node("Choices/UnidentifiedMagic").visible, "Off hides the unidentified magic option")
-    member.emit_signal("opened"); await settle()
-    require(sheet.visible and not preference.visible, "Off hides the sheet's gear preference")
-    sheet.get_node("Close").pressed.emit(); await settle()
-    auto_equip.select(0); auto_equip.item_selected.emit(0); await settle()
-    require(gameplay.get_node("Choices/UnidentifiedMagic").visible, "On shows the unidentified magic option")
-    member.emit_signal("opened"); await settle()
-    require(preference.visible and preference.selected == 0, "A member starts on Maximize defense")
-    preference.select(1); preference.item_selected.emit(1); await settle()
-    sheet.get_node("Close").pressed.emit(); await settle()
-    member.emit_signal("opened"); await settle()
+    var inventory: Control = town().get_node("InventoryPanel")
+    var preference: OptionButton = inventory.get_node("%AutoEquipStrategy")
+    for enabled in [false, true]:
+        var mode := 0 if enabled else 1
+        auto_equip.select(mode)
+        auto_equip.item_selected.emit(mode)
+        await settle()
+        require(gameplay.get_node("Choices/UnidentifiedMagic").visible == enabled,
+            "The unidentified magic option follows Auto-equip")
+        member.emit_signal("opened")
+        await settle()
+        await press("TownSheet/Inventory")
+        require(inventory.visible and preference.is_visible_in_tree() == enabled,
+            "The inventory strategy follows Auto-equip")
+        if enabled:
+            require(preference.selected == 0, "A member starts on Maximize defense")
+            preference.select(1)
+            preference.item_selected.emit(1)
+            await settle()
+        await press("CampaignTown/InventoryPanel/%Close")
+        await press("TownSheet/Close")
+
+    member.emit_signal("opened")
+    await settle()
+    await press("TownSheet/Inventory")
     require(preference.selected == 1, "The member keeps Maximize damage")
-    preference.select(0); preference.item_selected.emit(0); await settle()
-    sheet.get_node("Close").pressed.emit(); await settle()
+    preference.select(0)
+    preference.item_selected.emit(0)
+    await settle()
+    await press("CampaignTown/InventoryPanel/%Close")
+    await press("TownSheet/Close")
 
 # Steps into the trolls' room and reads its story until the close-up plays.
 func reach_close_up() -> void:
-    await press("CampaignTown/%Forward")
+    require(not town().get_node("%Forward").disabled, "The party can reach the trolls")
+    EXPLORATION_INPUT.tap(root, KEY_UP)
+    await settle()
     for step in range(60):
         await settle(10)
         if in_combat() or (town().get_node("%Continue").disabled and town().tour_visuals().has("picture")): return

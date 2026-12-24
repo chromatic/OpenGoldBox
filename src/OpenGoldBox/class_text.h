@@ -22,6 +22,7 @@ namespace i18n
 [[nodiscard]] godot::String class_summary(std::span<const std::string> level_classes,
                                           const godot::String &separator = " / ");
 
-[[nodiscard]] godot::String class_summary(const opengold::rules::CharacterSheet &sheet);
+[[nodiscard]] godot::String class_summary(const opengold::rules::CharacterSheet &sheet,
+                                          bool compact = false);
 } // namespace i18n
 #endif

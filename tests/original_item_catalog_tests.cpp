@@ -1197,7 +1197,8 @@ void every_missile_type(const Catalog &catalog)
         const bool thrown = type.has(is_thrown) && !hoopak;
         const bool strikes_nearby = hoopak || (thrown && type.has(takes_strength));
         const bool needs_nothing =
-            hoopak || type.properties == (takes_dexterity | fires) ||
+            hoopak || (!thrown && type.has(fires) && (game == pool || is_krynn(game))) ||
+            type.properties == (takes_dexterity | fires) ||
             (game == dark_queen && type.properties == (takes_strength | fires));
         expect(missile.thrown == thrown, name + " is thrown or not");
         expect(missile.throwable == strikes_nearby, name + " strikes one beside it or not");

@@ -638,6 +638,8 @@ Missile missile_of(const por::CharacterRecord &record, std::span<const CarriedIt
         }
     }
     m.needs_no_ammunition = hoopak ||
+                            (!m.thrown && type.has(bit::fires_ammunition) &&
+                             unlimited_launcher_ammunition(record.game)) ||
                             type.properties == (bit::dexterity_missile | bit::fires_ammunition) ||
                             (record.game == GoldBoxGame::dark_queen_of_krynn &&
                              type.properties == (bit::strength_bonus | bit::fires_ammunition));

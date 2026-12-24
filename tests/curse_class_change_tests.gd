@@ -1,5 +1,7 @@
 extends SceneTree
 
+const EXPLORATION_INPUT = preload("exploration_test_input.gd")
+
 # Curse's change of class on the real town screen (classcal.pas, ChangeClass,
 # the party menu's Human Change Class at a hall): in Tilverton's training
 # hall the human fighter is offered its change, picks Cleric among the
@@ -125,7 +127,9 @@ func run_checks() -> void:
 	await continue_curse()
 	require(card().contains("Fighter"), "The fighter's card names its class: " + card())
 
-	await press("CampaignTown/%Forward")
+	require(not town().get_node("%Forward").disabled, "The party can move from this save")
+	EXPLORATION_INPUT.tap(root, KEY_UP)
+	await settle()
 	await wait_for_choice("YES")
 	require(dialogue().contains("DO YOU WANT TO TRAIN?") and choices().has("YES"), "The hall asks: " + dialogue())
 	await choose("YES")

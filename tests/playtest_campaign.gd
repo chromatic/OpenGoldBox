@@ -1,5 +1,7 @@
 extends SceneTree
 
+const EXPLORATION_INPUT = preload("exploration_test_input.gd")
+
 # Plays the whole campaign in the game window with the game's controls: arrow
 # keys and the Look, Camp and Continue controls in exploration, Q for Quick in
 # combat. The route comes from tools/playtest.py campaign, which records it from
@@ -105,10 +107,13 @@ func combat() -> Control:
 
 func press(path: String) -> bool:
     var b: Button = current_scene.get_node_or_null(path)
-    if b == null or b.disabled or not b.is_visible_in_tree():
+    if b == null or b.disabled:
         problem("control not available: " + path)
         return false
-    b.pressed.emit()
+    if b.is_visible_in_tree():
+        b.pressed.emit()
+    elif not EXPLORATION_INPUT.move(root, b.name):
+        return false
     await settle(4)
     return true
 
@@ -682,7 +687,7 @@ const COMMAND_KEYS := {0: KEY_LEFT, 1: KEY_RIGHT, 2: KEY_DOWN, 3: KEY_UP, 4: KEY
 # run ahead of the recording or left it: the same place, or -1. The skip is
 # reported, as those moves were not played.
 func catch_up(items: Array, at: int) -> int:
-    var location: String = (town().get_node("%Location") as Label).text.get_slice(" / ", 0)
+    var location: String = (town().get_node("%Title") as Label).text
     var here := pose()
     for i in range(at, items.size()):
         var item: Dictionary = items[i]
@@ -702,7 +707,7 @@ func catch_up(items: Array, at: int) -> int:
 func explore(items: Array, at: int) -> int:
     var item: Dictionary = items[at]
     var area_id := int(item.area)
-    var location: String = (town().get_node("%Location") as Label).text.get_slice(" / ", 0)
+    var location: String = (town().get_node("%Title") as Label).text
     # The wilderness map is not learned like an area: a first overland step met
     # before the party left the last area would name the map after that area.
     if not item.overland and not area_names.has(area_id):

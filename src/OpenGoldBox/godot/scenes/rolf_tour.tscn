@@ -139,6 +139,18 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"GridContainerGap8"
 
+[node name="FrontRank" type="Label" parent="Layout/Page/Body/Main/Top/PartyColumn/PartyList/Rows"]
+visible = false
+layout_mode = 2
+theme_type_variation = &"LabelGoldText16"
+text = "Front Rank"
+
+[node name="RearRank" type="Label" parent="Layout/Page/Body/Main/Top/PartyColumn/PartyList/Rows"]
+visible = false
+layout_mode = 2
+theme_type_variation = &"LabelGoldText16"
+text = "Rear Rank"
+
 [node name="Member0" type="Button" parent="Layout/Page/Body/Main/Top/PartyColumn/PartyList/Rows"]
 custom_minimum_size = Vector2(0, 112)
 layout_mode = 2
@@ -436,6 +448,7 @@ autowrap_mode = 3
 text = "Search [S]"
 
 [node name="CommandGap" type="Control" parent="Layout/Page/Body/Side/ToolsScroll/Commands"]
+visible = false
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
@@ -599,6 +612,7 @@ tooltip_text = "Fly south-east (Page Down, keypad 3)."
 text = "↘"
 
 [node name="Turns" type="GridContainer" parent="Layout/Page/Body/Side"]
+visible = false
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"GridContainerGap6x4"

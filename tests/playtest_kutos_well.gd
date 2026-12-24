@@ -71,7 +71,7 @@ func load_fixture(fixture: String, slot: String) -> void:
             list.select(i); list.item_selected.emit(i)
     await press("SaveSlots/Action"); await press("SaveSlots/Action")
     if not town().visible: await press("PartyPanel/ActionRow2/Explore")
-    report.append("Loaded " + slot + ": " + town().get_node("%Location").text + " / " + town().get_node("%Coordinates").text)
+    report.append("Loaded " + slot + ": " + town().get_node("%Title").text + " / " + town().get_node("%Coordinates").text)
 
 # Answers each prompt, choosing `wanted` when offered, until `until` appears in
 # the dialogue or no prompt is left. Captures `shot` when `until` appears.
@@ -120,7 +120,7 @@ func run() -> void:
     await capture("03-catacombs")
     # The secret door is south of the well's rungs.
     for turn in range(4):
-        if town().get_node("%Location").text.ends_with("South view"): break
+        if town().get_node("%Coordinates").text.ends_with("South"): break
         await press("CampaignTown/%Right")
     await press("CampaignTown/%Forward")
     if not await play_until("An arrow", "", "04-arrow-volley"): fail("The arrow volley reports"); return

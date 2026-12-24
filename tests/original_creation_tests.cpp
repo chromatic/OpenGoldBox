@@ -1750,10 +1750,7 @@ void the_pool_offers_original_characters()
     }
 }
 
-// An archer's arrows under the original rules: the fight takes their count
-// from the inventory, spends one a shot (two in a round), and the inventory
-// keeps what is left.
-void arrows_spent_leave_the_inventory()
+void pool_archers_keep_legacy_arrows()
 {
     const auto game =
         opengold::test::installed_game_folder(opengold::GoldBoxGame::pool_of_radiance);
@@ -1823,14 +1820,12 @@ void arrows_spent_leave_the_inventory()
     const auto &view = *std::ranges::find(snapshot.combatants, archer, &rules::CombatantView::id);
     const auto reported =
         std::ranges::find(view.item_uses_left, shafts, &std::pair<std::uint64_t, unsigned>::first);
-    check(shots > 0 && reported != view.item_uses_left.end() && reported->second < 5 &&
-              reported->second > 0,
-          "The fight reports the arrows left after its shots");
+    check(shots > 0 && (reported == view.item_uses_left.end() || reported->second == 5),
+          "A launch does not spend legacy arrows");
     party.apply_combat(snapshot);
     party.end_combat();
-    check(party.member(archer).character.inventory().find(shafts)->get().quantity ==
-              reported->second,
-          "The inventory keeps the arrows the fight left");
+    check(party.member(archer).character.inventory().find(shafts)->get().quantity == 5,
+          "Existing saves keep their stack of arrows after firing");
 }
 
 // A magic-user's magic under the original rules: it knows Detect Magic, Read
@@ -1997,6 +1992,35 @@ void a_rest_lasts_any_length_and_memorizing_takes_time()
               original::Combatant::decode(party.participants().front().character_profile)->spells ==
                   std::vector<int>{21},
           "Memorizing nothing takes no time and keeps the spell not cast");
+}
+
+void planned_rest_heals_every_eligible_member()
+{
+    using namespace std::chrono_literals;
+    std::shared_ptr<const rules::CharacterRules> creation = original::character_rules();
+    CampaignParty party(original::rules_module(), creation);
+    const auto front = member_with(party, creation, "fighter", "Robin");
+    const auto rear = member_with(party, creation, "fighter", "Marian");
+    check(party.proposed_healing_rest() == 0min, "A healthy party has no healing rest to make");
+
+    auto wounded = party.checkpoint();
+    const int front_max = party.hit_point_maximum(front);
+    const int rear_max = party.hit_point_maximum(rear);
+    wounded.roster[0].vitals.hit_points = front_max - 2;
+    wounded.roster[1].vitals.hit_points = rear_max - 1;
+    party.restore(std::move(wounded));
+
+    const auto duration = party.proposed_healing_rest();
+    const auto before = party.state().time_minutes;
+    check(duration == 48h && party.member(front).vitals.hit_points == front_max - 2 &&
+              party.state().time_minutes == before,
+          "The longest wound takes two days and planning advances no time");
+    const auto rest = party.rest(duration, true);
+    check(rest && rest->duration_minutes == 48 * 60 &&
+              party.member(front).vitals.hit_points == front_max &&
+              party.member(rear).vitals.hit_points == rear_max &&
+              party.proposed_healing_rest() == 0min,
+          "The planned rest heals both members and stops at full health");
 }
 
 // A magic-user's scroll of three spells, its name words hidden or known.
@@ -7735,13 +7759,14 @@ int main(int argc, char **argv)
         secret_filters_the_curse_spellbook();
         pool_and_shops_by_game();
         the_pool_offers_original_characters();
-        arrows_spent_leave_the_inventory();
+        pool_archers_keep_legacy_arrows();
         a_magic_user_memorizes_and_learns();
         a_magic_user_scribes_a_scroll();
         scroll_identification_and_scribing();
         high_level_preparation_finishes_on_the_dos_clock();
         spiritual_hammer_is_prepared_in_each_original_camp();
         a_rest_lasts_any_length_and_memorizing_takes_time();
+        planned_rest_heals_every_eligible_member();
         an_interrupted_rest_keeps_what_its_time_gave();
         a_camp_is_interrupted_while_it_rests_and_memorizes();
         a_cleric_cures_in_camp();

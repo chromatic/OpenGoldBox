@@ -8,7 +8,6 @@ extends MarginContainer
 
 # The member card the party's list keeps in view: the selected member's.
 var _shown_card: Control
-var _turn_labels := PackedStringArray()
 var _reading := false
 
 
@@ -31,29 +30,26 @@ func _fit_controls() -> void:
     var tools: ScrollContainer = get_node("%ToolsScroll")
     var commands: GridContainer = tools.get_node("Commands")
     var compact: bool = display.percent > 125
-    var command_width := 1.0
-    for control in commands.get_children():
-        var button := control as Button
-        if button and button.visible:
-            var font := button.get_theme_font("font")
-            var width := font.get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT,
-                -1, button.get_theme_font_size("font_size")).x
-            command_width = maxf(command_width, width + button.get_theme_stylebox("normal").get_minimum_size().x)
-    var gap := commands.get_theme_constant("h_separation")
-    var available := tools.size.x - tools.get_v_scroll_bar().get_combined_minimum_size().x
-    if available > 0:
-        commands.columns = clampi(int((available + gap) / (command_width + gap)), 1, 3)
-    commands.get_node("CommandGap").visible = commands.columns == 3 and not _reading
-    var limit := get_viewport_rect().size.y * 0.14
+    if compact:
+        commands.columns = 2
+    else:
+        var command_width := 1.0
+        for control in commands.get_children():
+            var button := control as Button
+            if button and button.visible:
+                var font := button.get_theme_font("font")
+                var width := font.get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT,
+                    -1, button.get_theme_font_size("font_size")).x
+                command_width = maxf(command_width, width + button.get_theme_stylebox("normal").get_minimum_size().x)
+        var gap := commands.get_theme_constant("h_separation")
+        var available := tools.size.x - tools.get_v_scroll_bar().get_combined_minimum_size().x
+        if available > 0:
+            commands.columns = clampi(int((available + gap) / (command_width + gap)), 1, 3)
+    # Wrapped controls fit in two rows at large text sizes, with room for
+    # an extra row when the player can use Inventory or Quest Items here.
+    var limit := get_viewport_rect().size.y * 0.30
     var wanted := commands.get_combined_minimum_size().y
     tools.custom_minimum_size.y = minf(limit, wanted) if compact else wanted
-    var turns := ["Forward", "Left", "TurnAround", "Right"]
-    if _turn_labels.is_empty():
-        for turn in turns:
-            _turn_labels.append((get_node("%" + turn) as Button).text)
-    var keys := ["↑ 8", "← 4", "↓ 2", "→ 6"]
-    for i in turns.size():
-        (get_node("%" + turns[i]) as Button).text = keys[i] if compact else _turn_labels[i]
     (get_node("%Footer") as Label).visible = not (_reading or compact)
 
 
@@ -85,24 +81,53 @@ func _scroll_to_shown_card() -> void:
             party.ensure_control_visible(_shown_card)
 
 
-# Six characters and two NPCs, two to a row.
-const PARTY_ROWS := 4
-# A card's height when the list has room to spare.
-const CARD_HEIGHT := 112.0
+# The first half of the party starts in front. Show the ranks down the
+# columns, or stack the same two groups when the roster is narrow.
+const CARD_HEIGHT := 128.0
 
 
 func fit_party_columns() -> void:
     var party: ScrollContainer = get_node("%PartyList")
     var rows: GridContainer = party.get_node("Rows")
+    var front: Label = rows.get_node("FrontRank")
+    var rear: Label = rows.get_node("RearRank")
+    var members: Array[Button] = []
     var width := 0.0
-    for card in rows.get_children():
+    for slot in 8:
+        var card: Button = rows.get_node("Member%d" % slot)
         if card.visible:
+            members.append(card)
             width = maxf(width, card.compact_width())
+    var front_count := ceili(members.size() / 2.0)
+    front.visible = front_count > 0
+    rear.visible = members.size() > front_count
     var two_columns := width * 2 + rows.get_theme_constant("h_separation")
     var available := party.size.x - party.get_v_scroll_bar().get_combined_minimum_size().x
     var baseline := get_theme_constant("tour_party_two_column_width", "OpenGoldMetrics")
-    rows.columns = 2 if available >= maxf(two_columns, baseline) else 1
+    rows.columns = 2 if rear.visible and available >= maxf(two_columns, baseline) else 1
+    var shown: Array[Control] = [front]
+    if rows.columns == 2:
+        shown.append(rear)
+        for index in front_count:
+            shown.append(members[index])
+            if index + front_count < members.size():
+                shown.append(members[index + front_count])
+    else:
+        for index in members.size():
+            if index == front_count:
+                shown.append(rear)
+            shown.append(members[index])
+    for index in shown.size():
+        if shown[index].get_index() != index:
+            rows.move_child(shown[index], index)
+    var ranks_height := front.get_minimum_size().y
+    if rows.columns == 1 and rear.visible:
+        ranks_height += rear.get_minimum_size().y
+    var row_count := front_count if rows.columns == 2 else members.size()
     var gap := rows.get_theme_constant("v_separation")
-    var fitted := floorf((party.size.y - gap * (PARTY_ROWS - 1)) / PARTY_ROWS)
-    for card in rows.get_children():
+    var fitted := floorf((party.size.y - ranks_height - gap * row_count) / maxi(1, row_count))
+    for index in members.size():
+        var card := members[index]
         card.set_preferred_height(clampf(fitted, 0.0, CARD_HEIGHT))
+        card.focus_previous = card.get_path_to(members[index - 1]) if index > 0 else NodePath()
+        card.focus_next = card.get_path_to(members[index + 1]) if index + 1 < members.size() else NodePath()

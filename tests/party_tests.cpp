@@ -927,6 +927,22 @@ void party_order()
             party.move_member(ids[0], 3);
         });
     check(party.state().slots == loaded.state().slots, "A refused move changes nothing");
+
+    party.begin_combat();
+    rejects(
+        [&]
+        {
+            party.move_member(ids[3], 0);
+        });
+    const auto active = party.participants();
+    check(active.front().id == ids[0] && active.back().id == ids[3],
+          "Combat holds the active roster order when a move is attempted");
+    party.end_combat();
+
+    party.move_member(ids[3], 0);
+    const auto next = party.participants();
+    check(next.front().id == ids[3] && next[1].id == ids[0] && next.back().id == ids[2],
+          "The next formation receives the reordered participants from front to back");
 }
 
 void class_weapon_proficiency()

@@ -9,6 +9,7 @@
 #include "repository_data.h"
 #include "installed_games.h"
 #include "test_support.h"
+#include "tour_access.h"
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
@@ -430,7 +431,8 @@ std::size_t peaceful_choice(const TourSnapshot &s)
 }
 
 void settle_town(RolfTourSession &town, unsigned shop_x = 16, unsigned shop_y = 16,
-                 unsigned visit_x = 16, unsigned visit_y = 16, bool *reached = nullptr)
+                 unsigned visit_x = 16, unsigned visit_y = 16, bool *reached = nullptr,
+                 bool uninterrupted = false)
 {
     for (unsigned n = 0; n < 2000; ++n)
     {
@@ -438,6 +440,8 @@ void settle_town(RolfTourSession &town, unsigned shop_x = 16, unsigned shop_y = 
         if (reached && s.pose.x == visit_x && s.pose.y == visit_y)
         {
             *reached = true;
+            check(!uninterrupted || s.phase != TourPhase::awaiting_continue,
+                  "Entering the proclamation square never waits for Continue");
         }
         if (s.phase == TourPhase::completed)
         {
@@ -477,7 +481,8 @@ void settle_town(RolfTourSession &town, unsigned shop_x = 16, unsigned shop_y = 
     check(false, "Town event exceeded bounded continuation count");
 }
 
-bool walk_to(RolfTourSession &town, unsigned tx, unsigned ty, bool shop = false)
+bool walk_to(RolfTourSession &town, unsigned tx, unsigned ty, bool shop = false,
+             bool uninterrupted = false)
 {
     static constexpr std::array<int, 4> dx{0, 1, 0, -1}, dy{-1, 0, 1, 0};
     std::set<std::pair<int, int>> refused_edges;
@@ -538,7 +543,7 @@ bool walk_to(RolfTourSession &town, unsigned tx, unsigned ty, bool shop = false)
         const bool forward = index(p.facing) == facing;
         town.explore(forward ? ExplorationCommand::forward : ExplorationCommand::turn_right);
         bool reached = false;
-        settle_town(town, shop ? tx : 16, shop ? ty : 16, tx, ty, &reached);
+        settle_town(town, shop ? tx : 16, shop ? ty : 16, tx, ty, &reached, uninterrupted);
         if (reached)
         {
             return true;
@@ -551,14 +556,35 @@ bool walk_to(RolfTourSession &town, unsigned tx, unsigned ty, bool shop = false)
     return false;
 }
 
-void phlan_ammunition(const RolfTourSession &finished, const std::filesystem::path &directory)
+void phlan_proclamation_notice(const RolfTourSession &finished)
+{
+    for (const auto &[counter, number] :
+         {std::pair{0U, "PROCLAMATIONS LXIV, LXXVIII, CIX, AND LIX."},
+          std::pair{1U, "PROCLAMATION CI"}})
+    {
+        auto town = finished.detached_copy();
+        opengold::test::TourAccess::set_variable(town, EclAddress{0x4AC1},
+                                                 static_cast<std::uint16_t>(counter));
+        check(walk_to(town, 3, 4, false, true), "The party walks to the wall near City Hall");
+        const auto notice = town.snapshot();
+        check(notice.phase == TourPhase::completed &&
+                  notice.dialogue.find("PROCLAMATION") != std::string::npos &&
+                  notice.dialogue.find(number) != std::string::npos,
+              "The wall posts the current proclamations without a pending Continue: " +
+                  notice.dialogue);
+        check(town.explore(ExplorationCommand::turn_right),
+              "The party can turn immediately after the notice without pressing Return");
+    }
+}
+
+void phlan_launchers_need_no_ammunition(const RolfTourSession &finished,
+                                        const std::filesystem::path &directory)
 {
     using namespace opengold;
     constexpr auto game = GoldBoxGame::pool_of_radiance;
     const auto shops =
         load_shop_data(std::filesystem::path(OPENGOLD_SOURCE_DIR) / "data/shops").shops;
-    for (const auto [type, weapon, quantity] :
-         std::array<std::array<unsigned, 3>, 2>{{{73, 44, 10}, {28, 46, 20}}})
+    for (const unsigned weapon : {44U, 46U})
     {
         auto town = finished.detached_copy();
         town.shops(shops, ShopStock::original);
@@ -584,27 +610,22 @@ void phlan_ammunition(const RolfTourSession &finished, const std::filesystem::pa
                                                     {
                                                         return item.stored.type == item_type;
                                                     });
-            check(found != stock.end(), "The armory carries type " + std::to_string(item_type));
             return static_cast<std::size_t>(found - stock.begin());
         };
-        const auto ammo = row(type), launcher = row(weapon);
-        const auto &native = town.resources()->treasure.at(53).at(type == 73 ? 10 : 29).stored;
-        check(native.type == type && native.stack_size == quantity && native.value == 0 &&
-                  stock[ammo].stored.stack_size == quantity && town.shop_price(ammo) == 1,
-              "ITEM3:53 gets the one-gold minimum for its matching native stack");
+        const auto launcher = row(weapon);
+        check(row(73) == stock.size() && row(28) == stock.size(),
+              "The original armory omits both arrows and quarrels");
+        check(launcher < stock.size(), "The armory still sells the launcher");
         const auto ticket = town.snapshot().continue_ticket;
-        check(!town.buy(ticket, ammo) && party->purse_gold() == 0 &&
-                  party->member(id).character.inventory().items().empty() && stock.size() == 57,
-              "An unpaid purchase leaves the stock, purse and inventory intact");
-        party->add_coins(Coin::gold, town.shop_price(launcher) + 1);
-        check(town.buy(ticket, launcher) && town.buy(ticket, ammo) && party->purse_gold() == 0,
-              "The party pays for both the launcher and its ammunition");
+        check(!town.buy(ticket, launcher) && party->purse_gold() == 0 &&
+                  party->member(id).character.inventory().items().empty(),
+              "An unpaid purchase leaves the purse and inventory intact");
+        party->add_coins(Coin::gold, town.shop_price(launcher));
+        check(town.buy(ticket, launcher) && party->purse_gold() == 0,
+              "The shopper can buy the launcher alone");
         const auto &items = party->member(id).character.inventory().items();
-        check(items.size() == 2 && items[1].quantity == quantity,
-              "The shopper receives the full stack");
-        const auto ammo_id = items[1].id;
+        check(items.size() == 1, "Only the launcher was bought");
         (void)party->equip(id, items[0].id);
-        (void)party->equip(id, ammo_id);
         rules::Encounter fight;
         fight.battlefield = {8, 5, std::vector<rules::Terrain>(40, rules::Terrain::open)};
         fight.participants = party->participants();
@@ -631,14 +652,10 @@ void phlan_ammunition(const RolfTourSession &finished, const std::filesystem::pa
                                                                      : order.verb == "end";
                                                       });
             check(command != commands.end() && battle->submit(*command),
-                  "A matching purchased stack supplies a shot");
+                  "The purchased launcher fires without a stack");
             shot = our_turn;
         }
-        const auto result = battle->snapshot();
-        const auto &used =
-            std::ranges::find(result.combatants, id, &rules::CombatantView::id)->item_uses_left;
-        check(shot && std::ranges::find(used, std::pair{ammo_id, quantity - 1}) != used.end(),
-              "Firing the purchased ammunition removes exactly one missile");
+        check(shot, "The archer fires in the first round without ammunition");
     }
 }
 
@@ -959,8 +976,9 @@ void installed(const std::filesystem::path &directory)
     check(tour.script_variable(EclAddress{0x4AC5}) == 1, "Original tour flag retained");
     std::cout << "Installed tour complete: " << prompts << " prompts, " << tour.snapshot().redraws
               << " redraws.\n";
+    phlan_proclamation_notice(tour);
     installed_town(tour);
-    phlan_ammunition(tour, directory);
+    phlan_launchers_need_no_ammunition(tour, directory);
 }
 } // namespace
 
