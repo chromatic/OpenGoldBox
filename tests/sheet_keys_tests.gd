@@ -59,6 +59,18 @@ func combat() -> Control:
 func in_combat() -> bool:
 	return combat() != null and combat().is_visible_in_tree()
 
+func click_combat_card(card: Button, double_click := false) -> void:
+	var point := root.get_final_transform() * card.get_global_rect().get_center()
+	for down in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.position = point
+		event.global_position = point
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		event.double_click = down and double_click
+		root.push_input(event)
+	await settle()
+
 func dialog() -> Window:
 	return current_scene.get_node("TownSheet")
 
@@ -256,8 +268,24 @@ func check_fight() -> void:
 	dialog().get_node("Close").pressed.emit(); await settle()
 	require(not dialog().visible and root.gui_get_focus_owner() == view and combat().is_processing() == processing,
 		"Close returns to the fight with the keyboard on View")
+	var first_card: Button
+	for card in cards:
+		if card is Button and card.visible and card.get_node("Shortcut").text == "1":
+			first_card = card
+			break
+	require(first_card != null, "The first party card is on the combat roster")
+	await click_combat_card(first_card)
+	require(not dialog().visible and combat().selected_character_id() == before[1],
+		"A single click selects the party member without opening the record")
+	await tap(KEY_2)
+	await click_combat_card(first_card, true)
+	require(dialog().visible and combat().selected_character_id() == before[1]
+		and shown_text().contains(first_card.get_node("Name").text),
+		"Double-click selects and opens the clicked member's record")
+	dialog().get_node("Close").pressed.emit(); await settle()
 	# Opened in the smallest window with the largest text.
 	await resize(1120, 800, 200)
+	view.grab_focus(); await settle()
 	await tap(KEY_V)
 	require(dialog().visible, "V opens the sheet at 1120 x 800 with 200% text")
 	await capture("fight-sheet-1120x800-200.png")

@@ -3781,6 +3781,11 @@ void CombatView::refresh()
     {
         selected_ = s.actor;
     }
+    else if (!selected_ && loaded && campaign_)
+    {
+        // The party record is reachable even before the first member acts.
+        selected_ = campaign_->selected();
+    }
     // The highlight follows a member the computer plays, so the player sees who acts.
     if (computer)
     {

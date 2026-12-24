@@ -68,6 +68,7 @@ func _card_input(event: InputEvent, slot: int) -> void:
     var click := event as InputEventMouseButton
     if click and click.button_index == MOUSE_BUTTON_LEFT and click.pressed and click.double_click:
         _buttons[slot].accept_event()
+        member_selected.emit(slot)
         member_opened.emit(slot)
 
 
