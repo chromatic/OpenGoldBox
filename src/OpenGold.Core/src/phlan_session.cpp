@@ -180,7 +180,9 @@ void RolfTourSession::campaign_party(std::shared_ptr<opengold::CampaignParty> pa
 void RolfTourSession::attach_restored_party(std::shared_ptr<opengold::CampaignParty> party)
 {
     bind_campaign_party(std::move(party));
-    if (campaign_)
+    // The decoder set the party's capabilities before restoring a suspended
+    // combat request. The VM cannot be reconfigured while it waits for loot.
+    if (campaign_ && !treasure_service_.post_combat_loot())
     {
         enable_party_commands();
     }

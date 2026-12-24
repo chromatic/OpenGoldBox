@@ -751,6 +751,11 @@ if(OPENGOLD_BUILD_TESTS)
         "-DARGS=--style-fixture=${PROJECT_BINARY_DIR}/mastery-rest-pending.ogs")
     set_tests_properties(opengold_godot_mastery_rest_save PROPERTIES
         FIXTURES_REQUIRED "godot_project;mastery_rest_fixture")
+    opengold_original_check(combat_loot_save "Loot save UI passed"
+        -DSCRIPT=combat_loot_save_tests
+        "-DARGS=--slums-fixture=${CMAKE_BINARY_DIR}/expedition-fixtures/slums/orcs-strong.ogs")
+    set_tests_properties(opengold_godot_combat_loot_save PROPERTIES
+        FIXTURES_REQUIRED "godot_project;expedition_fixtures")
     # The combat demo's heroes and Kobolds use art decoded from the original
     # files. These read rendered pixels, so they need a real window.
     opengold_original_check(combat_demo_scene "Combat demo checks passed"

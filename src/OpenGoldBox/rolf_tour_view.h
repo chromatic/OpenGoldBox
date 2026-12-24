@@ -53,6 +53,12 @@ class RolfTourView : public godot::Control
         return !session_ || session_->can_leave();
     }
 
+    [[nodiscard]] bool can_save() const
+    {
+        const auto *town = saved_session();
+        return town ? town->can_save() : can_leave();
+    }
+
     // What the Buck Rogers crew menu opens on, and where it was opened from:
     // closed, a menu opened from a member's sheet returns to that sheet.
     enum class CrewMenuPage

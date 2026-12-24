@@ -101,10 +101,11 @@ void TreasureService::pile_loot(TownServiceHost &host)
 
 void TreasureService::open_treasure(TownServiceHost &host, std::uint64_t request,
                                     std::vector<EclMemoryWrite> writes,
-                                    std::optional<EclConditions> conditions)
+                                    std::optional<EclConditions> conditions, bool after_combat)
 {
     host.log_player("finds a treasure of " + std::to_string(treasure_pile_.size()) + " items");
     treasure_request_ = request;
+    after_combat_ = after_combat;
     treasure_writes_ = std::move(writes);
     host.screen().phase = TourPhase::treasure;
     host.screen().continue_ticket = host.new_ticket();
@@ -169,6 +170,7 @@ bool TreasureService::leave_treasure(TownServiceHost &host, std::uint64_t ticket
     treasure_pile_.clear();
     treasure_writes_.clear();
     treasure_request_ = 0;
+    after_combat_ = false;
     host.screen().continue_ticket = 0;
     host.screen().diagnostic.clear();
     host.screen().phase = TourPhase::running;

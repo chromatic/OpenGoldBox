@@ -97,7 +97,13 @@ class TreasureService
     // Shows the treasure pile; `request` resumes with `writes` and the compare
     // flags `conditions` once it closes.
     void open_treasure(TownServiceHost &host, std::uint64_t request,
-                       std::vector<EclMemoryWrite> writes, std::optional<EclConditions> conditions);
+                       std::vector<EclMemoryWrite> writes, std::optional<EclConditions> conditions,
+                       bool after_combat = false);
+
+    [[nodiscard]] bool post_combat_loot() const noexcept
+    {
+        return treasure_request_ && after_combat_;
+    }
     // At a treasure: the selected member takes the pile's `item`. False, with
     // the reason in the diagnostic, when the member can carry no more.
     bool take_treasure(TownServiceHost &host, std::uint64_t ticket, std::size_t item);
@@ -109,12 +115,15 @@ class TreasureService
     // `encounter_loot` makes it from them.
     template <class Codec, class Treasure, class EncounterLoot>
     static void save(Codec &codec, Treasure &treasure, const EncounterLoot &encounter_loot);
+    template <class Codec, class Treasure>
+    static std::uint64_t save_open_pile(Codec &codec, Treasure &treasure);
 
   private:
     std::vector<PendingLoot> pending_loot_;
     std::optional<PendingLoot> staged_treasure_;
     std::vector<Equipment> treasure_pile_;
     std::uint64_t treasure_request_{};
+    bool after_combat_{};
     std::vector<EclMemoryWrite> treasure_writes_;
     // The compare flags the script hears with them (Pools of Darkness's COMBAT).
     std::optional<EclConditions> treasure_conditions_;

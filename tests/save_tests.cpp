@@ -478,6 +478,18 @@ void schema_matches_its_version()
     }
 }
 
+void read_v64_town()
+{
+    const auto path = std::filesystem::path(OPENGOLD_SOURCE_DIR) / "tests/fixtures/v64-town.ogs";
+    const auto bytes = read_campaign_file(path);
+    auto base = prototype();
+    const auto rules = module();
+    auto loaded = decode_campaign(bytes, *srd5::character_rules(), *rules, "fixture-v1", &base);
+    check(loaded.town && loaded.town->can_leave() && loaded.party.roster.size() == 1 &&
+              loaded.party.roster.front().character.sheet().name == "Save test fighter",
+          "A frozen v64 exploration save restores its party and idle script");
+}
+
 void roundtrip(const std::filesystem::path &directory)
 {
     std::filesystem::create_directories(directory);
@@ -1047,6 +1059,7 @@ int main()
         schema_matches_its_version();
         migrate_frozen_buck_save_and_vault();
         migrate_original_friends();
+        read_v64_town();
         roundtrip(directory.path);
         level_four_roundtrip(directory.path);
         fog_saves(directory.path);

@@ -176,7 +176,7 @@ void CharacterCreationView::open_saves(bool saving)
         return;
     }
     if (auto *town = Object::cast_to<RolfTourView>(get_node_or_null("CampaignTown"));
-        town && !town->can_leave() && !campaign_defeated_)
+        town && !(saving ? town->can_save() : town->can_leave()) && !campaign_defeated_)
     {
         return;
     }
@@ -575,7 +575,7 @@ void RolfTourView::show_note(const String &note)
 
 void RolfTourView::request_save(bool saving)
 {
-    if (embedded_party_ && session_ && session_->can_leave())
+    if (embedded_party_ && session_ && (saving ? can_save() : can_leave()))
     {
         emit_signal("save_requested", saving);
     }

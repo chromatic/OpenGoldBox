@@ -2798,6 +2798,82 @@ void original_rules_orcs(const std::filesystem::path &directory)
     check_fighter_shares(created, 60, "Combat and script treasure pay one combined award");
 }
 
+void post_battle_loot_save(const std::filesystem::path &directory)
+{
+    auto party = original_fighters(directory);
+    const auto campaign =
+        por::RolfTourSession::load(directory, repository_encounters(), {}, game_monsters());
+    auto resources = std::make_shared<por::PhlanResources>(*campaign.resources()->districts.at(20));
+    resources->monsters.reset();
+    auto &orc = resources->encounter_creatures.at(4);
+    orc.stored.wealth.fill(0);
+    orc.equipment.clear();
+    for (const auto type : {36u, 59u})
+    {
+        por::Equipment item;
+        item.stored.type = static_cast<std::uint8_t>(type);
+        item.stored.stack_size = 1;
+        item.base = campaign.resources()->item_templates.at(type);
+        item.decoded_name = type == 36 ? "Long Sword" : "Shield";
+        orc.equipment.push_back(std::move(item));
+    }
+    const auto script = program({11, 0, 4, 0, 1, 0, 4, 36, 9, 0, 255, 1, 0x04, 0x4A, 0});
+    resources->programs[0] = script;
+    por::RolfTourSession town({}, script, {}, 0x9914, {}, resources);
+    town.campaign_party(party);
+    settle_synthetic(town);
+    check(route_explore(town, por::ExplorationCommand::look), "The loot test starts an encounter");
+    for (unsigned n = 0; n < 100 && town.snapshot().phase == por::TourPhase::running; ++n)
+    {
+        town.advance(.5);
+    }
+    check(town.pending_encounter() && !town.can_save() &&
+              throws(
+                  [&]
+                  {
+                      (void)encode_campaign(*party, &town, "post-battle");
+                  }),
+          "An active fight cannot be saved");
+    fight(town, party);
+    check(town.can_save() && town.snapshot().phase == por::TourPhase::treasure &&
+              town.treasure_pile().size() == 2,
+          "The party can save with the victory loot still on the ground");
+    const auto selected = party->selected();
+    const auto reloaded = [&](const std::string &saved)
+    {
+        auto next = new_campaign_party(game_rules_of(*party), rules_files());
+        auto decoded = decode_campaign(saved, *next->character_rules(), next->rule_module(),
+                                       "post-battle", &town);
+        reseed_after_load(decoded, Difficulty::normal, 73);
+        check(decoded.town.has_value(), "The post-battle save restores the town");
+        next->restore(std::move(decoded.party));
+        auto loaded = std::move(*decoded.town);
+        loaded.attach_restored_party(next);
+        check(loaded.can_save() && loaded.snapshot().phase == por::TourPhase::treasure &&
+                  !loaded.pending_encounter(),
+              "Reloading the post-battle save opens the pile without starting combat");
+        return std::pair{std::move(loaded), next};
+    };
+    auto [first, first_party] = reloaded(encode_campaign(*party, &town, "post-battle"));
+    const auto collected = first.treasure_pile().at(0).label();
+    const auto remaining = first.treasure_pile().at(1).label();
+    const auto item_count = first_party->member(selected).character.inventory().items().size();
+    check(first.take_treasure(first.snapshot().continue_ticket, 0),
+          "The selected member takes one item");
+    auto [second, second_party] = reloaded(encode_campaign(*first_party, &first, "post-battle"));
+    const auto retained = second_party->member(selected).character.inventory().items();
+    check(retained.size() == item_count + 1 && retained.back().name == collected &&
+              second.treasure_pile().size() == 1 &&
+              second.treasure_pile().front().label() == remaining,
+          "The collected item stays with its recipient and only the untaken gear remains");
+    const auto experience = second_party->member(selected).experience;
+    check(second.leave_treasure(second.snapshot().continue_ticket), "The restored pile can close");
+    settle_synthetic(second);
+    check(second.script_variable(por::EclAddress{0x4A04}) == 255 &&
+              second_party->member(selected).experience == experience,
+          "Leaving the restored loot resumes the script without paying the fight again");
+}
+
 // Pool of Radiance's scripts write into a staged monster's record after a
 // LOAD CHARACTER names it, counted on from the party's members (eclvm.pas,
 // EclLoadCharacter; eclmenu.pas, SpecialWriteZ1). An NPC byte of 0xB2 is a
@@ -10485,6 +10561,7 @@ int main(int argc, char **argv)
             original_hall_sting_tests();
             staged_monster_records(directory);
             original_rules_orcs(directory);
+            post_battle_loot_save(directory);
             original_script_treasure_experience();
             original_inn(directory);
             flight_experience(directory);

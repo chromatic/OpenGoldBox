@@ -30,6 +30,10 @@ std::optional<unsigned> readable_version(std::string_view header)
     {
         return save_version;
     }
+    if (header == "64")
+    {
+        return 64;
+    }
     if (header == "63")
     {
         return 63;
@@ -894,9 +898,10 @@ template <bool Reading> struct SaveCodec
         }
     }
 
-    void machine(Visited<por::EclMachine> v)
+    void machine(Visited<por::EclMachine> v, bool after_combat = false)
     {
-        require(v.state_ == por::EclState::idle || v.state_ == por::EclState::completed || reading,
+        require(v.state_ == por::EclState::idle || v.state_ == por::EclState::completed ||
+                    reading || (after_combat && v.state_ == por::EclState::waiting),
                 "Cannot save a pending script");
         variable_table(v.variables_);
         fields(v.image_, v.instruction_spans_, v.conditions_, v.next_request_,
@@ -920,6 +925,69 @@ template <bool Reading> struct SaveCodec
             v.stack_.clear();
             v.trace_.clear();
             v.diagnostic_.clear();
+        }
+    }
+
+    // Resume the already-settled combat's host request when the player
+    // leaves its loot. Recreate the request from the restored script image.
+    void machine_loot_continuation(Visited<por::EclMachine> v, std::uint64_t request)
+    {
+        std::uint32_t instruction{};
+        auto pc = v.pc_;
+        auto stack = v.stack_;
+        auto loop_start = v.loop_start_;
+        std::vector<std::uint16_t> script_writes;
+        std::map<std::uint16_t, std::uint16_t> replacements;
+        if constexpr (!reading)
+        {
+            if (!describing)
+            {
+                require(v.pending_ && v.pending_->kind == por::EclRequestKind::host &&
+                            v.pending_->id == request && v.pending_->instruction,
+                        "Loot does not have a pending host request");
+                instruction = v.pending_->instruction->address;
+            }
+            for (const auto address : v.script_writes_)
+            {
+                script_writes.push_back(address.location);
+            }
+            for (const auto &[address, replacement] : v.read_replacements_)
+            {
+                replacements.emplace(address, replacement.after);
+            }
+        }
+        fields(instruction, pc, stack, loop_start, script_writes, replacements);
+        if constexpr (reading)
+        {
+            require(request && request < v.next_request_ && stack.size() <= 256,
+                    "Invalid loot continuation");
+            const auto host_instruction = v.program_->instruction(instruction, v.image_);
+            constexpr std::uint8_t combat_opcode = 36;
+            require(host_instruction.opcode == combat_opcode && host_instruction.next == pc,
+                    "Invalid loot continuation instruction");
+            for (const auto address : stack)
+            {
+                (void)v.program_->instruction(address, v.image_);
+            }
+            if (loop_start)
+            {
+                (void)v.program_->instruction(loop_start, v.image_);
+            }
+            v.pc_ = pc;
+            v.stack_ = std::move(stack);
+            v.loop_start_ = loop_start;
+            for (const auto address : script_writes)
+            {
+                v.script_writes_.insert(por::EclAddress{address});
+            }
+            for (const auto &[address, value] : replacements)
+            {
+                v.read_replacements_.emplace(address, por::EclMachine::ReadReplacement{value});
+            }
+            const auto next = v.next_request_;
+            v.request_host(host_instruction);
+            v.pending_->id = request;
+            v.next_request_ = next;
         }
     }
 
@@ -950,6 +1018,32 @@ template <bool Reading> struct SaveCodec
 
 namespace por
 {
+template <class Codec, class Treasure>
+std::uint64_t TreasureService::save_open_pile(Codec &codec, Treasure &treasure)
+{
+    codec.fields(treasure.treasure_pile_, treasure.treasure_request_,
+                 treasure.treasure_conditions_);
+    std::vector<std::array<std::uint16_t, 2>> writes;
+    if constexpr (!Codec::reading)
+    {
+        for (const auto &write : treasure.treasure_writes_)
+        {
+            writes.push_back({write.address.location, write.value});
+        }
+    }
+    codec.field(writes);
+    if constexpr (Codec::reading)
+    {
+        treasure.treasure_writes_.clear();
+        for (const auto &[address, value] : writes)
+        {
+            treasure.treasure_writes_.push_back({EclAddress{address}, value});
+        }
+        treasure.after_combat_ = true;
+    }
+    return treasure.treasure_request_;
+}
+
 template <class Codec, class Camp> void CampService::save(Codec &codec, Camp &camp)
 {
     codec.field(camp.rest_checks_);
@@ -1065,9 +1159,11 @@ template <class Codec, class Doors> void DoorHost::save(Codec &codec, Doors &doo
 
 template <class Codec, class Tour> void RolfTourSession::save(Codec &codec, Tour &tour)
 {
-    require(Codec::reading || (tour.can_leave() && tour.snapshot_.tour_finished &&
-                               !tour.event_checkpoint_ && !tour.pending_movement_),
-            "Save only during idle town exploration");
+    bool looting =
+        tour.snapshot_.phase == TourPhase::treasure && tour.treasure_service_.post_combat_loot();
+    require(Codec::reading || (tour.can_save() && tour.snapshot_.tour_finished &&
+                               !tour.event_checkpoint_ && (looting || !tour.pending_movement_)),
+            "Save only during idle exploration or post-combat loot");
     codec.fields(tour.current_script_, tour.selected_character_, tour.next_ticket_);
     CampService::save(codec, tour.camp_service_);
     codec.fields(tour.travel_mode_, tour.snapshot_.searching);
@@ -1229,8 +1325,9 @@ template <class Codec, class Tour> void RolfTourSession::save(Codec &codec, Tour
         tour.machine_ = por::EclMachine(tour.town_->programs.at(tour.current_script_));
         tour.enable_encounter_commands();
         tour.configure_town();
+        tour.enable_party_commands();
     }
-    codec.machine(tour.machine_);
+    codec.machine(tour.machine_, looting);
     if constexpr (Codec::reading)
     {
         if (wilderness)
@@ -1413,6 +1510,51 @@ template <class Codec, class Tour> void RolfTourSession::save(Codec &codec, Tour
             s.game_won = matrix_won;
         }
         tour.campaign_.reset();
+    }
+    if constexpr (Codec::reading)
+    {
+        codec.stream >> std::ws;
+        looting = codec.source_version >= 65 && codec.stream.peek() == 'T';
+    }
+    if (const auto loot = codec.part("tag T (post-combat loot)", looting))
+    {
+        if constexpr (Codec::reading)
+        {
+            codec.stream.get();
+        }
+        else if (!codec.describing)
+        {
+            codec.stream << "T ";
+        }
+        auto ticket = s.continue_ticket;
+        auto stage = static_cast<unsigned>(tour.event_stage_);
+        std::optional<unsigned> movement;
+        if constexpr (!Codec::reading)
+        {
+            if (tour.pending_movement_)
+            {
+                movement = static_cast<unsigned>(*tour.pending_movement_);
+            }
+        }
+        codec.fields(ticket, stage, movement, tour.transition_, tour.event_searched_);
+        const auto request = TreasureService::save_open_pile(codec, tour.treasure_service_);
+        codec.machine_loot_continuation(tour.machine_, request);
+        if constexpr (Codec::reading)
+        {
+            require(ticket && ticket <= tour.next_ticket_ &&
+                        stage <= static_cast<unsigned>(EventStage::camp_interrupted) &&
+                        (!movement ||
+                         (*movement >= static_cast<unsigned>(ExplorationCommand::forward) &&
+                          *movement <= static_cast<unsigned>(ExplorationCommand::northwest))),
+                    "Invalid saved loot event");
+            tour.event_stage_ = static_cast<EventStage>(stage);
+            if (movement)
+            {
+                tour.pending_movement_ = static_cast<ExplorationCommand>(*movement);
+            }
+            s.phase = TourPhase::treasure;
+            s.continue_ticket = ticket;
+        }
     }
 }
 } // namespace por

@@ -262,7 +262,12 @@ void EclMachine::require_configurable() const
 
 void EclMachine::seed_random(std::uint32_t seed)
 {
-    require_configurable();
+    // Loading a save can reseed the next roll while a completed battle's
+    // host request waits for the party to leave its loot.
+    if (state_ != EclState::waiting || !pending_ || pending_->kind != EclRequestKind::host)
+    {
+        require_configurable();
+    }
     random_.seed(seed);
 }
 

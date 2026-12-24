@@ -116,7 +116,9 @@ bool CharacterCreationView::may_save() const
 {
     const auto play = play_state();
     const bool party = campaign_ && campaign_->selected();
-    return party && !play.fighting && play.idle && !campaign_defeated_ && !training_open_;
+    const auto *town = Object::cast_to<RolfTourView>(get_node_or_null("CampaignTown"));
+    const bool safe = play.idle || (town && town->can_save());
+    return party && !play.fighting && safe && !campaign_defeated_ && !training_open_;
 }
 
 bool CharacterCreationView::may_load() const

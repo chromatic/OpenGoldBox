@@ -115,6 +115,12 @@ class RolfTourSession final : private TourHost
         return snapshot_.phase == TourPhase::completed;
     }
 
+    [[nodiscard]] bool can_save() const
+    {
+        return can_leave() ||
+               (snapshot_.phase == TourPhase::treasure && treasure_service_.post_combat_loot());
+    }
+
     // Word of Recall from camp (LEVELS-3): cast on the square where the party
     // used a temple with a known return map, it prepares the party's sanctuary there;
     // elsewhere it takes the whole party back to that sanctuary. Throws when

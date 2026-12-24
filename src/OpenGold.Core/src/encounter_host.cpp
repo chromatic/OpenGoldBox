@@ -945,7 +945,7 @@ bool EncounterHost::resolve_combat(TourHost &tour, const rules::Snapshot &result
         if (!tour.treasure_service().treasure_pile().empty())
         {
             tour.treasure_service().open_treasure(tour, combat_request_, std::move(results),
-                                                  conditions);
+                                                  conditions, true);
         }
         else
         {
