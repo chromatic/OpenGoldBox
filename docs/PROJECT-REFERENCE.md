@@ -1200,7 +1200,8 @@ checked on macOS):
 ```bash
 cmake -S . -B build/sprite-demo -DCMAKE_BUILD_TYPE=RelWithDebInfo \
   -DOPENGOLD_BUILD_GODOT=ON -DOPENGOLD_BUILD_GAME=OFF
-cmake --build build/sprite-demo --target opengold_godot -j 8
+cmake --build build/sprite-demo -j 8 \
+  --target opengold_godot opengold_combat_sprite_catalog opengold_census
 ctest --test-dir build/sprite-demo -L demo --output-on-failure
 ```
 
