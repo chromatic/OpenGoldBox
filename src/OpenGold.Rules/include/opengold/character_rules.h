@@ -25,6 +25,7 @@ struct AbilityRoll
     std::array<int, 4> dice{};
     unsigned discarded{};
     [[nodiscard]] int total() const;
+
     bool operator==(const AbilityRoll &) const = default;
 };
 
@@ -42,6 +43,8 @@ struct AbilityAdjustment
     unsigned level{};
     AbilityArray<int> bonuses{};
     Message label_message;
+
+    bool operator==(const AbilityAdjustment &) const = default;
 };
 
 // Stable rules IDs, never translated labels. A source and acquisition level
@@ -51,6 +54,7 @@ struct FeatureGrant
     std::string id, source_id;
     unsigned level{};
     std::map<std::string, std::string> choices;
+
     bool operator==(const FeatureGrant &) const = default;
 };
 
@@ -61,12 +65,16 @@ struct SkillTraining
     int bonus{};
     bool proficient{}, expertise{};
     std::vector<FeatureGrant> sources;
+
+    bool operator==(const SkillTraining &) const = default;
 };
 
 struct TrainingEntry
 {
     std::string id, label;
     std::vector<FeatureGrant> sources;
+
+    bool operator==(const TrainingEntry &) const = default;
 };
 
 struct TrainingProfile
@@ -74,6 +82,8 @@ struct TrainingProfile
     bool complete{};
     std::vector<SkillTraining> skills;
     std::vector<TrainingEntry> masteries;
+
+    bool operator==(const TrainingProfile &) const = default;
 };
 
 struct AbilityCheckModifier
@@ -197,6 +207,8 @@ struct CharacterSheet
         std::string game_record;
         // Starting condition counters for a newly created AD&D character.
         std::string starting_resources;
+
+        bool operator==(const Original &) const = default;
     };
 
     std::optional<Original> original;
@@ -204,6 +216,10 @@ struct CharacterSheet
     // class (character_class names it), and a multiclass character's later
     // levels may name others (MULTI-1). One entry per level.
     std::vector<std::string> level_classes;
+
+    // Whole-value equality, so a result worked out from a sheet can be kept and
+    // found again by the sheet itself.
+    bool operator==(const CharacterSheet &) const = default;
 };
 
 // Whether a draft must already be named: a finished character must be, a draft

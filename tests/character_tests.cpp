@@ -5,6 +5,7 @@
 #include "test_support.h"
 #include <algorithm>
 #include <cstdint>
+#include <filesystem>
 #include <set>
 #include <iostream>
 #include <stdexcept>
@@ -664,6 +665,45 @@ void creation_tests()
             Character rejected(*srd5::character_rules(), invalid, appearance);
         },
         "Direct character construction validates creation data");
+}
+
+// The rules keep the profiles they have worked out, so asking about a second
+// character who differs only in one score must not answer with the first one's.
+void kept_profile_tests()
+{
+    using namespace rules;
+    const auto creator = srd5::character_rules();
+    const auto module = srd5::load(std::filesystem::path(OPENGOLD_SOURCE_DIR) /
+                                   "data/rules/srd-5.2.1/combat.rules");
+    CharacterDraft draft;
+    draft.name = "Mira";
+    draft.race = "human";
+    draft.gender = "female";
+    draft.character_class = "fighter";
+    draft.alignment = "neutral_good";
+    draft.background = "soldier";
+    draft.rolled = true;
+
+    for (auto &roll : draft.rolls)
+    {
+        roll = {{4, 4, 4, 1}, 3};
+    }
+
+    const auto first = creator->evaluate(draft, NameRequirement::required);
+    draft.rolls[4] = {{6, 6, 6, 1}, 3};
+    const auto wiser = creator->evaluate(draft, NameRequirement::required);
+
+    const auto first_profile = module->character_profile(first, {}).data;
+    check(module->character_profile(wiser, {}).data != first_profile,
+          "A changed score gives a new profile");
+    check(module->character_profile(first, {}).data == first_profile,
+          "The first character keeps its own profile");
+
+    const std::vector<std::string> armor{"chain_mail"};
+    check(module->character_profile(first, armor).data != first_profile,
+          "Armor put on gives a new profile");
+    check(module->character_profile(first, {}).data == first_profile,
+          "Armor taken off gives the earlier profile again");
 }
 
 // Pool of Radiance gives each new character 30 to 180 gp to buy its equipment;
@@ -1600,6 +1640,7 @@ int main()
         assigned_points();
         deductions_stop_at_three();
         creation_tests();
+        kept_profile_tests();
         starting_gold_tests();
         inventory_tests();
         additional_portrait_tests();

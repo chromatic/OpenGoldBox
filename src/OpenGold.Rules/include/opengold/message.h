@@ -12,6 +12,8 @@ struct MessageArgument
 {
     std::string name, value;
     bool translate{};
+
+    bool operator==(const MessageArgument &) const = default;
 };
 
 struct Message
@@ -25,6 +27,8 @@ struct Message
     // differently in different places: Gateway's vault's "Withdraw" takes
     // money out, where the ship combat's order retreats. Empty for most.
     std::string context;
+
+    bool operator==(const Message &) const = default;
 };
 
 // The English of a message: its template with each {name} replaced.
