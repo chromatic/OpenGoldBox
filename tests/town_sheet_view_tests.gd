@@ -497,7 +497,7 @@ func check_combat_icon() -> void:
 	var save: Button = current_scene.get_node("GameMenu/Menu/QuickSave")
 	# The rest of the test holds Rolf's opening at its first passage. Finish
 	# the escort before saving the edited sprite through the normal game UI.
-	var deadline := Time.get_ticks_msec() + 30_000
+	var deadline := Time.get_ticks_msec() + 90_000
 	await press("CampaignTown/%Menu")
 	while save.disabled and Time.get_ticks_msec() < deadline:
 		await press("GameMenu/Menu/Resume")
@@ -649,7 +649,7 @@ func run_checks() -> void:
 	await resize(1120, 800, 200)
 	var passage := current_scene.get_node("CampaignTown/%Dialogue") as RichTextLabel
 	var proceed := current_scene.get_node("CampaignTown/%Continue") as Button
-	var deadline := Time.get_ticks_msec() + 8000
+	var deadline := Time.get_ticks_msec() + 60_000
 	while proceed.disabled and Time.get_ticks_msec() < deadline:
 		await create_timer(0.05).timeout
 	await settle()

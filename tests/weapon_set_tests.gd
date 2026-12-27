@@ -35,10 +35,10 @@ func start_the_fight() -> void:
     for step in range(3):
         await press("CampaignTown/%Forward")
         if not (town().get_node("%Continue") as Button).disabled or in_combat(): break
-    # The town's script runs on the clock, and a window kept in the background
-    # draws frames far faster than a sixtieth, so the wait is timed.
-    var give_up := Time.get_ticks_msec() + 30000
-    while Time.get_ticks_msec() < give_up:
+    # The town's script runs on the game's clock, which --fixed-fps moves on a
+    # sixtieth of a second each frame: thirty seconds of it, on any machine.
+    var give_up := Engine.get_process_frames() + 30 * 60
+    while Engine.get_process_frames() < give_up:
         if in_combat():
             # An orc that goes first acts as time passes: hold the fight until
             # check_weapon_sets has seen the starting sets.
@@ -117,10 +117,9 @@ func check_weapon_sets() -> bool:
     var sets := enemy_sets(combat)
     require(not sets.is_empty() and sets.values().all(func(s): return s == "staged"), "Every orc stands in its staged set before it attacks: " + str(sets))
     combat.set_process(true)
-    # Timed, as the wait for the fight is: long fights outlast a count of frames
-    # in a window that draws far faster than a sixtieth.
-    var give_up := Time.get_ticks_msec() + 90000
-    while Time.get_ticks_msec() < give_up:
+    # Ninety seconds of the game's clock, as in the wait for the fight.
+    var give_up := Engine.get_process_frames() + 90 * 60
+    while Engine.get_process_frames() < give_up:
         await settle(2)
         sets = enemy_sets(combat)
         check_missiles(combat)

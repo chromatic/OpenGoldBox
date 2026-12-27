@@ -69,6 +69,13 @@ if(NOT output MATCHES "the fight record is out of date; searching again")
 endif()
 expect_record_unchanged("${kept}" "Mending a stale record")
 
+# With the committed fixture at hand, its winner mends the stale record without
+# a search, although the record is the newer file.
+file(WRITE "${record}" "${stale}")
+run_route(ENV OPENGOLD_FIGHT_RECORD_SEED=${WORK}/fixture.fights)
+expect_replayed(${fights} ${fights} "A stale record beside the fixture")
+expect_record_unchanged("${kept}" "Mending a stale record from the fixture")
+
 # A record whose fight played out differently: the score and try are right and
 # the fingerprint of the play is not, as when a rules change leaves the score
 # alone and the party in another state.

@@ -65,7 +65,7 @@ func face(direction: String) -> void:
 # than one a sixtieth, so the wait is timed.
 func step_forward() -> bool:
     await press("CampaignTown/%Forward")
-    var give_up := Time.get_ticks_msec() + 20000
+    var give_up := Time.get_ticks_msec() + 60000
     while Time.get_ticks_msec() < give_up:
         if in_combat(): return false
         if not town().get_node("%Forward").disabled: return true

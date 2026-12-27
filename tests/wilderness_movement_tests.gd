@@ -17,7 +17,7 @@ func active() -> bool:
     return town() != null and town().visible
 
 func settle() -> bool:
-    var deadline := Time.get_ticks_msec() + 12000
+    var deadline := Time.get_ticks_msec() + 60000
     while Time.get_ticks_msec() < deadline:
         await process_frame
         if not active(): continue

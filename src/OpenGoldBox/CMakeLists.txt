@@ -277,7 +277,8 @@ if(OPENGOLD_BUILD_TESTS)
     add_test(NAME opengold_godot_spell_effects COMMAND "${CMAKE_COMMAND}"
         "-DGODOT=${OPENGOLDBOX_CHECK_GODOT}" "-DPROJECT=${game_project}"
         "-DSCRIPT=${PROJECT_SOURCE_DIR}/tests/spell_effects_view_tests.gd"
-        "-DEXPECTED=Spell effect view checks passed" -DGRAPHICAL=ON -DTEST_TIMEOUT=110
+        "-DEXPECTED=Spell effect view checks passed" -DGRAPHICAL=ON "-DGODOT_ARGS=--fixed-fps\;60"
+        -DTEST_TIMEOUT=110
         "-DARGS=--component-fixtures=${PROJECT_BINARY_DIR}/component-fixtures"
         "-DUSER_HOME=${CMAKE_BINARY_DIR}/godot-home/spell_effects"
         -P "${PROJECT_SOURCE_DIR}/tests/run_godot_test.cmake")
@@ -782,7 +783,8 @@ if(OPENGOLD_BUILD_TESTS)
     opengold_original_check(combat_hover_scene "Combat hover checks passed"
         -DSCRIPT=combat_hover_scene_tests -DGRAPHICAL=ON -DARGS=--combat-demo)
     opengold_original_check(combat_unconscious_scene "Unconscious combatant captured"
-        -DSCRIPT=combat_unconscious_scene_tests -DGRAPHICAL=ON -DARGS=--combat-demo)
+        -DSCRIPT=combat_unconscious_scene_tests -DGRAPHICAL=ON "-DGODOT_ARGS=--fixed-fps\;60"
+        -DARGS=--combat-demo)
     # The checks drawn in a window get their own invisible display
     # (tests/virtual_display.cmake). Under cage each display is private, so they
     # run side by side; xvfb-run, the fallback, can give two checks started

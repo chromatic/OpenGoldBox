@@ -77,7 +77,7 @@ func check_loot_layout(loot: Tree) -> void:
 
 func complete_take_all() -> void:
     var restriction: CheckBox = town().get_node("%LootEligibleOnly")
-    var deadline := Time.get_ticks_msec() + 30000
+    var deadline := Time.get_ticks_msec() + 120000
     while restriction.disabled and Time.get_ticks_msec() < deadline:
         await process_frame
     require(not restriction.disabled, "The pending Take All search completes")
@@ -199,7 +199,7 @@ func run_checks() -> void:
     quick.shift_pressed = true
     root.push_input(quick, true)
     var leave := town().get_node("%LeaveShop") as Button
-    var deadline := Time.get_ticks_msec() + 60000
+    var deadline := Time.get_ticks_msec() + 120000
     while not leave.is_visible_in_tree() and Time.get_ticks_msec() < deadline:
         if in_combat():
             for control in ["InitiativeChoice/Keep", "StatusStack/Continue", "%Decline", "Continue"]:

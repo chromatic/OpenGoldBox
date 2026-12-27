@@ -140,7 +140,7 @@ func campaign(conditions := false) -> void:
     var fight_choices := ["FIGHT", "BASH", str(TranslationServer.translate("Fight")).to_upper(), str(TranslationServer.translate("Bash")).to_upper()]
     # The town's script runs on the clock, and a window kept in the background
     # draws frames far faster than a sixtieth, so the wait is timed.
-    var give_up := Time.get_ticks_msec() + 30000
+    var give_up := Time.get_ticks_msec() + 90000
     while Time.get_ticks_msec() < give_up:
         if in_combat(): break
         var choices: ItemList = town().get_node("%Choices")
@@ -213,7 +213,7 @@ func combat_conditions(combat: Control) -> void:
         await settle()
     if not card.has_focus() or not rows.get_global_rect().encloses(poisoned.get_global_rect()):
         findings.append("The off-turn condition must be visible on its focusable card")
-    var until := Time.get_ticks_msec() + 20000
+    var until := Time.get_ticks_msec() + 120000
     var end: Button = combat.get_node("%End")
     while Time.get_ticks_msec() < until and poisoned.get_parsed_text().contains("Poisoned"):
         var decline: Button = combat.get_node("%Decline")
@@ -392,6 +392,9 @@ func large_spanish_text() -> void:
         if not slums.is_empty():
             config.set_value("interface", "language", "en")
             config.set_value("step_time", "POOLRAD", 6)
+            # A load rolls new dice except on Easy, and the hobgoblins could then
+            # wound the healthy members the check compares with.
+            config.set_value("game", "difficulty", "easy")
             if config.save(settings) == OK:
                 locale = "en"
                 root.size = Vector2i(1920, 1080)

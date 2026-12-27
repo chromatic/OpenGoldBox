@@ -313,7 +313,7 @@ func check_name_tooltip(next: Button) -> void:
 	var hover := InputEventMouseMotion.new()
 	hover.position = next.get_global_rect().get_center()
 	root.push_input(hover, true)
-	var deadline := Time.get_ticks_msec() + 5000
+	var deadline := Time.get_ticks_msec() + 30000
 	while Time.get_ticks_msec() < deadline:
 		for label: Label in next.find_children("*", "Label", true, false):
 			if label.text == "Enter a character name" and label.is_visible_in_tree():

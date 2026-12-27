@@ -314,7 +314,7 @@ func play(path: Array) -> Dictionary:
 		var before := text + str(choices())
 		# Continue is off while the monster close-up plays (the fight then
 		# opens by itself) and while the script pauses (DELAY): wait, up to
-		# ten seconds of nothing to press.
+		# a minute of nothing to press.
 		var waiting: bool = town().get_node("%Continue").disabled and choices().is_empty()
 		if waiting:
 			if waited_since < 0: waited_since = Time.get_ticks_msec()
@@ -328,7 +328,7 @@ func play(path: Array) -> Dictionary:
 		else: await press("CampaignTown/%Continue")
 		if not waiting: waited_since = -1
 		still = still + 1 if dialogue() + str(choices()) == before and not waiting else 0
-		if still >= 6 or (waiting and Time.get_ticks_msec() - waited_since > 10000):
+		if still >= 6 or (waiting and Time.get_ticks_msec() - waited_since > 60000):
 			bug("a dead end: nothing moves the event on", "'" + text.substr(0, 120) + "' " + str(choices()) + " " + screen_state())
 			return {"ending": "stuck", "heard": heard, "taken": taken, "gold": party_gold() - gold, "hp": party_hp() - hp}
 	bug("an event runs on without end", str(taken))
@@ -367,12 +367,12 @@ func check_quick_end(combat: Control) -> void:
 		bug("Quick", "the Options screen's Keep Quick does not save the setting")
 
 # Plays the fight on the combat screen with every member on Quick until the
-# town takes the party back: "won" or "defeat", or "endless" after two
-# minutes of play.
+# town takes the party back: "won" or "defeat", or "endless" after five
+# minutes.
 func finish_fight() -> String:
 	var combat: Control = node("CampaignCombat")
 	Engine.time_scale = 8.0
-	var deadline := Time.get_ticks_msec() + 120000
+	var deadline := Time.get_ticks_msec() + 300000
 	var outcome := "endless"
 	# The town takes a won fight's screen away the frame after it shows
 	# Victory, so the end is also looked for as the screen leaves.

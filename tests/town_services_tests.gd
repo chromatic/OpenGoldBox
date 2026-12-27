@@ -585,7 +585,7 @@ func check_new_art_folder(file: String) -> void:
 	if choose.disabled:
 		bug("the new art folder cannot be chosen while exploring", "")
 	var packs := menu.get_node("AssetPacks")
-	packs.set("_next_refresh", int(Time.get_unix_time_from_system()) + 60)
+	packs.set("_next_refresh", int(Time.get_unix_time_from_system()) + 86400)
 	menu.get_node("Options/InterfaceTab").pressed.emit()
 	choose.pressed.emit()
 	packs.get_node("%File").dir_selected.emit(art)
