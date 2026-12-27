@@ -5,6 +5,7 @@
 #include "opengold/death_knights_records.h"
 
 #include "area_loading.h"
+#include "memo.h"
 #include "opengold/creature_catalog.h"
 #include "opengold/game_traits.h"
 #include "opengold/ecl_machine.h"
@@ -15,13 +16,16 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdint>
 #include <map>
+#include <memory>
 #include <optional>
 #include <span>
 #include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace opengold
 {
@@ -83,6 +87,70 @@ void add_vga_loads(const por::EclInstruction &i, ScriptLoads &script)
                                               i.operands[3].value});
 }
 
+// What one script loads, read from every instruction it can reach.
+ScriptLoads read_loads(const por::EclProgram &program)
+{
+    ScriptLoads script;
+
+    for (const auto &i : por::walk_reachable(program).instructions)
+    {
+        if (vga_engine(program.game()))
+        {
+            add_vga_loads(i, script);
+            continue;
+        }
+
+        if (i.opcode == load_files && !i.operands.empty() && i.operands[0].tag != 0)
+        {
+            script.maps_by_cell = true;
+        }
+
+        const bool written = std::all_of(i.operands.begin(), i.operands.end(),
+                                         [](const auto &operand)
+                                         {
+                                             return operand.tag == 0;
+                                         });
+
+        if (!written || i.operands.size() != 3)
+        {
+            continue;
+        }
+
+        const std::array<unsigned, 3> values{i.operands[0].value, i.operands[1].value,
+                                             i.operands[2].value};
+
+        if (i.opcode == load_files && values[0] != 255 && values[0] != 127)
+        {
+            script.maps.push_back(values[0]);
+        }
+
+        if (i.opcode == load_pieces && values[0] != 127)
+        {
+            script.walls.push_back(por::detail::load_pieces_banks(values));
+        }
+    }
+
+    return script;
+}
+
+// Every load of a later game asks this of all its scripts, and the answer
+// depends only on a script's game and bytes, so it is kept. A mend overrides
+// what a script does without changing its bytes, so the scripts must be as
+// their archives hold them: a mended one would share its original's answer.
+// Room for every game's scripts at once, so that reading one game's in turn
+// never evicts them all.
+std::shared_ptr<const ScriptLoads> loads_of(const por::EclProgram &program)
+{
+    static por::detail::Memo<std::pair<GoldBoxGame, std::vector<std::uint8_t>>, ScriptLoads> kept{
+        1024};
+
+    return kept.get({program.game(), program.raw()},
+                    [&]
+                    {
+                        return read_loads(program);
+                    });
+}
+
 std::map<unsigned, ScriptLoads> script_loads(const por::EclCatalog &catalog, GoldBoxGame game)
 {
     std::map<unsigned, ScriptLoads> loads;
@@ -99,37 +167,11 @@ std::map<unsigned, ScriptLoads> script_loads(const por::EclCatalog &catalog, Gol
         {
             continue;
         }
-        for (const auto &i : por::walk_reachable(*program).instructions)
-        {
-            if (vga_engine(game))
-            {
-                add_vga_loads(i, script);
-                continue;
-            }
-            if (i.opcode == load_files && !i.operands.empty() && i.operands[0].tag != 0)
-            {
-                script.maps_by_cell = true;
-            }
-            const bool written = std::all_of(i.operands.begin(), i.operands.end(),
-                                             [](const auto &operand)
-                                             {
-                                                 return operand.tag == 0;
-                                             });
-            if (!written || i.operands.size() != 3)
-            {
-                continue;
-            }
-            const std::array<unsigned, 3> values{i.operands[0].value, i.operands[1].value,
-                                                 i.operands[2].value};
-            if (i.opcode == load_files && values[0] != 255 && values[0] != 127)
-            {
-                script.maps.push_back(values[0]);
-            }
-            if (i.opcode == load_pieces && values[0] != 127)
-            {
-                script.walls.push_back(por::detail::load_pieces_banks(values));
-            }
-        }
+
+        const auto kept_loads = loads_of(*program);
+        script.maps.insert(script.maps.end(), kept_loads->maps.begin(), kept_loads->maps.end());
+        script.walls.insert(script.walls.end(), kept_loads->walls.begin(), kept_loads->walls.end());
+        script.maps_by_cell |= kept_loads->maps_by_cell;
     }
     return loads;
 }
