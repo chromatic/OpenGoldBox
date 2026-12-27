@@ -183,19 +183,13 @@ ReachableCells MovementGrid::reachable(int budget) const
     {
         throw std::runtime_error("Negative movement budget");
     }
+
     ReachableCells result;
     result.width_ = board_.width;
     result.height_ = board_.height;
     result.origin_ = index(origin_);
     result.costs_.assign(board_.terrain.size(), unreachable);
     result.previous_.assign(board_.terrain.size(), -1);
-    for (int y = 0; y < board_.height; ++y)
-    {
-        for (int x = 0; x < board_.width; ++x)
-        {
-            result.destinations_.push_back(can_stop_at({x, y}));
-        }
-    }
 
     // Dijkstra: the cheapest queued cell is final when removed. Every edge
     // costs more than 0, so a route through a more expensive cell cannot improve it.
@@ -205,36 +199,73 @@ ReachableCells MovementGrid::reachable(int budget) const
     std::priority_queue<QueueItem, std::vector<QueueItem>, std::greater<>> queue;
     result.costs_[result.origin_] = 0;
     queue.push({0, result.origin_});
+
     while (!queue.empty())
     {
         const auto [spent, current_index] = queue.top();
         queue.pop();
+
         if (spent != result.costs_[current_index])
         {
             continue; // Superseded route.
         }
+
         const Cell current{current_index % board_.width, current_index / board_.width};
+
         for (int dy = -1; dy <= 1; ++dy)
         {
             for (int dx = -1; dx <= 1; ++dx)
             {
                 const Cell next{current.x + dx, current.y + dy};
+
+                if (!board_.contains(next))
+                {
+                    continue;
+                }
+
+                // No step charges less than its base cost, so a cell already
+                // that cheap needs no price: most neighbors are such cells.
+                const int next_index = index(next);
+
+                if (result.costs_[next_index] <=
+                    spent + (dx && dy ? costs_.diagonal : costs_.straight))
+                {
+                    continue;
+                }
+
                 const auto step = step_price(current, next);
+
                 if (!step || step->need > budget - spent)
                 {
                     continue;
                 }
-                const int next_index = index(next), total = spent + step->charge;
+
+                const int total = spent + step->charge;
+
                 if (total >= result.costs_[next_index])
                 {
                     continue;
                 }
+
                 result.costs_[next_index] = total;
                 result.previous_[next_index] = current_index;
                 queue.push({total, next_index});
             }
         }
     }
+
+    // Only a reached cell is ever asked whether a move may end there.
+    result.destinations_.assign(board_.terrain.size(), false);
+
+    for (std::size_t cell = 0; cell < result.costs_.size(); ++cell)
+    {
+        if (result.costs_[cell] != unreachable)
+        {
+            const int at = static_cast<int>(cell);
+            result.destinations_[cell] = can_stop_at({at % board_.width, at / board_.width});
+        }
+    }
+
     return result;
 }
 
