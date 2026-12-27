@@ -4985,13 +4985,17 @@ also include the [Godot integration checks](PROJECT-REFERENCE.md#docs-testing-th
 
 Story route tests can search many combat attempts for the best outcome. CTest
 starts with the winning tries in `tests/fight-records/` when the build has no
-record or its record predates the committed one. Updates are written atomically
+record or its record predates the committed one, and tries the other file's
+winner before it searches. Updates are written atomically
 into the current build's `fight-records/` directory. The committed files
 contain, for each fight, its first dice seed, the winning attempt, its score,
 and a fingerprint of how the fight played out (the outcome, the round, and
 where each combatant stands with what hit points and status). To update a
 committed seed, review the build's record and copy it into
-`tests/fight-records/` explicitly.
+`tests/fight-records/` explicitly. A change to how fights play can leave the
+committed records stale: the tests still pass, but every fresh build searches
+again (48 minutes for the Dark Queen's ending). `out of date` in a route's
+output says so; renew the record in the same change.
 
 A replay whose score or fingerprint changes triggers a search for that fight,
 because two attempts can score the same and leave the party differently. A
