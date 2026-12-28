@@ -164,6 +164,25 @@ func run_checks() -> void:
     mouse_button(point, MOUSE_BUTTON_WHEEL_DOWN, false, true)
     require(scroll.scroll_horizontal > 80, "Shift-wheel must scroll horizontally")
     var hbar := scroll.get_h_scroll_bar()
+    var vbar := scroll.get_v_scroll_bar()
+    require(hbar.is_visible_in_tree() and vbar.is_visible_in_tree(),
+        "The zoomed battlefield can scroll on both axes")
+    for style in ["scroll", "grabber", "grabber_highlight", "grabber_pressed"]:
+        require(hbar.get_theme_stylebox(style) == vbar.get_theme_stylebox(style),
+            "The battlefield scrollbars share their %s colors and borders" % style)
+    for bar: ScrollBar in [hbar, vbar]:
+        bar.value = 0
+        await settle()
+        var thumb := bar.global_position + (Vector2(12, bar.size.y * 0.5) if bar == hbar
+            else Vector2(bar.size.x * 0.5, 12))
+        mouse_button(thumb, MOUSE_BUTTON_LEFT, true)
+        var drag := InputEventMouseMotion.new()
+        drag.relative = (Vector2.RIGHT if bar == hbar else Vector2.DOWN) * 35
+        drag.position = thumb + drag.relative
+        drag.button_mask = MOUSE_BUTTON_MASK_LEFT
+        root.push_input(drag, true)
+        mouse_button(drag.position, MOUSE_BUTTON_LEFT, false)
+        require(bar.value > 0, "Dragging the thumb pans its battlefield axis")
     require(hbar.focus_mode == Control.FOCUS_ALL, "Horizontal scrollbar must support keyboard focus")
     hbar.grab_focus()
     var cell_before: Vector2i = combat.selected_character_cell()

@@ -10,6 +10,7 @@ const CHOICES := [&"InitiativeChoice", &"OptionalEffect", &"NickAttack", &"Attac
 
 
 func _ready() -> void:
+    _scroll().get_h_scroll_bar().theme_type_variation = &"CombatHorizontalScrollBar"
     var log_view := _view().get_node("%Log") as RichTextLabel
     var fit_log := func() -> void:
         var font := log_view.get_theme_font("normal_font")
