@@ -1456,6 +1456,11 @@ struct ProjectileCue
     Cell from, aim;
     Footprint shooter_size, target_size;
     bool hit{};
+    // Enough to display this contact while later shots of the same action
+    // are still in the air. The authoritative fight is already resolved.
+    int target_hit_points{};
+    bool target_conscious{}, target_dead{};
+    std::size_t log_end{};
 };
 
 class CombatSession

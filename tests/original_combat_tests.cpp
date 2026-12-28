@@ -13569,6 +13569,27 @@ void write_view_fixture()
                   "Projectile events are transient and only play once");
         }
     }
+    for (const bool lethal : {false, true})
+    {
+        auto test_archer = archer;
+        test_archer.thac0 = lethal ? 0 : 40;
+        test_archer.attacks[0] = {2, 1, 1, 30};
+        test_archer.missile->rate_per_two_rounds = 2;
+        auto impact =
+            arrange({{"Archer", rules::Side::party, {2, 2}, test_archer},
+                     {"Orc", rules::Side::opposition, {6, 2}, creature(10)}},
+                    4, {}, 100, GoldBoxGame::pool_of_radiance, false, false, nullptr, bow_types);
+        auto probe = impact.module->restore(impact.session->save());
+        check(probe->submit(order(*probe, "ranged", "Orc")) &&
+                  view_of(probe->snapshot(), "Orc").dead == lethal &&
+                  !probe->projectile_cues().empty() &&
+                  probe->projectile_cues().front().hit == lethal,
+              "The impact fixture gives a predictable lethal bow shot or miss");
+        std::ofstream fixture(folder / (lethal ? "bow_lethal.save" : "bow_miss.save"),
+                              std::ios::binary);
+        fixture << impact.session->save();
+        check(bool(fixture), "Write the bow impact fixture");
+    }
     std::ofstream shot(folder / "bow_shot.save", std::ios::binary);
     shot << shooting.session->save();
     check(bool(shot), "Write the original bow shot fixture");

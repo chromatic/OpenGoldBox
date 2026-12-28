@@ -873,9 +873,13 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
     {
         if (missile != rules::Missile::none)
         {
+            const bool dead =
+                defender.condition == Condition::dead || defender.condition == Condition::gone;
+            const int hp =
+                defender.condition == Condition::dying ? -defender.overkill : defender.hit_points;
             projectile_cues_.push_back({attacker.id, defender.id, missile, attacker.cell,
-                                        defender.cell, attacker.footprint, defender.footprint,
-                                        hit});
+                                        defender.cell, attacker.footprint, defender.footprint, hit,
+                                        hp, defender.able(), dead, log_.size()});
         }
     };
     const bool later_backstab = treasures() || kit() || native_weighs_spells();
@@ -933,8 +937,8 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
                             sight_penalty;
     if (defender.helpless())
     {
-        show_projectile(true);
         slay_helpless(attacker, defender);
+        show_projectile(true);
         return;
     }
     if (backstab)
@@ -980,7 +984,6 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
             if ((aside || !attack_hits(natural, attacker.numbers.thac0, armor_class, modifier)) &&
                 !defender.helpless())
             {
-                show_projectile(false);
                 Message miss{"{attacker} misses {name}.",
                              {{"attacker", attacker.name}, {"name", defender.name}}};
                 if (!ranged)
@@ -988,14 +991,15 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
                     miss.arguments.push_back({"melee_attacker", std::to_string(attacker.id)});
                 }
                 log(std::move(miss));
+                show_projectile(false);
                 continue;
             }
-            show_projectile(true);
             // A Secret creature that swallows whole does so on a natural 20,
             // before the blow lands (EffSwallowWhole, at its damage).
             if (attacker.has(effect::swallows_whole) && natural == 20)
             {
                 swallow_whole(attacker, defender);
+                show_projectile(true);
                 continue;
             }
             std::vector<int> rolled;
@@ -1102,6 +1106,8 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
                 const int fire = roll(6) + roll(6) + roll(6) + roll(6);
                 nonweapon_damage(defender, fire, 2, saved, 9, attacker.numbers.level, 0, false);
             }
+
+            show_projectile(true);
 
             // Native MakeAttack stops the remaining blows of a disabled
             // attacker. The triggering hit still lands after retaliation;
