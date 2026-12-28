@@ -1371,6 +1371,7 @@ class Session final : public rules::CombatSession
     [[nodiscard]] Fighter *strongest_undead(const Fighter &turner, int highest_level);
     void darkness_turn_undead(Fighter &cleric);
     void begin_cast(Fighter &caster, int spell_number);
+    void abort_cast(Fighter &caster);
     void start_aiming(Fighter &caster, int spell_number);
     void miscast(Fighter &caster);
     void leave_holds(Fighter &held);

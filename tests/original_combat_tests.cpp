@@ -4653,6 +4653,36 @@ void mage_returns_to_finish_its_spell()
           "Only completing the cast spends the memorized Fireball and ends its turn");
 }
 
+void original_cast_completion_with_no_target_input()
+{
+    using original::ClassSlot;
+    constexpr int shield = 19, magic_missile = 15;
+    for (const bool no_target : {false, true})
+    {
+        const int spell = no_target ? magic_missile : shield;
+        auto mage = caster(ClassSlot::magic_user, 5, {spell});
+        mage.initiative_bonus = 20;
+        auto orc = creature(100);
+        if (no_target)
+        {
+            mage.effects.push_back({25, 10, 0, false});
+            orc.effects.push_back({25, 10, 0, false});
+        }
+        auto fight = arrange({{"Mage", rules::Side::party, {1, 1}, mage},
+                              {"Orc", rules::Side::opposition, {5, 1}, orc}},
+                             3);
+        auto &session = *fight.session;
+        check(original::spell(spell, GoldBoxGame::pool_of_radiance)->casting_time / 3 == 0,
+              "The original table marks Shield and Magic Missile as instant");
+        const auto command = cast_command(session, spell);
+        check(command && session.submit(*command) && actor_name(session) != "Mage",
+              "An instant self-cast or an impossible cast ends the caster's turn");
+        check(logged(session, no_target ? "{name} loses a spell." : "{name} casts {spell}.") == 1 &&
+                  left_by_fight(session, "Mage").spells.empty(),
+              "The spell resolves or aborts exactly once, spending its memorized copy");
+    }
+}
+
 // Gateway's underwater fight, the squid tank's (its cell 4CF7h): no one
 // shoots, the monsters' archers no more than the party's (charhlp.pas,
 // FindDamagingRangedWeapon), and a Fireball does nothing (magic.pas,
@@ -13480,6 +13510,30 @@ void write_view_fixture()
     out << session.save();
     check(bool(out), "The view fixture is written");
 
+    auto fireball =
+        arrange({{"Mage", rules::Side::party, {1, 2}, caster(ClassSlot::magic_user, 5, {47})},
+                 {"Vanguard", rules::Side::party, {1, 5}, creature(100)},
+                 {"Orc", rules::Side::opposition, {6, 2}, creature(100)}},
+                16);
+    until_turn_of(*fireball.session, "Mage");
+    const auto round = fireball.session->snapshot().round;
+    check(fireball.session->submit(*cast_command(*fireball.session, 47)), "Fireball is begun");
+    play_until(
+        *fireball.session,
+        [&](const std::string &)
+        {
+            return order(*fireball.session, "end");
+        },
+        [&]
+        {
+            return aim_at_cell(*fireball.session, {6, 2}).has_value();
+        });
+    check(fireball.session->snapshot().round == round,
+          "The fixture resumes Fireball the same round");
+    std::ofstream fireball_fixture(folder / "finish_fireball.save", std::ios::binary);
+    fireball_fixture << fireball.session->save();
+    check(bool(fireball_fixture), "Write the view's pending Fireball fixture");
+
     auto moving = arrange({{"Walker", rules::Side::party, {4, 2}, creature(50)},
                            {"Kobold", rules::Side::opposition, {7, 7}, creature(50)}},
                           7);
@@ -15078,6 +15132,7 @@ int main()
         treasures_creatures_join_late();
         fireball_burns_all_around();
         mage_returns_to_finish_its_spell();
+        original_cast_completion_with_no_target_input();
         gateway_water_stops_missiles_and_fireballs();
         haste_doubles_attacks();
         original_effect_strengths();

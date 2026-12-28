@@ -2580,6 +2580,30 @@ void Session::empower(Fighter &drinker)
 
 // Choosing targets as the spell goes off (cbtacts.pas, SelectCombatTargets):
 // a spell on the caster goes off at once; others wait for their aim.
+void Session::abort_cast(Fighter &caster)
+{
+    if (caster.aiming == treasures_jump)
+    {
+        caster.aiming = caster.picks_left = 0;
+        caster.using_item = -1;
+        return;
+    }
+    log({"{name} aborts the spell.", {{"name", caster.name}}});
+    // An item's aim given up ends the turn but spends nothing; the
+    // original spent the charge (an obvious bug, fixed).
+    if (caster.using_item >= 0)
+    {
+        caster.aiming = caster.picks_left = 0;
+        caster.picked.clear();
+        caster.using_item = -1;
+    }
+    else
+    {
+        lose_spell(caster);
+    }
+    end_actions(caster);
+}
+
 void Session::start_aiming(Fighter &caster, int spell_number)
 {
     const auto &known = *game_spell(spell_number);
@@ -2604,6 +2628,15 @@ void Session::start_aiming(Fighter &caster, int spell_number)
         return;
     }
     caster.picks_left = area <= 7 ? (area & 3) + 1 : 1;
+    const auto choices = aiming_commands(caster);
+    if (std::ranges::none_of(choices,
+                             [](const auto &c)
+                             {
+                                 return c.verb != "quick" && c.verb != "abort";
+                             }))
+    {
+        abort_cast(caster);
+    }
 }
 
 // Whether the caster can single out a creature for its spell: within range,
@@ -9504,27 +9537,9 @@ bool Session::submit(const rules::Command &command)
     {
         resolve_spell(actor, actor.picked, find(actor.picked.back())->cell);
     }
-    else if (command.verb == "abort" && actor.aiming == treasures_jump)
-    {
-        actor.aiming = actor.picks_left = 0;
-        actor.using_item = -1;
-    }
     else if (command.verb == "abort")
     {
-        log({"{name} aborts the spell.", {{"name", actor.name}}});
-        // An item's aim given up ends the turn but spends nothing; the
-        // original spent the charge (an obvious bug, fixed).
-        if (actor.using_item >= 0)
-        {
-            actor.aiming = actor.picks_left = 0;
-            actor.picked.clear();
-            actor.using_item = -1;
-        }
-        else
-        {
-            lose_spell(actor);
-        }
-        end_actions(actor);
+        abort_cast(actor);
     }
     else if (command.verb == "flee")
     {

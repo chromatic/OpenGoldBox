@@ -3804,6 +3804,30 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
             get_viewport()->set_input_as_handled();
             return;
         }
+        const auto &commands = demo_.legal_commands();
+        if (mode_ == "aim" && std::ranges::any_of(commands, spell_follow_up))
+        {
+            if (key->get_keycode() == Key::KEY_ESCAPE)
+            {
+                open_cast();
+            }
+            else if (key->get_keycode() == Key::KEY_SPACE || key->get_keycode() == Key::KEY_ENTER ||
+                     key->get_keycode() == Key::KEY_KP_ENTER)
+            {
+                if (std::ranges::find(commands, std::string_view("aim_done"), &Command::verb) !=
+                    commands.end())
+                {
+                    immediate("aim_done");
+                }
+                else if (std::ranges::find(commands, std::string_view("aim"), &Command::verb) ==
+                         commands.end())
+                {
+                    open_cast();
+                }
+            }
+            get_viewport()->set_input_as_handled();
+            return;
+        }
         if (const auto direction = movement_direction(key->get_keycode(), key->is_shift_pressed()))
         {
             move_selected(*direction);
@@ -4266,6 +4290,11 @@ void CombatView::refresh()
     const bool loaded = demo_ && demo_->has_combat();
     static const Snapshot none;
     const auto &s = loaded ? visible_combat() : none;
+    static const std::vector<Command> no_commands;
+    const auto &offered = loaded && !before_arrow_impact_ ? demo_.legal_commands() : no_commands;
+    const auto finishing_spell =
+        std::ranges::find(offered, std::string_view("abort"), &Command::verb);
+    const bool finishing_cast = finishing_spell != offered.end();
     if (loaded)
     {
         for (const auto &actor : s.combatants)
@@ -4302,7 +4331,12 @@ void CombatView::refresh()
             if (a.id == s.actor)
             {
                 player = a.side == rules::Side::party && !computer;
-                turn = turn_heading(s, a);
+                turn = finishing_cast
+                           ? i18n::format(N_("Round {round} / {name} finishes casting {spell}"),
+                                          {{"round", s.round},
+                                           {"name", gs(a.name)},
+                                           {"spell", i18n::text(finishing_spell->label)}})
+                           : turn_heading(s, a);
                 turn += "\n" + (a.status_messages.empty()
                                     ? i18n::text(a.status)
                                     : i18n::render(a.status_messages).replace("\n", " | "));
@@ -4563,15 +4597,9 @@ void CombatView::refresh()
     {
         mode_ = s.area_targeting->verb;
     }
-    static const std::vector<Command> no_commands;
-    const auto &offered = loaded && !before_arrow_impact_ ? demo_.legal_commands() : no_commands;
-    // The original rules aim a spell as it goes off: its creatures or square
-    // are clicked on the battlefield (docs/CAMPAIGN-GUIDE.md, step 8a).
-    if (std::any_of(offered.begin(), offered.end(),
-                    [](const auto &c)
-                    {
-                        return c.verb == "aim";
-                    }))
+    // Original Rules gives a due cast only its spell selection, never a
+    // second turn. The offered Abort command names the spell until it resolves.
+    if (finishing_cast)
     {
         mode_ = "aim";
     }
@@ -4781,13 +4809,12 @@ void CombatView::refresh()
             loaded && s.outcome == Outcome::ongoing && s.reaction_pending && player;
         required_node<Button>(*this, "%Cast").set_visible(party_turn && !reaction && !flee_mode_);
         required_node<Button>(*this, "%Cast")
-            .set_text(std::ranges::any_of(offered, spell_follow_up)
-                          ? i18n::text(N_("Spell options (C)"))
-                          : i18n::text(N_("Cast (C)")));
-        required_node<Button>(*this, "%End").set_visible(party_turn && !reaction && !flee_mode_);
-        required_node<Button>(*this, "%Quick").set_visible(party_turn && !reaction && !flee_mode_);
-        required_node<Button>(*this, "%QuickAll")
-            .set_visible(party_turn && !reaction && !flee_mode_);
+            .set_text(finishing_cast ? i18n::text(N_("Spell options (C)"))
+                                     : i18n::text(N_("Cast (C)")));
+        const bool normal_turn = party_turn && !reaction && !flee_mode_ && !finishing_cast;
+        required_node<Button>(*this, "%End").set_visible(normal_turn);
+        required_node<Button>(*this, "%Quick").set_visible(normal_turn);
+        required_node<Button>(*this, "%QuickAll").set_visible(normal_turn);
         required_node<Button>(*this, "%TakeControl").set_visible(computer);
         // M switches it on any turn; the button shows while the computer plays.
         required_node<Button>(*this, "%QuickMagic").set_visible(computer);
@@ -4797,12 +4824,11 @@ void CombatView::refresh()
                                     : i18n::text(N_("Quick magic: Off")));
         // Flee is offered while any party member could still run off the field.
         required_node<Button>(*this, "%Flee")
-            .set_visible(party_turn && !reaction && !flee_mode_ &&
-                         std::any_of(s.combatants.begin(), s.combatants.end(),
-                                     [](const auto &a)
-                                     {
-                                         return a.can_flee;
-                                     }));
+            .set_visible(normal_turn && std::any_of(s.combatants.begin(), s.combatants.end(),
+                                                    [](const auto &a)
+                                                    {
+                                                        return a.can_flee;
+                                                    }));
         required_node<Button>(*this, "%React").set_visible(reaction);
         required_node<Button>(*this, "%Decline").set_visible(reaction);
         // React names the reaction asked about: Shield, Hellish Rebuke and so on.
@@ -4865,14 +4891,16 @@ void CombatView::refresh()
                 "Selected: {action}. Hover to preview, left-click to target, right-click to cancel.",
                 {{"action", name}});
         }
-        if (mode_ == "aim" && std::ranges::any_of(commands,
-                                                  [](const auto &c)
-                                                  {
-                                                      return c.verb == "aim" && !c.target;
-                                                  }))
+        if (finishing_cast)
         {
-            return i18n::format("Selected: {action}. Hover to preview, left-click to cast.",
-                                {{"action", name}});
+            const auto &spell = finishing_spell->label;
+            const bool can_target = std::ranges::find(commands, std::string_view("aim"),
+                                                      &Command::verb) != commands.end();
+            return i18n::format(
+                can_target
+                    ? N_("Finish casting {spell}. Click a highlighted target, or open Spell options (C).")
+                    : N_("Finish casting {spell}. Open Spell options (C)."),
+                {{"spell", i18n::text(spell)}});
         }
         const bool targeted =
             std::any_of(commands.begin(), commands.end(),
@@ -5316,6 +5344,11 @@ Dictionary CombatView::battlefield_visuals()
     {
         for (const auto &command : demo_.legal_commands())
         {
+            if (mode_ == "aim" && command.verb == "aim" && !command.target)
+            {
+                add_overlay(command.destination, "target");
+                continue;
+            }
             if ((mode_ == "aim_shot" ? aim_shot_target(s, command) : command.verb == mode_) &&
                 matches_item(command) && command.target && !s.effect_targeting)
             {
