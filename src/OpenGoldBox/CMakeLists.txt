@@ -466,15 +466,23 @@ if(OPENGOLD_BUILD_TESTS)
         -P "${PROJECT_SOURCE_DIR}/tests/shop_disclosure.cmake")
     set_tests_properties(opengold_godot_shop_disclosure PROPERTIES FIXTURES_REQUIRED "godot_project;expedition_fixtures"
         TIMEOUT 240 LABELS godot SKIP_REGULAR_EXPRESSION "Skipped: ")
-    # Every New Phlan shop, temple and inn, with original files.
-    add_test(NAME opengold_godot_town_services COMMAND "${CMAKE_COMMAND}"
-        "-DGODOT=${OPENGOLDBOX_CHECK_GODOT}" "-DPROJECT=${game_project}"
-        "-DFIXTURES=${CMAKE_BINARY_DIR}/expedition-fixtures"
-        "-DWORK=${CMAKE_BINARY_DIR}/town-services"
-        "-DGAME_FINDER=$<TARGET_FILE:opengold_census>"
-        -P "${PROJECT_SOURCE_DIR}/tests/town_services.cmake")
-    set_tests_properties(opengold_godot_town_services PROPERTIES FIXTURES_REQUIRED "godot_project;expedition_fixtures"
-        TIMEOUT 1300 LABELS godot SKIP_REGULAR_EXPRESSION "Skipped: ")
+    # Every New Phlan shop, temple and inn, with original files, as three
+    # checks side by side: the shops (1), the temples (2), and the inns, the
+    # notices, the city watch and whatever else the folder holds (0). The
+    # first's --except must name every --only of the others, so that no save
+    # is left out.
+    set(town_service_saves "--except=shop,temple" "--only=shop" "--only=temple")
+    foreach(shard RANGE 2)
+        list(GET town_service_saves ${shard} saves)
+        add_test(NAME opengold_godot_town_services_${shard} COMMAND "${CMAKE_COMMAND}"
+            "-DGODOT=${OPENGOLDBOX_CHECK_GODOT}" "-DPROJECT=${game_project}"
+            "-DFIXTURES=${CMAKE_BINARY_DIR}/expedition-fixtures"
+            "-DWORK=${CMAKE_BINARY_DIR}/town-services-${shard}" "-DSAVES=${saves}"
+            "-DGAME_FINDER=$<TARGET_FILE:opengold_census>"
+            -P "${PROJECT_SOURCE_DIR}/tests/town_services.cmake")
+        set_tests_properties(opengold_godot_town_services_${shard} PROPERTIES FIXTURES_REQUIRED "godot_project;expedition_fixtures"
+            TIMEOUT 1300 LABELS godot SKIP_REGULAR_EXPRESSION "Skipped: ")
+    endforeach()
     # A sample of the Slums' event squares, every branch of each event, the
     # first fight of each played out, with original files.
     # These saves need only the Slums. Generate and resave them separately

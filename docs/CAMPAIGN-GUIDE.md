@@ -4495,7 +4495,7 @@ Tests keep campaign and vault fixtures from the version 59 writer in
 `tests/fixtures/`. The migration checks verify their fields and a second
 save/load cycle. Current-writer saves and checkpoints cover exact round-trips
 and continuation. Unknown versions and incompatible rules modules are refused.
-`opengold_godot_town_services` checks the refusal of an older and a newer
+`opengold_godot_town_services_0` checks the refusal of an older and a newer
 version on the Load screen, in English and in Spanish.
 
 For visual checks, after the restart route:

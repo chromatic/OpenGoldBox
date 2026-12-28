@@ -682,7 +682,7 @@ runs tests only when asked:
 | *(none)* | Build the game and re-export it: `mac-package/OpenGoldBox.app` on macOS; `linux-package/` and [the package for players](PROJECT-REFERENCE.md#docs-build-the-package-for-players-2) on Linux. No tests. |
 | `--test` | After building, run the native tests (everything except the Godot runtime checks). |
 | `--test-all` | After building, run every test, including the Godot runtime checks. |
-| `--test=NAME[,NAME...]` | After building, run only the named tests, to check a failing test without the whole suite: `./build.sh --test=town_services,localization_check`. A name may leave out its `opengold_` or `opengold_godot_` prefix; a name that matches no test stops the run before any test runs. The setup a test needs, such as the Godot project's import, runs with it. |
+| `--test=NAME[,NAME...]` | After building, run only the named tests, to check a failing test without the whole suite: `./build.sh --test=town_services,localization_check`. A name may leave out its `opengold_` or `opengold_godot_` prefix, and also runs the numbered checks a test is divided into (`town_services` runs `opengold_godot_town_services_0` to `_2`); a name that matches no test stops the run before any test runs. The setup a test needs, such as the Godot project's import, runs with it. |
 | `--package` | macOS: also write [the disk image players download](PROJECT-REFERENCE.md#docs-build-the-package-for-players-1). |
 | `default`, `debug`, `macos-universal`, `linux` | Build that preset instead of the platform default. |
 | `linux-release` | The Linux package for players, built against glibc 2.28. Run it through `tools/linux_release_build.sh`, which builds it in its container (see [the package for players](PROJECT-REFERENCE.md#docs-build-the-package-for-players-2)). |
@@ -4819,7 +4819,7 @@ tests asked for:
 ```
 ./build.sh --test               # the suite without the Godot checks (opengold_godot_*)
 ./build.sh --test-all           # every test, the Godot checks included
-./build.sh --test=NAME[,NAME…]  # only the named tests; opengold_ and opengold_godot_ may be left out
+./build.sh --test=NAME[,NAME…]  # only the named tests and their numbered parts; opengold_ and opengold_godot_ may be left out
 ./build.sh default --test       # the native core and its tests only, in build/
 ```
 
