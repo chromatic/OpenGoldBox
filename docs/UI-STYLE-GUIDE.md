@@ -179,7 +179,7 @@ When play switches to reading, prioritize the passage and responses. Reclaim roo
 
 ### 7.2 Party and combat
 
-- Use the [portrait row](../src/OpenGoldBox/godot/scenes/party_member_row.gd) to group identity, health and relevant conditions. Keep portraits visible while managing the party. It is the only party card: exploration, services and combat all show it. The red health bar beside the portrait supports scanning, and the portrait's tooltip gives the exact HP and conditions. AC stands in the upper right corner. Leave out class levels and gender, which the character sheet shows.
+- Use the [portrait row](../src/OpenGoldBox/godot/scenes/party_member_row.gd) to group identity, health and relevant conditions. Keep portraits visible while managing the party. It is the only party card: exploration, services and combat all show it. The red health bar beside the portrait supports scanning, and the [member tooltip](../src/OpenGoldBox/godot/scenes/member_tooltip.gd), the same over the whole card and over the member's portrait on every other screen, gives only the exact HP and the conditions and effects at work. AC stands in the upper right corner. Leave out class levels and gender, which the character sheet shows.
 - Distinguish the leader, selected member, active combatant and recipient. An outline that moves with keyboard focus cannot carry all four meanings. Match the acting member to the battlefield marker.
 - Walk through a turn with two adjacent enemies. In a move-to-attack mode, the chosen direction or square identifies the target. An undirected **Attack** leaves the choice unresolved. Make legal spell choices, targets and cancellation discoverable in the appropriate casting mode. Show the outcome in the log.
 - Keep map zoom independent of text scale and roster length. Follow the [combat layout](../src/OpenGoldBox/godot/scenes/combat_layout.gd) and [display baseline](PROJECT-REFERENCE.md#docs-tech-display-baseline) when evaluating available space.
@@ -229,6 +229,7 @@ in the key. Walls, doors and the party marker keep their existing colors.
 | `#0C1217` | `LabBackdrop` | Level-up lab backdrop. |
 | `#000000` | `BlackSurface` | Startup background and title screen, ship combat picture backing. |
 | `#0F171F@0.97`, border `#7AA8AD` | `CombatHover` | Hover information on the combat screen. |
+| `#0F171F@0.80`, border `#7AA8AD` | `MemberTooltip` | Hit points and conditions over a member's portrait or card; its text stays opaque. |
 | `#0A0D14@0.96`, border `#B29966` | `ScreenshotNotice` | Screenshot notice. |
 | `#000000@0.55` | `game_menu.tscn` (scene override) | Dimming behind the game menu. |
 | `#415058` | `OpenGoldPalette/line` | Separator lines. |

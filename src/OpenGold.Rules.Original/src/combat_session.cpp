@@ -1,5 +1,6 @@
 #include "combat_session_impl.h"
 #include "camp_magic.h"
+#include "effect_views.h"
 #include "opengold/original_ammunition.h"
 #include <algorithm>
 #include <cstddef>
@@ -9014,6 +9015,10 @@ rules::Snapshot Session::build_snapshot() const
         view.fled = f->condition == Condition::fled;
         view.surrendered = f->condition == Condition::surrendered;
         view.panicked = f->fleeing;
+        if (f->side == Side::party && !f->ground)
+        {
+            view.status_effects = effect_views(f->numbers.effects);
+        }
         // What outlasts the fight: its Hit Points (one that got away keeps
         // them), death, and its numbers as the fight left them (levels
         // drained, effects still running), for the game to keep.

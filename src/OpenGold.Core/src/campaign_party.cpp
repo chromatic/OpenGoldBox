@@ -5241,7 +5241,20 @@ int CampaignParty::restore_hit_points(MemberId id, int amount)
 std::vector<rules::StatusEffectView> CampaignParty::status_effects(MemberId id) const
 {
     const auto &m = member(id);
-    return rules_->status_effects(m.character.sheet(), m.vitals);
+    auto effects = rules_->status_effects(m.character.sheet(), m.vitals);
+    for (auto &worn : rules_->gear_effects(m.character.sheet(), readied_gear(id)))
+    {
+        const bool shown = std::ranges::any_of(effects,
+                                               [&](const auto &effect)
+                                               {
+                                                   return effect.name.source == worn.name.source;
+                                               });
+        if (!shown)
+        {
+            effects.push_back(std::move(worn));
+        }
+    }
+    return effects;
 }
 
 std::vector<std::string> CampaignParty::memorized_spells(MemberId id) const

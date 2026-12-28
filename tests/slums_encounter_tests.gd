@@ -80,12 +80,13 @@ func check_leader() -> void:
     var roster: ItemList = current_scene.get_node("PartyPanel/Roster")
     require(first.get_node("Name").text.begins_with("★ ") and not second.get_node("Name").text.begins_with("★"), "The first member leads: " + first.get_node("Name").text)
     # A card shows race and class, Armor Class, the weapon in hand and the
-    # armor worn, and no tooltip repeats them.
+    # armor worn, and its tooltip tells the hit points and conditions.
     var detail: Label = second.get_node("Detail")
     var lines := detail.text.split("\n")
     require(lines.size() == 3 and second.get_node("ArmorClass").text.begins_with("AC ") and not lines[1].is_empty() and not lines[2].is_empty(),
         "A party row lists identity, AC, weapon and armor: " + detail.text)
-    require(second.get_tooltip(detail.get_rect().get_center()).is_empty(), "No tooltip repeats a card's details")
+    require(second.get_tooltip(detail.get_rect().get_center()) == second.get_tooltip(second.portrait_rect().get_center()),
+        "A card's details and portrait share one tooltip")
     var sheet: Window = current_scene.get_node("TownSheet")
     # One click chooses the member services go to; a double click opens the sheet.
     second.pressed.emit(); await settle()

@@ -7,6 +7,11 @@
 
 namespace presentation
 {
+// What the tooltip over a member's portrait or card tells (member_tooltip.gd):
+// its hit points, then each condition and effect at work on it.
+[[nodiscard]] godot::String member_vitals(const opengold::CampaignParty &party,
+                                          opengold::MemberId id);
+
 // What a member's card shows (party_member_row.gd), the same while exploring
 // and in a fight: the name, Armor Class, hit points, race and classes, the
 // weapon and armor in use, and the text of its tooltip. In a fight the

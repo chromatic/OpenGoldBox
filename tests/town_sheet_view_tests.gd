@@ -424,6 +424,12 @@ func check_portrait() -> void:
 	var portraits: Window = dialog().get_node("PortraitDialog")
 	require(picture != null and picture.focus_mode == Control.FOCUS_ALL and picture.tooltip_text == "Change portrait",
 		"The portrait is a control named by its tooltip")
+	var hover: String = picture.get_tooltip(picture.size / 2)
+	require(hover == member(0).get_tooltip(Vector2.ONE), "The sheet's portrait tells what the card does: " + hover)
+	var tooltip: Control = picture._make_custom_tooltip(hover)
+	require(tooltip.theme_type_variation == &"MemberTooltip" and tooltip.get_child(0).text == hover,
+		"The sheet's portrait has the card's tooltip")
+	tooltip.free()
 	await click(picture)
 	require(portraits.visible, "A click on the portrait opens the portraits")
 	# An asset pack enabled while the portraits are open reads their catalog

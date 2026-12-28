@@ -2,7 +2,10 @@ extends ItemList
 
 # Keep the native list's hit testing, selection, keyboard search and icon
 # proportions. The script lays out each character's identity beside the icon.
+const MemberTooltip := preload("res://scenes/member_tooltip.gd")
 var _members: Array = []
+# Each member's hit points and conditions, for its tooltip.
+var _vitals := PackedStringArray()
 var _lines: Array[PackedStringArray] = []
 var _empty_portrait := PlaceholderTexture2D.new()
 var _leader := -1
@@ -61,14 +64,28 @@ func _text_width(portrait: int) -> float:
         - portrait - get_theme_constant("icon_margin") - 2 * get_theme_constant("h_separation"))
 
 
-func show_members(members: Array) -> void:
+func show_members(members: Array, vitals: PackedStringArray) -> void:
     _members = members
+    _vitals = vitals
     for index in item_count:
         # A row without artwork needs the same minimum height as its peers.
         if not get_item_icon(index):
             set_item_icon(index, _empty_portrait)
         set_item_custom_fg_color(index, Color.TRANSPARENT)
     _fit_lines()
+
+
+# Over a member, its hit points and conditions; past the last one, how to
+# change the order.
+func _get_tooltip(at_position: Vector2) -> String:
+    var index := get_item_at_position(at_position, true)
+    return _vitals[index] if index >= 0 and index < _vitals.size() else tooltip_text
+
+
+func _make_custom_tooltip(for_text: String) -> Object:
+    if for_text == tooltip_text:
+        return null
+    return MemberTooltip.telling(func() -> String: return _get_tooltip(get_local_mouse_position()))
 
 
 func mark_leader(index: int) -> void:

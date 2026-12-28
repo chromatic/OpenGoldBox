@@ -31,7 +31,8 @@ inline godot::String effect_time_left(const opengold::rules::StatusEffectView &e
     };
     if (left <= 60'000)
     {
-        return i18n::plural("{count} round left", "{count} rounds left", rounded_up(6'000));
+        return i18n::plural("{count} round left", "{count} rounds left",
+                            rounded_up(effect.round.count()));
     }
     if (left <= 3'600'000)
     {
@@ -59,7 +60,7 @@ inline godot::String status_effect_text(const opengold::rules::StatusEffectView 
     {
         text = i18n::format("{effect} — {time}", {{"effect", text}, {"time", time}});
     }
-    if (describe)
+    if (describe && !effect.description.source.empty())
     {
         text += "\n" + i18n::render(effect.description);
     }

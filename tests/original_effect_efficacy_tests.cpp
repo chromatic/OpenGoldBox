@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
@@ -1266,6 +1267,65 @@ void a_temple_cures_a_lost_mind()
     check(!module->temple_service_helps(sheet, state, cure), "Cured, it needs no more");
 }
 
+// The effects' names in the order shown.
+std::vector<std::string> names_of(const std::vector<rules::StatusEffectView> &effects)
+{
+    std::vector<std::string> names;
+    for (const auto &effect : effects)
+    {
+        names.push_back(effect.name.source);
+    }
+    return names;
+}
+
+using Names = std::vector<std::string>;
+
+// A member's card and sheet name the spells and ailments at work on it, each
+// once, and leave out what its race always has.
+void a_member_shows_its_effects()
+{
+    constexpr int bless = 1, protection = 8, protection_radius = 45, elf_sleep_resistance = 107;
+    const auto sheet = made_fighter(pool);
+    const auto module = original::rules_module({{}, {}, pool});
+    const auto shown = [&](std::vector<original::Effect> effects)
+    {
+        original::Combatant numbers;
+        numbers.effects = std::move(effects);
+        return module->status_effects(sheet, {sheet.hit_points, false, numbers.encode(), {}});
+    };
+    check(module->status_effects(sheet, {sheet.hit_points, false, {}, {}}).empty(),
+          "A member with nothing on it shows nothing");
+    check(shown({{elf_sleep_resistance, 0, 0, false}}).empty(), "What a race has is not shown");
+
+    const auto both = shown({{bless, 6, 0, false}, {condition::cursed, 0, 0, false}});
+    check(names_of(both) == Names{"Bless", "Cursed"}, "A buff and an ailment both show");
+    check(both[0].end == rules::EffectEnd::timed && both[0].remaining == std::chrono::minutes{6} &&
+              both[0].round == std::chrono::minutes{1},
+          "The buff tells its time, a round being a minute");
+    check(both[1].end == rules::EffectEnd::untimed, "The curse lasts");
+
+    const auto once = shown({{protection, 3, 0, false}, {protection_radius, 9, 0, false}});
+    check(names_of(once) == Names{"Protection from Evil"} &&
+              once[0].remaining == std::chrono::minutes{9},
+          "One name shows once, for the longer time");
+}
+
+// In a fight the party's members show theirs; an enemy's stay unknown.
+void a_fight_shows_the_partys_effects()
+{
+    constexpr int bless = 1;
+    const auto fight = arrange(
+        {{"Hero", rules::Side::party, {1, 1}, with(with(creature(20), bless), condition::blind)},
+         {"Plain", rules::Side::party, {1, 3}, creature(20)},
+         {"Orc", rules::Side::opposition, {6, 6}, with(creature(20), condition::blind)}},
+        7);
+    const auto state = fight.session->snapshot();
+    check(names_of(view_of(state, "Hero").status_effects) == Names{"Bless", "Blinded"},
+          "The blessed and blinded member shows both");
+    check(view_of(state, "Plain").status_effects.empty(), "A member with none shows none");
+    check(view_of(state, "Orc").status_effects.empty(), "An enemy's are not told");
+}
+
 } // namespace
 
 int main()
@@ -1297,6 +1357,8 @@ int main()
         mummy_rot_runs_on_in_a_fight();
         a_camp_dispel_does_not_cure_the_rot();
         a_temple_cures_a_lost_mind();
+        a_member_shows_its_effects();
+        a_fight_shows_the_partys_effects();
         std::cout << "Original effect efficacy passed.\n";
     }
     catch (const std::exception &error)

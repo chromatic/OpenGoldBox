@@ -2474,6 +2474,25 @@ void spell_failure_spoils_camp_magic()
     }
 }
 
+// What a worn item does to its wearer shows among the member's effects while
+// it is worn.
+void a_worn_items_effect_shows_until_it_comes_off()
+{
+    constexpr std::uint8_t invisibility = 25, while_worn = 0x80;
+    const auto made = adventurer(curse);
+    auto &party = *made.party;
+    const auto ring =
+        given(party, made.id, {.type = ring_type, .effect_codes = {0, invisibility, while_worn}});
+    check(party.status_effects(made.id).empty(), "A packed ring does nothing");
+    party.equip(made.id, ring, rules::EquipmentOperation::equip);
+    const auto effects = party.status_effects(made.id);
+    check(effects.size() == 1 && effects.front().name.source == "Invisible" &&
+              effects.front().end == rules::EffectEnd::untimed,
+          "The worn ring's invisibility shows");
+    party.unequip(made.id, ring);
+    check(party.status_effects(made.id).empty(), "It ends as the ring comes off");
+}
+
 // The same for a memorized spell, which its caster keeps.
 void a_miscast_camp_spell_stays_memorized()
 {
@@ -2773,6 +2792,7 @@ int main()
         a_potion_of_extra_healing_cures_three_times();
         a_scroll_of_resist_paralysis_stops_a_hold();
         a_ring_of_invisibility_hides_its_wearer_each_round();
+        a_worn_items_effect_shows_until_it_comes_off();
         a_disease_proof_item_keeps_disease_off();
         a_curse_laying_item_worsens_attacks_and_saves();
         a_weapon_of_disruption_destroys_the_undead();

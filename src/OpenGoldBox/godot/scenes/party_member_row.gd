@@ -8,6 +8,7 @@ signal opened
 signal inventory_requested
 signal member_reordered(source: int, destination: int)
 
+const MemberTooltip := preload("res://scenes/member_tooltip.gd")
 const PORTRAIT_SIDE := 128.0
 const PORTRAIT_GAP := 10.0
 const HEALTH_GAP := 4.0
@@ -59,11 +60,13 @@ func show_member(card: Dictionary) -> void:
     _format_card()
 
 
-# Over the portrait and its health bar, the hit points and conditions. The rest
-# of the card says what it knows already.
-func _get_tooltip(at_position: Vector2) -> String:
-    var vitals := portrait_rect().merge(health_rect())
-    return _card.get("vitals", "") if vitals.has_point(at_position) else ""
+# Anywhere on the card, the hit points and conditions.
+func _get_tooltip(_at_position: Vector2) -> String:
+    return _card.get("vitals", "")
+
+
+func _make_custom_tooltip(_for_text: String) -> Object:
+    return MemberTooltip.telling(func() -> String: return _card.get("vitals", ""))
 
 
 func _title() -> String:

@@ -5,6 +5,9 @@ extends SceneTree
 # health bar, the tooltip, the Armor Class corner, and room for six
 # characters and two hirelings.
 const CARD := preload("res://scenes/party_member_row.gd")
+const MEMBER_TOOLTIP := preload("res://scenes/member_tooltip.gd")
+# A buff and an ailment, which all but Durin have.
+const EFFECTS := "Poisoned\nBless (3 rounds left)"
 const PARTY := [
     ["Gimli", "Dwarf   Fighter", 0, 13], ["Robert", "Half-Elf   Cleric/Fighter/Magic-User", 7, 7],
     ["Jane the Bold", "Human   Fighter", -8, 12], ["Cestus", "Elf   Magic-User", 3, 6],
@@ -37,7 +40,7 @@ func party_rows(count: int, portrait: Texture2D) -> Array:
             var member: Array = PARTY[slot]
             rows[slot] = {"name": member[0], "identity": member[1], "hp": member[2], "maximum": member[3],
                 "armor_class": "AC %d" % (slot - 2), "gear": "Weapon: Long Sword\nArmor: Studded Leather, Shield",
-                "vitals": "HP %d / %d\nPoisoned" % [member[2], member[3]],
+                "vitals": vitals_of(member),
                 "portrait": portrait, "rank_order": slot}
     return rows
 
@@ -104,15 +107,77 @@ func check_cards(sidebar: ScrollContainer) -> bool:
                     and detail.get_visible_line_count() >= detail.get_line_count(),
                     "%s: the card holds its whole text: %s in %s" % [member[0], detail.get_rect(), card.size]):
             return false
-        for spot: Vector2 in [portrait.get_center(), bar.get_center()]:
+        for spot: Vector2 in [portrait.get_center(), bar.get_center(), title.get_rect().get_center(),
+                armor.get_rect().get_center(), detail.position + Vector2(4, 4)]:
             var hover := card.get_tooltip(spot)
-            if not require(hover == "HP %d / %d\nPoisoned" % [member[2], member[3]],
-                    "%s: the portrait and bar tell hit points and conditions: %s" % [member[0], hover]):
+            if not require(hover == vitals_of(member),
+                    "%s: the whole card tells hit points and conditions: %s" % [member[0], hover]):
                 return false
-        if not require(card.get_tooltip(detail.position + Vector2(4, 4)).is_empty(),
-                "%s: no tooltip repeats the card's text" % member[0]):
+        if not check_tooltip(card, member):
             return false
     return true
+
+
+func vitals_of(member: Array) -> String:
+    return "HP %d / %d\n%s" % [member[2], member[3], EFFECTS] if member[0] != "Durin" else "HP 5 / 7"
+
+
+# The card's tooltip: its words opaque on a background four fifths opaque.
+func check_tooltip(card: Button, member: Array) -> bool:
+    var tooltip: PanelContainer = card._make_custom_tooltip(card.get_tooltip(Vector2.ONE))
+    root.add_child(tooltip)
+    var words: Label = tooltip.get_child(0)
+    var background: StyleBoxFlat = tooltip.get_theme_stylebox("panel")
+    var ok := require(words.text == vitals_of(member), "%s: the tooltip's words: %s" % [member[0], words.text]) \
+            and require(is_equal_approx(background.bg_color.a, 0.8), "The background is 80% opaque: " + str(background.bg_color)) \
+            and require(words.get_theme_color("font_color").a == 1 and tooltip.modulate.a == 1 and words.modulate.a == 1,
+                "The words are opaque")
+    tooltip.free()
+    return ok
+
+
+# Hovering the portrait and the text opens the same tooltip, and an open one
+# follows the member's effects.
+func check_hover(sidebar: ScrollContainer) -> bool:
+    var card: Button = shown_cards(sidebar)[1]
+    var seen := []
+    for spot: Vector2 in [card.portrait_rect().get_center(), card.get_node("Detail").get_rect().get_center()]:
+        await point_at(Vector2(2, 2))
+        await point_at(card.get_global_transform() * spot)
+        var tooltip := await open_tooltip()
+        if not require(tooltip != null, "Hovering the card opens its tooltip"):
+            return false
+        var popup: PopupPanel = tooltip.get_parent()
+        if not require(popup.get_theme_stylebox("panel") is StyleBoxEmpty, "Only the tooltip's own background shows"):
+            return false
+        seen.append([tooltip.get_child(0).text, tooltip.get_theme_stylebox("panel"), tooltip.size])
+    if not require(seen[0] == seen[1], "Portrait and text open the same tooltip: %s" % [seen]):
+        return false
+    var changed := party_rows(8, null)
+    changed[1]["vitals"] = "HP 2 / 7"
+    sidebar.set_rows(changed)
+    await settle()
+    var open := await open_tooltip()
+    return require(open != null and open.get_child(0).text == "HP 2 / 7", "An open tooltip follows the member")
+
+
+func point_at(place: Vector2) -> void:
+    var motion := InputEventMouseMotion.new()
+    motion.position = place
+    motion.global_position = place
+    root.push_input(motion, true)
+    await settle()
+
+
+# The tooltip on screen, waiting up to three seconds for it; or null.
+func open_tooltip() -> PanelContainer:
+    var deadline := Time.get_ticks_msec() + 3000
+    while Time.get_ticks_msec() < deadline:
+        for panel: Node in root.find_children("*", "PanelContainer", true, false):
+            if panel.get_script() == MEMBER_TOOLTIP and panel.is_visible_in_tree():
+                return panel
+        await process_frame
+    return null
 
 
 func check_input(sidebar: ScrollContainer) -> bool:
@@ -171,6 +236,10 @@ func run_checks() -> void:
         turned[slot]["rank_order"] = 7 - slot
     sidebar.set_rows(turned)
     if not require(shown_cards(sidebar)[0].name == "Member7", "The cards stand in rank order"):
+        return
+    sidebar.set_rows(party_rows(8, portrait))
+    await settle()
+    if not await check_hover(sidebar):
         return
     sidebar.set_rows(party_rows(8, portrait))
     await settle()

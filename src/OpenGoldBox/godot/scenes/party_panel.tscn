@@ -9,6 +9,7 @@
 
 [ext_resource type="Script" path="res://scenes/party_panel.gd" id="party_panel"]
 [ext_resource type="PackedScene" path="res://scenes/party_inventory.tscn" id="party_inventory"]
+[ext_resource type="Script" path="res://scenes/member_portrait.gd" id="member_portrait"]
 
 [node name="PartyPanel" type="Control"]
 layout_mode = 3
@@ -84,6 +85,7 @@ metadata/layout_reference = Rect2(1300, 90, 600, 600)
 expand_mode = 1
 stretch_mode = 4
 texture_filter = 1
+script = ExtResource("member_portrait")
 
 [node name="Status" type="Label" parent="."]
 anchor_right = 1.0

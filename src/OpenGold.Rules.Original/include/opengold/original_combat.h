@@ -708,6 +708,8 @@ inline constexpr int empowered = vga_effect_offset + 159, empowered_levels = 3;
 // (UsableItem), each by its place among them.
 [[nodiscard]] std::vector<UsableItem> usable_items(std::span<const CarriedItem> carried,
                                                    GoldBoxGame game);
+// The effect a readied item lays on its bearer, or nothing.
+[[nodiscard]] std::optional<Effect> granted_effect(const CarriedItem &carried, GoldBoxGame game);
 // The usability bits of a creature's classes, which an item type's class
 // restrictions are read against: each class's bit in its game's own table
 // (Pool of Radiance's usabilityBit, Curse's classItemMasks, the kit's

@@ -615,8 +615,8 @@ func check_party_cards(where: String) -> void:
 				or not row.get_node("ArmorClass").text.begins_with("AC "):
 			bug("a party card " + where + " does not separate race, class, AC, weapon and armor", " | ".join(drawn))
 		var spare: String = row.get_tooltip(row.get_node("Detail").get_rect().get_center())
-		if not spare.is_empty():
-			bug("a party card " + where + " repeats its details in a tooltip", spare)
+		if spare != row.get_tooltip(row.portrait_rect().get_center()) or not spare.begins_with("HP "):
+			bug("a party card's details " + where + " have another tooltip than its portrait", spare)
 		var four_rows: float = (row as Control).size.y * 4 + rows.get_theme_constant("v_separation") * 3
 		if four_rows + rows.get_node("FrontRank").size.y > party.size.y + 1 and not party.get_v_scroll_bar().visible:
 			bug("the party list " + where + " has no room for two NPCs", str(four_rows) + " needed, " + str(party.size.y) + " tall")

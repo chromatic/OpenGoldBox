@@ -45,9 +45,8 @@ Vitals vitals_of(const CampaignParty &party, const PartyMember &member,
             combatant->temporary_hp, std::move(conditions),     combatant->status_effects};
 }
 
-// The portrait's tooltip: exact hit points, then each condition and effect
-// once. A fight can list an effect among the conditions too; the effect's own
-// line also tells its source and the time left.
+// The tooltip: exact hit points, then each condition and effect once. A fight can list an effect
+// among the conditions too; the effect's own line also tells its source and the time left.
 String vitals_text(const Vitals &vitals)
 {
     PackedStringArray lines{i18n::format(
@@ -83,6 +82,11 @@ String vitals_text(const Vitals &vitals)
 
 namespace presentation
 {
+String member_vitals(const CampaignParty &party, MemberId id)
+{
+    return vitals_text(vitals_of(party, party.member(id), nullptr));
+}
+
 Dictionary party_card(const CampaignParty &party, MemberId id, const Ref<Texture2D> &portrait,
                       const rules::CombatantView *combatant)
 {

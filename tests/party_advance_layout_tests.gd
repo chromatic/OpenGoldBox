@@ -13,7 +13,7 @@ func run_checks() -> void:
     list.fixed_icon_size = Vector2i(100, 100)
     list.add_item("Ari")
     root.add_child(list)
-    list.call("show_members", [PackedStringArray(["Ari", "Fighter", "Human"])])
+    list.call("show_members", [PackedStringArray(["Ari", "Fighter", "Human"])], PackedStringArray())
     var roster_arrow: Button = load("res://scenes/control_templates/party_advance.tscn").instantiate()
     list.add_child(roster_arrow)
     await process_frame

@@ -12,6 +12,7 @@
 #include "guarded_handlers.h"
 #include "inventory_label.h"
 #include "localization.h"
+#include "party_card.h"
 #include "portrait_dialog.h"
 #include "opengold/buck_rogers_characters.h"
 #include "opengold/buck_rogers_upkeep.h"
@@ -694,6 +695,7 @@ void TownSheetDialog::show_sheet(const presentation::ItemNotice &notice)
         }
         auto data =
             presentation::character_sheet_data(contents, portrait, combat_icon_(m, combat_pose_));
+        data["vitals"] = presentation::member_vitals(campaign, m.id);
         const bool can_edit_icon = !read_only_ && combat_art_() && !native;
         data["combat_icon_action"] =
             can_edit_icon
@@ -720,7 +722,7 @@ void TownSheetDialog::show_sheet(const presentation::ItemNotice &notice)
         const auto sections = presentation::sheet_sections(application_settings(*this), campaign, m,
                                                            !inventory_dialog);
         text.call("render_with_portrait", portrait, sections.beside_portrait,
-                  sections.below_portrait);
+                  sections.below_portrait, presentation::member_vitals(campaign, m.id));
     }
     auto &make_leader = required_node<Button>(*this, "MakeLeader");
     make_leader.set_visible(!read_only_);

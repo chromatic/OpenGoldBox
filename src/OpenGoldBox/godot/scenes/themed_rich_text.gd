@@ -2,7 +2,10 @@ extends RichTextLabel
 
 # The portrait, beside and below text of the last render_with_portrait(), laid
 # out again when the label's width changes; empty after a plain render().
+const MemberTooltip := preload("res://scenes/member_tooltip.gd")
 var portrait_sections: Array = []
+# What hovering the portrait tells: the member's hit points and conditions.
+var _vitals := ""
 var _plain_source := ""
 
 
@@ -19,7 +22,8 @@ func render(source: String) -> void:
 
 # The portrait at the top right with `beside` in a column to its left and
 # `below` under both, scrolling together like the rest of the text.
-func render_with_portrait(portrait: Texture2D, beside: String, below: String) -> void:
+func render_with_portrait(portrait: Texture2D, beside: String, below: String, vitals: String) -> void:
+    _vitals = vitals
     portrait_sections = [portrait, beside, below]
     lay_out_portrait()
 
@@ -44,10 +48,16 @@ func lay_out_portrait() -> void:
     pop()
     push_cell()
     set_cell_padding(Rect2(gap, 0, 0, 0))
-    add_image(portrait, side, side)
+    add_image(portrait, side, side, Color.WHITE, INLINE_ALIGNMENT_CENTER, Rect2(), null, false, _vitals)
     pop()
     pop()
     append_text(themed(portrait_sections[2]))
+
+
+func _make_custom_tooltip(for_text: String) -> Object:
+    if portrait_sections.is_empty() or for_text != _vitals:
+        return null
+    return MemberTooltip.telling(func() -> String: return _vitals)
 
 
 func _refresh_text() -> void:

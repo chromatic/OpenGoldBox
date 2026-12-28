@@ -359,6 +359,13 @@ class ForwardingModule : public rules::RulesModule, public rules::RestResourceRu
         return rules_->status_effects(sheet, state);
     }
 
+    std::vector<rules::StatusEffectView>
+    gear_effects(const rules::CharacterSheet &sheet,
+                 std::span<const std::string> gear) const override
+    {
+        return rules_->gear_effects(sheet, gear);
+    }
+
     bool camp_action_needs_confirmation(const rules::CharacterSheet &sheet,
                                         const rules::VitalState &state,
                                         std::string_view action) const override

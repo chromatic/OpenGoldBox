@@ -396,6 +396,7 @@ struct StatusEffectView
     std::string source; // who caused it; empty when the creature did itself
     EffectEnd end{EffectEnd::timed};
     std::chrono::milliseconds remaining{};
+    std::chrono::milliseconds round{std::chrono::seconds{6}}; // a combat round's length
 };
 
 // Module-owned continuation, separate from encounter turn budgets.
@@ -2349,6 +2350,16 @@ class RestRules
     // Relentless Endurance.
     [[nodiscard]] virtual std::vector<StatusEffectView>
     status_effects(const CharacterSheet &, const VitalState &) const = 0;
+
+    // Those the member's readied `gear` gives it, where the rules keep them
+    // apart from the member's own.
+    [[nodiscard]] virtual std::vector<StatusEffectView>
+    gear_effects(const CharacterSheet &sheet, std::span<const std::string> gear) const
+    {
+        (void)sheet;
+        (void)gear;
+        return {};
+    }
 
   protected:
     // Implementations may copy themselves (a session's rollback does), but an

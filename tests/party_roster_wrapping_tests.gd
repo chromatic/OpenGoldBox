@@ -17,7 +17,7 @@ func add_members(list: ItemList, people: Array, portrait: Texture2D) -> void:
     list.clear()
     for member: PackedStringArray in people:
         list.add_item(member[0], portrait if list.item_count != 1 else null)
-    list.call("show_members", people)
+    list.call("show_members", people, PackedStringArray())
     list.force_update_list_size()
 
 

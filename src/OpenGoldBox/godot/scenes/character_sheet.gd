@@ -14,6 +14,7 @@ extends MarginContainer
 # while a pair fits, stacked otherwise, and each table in the widest form
 # that fits, so nothing scrolls sideways and no text shrinks. The host keeps
 # its own actions outside this scene.
+const MemberPortrait := preload("res://scenes/member_portrait.gd")
 const NAME := "LabelGoldText27"
 const TITLE := "LabelGoldText19"
 const HEADER := "AttributeColumn"
@@ -626,6 +627,10 @@ func _art(top: Control) -> void:
         var activate: Callable = portrait_activated.emit if portrait else combat_icon_activated.emit
         var art: Control = _art_button(entry[1], action, activate) if not action.is_empty() else _picture(entry[1])
         art.name = entry[0]
+        if portrait and _data.has("vitals"):
+            art.set_script(MemberPortrait)
+            art.vitals = _data.vitals
+            art.mouse_filter = MOUSE_FILTER_PASS if action.is_empty() else MOUSE_FILTER_STOP
         if not portrait and _data.get("combat_icon_editable", false):
             art.gui_input.connect(_combat_icon_input.bind(art))
         art.custom_minimum_size = Vector2(side, side) * entry[2]

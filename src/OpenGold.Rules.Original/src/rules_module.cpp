@@ -4,6 +4,7 @@
 #include "dark_queen_progression.h"
 #include "dark_queen_rules.h"
 #include "death_knights_effects.h"
+#include "effect_views.h"
 #include "opengold/buck_rogers_characters.h"
 #include "opengold/buck_rogers_upkeep.h"
 #include "death_knights_rules.h"
@@ -1044,6 +1045,8 @@ class OriginalModule final : public RulesModule, public SheetDisplayRules
     [[nodiscard]] int hit_point_maximum(const CharacterSheet &, const VitalState &) const override;
     [[nodiscard]] std::vector<StatusEffectView> status_effects(const CharacterSheet &,
                                                                const VitalState &) const override;
+    [[nodiscard]] std::vector<StatusEffectView>
+    gear_effects(const CharacterSheet &sheet, std::span<const std::string> gear) const override;
     [[nodiscard]] std::vector<CampAction> camp_actions(const CharacterSheet &,
                                                        const VitalState &) const override;
     [[nodiscard]] bool camp_action_needs_confirmation(const CharacterSheet &target,
@@ -1297,10 +1300,19 @@ void OriginalModule::validate_character_state(const CharacterSheet &sheet,
     }
 }
 
-std::vector<StatusEffectView> OriginalModule::status_effects(const CharacterSheet &,
-                                                             const VitalState &) const
+std::vector<StatusEffectView> OriginalModule::status_effects(const CharacterSheet &sheet,
+                                                             const VitalState &state) const
 {
-    return {};
+    return is_buck_rogers(game_of(sheet.identity)) ? std::vector<StatusEffectView>{}
+                                                   : effect_views(conditions_of(sheet, state));
+}
+
+std::vector<StatusEffectView> OriginalModule::gear_effects(const CharacterSheet &sheet,
+                                                           std::span<const std::string> gear) const
+{
+    const auto game = game_of(sheet.identity);
+    return is_buck_rogers(game) ? std::vector<StatusEffectView>{}
+                                : item_effect_views(readied(gear), game);
 }
 
 CarriedItem OriginalModule::item_for(std::string_view key) const

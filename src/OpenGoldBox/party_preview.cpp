@@ -30,6 +30,7 @@
 #include "save_slots.h"
 #include "game_folder_questions.h"
 #include "vital_fixtures.h"
+#include "party_card.h"
 #include "opengold/campaign_save.h"
 #include "opengold/combat_body_catalog.h"
 #include "opengold/default_party.h"
@@ -740,6 +741,7 @@ void CharacterCreationView::refresh_party()
     const auto &state = campaign_->state();
     const auto rows = roster_rows();
     Array members;
+    PackedStringArray vitals;
     for (const auto index : rows)
     {
         const auto &m = state.roster[index];
@@ -753,13 +755,14 @@ void CharacterCreationView::refresh_party()
                        portraits_->texture(m.character.appearance(), m.character.creation_data()));
         members.push_back(
             PackedStringArray({title, i18n::class_summary(sheet, true), i18n::text(sheet.race)}));
+        vitals.push_back(presentation::member_vitals(*campaign_, m.id));
         if (leader)
         {
             list->call("mark_leader", list->get_item_count() - 1);
         }
     }
     list->call("set_creation_layout", !get_node_or_null("CampaignTown"));
-    list->call("show_members", members);
+    list->call("show_members", members, vitals);
     bool character_sheet = false;
     std::string sheet = i18n::utf8(
         "Create a character, finish its sheet, then Add to party.\n\nA party holds six characters, and up to two others may join it on the way. Removed members remain in the roster.");
@@ -777,13 +780,16 @@ void CharacterCreationView::refresh_party()
                         .utf8()
                         .get_data();
         }
-        required_node<TextureRect>(*this, "PartyPanel/Portrait")
-            .set_texture(
-                portraits_->texture(m.character.appearance(), m.character.creation_data()));
+        auto &portrait = required_node<TextureRect>(*this, "PartyPanel/Portrait");
+        portrait.set_texture(
+            portraits_->texture(m.character.appearance(), m.character.creation_data()));
+        portrait.set("vitals", presentation::member_vitals(*campaign_, m.id));
     }
     else
     {
-        required_node<TextureRect>(*this, "PartyPanel/Portrait").set_texture({});
+        auto &portrait = required_node<TextureRect>(*this, "PartyPanel/Portrait");
+        portrait.set_texture({});
+        portrait.set("vitals", String());
     }
     show_party_sheet(character_sheet, gs(sheet));
     required_node<Label>(*this, "PartyPanel/Status")
@@ -868,6 +874,7 @@ void CharacterCreationView::show_party_sheet(bool character_sheet, const String 
         portraits_->texture(m.character.appearance(), m.character.creation_data()),
         presentation::image_texture(
             por::party_combat_icons(m, *art_, looks_or_none(body_catalog_)).ready));
+    data["vitals"] = presentation::member_vitals(*campaign_, m.id);
     // The same member again keeps the sheet's place and the keyboard's.
     sheet.call(party_sheet_member_ == m.id ? "refresh" : "present", data);
     party_sheet_member_ = m.id;

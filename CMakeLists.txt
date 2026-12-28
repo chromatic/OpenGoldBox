@@ -176,6 +176,7 @@ add_library(opengold_rules_original STATIC
     src/OpenGold.Rules.Original/src/rules_module.cpp
     src/OpenGold.Rules.Original/src/sheet_display.cpp
     src/OpenGold.Rules.Original/src/camp_magic.cpp
+    src/OpenGold.Rules.Original/src/effect_views.cpp
     src/OpenGold.Rules.Original/src/check_dice.cpp
 )
 target_link_libraries(opengold_rules_original PUBLIC opengold_original_systems)

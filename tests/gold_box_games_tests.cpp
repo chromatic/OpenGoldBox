@@ -14573,6 +14573,10 @@ using opengold::test::DarkQueenProgress;
             hash = (hash ^ letter) * 1099511628211ULL;
         }
     };
+    // The effects a card names are display, as the log's words are: how many
+    // there are is no part of the fight. The records count the none that the
+    // original rules showed when they were made.
+    constexpr std::uint64_t effects_once_shown = 0;
     mix(static_cast<std::uint64_t>(played.outcome));
     mix(played.round);
     mix(played.combatants.size());
@@ -14587,7 +14591,7 @@ using opengold::test::DarkQueenProgress;
         mix(static_cast<std::uint64_t>(unit.cell.y));
         mix((unit.conscious ? 1U : 0U) | (unit.dead ? 2U : 0U));
         mix_text(unit.status);
-        mix(unit.status_effects.size());
+        mix(effects_once_shown);
         mix(unit.items_gained.size());
     }
 
