@@ -3803,6 +3803,7 @@ void RolfTourView::refresh()
     {
         required_node<Button>(*this, name).set_disabled(!completed);
     }
+    required_node<Node>(*this, "Layout").call("set_overland_navigation", s.overland);
     required_node<Button>(*this, "%Look").set_disabled(!completed || (dax() && !dax()->can_look()));
     required_node<Button>(*this, "%Wait").set_disabled(!can_wait());
     for (const char *name : {"%Cast", "%Search", "%Look", "%Camp", "%Wait"})

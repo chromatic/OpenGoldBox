@@ -129,15 +129,11 @@ func run_checks() -> void:
             var action_row := rect(scene, "ExplorationActions")
             var bottom_margin: int = scene.get_node("Layout").get_theme_constant("margin_bottom")
             if (scene.get_node("%Title") as Control).is_visible_in_tree() \
-                    or turns.position.y < view.end.y - 1.0 or turns.end.y > action_row.position.y \
+                    or action_row.position.y < view.end.y - 1.0 or action_row.end.y > turns.position.y \
                     or absf(action_row.get_center().x - view.get_center().x) > 1.0 \
-                    or absf(action_row.end.y - (window.end.y - bottom_margin)) > 1.0:
-                return fail("Exploration controls must sit above the bottom edge below the 3D view: %s %s %s in %s" %
-                    [view, turns, action_row, window])
-            var controls_center := (view.end.y + action_row.position.y) * 0.5
-            if absf(turns.get_center().y - controls_center) > 1.0:
-                return fail("Movement controls are off center between the 3D view and actions at %s: %s %s %s" %
-                    [dimensions, view, turns, action_row])
+                    or absf(turns.end.y - (window.end.y - bottom_margin)) > 1.0:
+                return fail("Exploration actions must be above the bottom navigation keys: %s %s %s in %s" %
+                    [view, action_row, turns, window])
             var preceding := Rect2()
             for action in ["Cast", "Search", "Look", "Camp", "Wait", "Menu"]:
                 if (scene.get_node("%" + action) as Button).get_parent() != toolbar:
@@ -228,6 +224,32 @@ func run_checks() -> void:
                         or not rect(scene, name).size.is_equal_approx(rect(scene, "Cast").size):
                     return fail("%s is clipped at 200%%: %s in %s, window %s" % [
                         name, rect(scene, name), controls, root.get_visible_rect()])
+            var layout := scene.get_node("Layout")
+            var keys := rect(scene, "Turns")
+            var bottom: int = layout.get_theme_constant("margin_bottom")
+            if controls.end.y > keys.position.y or absf(keys.end.y - (window.end.y - bottom)) > 1.0:
+                return fail("Wrapped exploration actions must stay above the bottom navigation keys")
+            var locale := TranslationServer.get_locale()
+            TranslationServer.set_locale("fr")
+            for overland in [false, true]:
+                layout.call("set_overland_navigation", overland)
+                await settle()
+                var down: Button = scene.get_node("%TurnAround")
+                var expected := "↓ Move south" if overland else "↓ Turn around"
+                if down.text != down.tr(expected):
+                    return fail("The down key must show the action for the current exploration view")
+                for name in ["Forward", "Left", "TurnAround", "Right"]:
+                    var key: Button = scene.get_node("%" + name)
+                    if not window.encloses(key.get_global_rect()) or key.theme_type_variation != &"NavigationKeycap":
+                        return fail("Navigation key %s must fit and use the keyboard style" % name)
+                    var font := key.get_theme_font("font")
+                    var padding := key.get_theme_stylebox("normal").get_minimum_size()
+                    var size := font.get_multiline_string_size(key.tr(key.text), HORIZONTAL_ALIGNMENT_CENTER,
+                        key.size.x - padding.x, key.get_theme_font_size("font_size"),
+                        TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE)
+                    if size.y + padding.y > key.size.y:
+                        return fail("Navigation key %s clips its French label at 200%%" % name)
+            TranslationServer.set_locale(locale)
             display.set_text_size(100)
             await settle()
         scene.queue_free()

@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=30 format=3]
+[gd_resource type="Theme" load_steps=33 format=3]
 
 [sub_resource type="FontVariation" id="bold_font"]
 variation_embolden = 0.6
@@ -388,6 +388,54 @@ corner_radius_top_left = 4
 corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="navigation_keycap_normal"]
+content_margin_left = 6.0
+content_margin_top = 4.0
+content_margin_right = 6.0
+content_margin_bottom = 5.0
+bg_color = Color(0.075, 0.169, 0.341, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 4
+border_color = Color(0.298, 0.435, 0.651, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="navigation_keycap_hover"]
+content_margin_left = 6.0
+content_margin_top = 4.0
+content_margin_right = 6.0
+content_margin_bottom = 5.0
+bg_color = Color(0.118, 0.247, 0.471, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 4
+border_color = Color(0.498, 0.651, 0.875, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="navigation_keycap_pressed"]
+content_margin_left = 6.0
+content_margin_top = 4.0
+content_margin_right = 6.0
+content_margin_bottom = 5.0
+bg_color = Color(0.047, 0.098, 0.204, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.631, 0.761, 0.949, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
 
 [resource]
 BoxContainer/constants/separation = 4
@@ -827,6 +875,14 @@ Button/colors/font_hover_color = Color(1.0000, 1.0000, 1.0000, 1)
 Button/colors/font_pressed_color = Color(1.0000, 1.0000, 1.0000, 1)
 Button/colors/font_focus_color = Color(1.0000, 1.0000, 1.0000, 1)
 Button/colors/font_disabled_color = Color(0.5490, 0.6157, 0.6510, 1)
+NavigationKeycap/base_type = &"Button"
+NavigationKeycap/colors/font_color = Color(1, 1, 1, 1)
+NavigationKeycap/colors/font_focus_color = Color(1, 1, 1, 1)
+NavigationKeycap/fonts/font = SubResource("bold_font")
+NavigationKeycap/styles/normal = SubResource("navigation_keycap_normal")
+NavigationKeycap/styles/hover = SubResource("navigation_keycap_hover")
+NavigationKeycap/styles/pressed = SubResource("navigation_keycap_pressed")
+NavigationKeycap/styles/hover_pressed = SubResource("navigation_keycap_pressed")
 OptionButton/styles/normal = SubResource("normal")
 OptionButton/styles/hover = SubResource("hover")
 OptionButton/styles/pressed = SubResource("pressed")
