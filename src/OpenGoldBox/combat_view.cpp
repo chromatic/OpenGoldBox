@@ -1924,6 +1924,38 @@ std::vector<Command> CombatView::inventory_commands(rules::EntityId member) cons
     return commands;
 }
 
+bool CombatView::changes_gear(const Command &command)
+{
+    const auto &verb = command.verb;
+    return verb == "ready" || verb == "unready" || verb == "weapon_select" || verb == "doff_shield";
+}
+
+String CombatView::gear_refusal(rules::EntityId member, std::uint64_t inventory_id) const
+{
+    if (!demo_ || !demo_->has_combat())
+    {
+        return {};
+    }
+    const auto &state = demo_.snapshot();
+    if (state.actor != member)
+    {
+        return i18n::text(N_("Equipment can be changed only on this member's own turn."));
+    }
+    if (quick_turn(state))
+    {
+        return i18n::text(N_("Take control of the party to change equipment."));
+    }
+    if (before_arrow_impact_ || state.reaction_pending || state.free_movement ||
+        state.area_targeting || state.spell_targeting || state.effect_targeting)
+    {
+        return i18n::text(N_("Finish the action under way before changing equipment."));
+    }
+    const auto refusals = demo_->combat().gear_refusals();
+    const auto refusal =
+        std::ranges::find(refusals, inventory_id, &rules::GearRefusal::inventory_id);
+    return refusal == refusals.end() ? String{} : i18n::render(refusal->reason);
+}
+
 void CombatView::use_inventory_command(const Command &command)
 {
     if (command.verb == "read_page")
@@ -2328,8 +2360,6 @@ void CombatView::open_inventory(bool acting)
             }
             const auto index = static_cast<std::int64_t>(standalone_inventory_.size());
             standalone_inventory_.push_back(command);
-            const bool equipment = command.verb == "ready" || command.verb == "unready" ||
-                                   command.verb == "weapon_select" || command.verb == "doff_shield";
             Dictionary line;
             if (const auto row = inventory_rows.find(command.inventory_id);
                 row != inventory_rows.end())
@@ -2357,9 +2387,15 @@ void CombatView::open_inventory(bool acting)
                 }
                 line = append(label, command.verb == "unready" || command.verb == "doff_shield");
             }
-            if (equipment)
+            if (changes_gear(command))
             {
                 line["ready_command"] = index;
+                if (const auto taken = inventory_rows.find(command.takes_up_inventory_id);
+                    taken != inventory_rows.end())
+                {
+                    Dictionary taken_line = items[taken->second];
+                    taken_line["ready_command"] = index;
+                }
                 if (command.verb == "weapon_select")
                 {
                     line["equip_label"] = i18n::text(N_("Equip selected"));
@@ -2377,6 +2413,14 @@ void CombatView::open_inventory(bool acting)
                 Array uses = line["uses"];
                 uses.push_back(use);
             }
+        }
+    }
+    for (const auto &[id, row] : inventory_rows)
+    {
+        Dictionary line = items[row];
+        if (!line.has("ready_command"))
+        {
+            line["reason"] = gear_refusal(member, id);
         }
     }
     auto &window = required_node<Window>(*this, "CombatGear");

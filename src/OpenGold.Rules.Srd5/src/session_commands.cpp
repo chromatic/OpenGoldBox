@@ -179,6 +179,38 @@ std::optional<Command> Session::quick_weapon_choice(const std::vector<Command> &
     return can_swing && can_shoot ? best : std::nullopt;
 }
 
+std::uint64_t Session::bow_taken_up(const Actor &a) const
+{
+    // A cursed weapon cannot be put down to draw the bow.
+    return bound_to_cursed_item(a, true)
+               ? 0
+               : inventory_id_of(a, parse_item_key(bow_behind_shield(a)).base);
+}
+
+std::vector<rules::GearRefusal> Session::gear_refusals() const
+{
+    if (pending() || turn_ >= actors_.size())
+    {
+        return {};
+    }
+    const auto &a = actors_[turn_];
+    const auto bow = inventory_id_of(a, parse_item_key(bow_behind_shield(a)).base);
+    if (!bow)
+    {
+        return {};
+    }
+    const auto offered = legal_commands();
+    if (std::ranges::find(offered, bow, &Command::takes_up_inventory_id) != offered.end())
+    {
+        return {};
+    }
+    if (bound_to_cursed_item(a, true) || bound_to_cursed_shield(a))
+    {
+        return {{bow, Message{"A cursed item in the way cannot be put away.", {}}}};
+    }
+    return {{bow, Message{"Taking off the shield in the way needs an action.", {}}}};
+}
+
 std::vector<Command> Session::reaction_prompt_commands() const
 {
     std::vector<Command> commands;
@@ -637,16 +669,7 @@ std::vector<Command> Session::offered_commands() const
     const auto id = a.source.id;
     const auto carried_id = [&](std::string_view base, bool equipped = false)
     {
-        const auto &inventory = a.source.inventory;
-        const auto item =
-            std::ranges::find_if(inventory,
-                                 [&](const auto &entry)
-                                 {
-                                     return entry.quantity &&
-                                            (!equipped || entry.equipment_index >= 0) &&
-                                            parse_item_key(entry.definition).base == base;
-                                 });
-        return item == inventory.end() ? 0 : item->inventory_id;
+        return inventory_id_of(a, base, equipped);
     };
     add(id, "end", "End turn");
     add_weapons(a, false);
@@ -2176,10 +2199,11 @@ std::vector<Command> Session::offered_commands() const
         {
             add(id, "search", "Search");
         }
-        if (shield_blocks_bow(a))
+        if (shield_blocks_bow(a) && !bound_to_cursed_shield(a))
         {
             add(id, "doff_shield", "Take off shield");
             commands.back().inventory_id = carried_id("shield", true);
+            commands.back().takes_up_inventory_id = bow_taken_up(a);
         }
         if (a.burning)
         {
@@ -2230,10 +2254,11 @@ std::vector<Command> Session::offered_commands() const
         {
             add(id, "hide", "Hide");
         }
-        if (shield_blocks_bow(a))
+        if (shield_blocks_bow(a) && !bound_to_cursed_shield(a))
         {
             add(id, "doff_shield", "Take off shield");
             commands.back().inventory_id = carried_id("shield", true);
+            commands.back().takes_up_inventory_id = bow_taken_up(a);
         }
         add(id, "disengage", "Disengage");
         if (!a.actions.extra_attacks)

@@ -969,16 +969,60 @@ void items_show_their_pages(opengold::por::RolfTourSession &session, opengold::C
     check(letters > 10, "The paper has words");
 }
 
+// The fighter's last four items: a one-handed weapon and a shield, both
+// readied, a long bow, and another such weapon that is cursed.
+void give_gear_to_swap(const opengold::por::RolfTourSession &session,
+                       opengold::CampaignParty &party, opengold::MemberId fighter)
+{
+    namespace por = opengold::por;
+    constexpr std::uint8_t weapon_place = 0, shield_place = 1;
+    const auto &definitions = opengold::test::TourAccess::resources(session).item_definitions;
+    const auto usual = [&](std::uint8_t place, unsigned hands, bool shoots)
+    {
+        const auto found = std::ranges::find_if(
+            definitions,
+            [&](const auto &entry)
+            {
+                const auto &[number, item] = entry;
+                const bool fires = (item.base.properties & por::item_property::fires_arrows) != 0;
+                return item.base.worn_location == place && item.base.hands == hands &&
+                       fires == shoots && item.stored.cursed_raw == 0 &&
+                       party.rule_module().suits(party.member(fighter).character.sheet(),
+                                                 por::original_item_key(item.stored));
+            });
+        check(found != definitions.end(), "Treasures has gear a fighter can swap");
+        return found->second;
+    };
+    const auto give = [&](const por::Equipment &item)
+    {
+        party.take_item(fighter, item);
+        return party.member(fighter).character.inventory().items().back().id;
+    };
+    const auto blade = usual(weapon_place, 1, false);
+    const auto swap = opengold::TakenPlace::swap;
+    const auto equip = opengold::rules::EquipmentOperation::equip;
+    const auto held = give(blade);
+    const auto shield = give(usual(shield_place, 1, false));
+    (void)give(usual(weapon_place, 2, true));
+    auto cursed = blade;
+    constexpr std::size_t cursed_byte = 54;
+    cursed.stored.cursed_raw = cursed.stored.raw[cursed_byte] = 1;
+    (void)give(cursed);
+    (void)party.equip(fighter, held, equip, swap);
+    (void)party.equip(fighter, shield, equip, swap);
+}
+
 // Beside the camp's save, one of the party in map 27's tunnels, whose
-// wandering lizards it fights, its fighter reading its paper and its map
-// (treasure_camp.cmake).
+// wandering lizards it fights, its fighter reading its paper and its map and
+// swapping its gear (treasure_camp.cmake).
 template <typename Settle>
 void save_before_a_fight(const std::filesystem::path &camp_fixture,
                          const std::filesystem::path &folder,
                          opengold::por::RolfTourSession &session, opengold::CampaignParty &party,
-                         const Settle &settle)
+                         opengold::MemberId fighter, const Settle &settle)
 {
     party.heal_living_members();
+    give_gear_to_swap(session, party, fighter);
     opengold::test::TourAccess::enter(session, 27, {0, 0, opengold::por::MapDirection::east});
     settle();
     check(session.can_leave(), "The party stands on map 27");
@@ -1085,7 +1129,7 @@ void the_camp_fixes_the_party()
             fixture,
             opengold::encode_campaign(*party, &session, opengold::campaign_asset_identity(folder),
                                       treasures_game));
-        save_before_a_fight(fixture, folder, session, *party, settle);
+        save_before_a_fight(fixture, folder, session, *party, fighter, settle);
     }
 }
 

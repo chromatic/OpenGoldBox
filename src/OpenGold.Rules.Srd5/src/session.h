@@ -268,6 +268,7 @@ class Session final : public CombatSession
 
     Snapshot build_snapshot() const override;
     std::vector<Command> legal_commands() const override;
+    [[nodiscard]] std::vector<rules::GearRefusal> gear_refusals() const override;
     [[nodiscard]] std::optional<Command>
     quick_weapon_choice(const std::vector<Command> &offered) const override;
     [[nodiscard]] std::vector<Command> offered_commands() const;
@@ -678,6 +679,15 @@ class Session final : public CombatSession
     // Whether taking off its shield would free a character to draw a carried
     // two-handed bow or crossbow.
     [[nodiscard]] bool shield_blocks_bow(const Actor &) const;
+    // That bow or crossbow of a character's; empty when no shield blocks one.
+    [[nodiscard]] std::string_view bow_behind_shield(const Actor &) const;
+    // Its inventory identity, when taking off the shield would put it in hand;
+    // zero otherwise.
+    [[nodiscard]] std::uint64_t bow_taken_up(const Actor &) const;
+    // The inventory identity of what a creature carries of `base`, or wears
+    // when `equipped`; zero for none.
+    [[nodiscard]] static std::uint64_t inventory_id_of(const Actor &, std::string_view base,
+                                                       bool equipped = false);
     // Fleeing the fight (the original's rule): a party member runs off the edge
     // of the field. Faster than every conscious enemy, it gets away; as fast as
     // the fastest, it has an even chance; slower than any, it cannot leave.

@@ -1377,6 +1377,18 @@ struct Command
     // Stable inventory identity for an item action. The module's item token
     // still identifies the exact gear slot, spell, or use being submitted.
     std::uint64_t inventory_id{};
+    // The item this takes up in place of inventory_id's, which it puts away:
+    // a bow drawn as the shield in its way comes off. Zero for one that only
+    // changes its own item.
+    std::uint64_t takes_up_inventory_id{};
+};
+
+// An item the acting creature carries that it may neither equip nor put away
+// now, and why, for the player to read.
+struct GearRefusal
+{
+    std::uint64_t inventory_id{};
+    Message reason;
 };
 
 // The player's limits on what an area spell cast by a computer-run member of
@@ -1526,6 +1538,14 @@ class CombatSession
     }
 
     [[nodiscard]] virtual std::vector<Command> legal_commands() const = 0;
+
+    // Why legal_commands() offers the acting creature no change of some of
+    // its gear; empty for the items it does offer one of.
+    [[nodiscard]] virtual std::vector<GearRefusal> gear_refusals() const
+    {
+        return {};
+    }
+
     // Preview the remaining movement range of a combatant, including one
     // selected outside its turn. Only legal_commands() can authorize a move.
     [[nodiscard]] virtual std::vector<Cell> movement_reach(EntityId actor) const = 0;

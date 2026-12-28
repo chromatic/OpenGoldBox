@@ -204,7 +204,8 @@ struct Arena
 
 Arena arena(const std::vector<std::uint8_t> &gear,
             const std::vector<std::pair<std::string, rules::Cell>> &enemies, std::uint64_t seed,
-            bool shield = false, Character hero = torchbearer(), unsigned level = 1)
+            bool shield = false, Character hero = torchbearer(), unsigned level = 1,
+            bool cursed_shield = false)
 {
     Arena result;
     result.party = std::make_shared<CampaignParty>(srd5::parse_content(arena_rules()),
@@ -216,9 +217,15 @@ Arena arena(const std::vector<std::uint8_t> &gear,
     {
         result.party->advance(result.fighter, result.party->default_advancement(result.fighter));
     }
-    const auto wield = [&](std::uint8_t type)
+    const auto wield = [&](std::uint8_t type, bool cursed = false)
     {
-        result.party->purchase(result.fighter, item(type));
+        auto gear_item = item(type);
+        if (cursed)
+        {
+            gear_item.stored.cursed_raw = 1;
+            gear_item.stored.magic_bonus = -1;
+        }
+        result.party->purchase(result.fighter, gear_item);
         result.party->equip(
             result.fighter,
             result.party->member(result.fighter).character.inventory().items().back().id);
@@ -226,7 +233,7 @@ Arena arena(const std::vector<std::uint8_t> &gear,
     wield(36);
     if (shield)
     {
-        wield(59);
+        wield(59, cursed_shield);
     }
     for (const auto type : gear)
     {
@@ -395,6 +402,37 @@ void oil_then_torch()
     check(false, "The Torch hits the oiled creature");
 }
 
+// Why a fight does not let the bearer of a shield take up its bow.
+std::string bow_refusal(const Arena &fight)
+{
+    const auto bow = fight.party->member(fight.fighter).character.inventory().items().back().id;
+    const auto refusals = fight.demo->combat().gear_refusals();
+    const auto refusal = std::ranges::find(refusals, bow, &rules::GearRefusal::inventory_id);
+    return refusal == refusals.end() ? std::string{} : rules::english(refusal->reason);
+}
+
+// A shield stays on, and the player learns why, when its bearer has no action
+// left to take it off with or it is cursed.
+void a_shield_that_stays_on_says_why()
+{
+    constexpr std::uint8_t longbow = 41;
+    auto spent = arena({longbow}, {{"target", {8, 2}}}, 3, true);
+    const auto fighter = EntityId(spent.fighter);
+    turn_of(*spent.demo, fighter);
+    check(use(*spent.demo, "dodge", fighter) &&
+              !offered(spent.demo->combat(), "doff_shield", fighter, 0) &&
+              bow_refusal(spent) == "Taking off the shield in the way needs an action.",
+          "Without an action the shield stays on: " + bow_refusal(spent));
+
+    auto cursed = arena({longbow}, {{"target", {8, 2}}}, 3, true, torchbearer(), 1, true);
+    turn_of(*cursed.demo, EntityId(cursed.fighter));
+    const auto armor_class = unit(*cursed.demo, EntityId(cursed.fighter)).armor_class;
+    check(!offered(cursed.demo->combat(), "doff_shield", EntityId(cursed.fighter), 0) &&
+              bow_refusal(cursed) == "A cursed item in the way cannot be put away." &&
+              unit(*cursed.demo, EntityId(cursed.fighter)).armor_class == armor_class,
+          "A cursed shield stays on: " + bow_refusal(cursed));
+}
+
 // A carried longbow, which needs no arrows: drawn to shoot an enemy out of
 // melee reach.
 // A shield-bearer first takes off its shield (an action), which costs its AC.
@@ -443,6 +481,12 @@ void bows_drawn()
     check(!offered(shielded.demo->combat(), "shoot", fighter, 1000) &&
               offered(shielded.demo->combat(), "doff_shield", fighter, 0),
           "A shield-bearer must take off its shield to draw a two-handed bow");
+    const auto bow_id = shielded.party->member(fighter).character.inventory().items().back().id;
+    const auto offers = shielded.demo->combat().legal_commands();
+    const auto swap = std::ranges::find(offers, "doff_shield", &Command::verb);
+    check(swap->takes_up_inventory_id == bow_id && swap->inventory_id != bow_id &&
+              shielded.demo->combat().gear_refusals().empty(),
+          "One command takes off the shield and takes up the bow");
     check(use(*shielded.demo, "doff_shield", fighter) &&
               unit(*shielded.demo, fighter).armor_class == armored - 2 &&
               !offered(shielded.demo->combat(), "doff_shield", fighter, 0),
@@ -621,6 +665,7 @@ int main()
         alchemists_fire_burns();
         oil_then_torch();
         bows_drawn();
+        a_shield_that_stays_on_says_why();
         burning_troll();
         torch_tactic();
         carried_gear_survives_checkpoint();

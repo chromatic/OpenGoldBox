@@ -629,13 +629,40 @@ bool Session::shield_blocks_bow(const Actor &a) const
     {
         return a.source.holds_shield && !a.shield_off && def(a).ranged_two_handed;
     }
-    if (a.shield_off || !wears_shield(def(a)) || !carried_ranged_weapon(a).empty())
+    return !bow_behind_shield(a).empty();
+}
+
+std::string_view Session::bow_behind_shield(const Actor &a) const
+{
+    if (a.source.character_profile.empty() || a.shield_off || !wears_shield(def(a)) ||
+        !carried_ranged_weapon(a).empty())
     {
-        return false;
+        return {};
     }
     auto unshielded = a;
     unshielded.definition = without_shield(a.source.character_profile, a.definition);
-    return !carried_ranged_weapon(unshielded).empty();
+    const auto bow = carried_ranged_weapon(unshielded);
+    if (bow.empty())
+    {
+        return {};
+    }
+    // The key of the bearer's own item, which outlives the copy above.
+    return std::ranges::find(a.source.inventory, bow, &rules::CarriedEquipment::definition)
+        ->definition;
+}
+
+std::uint64_t Session::inventory_id_of(const Actor &a, std::string_view base, bool equipped)
+{
+    const auto &inventory = a.source.inventory;
+    const auto item =
+        std::ranges::find_if(inventory,
+                             [&](const auto &entry)
+                             {
+                                 return entry.quantity &&
+                                        (!equipped || entry.equipment_index >= 0) &&
+                                        rules::parse_item_key(entry.definition).base == base;
+                             });
+    return item == inventory.end() ? 0 : item->inventory_id;
 }
 
 // The original's morale test. A creature with morale of its own holds while

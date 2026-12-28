@@ -80,18 +80,6 @@ const CharacterSheet::Original &original_numbers(const CharacterSheet &sheet)
     return *sheet.original;
 }
 
-namespace
-{
-
-KrynnOrders krynn_orders(const CharacterSheet &sheet)
-{
-    const auto &n = original_numbers(sheet);
-    return {n.deity, n.robe_order, n.knight_order};
-}
-
-// The message the original shows for a refusal (each game's ToggleReadyItem),
-// but for a taken place: the original names the item readied there, which
-// this message, translated whole, cannot.
 std::string_view refusal_message(ReadyRefusal refusal)
 {
     switch (refusal)
@@ -110,6 +98,15 @@ std::string_view refusal_message(ReadyRefusal refusal)
         return "Your hands are full!";
     }
     return "Wrong Class";
+}
+
+namespace
+{
+
+KrynnOrders krynn_orders(const CharacterSheet &sheet)
+{
+    const auto &n = original_numbers(sheet);
+    return {n.deity, n.robe_order, n.knight_order};
 }
 
 std::optional<int> class_experience(const CharacterSheet &sheet, ClassSlot slot, int level)

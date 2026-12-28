@@ -5794,8 +5794,6 @@ void items_are_readied_mid_fight()
             kobold_acted = true;
             continue;
         }
-        check(!offered_for(*session, "ready", bow_name),
-              "A bow needs the hands a readied sword takes");
         const auto movement_left = [&]
         {
             const auto state = session->snapshot();

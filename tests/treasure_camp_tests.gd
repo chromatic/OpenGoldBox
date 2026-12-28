@@ -228,14 +228,68 @@ func read_in_a_fight() -> bool:
 		await settle()
 	return true
 
+func gear_rows() -> Array[TreeItem]:
+	var items: Tree = fight().get_node("CombatInventory/%Items")
+	return items.get_root().get_children().slice(-4)
+
+func readied_gear() -> Array:
+	return gear_rows().map(func(row: TreeItem) -> bool: return row.get_metadata(1).readied)
+
+func right_click(row: TreeItem) -> void:
+	var items: Tree = fight().get_node("CombatInventory/%Items")
+	items.scroll_to_item(row)
+	await settle()
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_RIGHT
+	event.position = items.get_item_area_rect(row, 0).get_center()
+	event.pressed = true
+	items.gui_input.emit(event)
+	await settle()
+
+func fighter_sprite() -> Texture2D:
+	var actor: int = fight().selected_character_id()
+	for unit in fight().battlefield_visuals()["actors"]:
+		if unit.cell == fight().selected_character_cell(): return unit.texture
+	require(false, "The fighter %d is on the field" % actor)
+	return null
+
+# The fighter's last four items are a weapon and a shield it holds, a long bow
+# and a cursed weapon. One right-click, or Equip, swaps only what is in the way.
+func swap_gear_in_a_fight() -> bool:
+	const BLADE := 0
+	const SHIELD := 1
+	const BOW := 2
+	const CURSED := 3
+	var inventory := await open_acting_inventory()
+	var status: Label = inventory.get_node("%Status")
+	if not require(readied_gear() == [true, true, false, false], "The fighter starts with weapon and shield: %s" % [readied_gear()]):
+		return false
+	var before := fighter_sprite()
+	await right_click(gear_rows()[BOW])
+	if not require(inventory.visible and readied_gear() == [false, false, true, false], "One right-click stows both for the bow: %s" % [readied_gear()]):
+		return false
+	if not require(fighter_sprite() != before, "The fighter's sprite holds the bow"):
+		return false
+	inventory.call("select_inventory_id", gear_rows()[BLADE].get_metadata(0))
+	await press("CampaignCombat/CombatInventory/%Action")
+	await right_click(gear_rows()[SHIELD])
+	if not require(readied_gear() == [true, true, false, false], "Equip and a right-click take weapon and shield back: %s" % [readied_gear()]):
+		return false
+	await right_click(gear_rows()[CURSED])
+	if not require(readied_gear() == [false, true, false, true], "Another weapon leaves the shield in place: %s" % [readied_gear()]):
+		return false
+	await right_click(gear_rows()[BOW])
+	return require(readied_gear() == [false, true, false, true] and status.visible and status.text.contains("cursed"),
+		"The curse keeps every item where it is, and is named: %s, %s" % [readied_gear(), status.text])
+
 func run_checks() -> void:
 	place_save()
 	change_scene_to_file("res://scenes/startup.tscn")
 	await settle()
 	await continue_treasures()
 	if fight_save:
-		if await read_in_a_fight():
-			print("Treasures fight passed: the lucky paper and the map are read on their bearer's turn, which goes on.")
+		if await read_in_a_fight() and await swap_gear_in_a_fight():
+			print("Treasures fight passed: the lucky paper and the map are read on their bearer's turn, which goes on, and its gear swapped.")
 			quit(0)
 		return
 	await read_items()

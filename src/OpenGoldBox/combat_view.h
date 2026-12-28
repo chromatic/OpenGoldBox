@@ -49,6 +49,13 @@ class CombatView : public godot::Control
     [[nodiscard]] std::vector<opengold::rules::Command>
     inventory_commands(opengold::rules::EntityId member) const;
     void use_inventory_command(const opengold::rules::Command &command);
+    // Whether the command changes what the member holds or wears, and the item
+    // that change is for: the one it takes up, else its own.
+    [[nodiscard]] static bool changes_gear(const opengold::rules::Command &command);
+    // Why the member cannot equip an item, or put it away, now, in the
+    // language on screen; empty when it can or there is nothing to say.
+    [[nodiscard]] godot::String gear_refusal(opengold::rules::EntityId member,
+                                             std::uint64_t inventory_id) const;
     // Pixels per battlefield square at the current zoom, for play-test clicks.
     [[nodiscard]] double cell_pixels();
     // Squares of the enemies still standing, for play-test scripts.

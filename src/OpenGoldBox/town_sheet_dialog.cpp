@@ -184,15 +184,16 @@ void TownSheetDialog::refresh_combat_inventory(Window &inventory, const CombatVi
         for (std::size_t index = 0; index < commands.size(); ++index)
         {
             const auto &command = commands[index];
-            if (command.inventory_id != static_cast<std::uint64_t>(id))
+            const auto item = static_cast<std::uint64_t>(id);
+            const bool takes_up = command.takes_up_inventory_id == item;
+            if (command.inventory_id != item && !takes_up)
             {
                 continue;
             }
-            if (command.verb == "ready" || command.verb == "unready" ||
-                command.verb == "weapon_select" || command.verb == "doff_shield")
+            if (CombatView::changes_gear(command))
             {
                 line["ready_command"] = static_cast<std::int64_t>(index);
-                if (command.verb == "weapon_select")
+                if (command.verb == "weapon_select" || takes_up)
                 {
                     line["equip_label"] = i18n::text(N_("Equip selected"));
                 }
@@ -210,6 +211,10 @@ void TownSheetDialog::refresh_combat_inventory(Window &inventory, const CombatVi
             }
         }
         line["uses"] = uses;
+        if (!line.has("ready_command"))
+        {
+            line["reason"] = combat.gear_refusal(member_id, static_cast<std::uint64_t>(id));
+        }
         items.push_back(line);
     };
     if (const auto record = opengold::original::buck_rogers_record_of(
@@ -272,15 +277,15 @@ void TownSheetDialog::combat_inventory_action(std::int64_t member, std::int64_t 
     const auto id = static_cast<opengold::MemberId>(member);
     const auto commands = combat->inventory_commands(id);
     if (static_cast<std::size_t>(index) >= commands.size() ||
-        commands[index].inventory_id != static_cast<std::uint64_t>(item))
+        (commands[index].inventory_id != static_cast<std::uint64_t>(item) &&
+         commands[index].takes_up_inventory_id != static_cast<std::uint64_t>(item)))
     {
         return;
     }
     auto &inventory = required_node<Window>(from_record ? static_cast<Node &>(*this) : *combat,
                                             "CombatInventory");
     const auto &command = commands[index];
-    if (command.verb == "ready" || command.verb == "unready" || command.verb == "weapon_select" ||
-        command.verb == "doff_shield")
+    if (CombatView::changes_gear(command))
     {
         combat->use_inventory_command(command);
         refresh_combat_inventory(inventory, *combat, id);

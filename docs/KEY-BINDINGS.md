@@ -92,7 +92,7 @@ On the **Buck Rogers solar map**, **M** toggles Move mode when **Fly at once** i
 | M | Toggle spellcasting for party members on Quick. |
 | Space during a computer-controlled party turn | Take back control of the party. |
 | V | Pause the fight to read the selected member's sheet. Esc closes it. |
-| I | Pause the fight to inspect the selected member's inventory. Esc closes it. |
+| I | Pause the fight to inspect the selected member's inventory. On that member's own turn, right-click an item, or select it and press **Equip selected**, to ready it and put away only what is in its way. Esc closes the inventory. |
 | Enter or Space on a focused party card | Select that member and center the battlefield on them. |
 | Top-row 1–8 | Select the character whose card stands at that place in the party list, counted from the top, and center the battlefield on them. |
 | Esc while moving | Finish free movement, or undo a normal move when **Undo move** is available. |

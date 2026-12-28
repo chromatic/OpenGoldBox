@@ -747,6 +747,11 @@ enum class ReadyRefusal
     hands_full
 };
 
+// The message the original shows for a refusal (each game's ToggleReadyItem),
+// but for a taken place: the original names the item readied there, which
+// this message, translated whole, cannot.
+[[nodiscard]] std::string_view refusal_message(ReadyRefusal refusal);
+
 // Why the creature's classes, race or order may not use `chosen`, whatever
 // it has readied; nothing when they may.
 [[nodiscard]] std::optional<ReadyRefusal> class_refusal(const CarriedItem &chosen,

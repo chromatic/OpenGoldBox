@@ -478,6 +478,11 @@ bool put_away_launcher(std::span<buck_rogers::Item> items,
 // grenade launcher or an ECM package. A readied one may always be put away.
 [[nodiscard]] bool may_ready(std::span<const buck_rogers::Item> items,
                              std::span<const buck_rogers::ItemType> types, std::size_t item);
+// The readied item that keeps another out of its slot, which a fight puts
+// away for it; none when it may be readied as it is.
+[[nodiscard]] std::optional<std::size_t>
+readied_in_the_way(std::span<const buck_rogers::Item> items,
+                   std::span<const buck_rogers::ItemType> types, std::size_t item);
 
 // The combat menu's choices beyond Target, View, Quick, Wait and End
 // (combat.pas CombatMenu): Move with movement left; Intimidate with the

@@ -285,8 +285,10 @@ func check_combat_record() -> void:
     var viewport := roster.get_global_rect().intersection(root.get_visible_rect())
     var card: Button
     var click_area := Rect2()
+    # Only the acting member's inventory can change gear.
+    var acting := "Member%d" % int(roster.get("_acting_slot"))
     for child in roster.get_node("Cards").get_children():
-        if child is Button and child.is_visible_in_tree():
+        if child is Button and child.is_visible_in_tree() and child.name != acting:
             var visible: Rect2 = child.get_global_rect().intersection(viewport)
             if visible.get_area() > click_area.get_area():
                 click_area = visible
@@ -311,6 +313,8 @@ func check_combat_record() -> void:
     var item_tree: Tree = inventory.get_node("%Items")
     require(inventory.visible and item_tree.get_root().get_child_count() > 0 and
         not inventory.get_node("%Action").visible, "Combat inventory shows items with no equip controls")
+    require(inventory.get_node("%Status").text == tr("Equipment can be changed only on this member's own turn."),
+        "It says why another member's gear cannot be changed: " + inventory.get_node("%Status").text)
     inventory.call("close")
     await press("TownSheet/Close")
     require(combat.is_processing_input() and not combat.is_processing(), "Closing the record restores combat input and processing")

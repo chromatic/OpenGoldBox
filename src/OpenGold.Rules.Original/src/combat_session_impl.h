@@ -884,6 +884,7 @@ class Session final : public rules::CombatSession
 
     [[nodiscard]] rules::Snapshot build_snapshot() const override;
     [[nodiscard]] std::vector<rules::Command> legal_commands() const override;
+    [[nodiscard]] std::vector<rules::GearRefusal> gear_refusals() const override;
     [[nodiscard]] std::vector<Cell> movement_reach(EntityId actor) const override;
     [[nodiscard]] std::vector<rules::MovePreview> move_previews() const override;
     [[nodiscard]] std::optional<std::vector<rules::Cell>>
@@ -1295,6 +1296,18 @@ class Session final : public rules::CombatSession
                                          std::vector<int> &order) const;
     void rework_gear(Fighter &f, const std::vector<Held> &before_held,
                      std::vector<Held> after_held) const;
+
+    // What readying one of the creature's items changes: the readied items it
+    // puts away to make room, by their places in `held`, or why it cannot.
+    struct GearSwap
+    {
+        std::vector<std::size_t> put_away;
+        std::optional<Message> refusal;
+    };
+
+    [[nodiscard]] GearSwap swap_to_ready(const Fighter &f, const std::vector<Held> &held,
+                                         std::size_t index) const;
+    // Readies an item in place of those in its way, or puts it away.
     void toggle_readied(Fighter &f, std::size_t index);
     void conjure_hammer(Fighter &caster);
     void settle_hammers();

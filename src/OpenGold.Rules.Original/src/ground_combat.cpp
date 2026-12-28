@@ -1292,7 +1292,7 @@ std::vector<rules::Command> Session::ground_commands(const Fighter &actor) const
     }
     for (std::size_t at = 0; at < items.size(); ++at)
     {
-        if (may_ready(items, types, at))
+        if (may_ready(items, types, at) || readied_in_the_way(items, types, at))
         {
             add(readied(items[at]) ? "unready" : "ready");
             commands.back().item = static_cast<unsigned>(at);
@@ -1368,9 +1368,15 @@ bool Session::ground_submit(Fighter &actor, const rules::Command &command)
     {
         // Readying an item (viewchar.pas ToggleReadyItem): a heavy one ends
         // the turn; the attacks left follow the weapon readied, and only fall
-        // once it has attacked (cbtacts.pas RecalcAttacksLeft).
+        // once it has attacked (cbtacts.pas RecalcAttacksLeft). The original
+        // has the player put away what fills the slot first; here that is one
+        // change.
         auto &g = *actor.ground;
         auto &item = g.gear.items[command.item];
+        if (const auto other = readied_in_the_way(g.gear.items, g.gear.types, command.item))
+        {
+            g.gear.items[*other].flags ^= buck_rogers::Item::readied;
+        }
         item.flags ^= buck_rogers::Item::readied;
         if (verb == "ready" && readying_ends_turn(*type_of(item, g.gear.types)))
         {

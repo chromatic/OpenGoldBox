@@ -1021,6 +1021,14 @@ bool may_ready(std::span<const Item> items, std::span<const ItemType> types, std
     return type->slot > gear_slot::ecm || !readied_in_slot(items, types, type->slot);
 }
 
+std::optional<std::size_t> readied_in_the_way(std::span<const Item> items,
+                                              std::span<const ItemType> types, std::size_t item)
+{
+    const auto *type = type_of(items[item], types);
+    return type && !may_ready(items, types, item) ? readied_in_slot(items, types, type->slot)
+                                                  : std::nullopt;
+}
+
 GroundMenu ground_menu(const Creature &creature, std::span<const Item> items,
                        std::span<const ItemType> types, const MenuSituation &situation)
 {

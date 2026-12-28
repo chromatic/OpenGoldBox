@@ -102,6 +102,9 @@ void bring_back(Actor &patient, int hit_points);
 // does not stop a weapon swap.
 [[nodiscard]] bool bound_to_cursed_item(const Actor &a, bool weapons_only = false);
 
+// Its shield is cursed, so it cannot take the shield off.
+[[nodiscard]] bool bound_to_cursed_shield(const Actor &a);
+
 // A snake or scorpion, the original's creature kind that Snake Charm affects
 // (MAGIC-6), known by its combat creature's name.
 [[nodiscard]] bool charmable_snake(const Actor &c);

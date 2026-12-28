@@ -2665,6 +2665,31 @@ void area_weapons_and_clouds_in_a_fight()
           "The cloud saves and restores with the fight");
 }
 
+// Readying a weapon in a fight puts away the one in its slot, and nothing else
+// (#1252).
+void readying_a_weapon_swaps_the_one_in_its_slot()
+{
+    constexpr std::uint8_t cutlass = 2, laser_pistol = 9, smart_suit = 24;
+    auto fight = ground_fight(
+        {ground_participant(
+             1, opengold::rules::Side::party, {1, 4}, made_fighter(Profession::warrior),
+             {ground_item(cutlass), ground_item(smart_suit), ground_item(laser_pistol, 10, false)}),
+         ground_participant(2, opengold::rules::Side::opposition, {8, 4},
+                            made_fighter(Profession::warrior), {})},
+        77);
+    auto &session = *fight.session;
+    check(to_turn_of(session, 1), "The warrior gets a turn");
+    const auto swap = offered(session, "ready");
+    check(swap && swap->item == 2 && session.submit(*swap),
+          "The pistol can take the cutlass's slot");
+    const auto after =
+        og::decode_ground_record(view_of(session.snapshot(), 1).persistent.resources);
+    check(after && !og::readied(after->items[0]) && og::readied(after->items[1]) &&
+              og::readied(after->items[2]),
+          "The cutlass is put away, the armor stays on and the pistol is in hand");
+    check(session.snapshot().actor == 1, "A light weapon's swap leaves the turn going");
+}
+
 void a_direct_gas_hit_stays_helpless_across_rounds_and_a_checkpoint()
 {
     using namespace opengold::rules;
@@ -4024,6 +4049,7 @@ int main()
         simultaneous_ground_guards_follow_the_movers_target_list();
         acid_spit_uses_one_percentile_and_only_rolls_damage_on_a_hit();
         area_weapons_and_clouds_in_a_fight();
+        readying_a_weapon_swaps_the_one_in_its_slot();
         native_quick_equips_and_aims_for_both_sides(countdown);
         native_quick_equips_and_aims_for_both_sides(GoldBoxGame::matrix_cubed);
         native_blast_changes_terrain_and_the_first_eligible_companion(countdown);

@@ -1,4 +1,5 @@
 #include "conditions.h"
+#include "armor.h"
 #include "resource_pools.h"
 #include "spell_table.h"
 #include "opengold/srd5.h"
@@ -273,6 +274,17 @@ bool bound_to_cursed_item(const Actor &a, bool weapons_only)
                            return rules::parse_item_key(key).power == rules::ItemPower::cursed &&
                                   (!weapons_only || detail::weapon(key));
                        });
+}
+
+bool bound_to_cursed_shield(const Actor &a)
+{
+    return !a.curse_lifted && std::ranges::any_of(a.definition.equipment_keys,
+                                                  [](const auto &key)
+                                                  {
+                                                      return is_shield(key) &&
+                                                             rules::parse_item_key(key).power ==
+                                                                 rules::ItemPower::cursed;
+                                                  });
 }
 
 bool charmable_snake(const Actor &c)

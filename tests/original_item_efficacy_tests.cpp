@@ -1999,9 +1999,87 @@ void a_cursed_weapon_stays_in_hand_in_a_fight()
         until_turn_of(session, "Wielder");
         check(offers_item(session, "unready", "Item 1") == !cursed,
               "Only an uncursed sword is offered to be put away");
-        check(!offers_item(session, "ready", "Item 2"),
-              "The other waits for the hand the sword takes");
+        check(offers_item(session, "ready", "Item 2") == !cursed,
+              "Only an uncursed sword makes way for another");
     }
+}
+
+void submit_item(rules::CombatSession &session, std::string_view verb, std::string_view name)
+{
+    const auto commands = session.legal_commands();
+    const auto command =
+        std::ranges::find_if(commands,
+                             [&](const rules::Command &offered)
+                             {
+                                 return offered.verb == verb && offered.label == name;
+                             });
+    check(command != commands.end() && session.submit(*command),
+          "The fight lets " + std::string(name) + " be changed");
+}
+
+// Readying an item in a fight puts away just what holds its place or the
+// hands it needs, in one change that takes no action (#1252).
+void readying_in_a_fight_swaps_what_is_in_the_way()
+{
+    using Ids = std::vector<std::uint64_t>;
+    auto fight = arrange({member("Archer", {3, 3},
+                                 {{item_key({.type = long_sword_type})},
+                                  {item_key({.type = shield_type})},
+                                  {item_key({.type = long_bow_type}), false},
+                                  {item_key({.type = blade_type}), false},
+                                  {item_key({.type = ring_type})}}),
+                          foe("Monster", {6, 3}, creature(30))},
+                         31);
+    auto &session = *fight.session;
+    until_turn_of(session, "Archer");
+    const auto movement = view_of(session.snapshot(), "Archer").movement_feet;
+    const auto readied = [&]
+    {
+        auto ids = changed_items(session, "Archer").value_or(Ids{});
+        std::ranges::sort(ids);
+        return ids;
+    };
+
+    submit_item(session, "ready", "Item 4");
+    check(readied() == Ids{2, 4, 5}, "Another one-handed weapon takes the sword's place alone");
+    submit_item(session, "ready", "Item 3");
+    check(readied() == Ids{3, 5},
+          "A long bow takes both hands: weapon and shield go, the ring stays");
+    const auto after = view_of(session.snapshot(), "Archer");
+    check(session.snapshot().actor == after.id && after.movement_feet == movement,
+          "The swap takes no action and no movement");
+    submit_item(session, "ready", "Item 2");
+    check(readied() == Ids{2, 5}, "The shield takes a hand from the bow");
+}
+
+// A swap that cannot be made whole changes nothing and says what stops it.
+void a_blocked_swap_keeps_every_item()
+{
+    auto fight = arrange({member("Archer", {3, 3},
+                                 {{item_key({.type = long_sword_type})},
+                                  {item_key({.type = shield_type, .plus = -1, .cursed = true})},
+                                  {item_key({.type = long_bow_type}), false}}),
+                          foe("Monster", {6, 3}, creature(30))},
+                         31);
+    auto &session = *fight.session;
+    until_turn_of(session, "Archer");
+    const auto commands = session.legal_commands();
+    check(!offers_item(session, "ready", "Item 3") && offers_item(session, "unready", "Item 1"),
+          "A cursed shield keeps the bow out of hand");
+    auto forced = *std::ranges::find(commands, "unready", &rules::Command::verb);
+    forced.verb = "ready";
+    forced.item = 2;
+    check(!session.submit(forced) && !changed_items(session, "Archer"),
+          "Asked for anyway, it is refused and the sword stays too");
+    const auto refusals = session.gear_refusals();
+    const auto why = [&](std::uint64_t id)
+    {
+        const auto refusal = std::ranges::find(refusals, id, &rules::GearRefusal::inventory_id);
+        return refusal == refusals.end() ? std::string{} : rules::english(refusal->reason);
+    };
+    check(why(3) == "Item 2 is cursed and cannot be put away." && why(2) == why(3) &&
+              why(1).empty(),
+          "The bow and the shield both name the curse: " + why(3));
 }
 
 // The computer readies its creatures' best weapon (combatai.pas,
@@ -2800,6 +2878,8 @@ int main()
         a_ring_of_fire_resistance_takes_2_off_each_die();
         the_efreetis_effect_takes_1_off_each_die_of_fire();
         a_cursed_weapon_stays_in_hand_in_a_fight();
+        readying_in_a_fight_swaps_what_is_in_the_way();
+        a_blocked_swap_keeps_every_item();
         the_computer_neither_readies_nor_swaps_a_cursed_weapon();
         a_cursed_weapon_is_not_torn_away();
         pools_remove_curse_lifts_the_curse_off_the_item();

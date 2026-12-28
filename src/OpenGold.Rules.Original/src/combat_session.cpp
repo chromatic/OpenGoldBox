@@ -3976,12 +3976,61 @@ void Session::rework_gear(Fighter &f, const std::vector<Held> &before_held,
     f.worked_from = std::move(after_order);
 }
 
+Session::GearSwap Session::swap_to_ready(const Fighter &f, const std::vector<Held> &held,
+                                         std::size_t index) const
+{
+    const auto &chosen = held[index].carried;
+    std::vector<std::size_t> places;
+    std::vector<CarriedItem> readied;
+    for (std::size_t at = 0; at < held.size(); ++at)
+    {
+        if (at != index && !held[at].gone && held[at].carried.item.readied())
+        {
+            places.push_back(at);
+            readied.push_back(held[at].carried);
+        }
+    }
+
+    const auto user = item_user(*f.record);
+    if (const auto refusal = class_refusal(chosen, user, game_))
+    {
+        return {{}, Message{std::string(refusal_message(*refusal)), {}}};
+    }
+
+    GearSwap swap;
+    auto in_the_way = items_in_the_way(chosen, readied, game_);
+    std::ranges::sort(in_the_way, std::greater{});
+    for (const auto at : in_the_way)
+    {
+        const auto &other = held[places[at]];
+        if (other.carried.item.cursed_raw != 0)
+        {
+            return {
+                {},
+                Message{"{item} is cursed and cannot be put away.", {{"item", other.name, true}}}};
+        }
+        swap.put_away.push_back(places[at]);
+        readied.erase(readied.begin() + static_cast<std::ptrdiff_t>(at));
+    }
+    if (const auto refusal = readying_refusal(chosen, readied, user, game_))
+    {
+        return {{}, Message{std::string(refusal_message(*refusal)), {}}};
+    }
+    if (too_heavy_a_boulder(chosen.item, f.numbers.strength, game_))
+    {
+        return {{}, Message{"Must have Giant Strength", {}}};
+    }
+    return swap;
+}
+
 // Readying an item, or putting one away, as the View menu does in a fight
-// (viewchar.pas, ToggleReadyItem): it takes no action.
+// (viewchar.pas, ToggleReadyItem): it takes no action. The original has the
+// player put away what is in the way first; here that is one change.
 void Session::toggle_readied(Fighter &f, std::size_t index)
 {
     const auto before = held_now(f);
     auto after = before;
+    std::vector<std::size_t> put_away;
     const bool putting_away = after[index].carried.item.readied();
     if (!putting_away)
     {
@@ -3993,6 +4042,15 @@ void Session::toggle_readied(Fighter &f, std::size_t index)
             nonweapon_damage(f, *burn, 0, false, magic, 0, 0, false);
             return;
         }
+        put_away = swap_to_ready(f, before, index).put_away;
+        for (const auto at : put_away)
+        {
+            place_readied(after, at, false);
+        }
+    }
+    else
+    {
+        put_away.push_back(index);
     }
     place_readied(after, index, !putting_away);
     rework_gear(f, before, std::move(after));
@@ -4004,7 +4062,12 @@ void Session::toggle_readied(Fighter &f, std::size_t index)
     const bool curse_engine = game == GoldBoxGame::curse_of_the_azure_bonds ||
                               game == GoldBoxGame::gateway_to_the_savage_frontier ||
                               game == GoldBoxGame::unlimited_adventures;
-    if (putting_away && f.held[index].conjured && !curse_engine)
+    const bool hammer_put_away = std::ranges::any_of(put_away,
+                                                     [&f](std::size_t at)
+                                                     {
+                                                         return f.held[at].conjured;
+                                                     });
+    if (hammer_put_away && !curse_engine)
     {
         f.remove(effect::spiritual_hammer);
     }
@@ -9400,14 +9463,6 @@ std::vector<rules::Command> Session::legal_commands() const
     if (actor->record)
     {
         const auto held = held_now(*actor);
-        std::vector<CarriedItem> readied;
-        for (const auto &item : held)
-        {
-            if (!item.gone && item.carried.item.readied())
-            {
-                readied.push_back(item.carried);
-            }
-        }
         for (std::size_t at = 0; at < held.size(); ++at)
         {
             const auto &item = held[at];
@@ -9420,10 +9475,8 @@ std::vector<rules::Command> Session::legal_commands() const
                                                power.strength == static_cast<int>(at + 1);
                                     });
             if (item.gone || banked || (!item.inventory_id && !item.conjured) ||
-                (is_readied
-                     ? item.carried.item.cursed_raw != 0
-                     : readying_refusal(item.carried, readied, item_user(*actor->record), game_) ||
-                           too_heavy_a_boulder(item.carried.item, actor->numbers.strength, game_)))
+                (is_readied ? item.carried.item.cursed_raw != 0
+                            : swap_to_ready(*actor, held, at).refusal.has_value()))
             {
                 continue;
             }
@@ -9581,6 +9634,39 @@ std::vector<Cell> Session::movement_reach(EntityId id) const
         }
     }
     return cells;
+}
+
+std::vector<rules::GearRefusal> Session::gear_refusals() const
+{
+    const auto *actor = find(actor_);
+    if (!actor || !actor->record)
+    {
+        return {};
+    }
+    std::vector<rules::GearRefusal> refusals;
+    const auto held = held_now(*actor);
+    for (std::size_t at = 0; at < held.size(); ++at)
+    {
+        const auto &item = held[at];
+        if (item.gone || !item.inventory_id)
+        {
+            continue;
+        }
+        if (!item.carried.item.readied())
+        {
+            if (auto refusal = swap_to_ready(*actor, held, at).refusal)
+            {
+                refusals.push_back({item.inventory_id, std::move(*refusal)});
+            }
+        }
+        else if (item.carried.item.cursed_raw != 0)
+        {
+            refusals.push_back(
+                {item.inventory_id,
+                 Message{"{item} is cursed and cannot be put away.", {{"item", item.name, true}}}});
+        }
+    }
+    return refusals;
 }
 
 bool Session::submit(const rules::Command &command)
