@@ -67,7 +67,12 @@ else()
     # sets the oldest glibc players may have and fails a package that needs more.
     set(OPENGOLD_MAX_GLIBC "" CACHE STRING "Newest glibc the Linux package may need, such as 2.28; empty checks nothing")
 endif()
-configure_file("${export_config}" "${game_project}/export_presets.cfg" @ONLY)
+# The Party Tester and the other dev tools include this build in theirs. The
+# preset belongs to the game's own build: theirs would name their own template
+# and break the next package.
+if(PROJECT_IS_TOP_LEVEL)
+    configure_file("${export_config}" "${game_project}/export_presets.cfg" @ONLY)
+endif()
 
 add_library(opengoldbox_game SHARED rolf_tour_view.cpp rolf_tour_solar_map.cpp rolf_tour_ending.cpp rolf_tour_rest.cpp
     rolf_tour_rest_checks.cpp rolf_tour_checks.cpp combat_view.cpp combat_nick.cpp character_creation_view.cpp creation_race_page.cpp creation_attributes.cpp creation_class_page.cpp
