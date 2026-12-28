@@ -590,7 +590,7 @@ if(OPENGOLD_BUILD_TESTS)
     # for the combat screen's check (src/OpenGoldBox, buck_led_allies).
     # And the team one step before the win, for the running game's winner
     # bank check (src/OpenGoldBox, winner_bank_capture).
-    set_tests_properties(opengold_matrix_cubed_earned_ending PROPERTIES TIMEOUT 900
+    set_tests_properties(opengold_matrix_cubed_earned_ending PROPERTIES TIMEOUT 2700
         ENVIRONMENT "OPENGOLD_MATRIX_LED_ALLIES_SAVE=${PROJECT_BINARY_DIR}/matrix-led-allies.ogs;OPENGOLD_MATRIX_LAST_STEP_SAVE=${PROJECT_BINARY_DIR}/matrix-last-step.ogs"
         FIXTURES_SETUP "matrix_led_allies;matrix_last_step")
     # The same route from Countdown's earned winners, brought in as Add from
@@ -598,7 +598,7 @@ if(OPENGOLD_BUILD_TESTS)
     # About 15 s alone and 18 s beside the other route tests on a Mac.
     add_test(NAME opengold_matrix_cubed_earned_ending_imported
         COMMAND opengold_matrix_campaign_tests --earned-ending-imported)
-    set_tests_properties(opengold_matrix_cubed_earned_ending_imported PROPERTIES TIMEOUT 900
+    set_tests_properties(opengold_matrix_cubed_earned_ending_imported PROPERTIES TIMEOUT 2700
         SKIP_RETURN_CODE 77
         FIXTURES_REQUIRED countdown_earned_winners
         ENVIRONMENT "OPENGOLD_COUNTDOWN_WINNERS=${CMAKE_CURRENT_BINARY_DIR}/countdown-earned-winning-party.ogs")

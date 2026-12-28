@@ -111,14 +111,14 @@ func enemy_sets(combat: Control) -> Dictionary:
 
 # Ends the party's turns until an orc has shot, checking the set each
 # enemy shows along the way, and has both hit and missed with its arrows. False
-# when the party falls first.
-func check_weapon_sets() -> bool:
+# when the party falls first or the fight runs too long, never past run_give_up.
+func check_weapon_sets(run_give_up: int) -> bool:
     var combat: Control = current_scene.get_node("CampaignCombat")
     var sets := enemy_sets(combat)
     require(not sets.is_empty() and sets.values().all(func(s): return s == "staged"), "Every orc stands in its staged set before it attacks: " + str(sets))
     combat.set_process(true)
     # Ninety seconds of the game's clock, as in the wait for the fight.
-    var give_up := Engine.get_process_frames() + 90 * 60
+    var give_up := mini(Engine.get_process_frames() + 90 * 60, run_give_up)
     while Engine.get_process_frames() < give_up:
         await settle(2)
         sets = enemy_sets(combat)
@@ -129,7 +129,7 @@ func check_weapon_sets() -> bool:
             var b: Button = combat.get_node(name)
             if b.is_visible_in_tree() and not b.disabled:
                 b.pressed.emit(); break
-    require(false, "An orc holds its bow, hits and misses, and its arrow reaches the screen: " + str(sets) + " " + str(hit_seen) + " " + str(miss_seen) + " " + str(missile_drawn))
+    print("The fight ran too long: ", sets)
     return false
 
 func run_checks() -> void:
@@ -142,17 +142,21 @@ func run_checks() -> void:
     root.gui_embed_subwindows = true
     TranslationServer.set_locale("en")
     # Each load rolls new dice, and some let the orcs down the party before they
-    # have both hit and missed: as a player would, load the save and try again.
+    # have both hit and missed, or draw the fight out: as a player would, load
+    # the save and try again. All the fights together get 150 seconds of the
+    # game's clock, so a failure is reported before TEST_TIMEOUT.
     var seen_all := false
+    var give_up := Engine.get_process_frames() + 150 * 60
     for attempt in range(10):
+        if Engine.get_process_frames() >= give_up: break
         change_scene_to_file("res://scenes/character_creation.tscn"); await settle()
         await press("Party")
         await press("PartyPanel/Load"); await open_slot(SLOT)
         if not town().visible: await press("PartyPanel/ActionRow2/Explore")
         await start_the_fight()
-        seen_all = await check_weapon_sets()
+        seen_all = await check_weapon_sets(give_up)
         if seen_all: break
-    require(seen_all, "An orc hits and misses with its bow before the party falls")
+    require(seen_all, "An orc holds its bow, hits and misses, and its arrow reaches the screen: hit %s, missed %s, drawn %s" % [hit_seen, miss_seen, missile_drawn])
     restore_files()
     print("Weapon set checks passed")
     quit(0)

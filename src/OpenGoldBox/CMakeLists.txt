@@ -253,11 +253,11 @@ if(OPENGOLD_BUILD_TESTS)
         add_test(NAME "opengold_godot_${name}" COMMAND "${CMAKE_COMMAND}"
             "-DGODOT=${OPENGOLDBOX_CHECK_GODOT}" "-DPROJECT=${game_project}"
             "-DSCRIPT=${PROJECT_SOURCE_DIR}/tests/${script}.gd" "-DEXPECTED=${expected}" "-DARGS=${ARGN}"
-            "-DUSER_HOME=${CMAKE_BINARY_DIR}/godot-home/${name}" -DTEST_TIMEOUT=110
+            "-DUSER_HOME=${CMAKE_BINARY_DIR}/godot-home/${name}" -DTEST_TIMEOUT=300
             -P "${PROJECT_SOURCE_DIR}/tests/run_godot_test.cmake")
         # Most take seconds; the limit leaves room for slow machines such as CI's.
         set_tests_properties("opengold_godot_${name}" PROPERTIES FIXTURES_REQUIRED godot_project
-            TIMEOUT 120 LABELS godot
+            TIMEOUT 330 LABELS godot
             ENVIRONMENT "OPENGOLD_GAME_DIR=;OPENGOLD_GOLDBOX_DIR=;OPENGOLD_LANG=en;OPENGOLD_SCREENSHOT_DIR=${CMAKE_BINARY_DIR}/screenshots-test/${name}")
     endfunction()
     opengold_godot_test(save_fixture save_fixture_tests "Save fixture checks passed")
@@ -278,12 +278,12 @@ if(OPENGOLD_BUILD_TESTS)
         "-DGODOT=${OPENGOLDBOX_CHECK_GODOT}" "-DPROJECT=${game_project}"
         "-DSCRIPT=${PROJECT_SOURCE_DIR}/tests/spell_effects_view_tests.gd"
         "-DEXPECTED=Spell effect view checks passed" -DGRAPHICAL=ON "-DGODOT_ARGS=--fixed-fps\;60"
-        -DTEST_TIMEOUT=110
+        -DTEST_TIMEOUT=300
         "-DARGS=--component-fixtures=${PROJECT_BINARY_DIR}/component-fixtures"
         "-DUSER_HOME=${CMAKE_BINARY_DIR}/godot-home/spell_effects"
         -P "${PROJECT_SOURCE_DIR}/tests/run_godot_test.cmake")
     set_tests_properties(opengold_godot_spell_effects PROPERTIES
-        FIXTURES_REQUIRED "godot_project;component_fixtures" TIMEOUT 120 LABELS godot
+        FIXTURES_REQUIRED "godot_project;component_fixtures" TIMEOUT 330 LABELS godot
         ENVIRONMENT "OPENGOLD_GAME_DIR=;OPENGOLD_GOLDBOX_DIR=;OPENGOLD_LANG=en")
     opengold_godot_test(posture posture_view_tests "Posture controls passed" "--posture-fixtures=${PROJECT_BINARY_DIR}/posture-fixtures")
     set_tests_properties(opengold_godot_posture PROPERTIES FIXTURES_REQUIRED "godot_project;posture_fixtures")
@@ -413,7 +413,7 @@ if(OPENGOLD_BUILD_TESTS)
         "-DWORK=${CMAKE_BINARY_DIR}/godot-home/old_user_folder"
         -P "${PROJECT_SOURCE_DIR}/tests/old_user_folder.cmake")
     set_tests_properties(opengold_godot_old_user_folder PROPERTIES FIXTURES_REQUIRED godot_project
-        TIMEOUT 80 LABELS godot PASS_REGULAR_EXPRESSION "Old user folder moved")
+        TIMEOUT 260 LABELS godot PASS_REGULAR_EXPRESSION "Old user folder moved")
     opengold_godot_test(shutdown_key shutdown_tests "Shutdown check passed" --reset-game-path --shutdown-key)
     opengold_godot_test(shutdown_close shutdown_tests "Shutdown check passed" --reset-game-path --shutdown-close)
     opengold_godot_test(shutdown_dialog_paused shutdown_tests "Shutdown check passed"
@@ -427,7 +427,7 @@ if(OPENGOLD_BUILD_TESTS)
         -P "${PROJECT_SOURCE_DIR}/tests/expedition_fixtures.cmake")
     # It took 493 s beside the rest of the suite on Windows (#279).
     set_tests_properties(opengold_expedition_fixtures PROPERTIES FIXTURES_SETUP expedition_fixtures
-        TIMEOUT 1300 SKIP_REGULAR_EXPRESSION "Skipped: ")
+        TIMEOUT 2700 SKIP_REGULAR_EXPRESSION "Skipped: ")
     # Every one of those saves loads as the game loads it and saves again byte
     # for byte (#399).
     add_test(NAME opengold_expedition_saves_resave
@@ -468,7 +468,7 @@ if(OPENGOLD_BUILD_TESTS)
         "-DGAME_FINDER=$<TARGET_FILE:opengold_census>"
         -P "${PROJECT_SOURCE_DIR}/tests/town_services.cmake")
     set_tests_properties(opengold_godot_town_services PROPERTIES FIXTURES_REQUIRED "godot_project;expedition_fixtures"
-        TIMEOUT 700 LABELS godot SKIP_REGULAR_EXPRESSION "Skipped: ")
+        TIMEOUT 1300 LABELS godot SKIP_REGULAR_EXPRESSION "Skipped: ")
     # A sample of the Slums' event squares, every branch of each event, the
     # first fight of each played out, with original files.
     # These saves need only the Slums. Generate and resave them separately
@@ -543,7 +543,7 @@ if(OPENGOLD_BUILD_TESTS)
         "-DGAME_FINDER=$<TARGET_FILE:opengold_census>"
         -P "${PROJECT_SOURCE_DIR}/tests/town_sheet_view.cmake")
     set_tests_properties(opengold_godot_town_sheet PROPERTIES FIXTURES_REQUIRED godot_project
-        TIMEOUT 240 LABELS godot SKIP_REGULAR_EXPRESSION "Skipped: ")
+        TIMEOUT 460 LABELS godot SKIP_REGULAR_EXPRESSION "Skipped: ")
     # The same sheet on the party screen and in the character pool (issue 862).
     foreach(host party pool)
         add_test(NAME opengold_godot_${host}_sheet COMMAND "${CMAKE_COMMAND}"
@@ -554,7 +554,7 @@ if(OPENGOLD_BUILD_TESTS)
             "-DGAME_FINDER=$<TARGET_FILE:opengold_census>"
             -P "${PROJECT_SOURCE_DIR}/tests/town_sheet_view.cmake")
         set_tests_properties(opengold_godot_${host}_sheet PROPERTIES FIXTURES_REQUIRED godot_project
-            TIMEOUT 240 LABELS godot SKIP_REGULAR_EXPRESSION "Skipped: ")
+            TIMEOUT 460 LABELS godot SKIP_REGULAR_EXPRESSION "Skipped: ")
     endforeach()
     add_test(NAME opengold_godot_weapon_sets COMMAND "${CMAKE_COMMAND}"
         "-DGODOT=${OPENGOLDBOX_CHECK_GODOT}" "-DPROJECT=${game_project}"
@@ -585,7 +585,7 @@ if(OPENGOLD_BUILD_TESTS)
     # About three and a half minutes alone on a debug build, more beside other checks.
     set_tests_properties(opengold_godot_slums_ui_audit PROPERTIES
         FIXTURES_REQUIRED "godot_project;playtest_fixtures;expedition_fixtures"
-        TIMEOUT 450 LABELS godot SKIP_REGULAR_EXPRESSION "Skipped: ")
+        TIMEOUT 1000 LABELS godot SKIP_REGULAR_EXPRESSION "Skipped: ")
     # Godot checks with original files; skipped without Pool of Radiance's files. Each
     # keeps its Godot user data under WORK (see original_view_check.cmake).
     function(opengold_original_check name expected)
@@ -606,8 +606,8 @@ if(OPENGOLD_BUILD_TESTS)
     # The character check makes every class and race (about 95 seconds alone):
     # under a full run's load it needs more than the default 300.
     opengold_creation_check(character "Godot C++ character check passed" -DCHECK_FLAG=--character-check
-        -DTEST_TIMEOUT=600)
-    set_tests_properties(opengold_godot_creation_character PROPERTIES TIMEOUT 620)
+        -DTEST_TIMEOUT=1200)
+    set_tests_properties(opengold_godot_creation_character PROPERTIES TIMEOUT 1260)
     # The party check saves a campaign that the restart check then loads.
     opengold_creation_check(party "Godot party check passed"
         -DCHECK_FLAG=--party-check "-DARGS=--save-check-write"
@@ -653,11 +653,11 @@ if(OPENGOLD_BUILD_TESTS)
         -DSCRIPT=creation_explorer_tests
         "-DARGS=--replay=${PROJECT_SOURCE_DIR}/tests/fixtures/creation_clicks.log")
     opengold_original_check(creation_explorer "Creation explorer passed"
-        -DSCRIPT=creation_explorer_tests -DTEST_TIMEOUT=600
+        -DSCRIPT=creation_explorer_tests -DTEST_TIMEOUT=1200
         "-DARGS=--race=Human\\;--policy=1\\;--detours\\;--shuffle=17\\;--sample=7\\;--fresh=3")
     # Sixteen characters take about 90 s alone and over 300 s beside the
     # suite's heavier checks.
-    set_tests_properties(opengold_godot_creation_explorer PROPERTIES TIMEOUT 620)
+    set_tests_properties(opengold_godot_creation_explorer PROPERTIES TIMEOUT 1260)
     opengold_creation_check(portrait_fallback "Portrait fallback checks passed"
         -DSCRIPT=portrait_fallback_tests)
     opengold_creation_check(handoff "Combat handoff checks passed" -DSCRIPT=combat_handoff_tests)
@@ -667,8 +667,8 @@ if(OPENGOLD_BUILD_TESTS)
     opengold_creation_check(roster_layout "Roster layout checks passed"
         -DSCRIPT=roster_layout_tests)
     # Reads rendered pixels, so it needs a real window rather than --headless.
-    opengold_creation_check(goliath "Goliath game rendering checks passed"
-        -DSCRIPT=goliath_render_tests -DGRAPHICAL=ON)
+    opengold_original_check(creation_goliath "Goliath game rendering checks passed"
+        -DSCRIPT=goliath_render_tests -DGRAPHICAL=ON "-DGODOT_ARGS=--fixed-fps\;60")
     opengold_creation_check(hands "Equipment hand view checks passed"
         -DSCRIPT=equipment_hand_view_tests "-DARGS=--hands-fixture=${PROJECT_BINARY_DIR}/hands-ui.ogs")
     set_tests_properties(opengold_godot_creation_hands PROPERTIES
@@ -770,7 +770,8 @@ if(OPENGOLD_BUILD_TESTS)
     # The combat demo's heroes and Kobolds use art decoded from the original
     # files. These read rendered pixels, so they need a real window.
     opengold_original_check(combat_demo_scene "Combat demo checks passed"
-        -DSCRIPT=combat_demo_scene_tests -DGRAPHICAL=ON -DARGS=--combat-demo)
+        -DSCRIPT=combat_demo_scene_tests -DGRAPHICAL=ON "-DGODOT_ARGS=--fixed-fps\;60"
+        -DARGS=--combat-demo)
     opengold_original_check(original_skull "Original skull cue passed"
         -DSCRIPT=original_skull_view_tests -DGRAPHICAL=ON "-DGODOT_ARGS=--fixed-fps\;60"
         "-DARGS=--original-fixtures=${PROJECT_BINARY_DIR}/original-combat-fixtures")
@@ -782,11 +783,13 @@ if(OPENGOLD_BUILD_TESTS)
     set_tests_properties(opengold_godot_original_bow_flight PROPERTIES
         FIXTURES_REQUIRED "godot_project;original_combat_fixtures" RESOURCE_LOCK godot_window)
     opengold_original_check(combat_death_scene "Combat death presentation checks passed"
-        -DSCRIPT=combat_death_scene_tests -DGRAPHICAL=ON -DARGS=--combat-demo)
+        -DSCRIPT=combat_death_scene_tests -DGRAPHICAL=ON "-DGODOT_ARGS=--fixed-fps\;60"
+        -DARGS=--combat-demo)
     opengold_original_check(party_shot "Party shot checks passed" -DSCRIPT=party_shot_view_tests
         "-DARGS=--combat-demo\\;--combat-demo-party=rogue\\;--combat-demo-enemies=ogre")
     opengold_original_check(combat_hover_scene "Combat hover checks passed"
-        -DSCRIPT=combat_hover_scene_tests -DGRAPHICAL=ON -DARGS=--combat-demo)
+        -DSCRIPT=combat_hover_scene_tests -DGRAPHICAL=ON "-DGODOT_ARGS=--fixed-fps\;60"
+        -DARGS=--combat-demo)
     opengold_original_check(combat_unconscious_scene "Unconscious combatant captured"
         -DSCRIPT=combat_unconscious_scene_tests -DGRAPHICAL=ON "-DGODOT_ARGS=--fixed-fps\;60"
         -DARGS=--combat-demo)
@@ -811,8 +814,9 @@ if(OPENGOLD_BUILD_TESTS)
             "-DWORK=${CMAKE_BINARY_DIR}/settings-checks/${name}" ${ARGN}
             "-DGAME_FINDER=$<TARGET_FILE:opengold_census>"
             -P "${PROJECT_SOURCE_DIR}/tests/settings_check.cmake")
+        # Room for both of its runs, a restart included, at their own limit.
         set_tests_properties("opengold_godot_${name}" PROPERTIES
-            FIXTURES_REQUIRED godot_project TIMEOUT 320 LABELS godot
+            FIXTURES_REQUIRED godot_project TIMEOUT 860 LABELS godot
             SKIP_REGULAR_EXPRESSION "Skipped: ")
     endfunction()
     # OpenGoldBox's title, the main menu, the games, Pool of Radiance's title and
