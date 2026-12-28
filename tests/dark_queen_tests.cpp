@@ -3107,6 +3107,10 @@ void installed_records_decode()
               distant.snapshot().phase == opengold::por::TourPhase::completed &&
               distant.snapshot().sprite_id == 192 && distant.snapshot().sprite_frame == 2,
           "Native SETUP MONSTER 10h displays the actual distant sprite without a corridor clamp");
+    const auto &farthest = distant.sprites()[2];
+    check(farthest.x_offset == 40 && farthest.y_offset == 3 && farthest.width == 48 &&
+              farthest.height == 79,
+          "A native sprite keeps the place in the view its library gives it");
     // Exercise the installed flag routines, rather than a second copy of
     // their algorithm: setting flag 28h must leave adjacent flag 29h clear.
     {

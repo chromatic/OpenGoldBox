@@ -1231,6 +1231,7 @@ void EncounterHost::setup_monster(TourHost &tour, const EclRequest &request)
     {
         return request.arguments.at(n).number();
     };
+    tour.screen().approach = 0;
     // Encounter distance images use the already verified SPRIT3 format.
     std::array<Image, 3> decoded;
     const bool native = tour.game() == GoldBoxGame::dark_queen_of_krynn;
@@ -1444,6 +1445,12 @@ void EncounterHost::open_menu(TourHost &tour, const EclRequest &request)
     }
     encounter_menu_ = request;
     encounter_distance_ = std::min<unsigned>(arg(1), tour.room_ahead());
+    // The monsters' answer to Wait: 0 attacks, 3 and 4 come a step closer,
+    // while 1 waits too and 2 leaves (encounter_turn).
+    constexpr std::size_t wait_answer = 5;
+    const auto answer = arg(wait_answer);
+    const bool closes_in = answer == 0 || answer == 3 || answer == 4;
+    tour.screen().approach = closes_in && encounter_distance_ ? ++approaches_ : 0;
     show_encounter_menu(tour);
 }
 

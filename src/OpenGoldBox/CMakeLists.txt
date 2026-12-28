@@ -558,6 +558,16 @@ if(OPENGOLD_BUILD_TESTS)
         -P "${PROJECT_SOURCE_DIR}/tests/slums_encounter.cmake")
     set_tests_properties(opengold_godot_slums_encounter PROPERTIES FIXTURES_REQUIRED "godot_project;expedition_fixtures"
         TIMEOUT 450 LABELS godot SKIP_REGULAR_EXPRESSION "Skipped: ")
+    # Wandering goblins walk up through every distance frame (issue 1249).
+    add_test(NAME opengold_godot_slums_approach COMMAND "${CMAKE_COMMAND}"
+        "-DGODOT=${OPENGOLDBOX_CHECK_GODOT}" "-DPROJECT=${game_project}"
+        "-DFIXTURES=${CMAKE_BINARY_DIR}/expedition-fixtures"
+        "-DWORK=${CMAKE_BINARY_DIR}/slums-approach"
+        "-DGAME_FINDER=$<TARGET_FILE:opengold_census>" -DSAVE=goblins
+        -DSCRIPT=approach_view_tests "-DEXPECTED=Approach checks passed"
+        -P "${PROJECT_SOURCE_DIR}/tests/weapon_sets.cmake")
+    set_tests_properties(opengold_godot_slums_approach PROPERTIES FIXTURES_REQUIRED "godot_project;expedition_fixtures"
+        TIMEOUT 300 LABELS godot SKIP_REGULAR_EXPRESSION "Skipped: ")
     # A member's character sheet under the original rules (issue 862).
     add_test(NAME opengold_godot_town_sheet COMMAND "${CMAKE_COMMAND}"
         "-DGODOT=${OPENGOLDBOX_CHECK_GODOT}" "-DPROJECT=${game_project}"

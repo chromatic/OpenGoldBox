@@ -1,7 +1,8 @@
 # The Slums' four orcs with original files: opengold_expedition_tests writes the
 # party beside them, and a fresh Godot game loads it through Load game and
 # fights them until one shoots. Godot's user data goes to WORK. SCRIPT and
-# EXPECTED name another check of the same party (sheet_keys_tests).
+# EXPECTED name another check of the same party (sheet_keys_tests), and SAVE
+# another party's save beside it (approach_view_tests).
 include("${CMAKE_CURRENT_LIST_DIR}/find_games.cmake")
 if(NOT DEFINED game_folder_POOLRAD)
     message("Skipped: Pool of Radiance's files are not here")
@@ -11,11 +12,15 @@ file(REMOVE_RECURSE "${WORK}")
 file(MAKE_DIRECTORY "${WORK}/home")
 set(fixtures "${FIXTURES}/slums")
 
-if(NOT EXISTS "${fixtures}/orcs.ogs")
+if(NOT DEFINED SAVE)
+    set(SAVE orcs)
+endif()
+
+if(NOT EXISTS "${fixtures}/${SAVE}.ogs")
     message(FATAL_ERROR "opengold_expedition_fixtures did not write the Slums fixtures")
 endif()
 
-set(arguments "--slums-fixture=${fixtures}/orcs.ogs")
+set(arguments "--slums-fixture=${fixtures}/${SAVE}.ogs")
 
 if(NOT DEFINED SCRIPT)
     set(SCRIPT weapon_set_tests)

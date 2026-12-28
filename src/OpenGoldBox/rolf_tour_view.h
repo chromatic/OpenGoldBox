@@ -273,6 +273,11 @@ class RolfTourView : public godot::Control
     std::vector<godot::Ref<godot::ImageTexture>> monster_frames_;
     std::vector<std::uint32_t> monster_delays_;
     double monster_picture_seconds_{};
+    // The approach on screen (TourSnapshot::approach), the distance its
+    // monsters started from and how long they have walked.
+    unsigned shown_approach_{};
+    int approach_from_{};
+    double approach_seconds_{};
     unsigned monster_picture_check_frames_{};
     std::optional<opengold::por::PartyPose> rendered_pose_;
     bool original_walls_{};
@@ -378,6 +383,8 @@ class RolfTourView : public godot::Control
     [[nodiscard]] std::vector<unsigned> occupied_slots() const;
     void buyer_key(godot::Key keycode);
     void sync_monster_picture();
+    [[nodiscard]] int shown_sprite_frame() const;
+    void follow_approach(double delta);
     [[nodiscard]] std::size_t current_monster_frame() const;
     void forget_monster_picture();
     void dismiss_monster_picture();

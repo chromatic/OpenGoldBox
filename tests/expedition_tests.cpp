@@ -7835,6 +7835,96 @@ void write_loot_fixture(const std::filesystem::path &folder, const std::filesyst
 
 // Saves for tests/playtest_slums.gd: the party in the Slums beside the
 // arguing hobgoblins, beside the monster leaders and south of the trolls' room.
+// Whether a step forward from here meets goblins two squares away who come at
+// a party that waits, as their first menu shows them.
+bool step_meets_approaching_goblins(por::RolfTourSession &town)
+{
+    route_explore(town, por::ExplorationCommand::forward);
+    for (unsigned waits = 0; waits < 100 && town.snapshot().phase == por::TourPhase::running;
+         ++waits)
+    {
+        town.advance(.5);
+    }
+    const auto &s = town.snapshot();
+    const bool meeting = s.choices.size() == 4 && s.choices.back() == "Advance" && s.approach;
+    return meeting && s.sprite_frame == 2 && s.dialogue.find("GOBLINS") != std::string::npos;
+}
+
+// A Slums square without an event of its own that looks down a street far
+// enough for monsters to stand at their farthest after one step forward.
+std::vector<por::PartyPose> long_streets(const por::GeoMap &map)
+{
+    constexpr unsigned farthest = 2;
+    static constexpr std::array<int, 4> dx{0, 1, 0, -1}, dy{-1, 0, 1, 0};
+    std::vector<por::PartyPose> streets;
+    for (unsigned y = 1; y + 1 < map.height; ++y)
+    {
+        for (unsigned x = 1; x + 1 < map.width; ++x)
+        {
+            for (unsigned facing = 0; facing < 4; ++facing)
+            {
+                const auto way = por::MapDirection{facing};
+                const auto ahead_x = static_cast<unsigned>(static_cast<int>(x) + dx.at(facing));
+                const auto ahead_y = static_cast<unsigned>(static_cast<int>(y) + dy.at(facing));
+                if (map.at(x, y).event_number() == 0 &&
+                    map.at(ahead_x, ahead_y).event_number() == 0 &&
+                    por::open_squares_ahead(map, {x, y, way}) >= farthest &&
+                    por::open_squares_ahead(map, {ahead_x, ahead_y, way}) >= farthest)
+                {
+                    streets.push_back({x, y, way});
+                }
+            }
+        }
+    }
+    return streets;
+}
+
+// The party at the first of those streets it can walk to: some are past doors
+// or fights the route has not opened.
+Expedition stand_on_long_street(const std::filesystem::path &entry,
+                                const std::filesystem::path &directory)
+{
+    const auto streets = long_streets(load_expedition(entry, directory).town.map());
+    for (const auto &place : streets)
+    {
+        auto trip = load_expedition(entry, directory);
+        try
+        {
+            walk_to(trip.town, trip.party, place.x, place.y, peaceful, true, true);
+            face(trip.town, trip.party, static_cast<unsigned>(index(place.facing)));
+            return trip;
+        }
+        catch (const std::exception &)
+        {
+            continue;
+        }
+    }
+    throw std::runtime_error("The party can walk to a long street in the Slums");
+}
+
+// The party on a Slums street, a step from the goblins who wander there. Each
+// try rolls its own dice, which the save then holds.
+void write_goblins_fixture(const std::filesystem::path &entry, const std::filesystem::path &path,
+                           const std::filesystem::path &directory)
+{
+    constexpr unsigned most_tries = 2000;
+    const auto here = path.parent_path() / "goblin-street.ogs";
+    auto street = stand_on_long_street(entry, directory);
+    for (unsigned seed = 1; seed <= most_tries; ++seed)
+    {
+        opengold::test::TourAccess::seed_dice(street.town, seed);
+        write_campaign_file(
+            here, encode_campaign(*street.party, &street.town, campaign_asset_identity(directory)));
+        auto trial = load_expedition(here, directory);
+        if (step_meets_approaching_goblins(trial.town))
+        {
+            std::filesystem::rename(here, path);
+            return;
+        }
+    }
+    check(false, "Goblins approach the party on the street");
+}
+
 void write_slums_fixtures(const std::filesystem::path &save, const std::filesystem::path &folder,
                           const std::filesystem::path &directory)
 {
@@ -7860,6 +7950,7 @@ void write_slums_fixtures(const std::filesystem::path &save, const std::filesyst
     const auto entry = folder / "slums-entry.ogs";
     write_campaign_file(entry, encode_campaign(*party, &town, campaign_asset_identity(directory)));
     write_approach_fixture(entry, 1, 5, folder / "leaders.ogs", directory, true, bash);
+    write_goblins_fixture(entry, folder / "goblins.ogs", directory);
     // The four orcs, who carry swords and bows, argue at (13, 1). The route
     // has fought them, so a new party meets them, heading west from the gate.
     {

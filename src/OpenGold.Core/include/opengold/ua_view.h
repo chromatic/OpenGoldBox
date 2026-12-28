@@ -48,7 +48,8 @@ struct ViewArt
                                        const std::string &what);
 // The palette glyph among `tiles`, applied over `palette`.
 void apply_palette_glyph(std::array<VgaColor, 256> &palette, const TileLibrary &tiles);
-// An image glyph in `palette`'s colors, its see-through pixels clear.
+// An image glyph in `palette`'s colors, its see-through pixels clear and its
+// offsets where the glyph stands from the place it is drawn at.
 [[nodiscard]] Image glyph_image(const Glyph &glyph, const std::array<VgaColor, 256> &palette);
 
 // Compose library glyphs into the shared ten-piece wall renderer's images.

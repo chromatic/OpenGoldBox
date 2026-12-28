@@ -117,10 +117,9 @@ func _draw_scene(view: Control, data: Dictionary) -> void:
     if data.has("picture"):
         draw_texture_rect(data["picture"], image_rect, false)
     elif data.has("sprite"):
-        var sprite_size: Vector2 = data["sprite_size"] * pixel_scale
-        draw_texture_rect(data["sprite"], Rect2(
-            image_rect.position + Vector2((image_rect.size.x - sprite_size.x) * 0.5,
-                image_rect.size.y - sprite_size.y), sprite_size), false)
+        var place: Rect2 = data["sprite_rect"]
+        draw_texture_rect(data["sprite"],
+            Rect2(image_rect.position + place.position * pixel_scale, place.size * pixel_scale), false)
 
 
 func _draw_map(view: Control, data: Dictionary) -> void:

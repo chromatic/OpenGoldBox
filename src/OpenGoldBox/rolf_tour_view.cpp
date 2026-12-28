@@ -3111,6 +3111,7 @@ void RolfTourView::advance_frame(double delta)
         {
             refresh();
         }
+        follow_approach(delta);
         if (shown_monster_picture_)
         {
             monster_picture_seconds_ += delta;
@@ -3592,6 +3593,43 @@ void RolfTourView::forget_monster_picture()
     monster_delays_.clear();
     monster_picture_seconds_ = 0;
     monster_picture_check_frames_ = 0;
+}
+
+// Monsters that close in walk up through the distance frames in view, a stage
+// at a time, and stand before the party while it chooses. The rules' distance
+// does not change, so every choice does what it would have done.
+int RolfTourView::shown_sprite_frame() const
+{
+    const auto &state = session_->snapshot();
+    if (!state.approach || state.sprite_frame < 0 || state.approach != shown_approach_)
+    {
+        return state.sprite_frame;
+    }
+    constexpr double stage_seconds = 0.6;
+    const int walked = static_cast<int>(approach_seconds_ / stage_seconds);
+    return std::clamp(approach_from_ - walked, 0, state.sprite_frame);
+}
+
+void RolfTourView::follow_approach(double delta)
+{
+    const auto &state = session_->snapshot();
+    if (state.approach != shown_approach_)
+    {
+        shown_approach_ = state.approach;
+        approach_from_ = state.sprite_frame;
+        approach_seconds_ = 0;
+        return;
+    }
+    if (!state.approach || shown_sprite_frame() <= 0)
+    {
+        return;
+    }
+    const int before = shown_sprite_frame();
+    approach_seconds_ += delta;
+    if (shown_sprite_frame() != before)
+    {
+        required_node<Control>(*this, "TourVisuals").queue_redraw();
+    }
 }
 
 std::size_t RolfTourView::current_monster_frame() const
@@ -4315,11 +4353,20 @@ Dictionary RolfTourView::tour_visuals()
         {
             data["picture"] = monster_frames_[current_monster_frame()];
         }
-        else if (state.sprite_frame >= 0 && sprites_[state.sprite_frame].is_valid())
+        else if (const int frame = shown_sprite_frame(); frame >= 0 && sprites_[frame].is_valid())
         {
-            const auto &source = campaign->sprites()[state.sprite_frame];
-            data["sprite"] = sprites_[state.sprite_frame];
-            data["sprite_size"] = Vector2(source.width, source.height);
+            // Each distance frame carries its own place in the 3D view, its
+            // feet lower the nearer it is (portrait.pas, Show3DSprite).
+            // Dark Queen's sprite 39 names a column past the view's edge for
+            // its farthest frame: such a frame stands in the middle.
+            constexpr int view_width = 88;
+            const auto &source = campaign->sprites()[frame];
+            const bool in_view =
+                source.x_offset >= 0 && source.x_offset + source.width <= view_width;
+            const int left = in_view ? source.x_offset : (view_width - source.width) / 2;
+            data["sprite"] = sprites_[frame];
+            data["sprite_frame"] = frame;
+            data["sprite_rect"] = Rect2(left, source.y_offset, source.width, source.height);
         }
     }
     if (on_solar_map())

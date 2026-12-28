@@ -73,6 +73,8 @@ Image glyph_image(const Glyph &glyph, const std::array<VgaColor, 256> &palette)
     Image image;
     image.width = picture.width;
     image.height = picture.height;
+    image.x_offset = static_cast<std::int16_t>(-glyph.origin_column);
+    image.y_offset = static_cast<std::int16_t>(-glyph.origin_row);
     std::vector<std::uint8_t> rgba(std::size_t{picture.width} * picture.height * 4, 0);
     for (std::size_t at = 0; at < picture.pixels.size(); ++at)
     {
