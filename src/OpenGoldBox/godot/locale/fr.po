@@ -1738,7 +1738,7 @@ msgstr "L'armure n'empêche que les sorts de magicien d'un humain : cette race e
 msgid "Armor training"
 msgstr "Formation aux armures"
 
-#: src/OpenGoldBox/party_card.cpp:103 src/OpenGoldBox/party_card.cpp:107
+#: src/OpenGoldBox/party_card.cpp:103
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Armor: {armor}"
 msgstr "Armure : {armor}"
@@ -10876,7 +10876,7 @@ msgstr "Pas de bonus de Force avec {weapon}"
 msgid "No ability score modifies this character."
 msgstr "Aucune caractéristique ne modifie ce personnage."
 
-#: src/OpenGoldBox/character_sheet_model.cpp:450 src/OpenGoldBox/character_sheet_text.cpp:577 src/OpenGoldBox/character_sheet_text.cpp:641 src/OpenGoldBox/character_sheet_text.cpp:642
+#: src/OpenGoldBox/character_sheet_model.cpp:450 src/OpenGoldBox/character_sheet_text.cpp:577 src/OpenGoldBox/character_sheet_text.cpp:638
 msgid "No armor"
 msgstr "Sans armure"
 
@@ -11039,7 +11039,7 @@ msgstr "Aucun niveau sous les règles originales"
 msgid "No supported missing spell choices."
 msgstr "Aucun autre sort pris en charge ne reste à choisir."
 
-#: src/OpenGoldBox/character_sheet_text.cpp:578 src/OpenGoldBox/character_sheet_text.cpp:640
+#: src/OpenGoldBox/character_sheet_text.cpp:577 src/OpenGoldBox/character_sheet_text.cpp:637
 msgid "No weapon"
 msgstr "Aucune arme"
 
@@ -14912,7 +14912,7 @@ msgstr "Soldat"
 msgid "Soldier background"
 msgstr "Historique de soldat"
 
-#: src/OpenGoldBox/character_sheet_model.cpp:754 src/OpenGoldBox/character_sheet_text.cpp:647
+#: src/OpenGoldBox/character_sheet_model.cpp:754 src/OpenGoldBox/character_sheet_text.cpp:643
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Solinari: {white}   Lunitari: {red}   Nuitari: {black}"
 msgstr "Solinari : {white}   Lunitari : {red}   Nuitari : {black}"

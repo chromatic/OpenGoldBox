@@ -79,11 +79,13 @@ func check_leader() -> void:
     var second: Button = town().get_node("%PartyList/Rows/Member1")
     var roster: ItemList = current_scene.get_node("PartyPanel/Roster")
     require(first.get_node("Name").text.begins_with("★ ") and not second.get_node("Name").text.begins_with("★"), "The first member leads: " + first.get_node("Name").text)
-    # A card's tooltip: name, race and class, Armor Class, the weapon in hand
-    # and the armor worn.
-    var lines := second.tooltip_text.split("\n")
-    require(lines.size() == 5 and lines[2].begins_with("AC ") and not lines[3].is_empty() and not lines[4].is_empty(),
-        "A party row lists identity, AC, weapon and armor: " + second.tooltip_text)
+    # A card shows race and class, Armor Class, the weapon in hand and the
+    # armor worn, and no tooltip repeats them.
+    var detail: Label = second.get_node("Detail")
+    var lines := detail.text.split("\n")
+    require(lines.size() == 3 and second.get_node("ArmorClass").text.begins_with("AC ") and not lines[1].is_empty() and not lines[2].is_empty(),
+        "A party row lists identity, AC, weapon and armor: " + detail.text)
+    require(second.get_tooltip(detail.get_rect().get_center()).is_empty(), "No tooltip repeats a card's details")
     var sheet: Window = current_scene.get_node("TownSheet")
     # One click chooses the member services go to; a double click opens the sheet.
     second.pressed.emit(); await settle()
@@ -99,7 +101,7 @@ func check_leader() -> void:
     var text: RichTextLabel = sheet.get_node("Text")
     var portrait_size := text.get_theme_constant("sheet_portrait_size", "OpenGoldMetrics")
     require(portrait_size == 300 and text.get_line_offset(1) >= portrait_size
-        and text.get_parsed_text().begins_with(second.tooltip_text.split("\n")[0]),
+        and text.get_parsed_text().begins_with(second.get_node("Name").text),
         "The sheet starts with the member's name beside the 300 px portrait on its right: " + text.get_parsed_text().left(40))
     make.pressed.emit(); await settle()
     require(make.disabled and second.get_node("Name").text.begins_with("★ ") and not first.get_node("Name").text.begins_with("★"), "Make leader moves the star: " + second.get_node("Name").text)

@@ -99,7 +99,7 @@ func shown_text() -> String:
 	return page.sheet_text() if page.visible else dialog().get_node("Text").get_parsed_text()
 
 func member_name(row: Button) -> String:
-	return row.tooltip_text.split("\n")[0].trim_prefix("★ ").strip_edges()
+	return row.get_node("Name").text.trim_prefix("★ ")
 
 func check_escape(opener: Control, label: String) -> void:
 	await tap(KEY_ESCAPE)

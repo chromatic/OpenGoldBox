@@ -16,10 +16,11 @@ class Settings;
 // game whose files a Buck Rogers character's sheet reads.
 namespace presentation
 {
-// Equipped weapon and armor for a roster card, with in-combat changes if present.
+// Equipped weapon and armor for a roster card, with in-combat changes if
+// present. The armor's name leaves out the word a card has no room for.
 struct PartyGear
 {
-    godot::String weapons, armor, compact_armor;
+    godot::String weapons, armor;
 };
 
 [[nodiscard]] PartyGear party_gear(const opengold::CampaignParty &party,

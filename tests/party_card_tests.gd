@@ -2,7 +2,7 @@ extends SceneTree
 
 # The party member's card and the combat sidebar that lists it, without game
 # files: one card script on both screens, portraits of one size, the red
-# health bar, the two tooltips, the Armor Class corner, and room for six
+# health bar, the tooltip, the Armor Class corner, and room for six
 # characters and two hirelings.
 const CARD := preload("res://scenes/party_member_row.gd")
 const PARTY := [
@@ -38,7 +38,6 @@ func party_rows(count: int, portrait: Texture2D) -> Array:
             rows[slot] = {"name": member[0], "identity": member[1], "hp": member[2], "maximum": member[3],
                 "armor_class": "AC %d" % (slot - 2), "gear": "Weapon: Long Sword\nArmor: Studded Leather, Shield",
                 "vitals": "HP %d / %d\nPoisoned" % [member[2], member[3]],
-                "details": "%s\nArmor: Studded Leather Armor, Shield" % member[0],
                 "portrait": portrait, "rank_order": slot}
     return rows
 
@@ -110,8 +109,8 @@ func check_cards(sidebar: ScrollContainer) -> bool:
             if not require(hover == "HP %d / %d\nPoisoned" % [member[2], member[3]],
                     "%s: the portrait and bar tell hit points and conditions: %s" % [member[0], hover]):
                 return false
-        if not require(card.get_tooltip(detail.position + Vector2(4, 4)).contains("Studded Leather Armor"),
-                "%s: the text's tooltip names the equipment in full" % member[0]):
+        if not require(card.get_tooltip(detail.position + Vector2(4, 4)).is_empty(),
+                "%s: no tooltip repeats the card's text" % member[0]):
             return false
     return true
 

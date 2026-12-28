@@ -54,17 +54,16 @@ func _add_label(label_name: String) -> Label:
 func show_member(card: Dictionary) -> void:
     _card = card
     theme_type_variation = &"SelectedMemberRow" if card.get("selected", false) else &"ButtonText16"
-    tooltip_text = card.get("details", "")
     accessibility_name = _title()
     accessibility_description = "%s\n%s" % [card.get("armor_class", ""), card.get("vitals", "")]
     _format_card()
 
 
-# Over the portrait and its health bar, the hit points and conditions;
-# elsewhere on the card, its equipment in full.
+# Over the portrait and its health bar, the hit points and conditions. The rest
+# of the card says what it knows already.
 func _get_tooltip(at_position: Vector2) -> String:
     var vitals := portrait_rect().merge(health_rect())
-    return _card.get("vitals", "") if vitals.has_point(at_position) else tooltip_text
+    return _card.get("vitals", "") if vitals.has_point(at_position) else ""
 
 
 func _title() -> String:

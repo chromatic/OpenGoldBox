@@ -1738,7 +1738,7 @@ msgstr "Armor stops only a human's magic-user spells: this race casts in any arm
 msgid "Armor training"
 msgstr "Armor training"
 
-#: src/OpenGoldBox/party_card.cpp:103 src/OpenGoldBox/party_card.cpp:107
+#: src/OpenGoldBox/party_card.cpp:103
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Armor: {armor}"
 msgstr "Armor: {armor}"
@@ -10876,7 +10876,7 @@ msgstr "No Strength bonus with {weapon}"
 msgid "No ability score modifies this character."
 msgstr "No ability score modifies this character."
 
-#: src/OpenGoldBox/character_sheet_model.cpp:450 src/OpenGoldBox/character_sheet_text.cpp:577 src/OpenGoldBox/character_sheet_text.cpp:641 src/OpenGoldBox/character_sheet_text.cpp:642
+#: src/OpenGoldBox/character_sheet_model.cpp:450 src/OpenGoldBox/character_sheet_text.cpp:577 src/OpenGoldBox/character_sheet_text.cpp:638
 msgid "No armor"
 msgstr "No armor"
 
@@ -11039,7 +11039,7 @@ msgstr "No such level under the original rules"
 msgid "No supported missing spell choices."
 msgstr "No supported missing spell choices."
 
-#: src/OpenGoldBox/character_sheet_text.cpp:578 src/OpenGoldBox/character_sheet_text.cpp:640
+#: src/OpenGoldBox/character_sheet_text.cpp:577 src/OpenGoldBox/character_sheet_text.cpp:637
 msgid "No weapon"
 msgstr "No weapon"
 
@@ -14912,7 +14912,7 @@ msgstr "Soldier"
 msgid "Soldier background"
 msgstr "Soldier background"
 
-#: src/OpenGoldBox/character_sheet_model.cpp:754 src/OpenGoldBox/character_sheet_text.cpp:647
+#: src/OpenGoldBox/character_sheet_model.cpp:754 src/OpenGoldBox/character_sheet_text.cpp:643
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Solinari: {white}   Lunitari: {red}   Nuitari: {black}"
 msgstr "Solinari: {white}   Lunitari: {red}   Nuitari: {black}"

@@ -174,7 +174,7 @@ func party_names() -> Array:
 	var names := []
 	for slot in range(8):
 		var row: Button = town().get_node_or_null("%PartyList/Rows/Member" + str(slot))
-		if row and row.visible: names.append(row.tooltip_text.split("\n")[0])
+		if row and row.visible: names.append(row.get_node("Name").text.trim_prefix("★ "))
 	return names
 
 func load_fixture(file: String) -> bool:

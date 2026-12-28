@@ -524,6 +524,11 @@ func check_combat_icon() -> void:
 	require(icon_pixels(combat_icon().texture_normal) == changed, "The edited sprite survives save and reload")
 	await close()
 
+# What a card shows: name, Armor Class, race and class, weapon and armor.
+func card_text(slot: int) -> String:
+	var card := member(slot)
+	return "\n".join([card.get_node("Name").text, card.get_node("ArmorClass").text, card.get_node("Detail").text])
+
 func check_town_card_health() -> void:
 	for slot in [0, 1]:
 		var card := member(slot)
@@ -678,11 +683,11 @@ func run_checks() -> void:
 		and roster.get_item_text(0).begins_with("★ ") and not roster.get_item_text(1).begins_with("★ "),
 		"Make Leader moves the star in town and on the party roster, and is then unavailable")
 	await close()
-	require(member(0).tooltip_text.split("\n")[1].ends_with("   Fighter/Magic-User/Thief")
+	require(card_text(0).split("\n")[2].ends_with("   Fighter/Magic-User/Thief")
 		and roster.get("_members")[0].slice(1) == PackedStringArray(["Fighter/Magic-User/Thief", "Elf"]),
-		"The party lists name race and classes, without levels or gender: %s | %s" % [member(0).tooltip_text, roster.get("_members")[0]])
+		"The party lists name race and classes, without levels or gender: %s | %s" % [card_text(0), roster.get("_members")[0]])
 	var order := [roster.get_item_text(0), roster.get_item_text(1)]
-	var rows := [member(0).tooltip_text, member(1).tooltip_text]
+	var rows := [card_text(0), card_text(1)]
 
 	await resize(1920, 1080)
 	# The same character's allowance changes units. Her movement stays in
@@ -821,7 +826,7 @@ func run_checks() -> void:
 	await resize(1920, 1080)
 
 	# Reading the sheets changed nothing but the leader, put back above.
-	require([roster.get_item_text(0), roster.get_item_text(1)] == order and [member(0).tooltip_text, member(1).tooltip_text] == rows,
+	require([roster.get_item_text(0), roster.get_item_text(1)] == order and [card_text(0), card_text(1)] == rows,
 		"Opening the sheets leaves the party as it was")
 
 	await check_opening_matrix()

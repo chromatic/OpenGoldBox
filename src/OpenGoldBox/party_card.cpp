@@ -100,11 +100,8 @@ Dictionary party_card(const CampaignParty &party, MemberId id, const Ref<Texture
     card["maximum"] = vitals.maximum;
     card["identity"] = i18n::text(sheet.race) + "   " + i18n::class_summary(sheet, true);
     card["gear"] =
-        weapon + String("\n") + i18n::format(N_("Armor: {armor}"), {{"armor", gear.compact_armor}});
+        weapon + String("\n") + i18n::format(N_("Armor: {armor}"), {{"armor", gear.armor}});
     card["vitals"] = vitals_text(vitals);
-    card["details"] = String("\n").join(
-        PackedStringArray{card["name"], card["identity"], card["armor_class"], weapon,
-                          i18n::format(N_("Armor: {armor}"), {{"armor", gear.armor}})});
     return card;
 }
 } // namespace presentation

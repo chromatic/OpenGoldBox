@@ -139,7 +139,7 @@ func member_hp() -> Dictionary:
 	for slot in range(8):
 		var row: Button = town().get_node_or_null("%PartyList/Rows/Member" + str(slot))
 		if row == null or not row.visible: continue
-		var name := row.tooltip_text.split("\n")[0].trim_prefix("★ ").strip_edges()
+		var name: String = row.get_node("Name").text.trim_prefix("★ ")
 		var found := hp_pattern.search(portrait_hover(row))
 		if found: result[name] = [int(found.get_string(1)), int(found.get_string(2))]
 	return result
@@ -594,9 +594,8 @@ func portrait_name(texture: Texture2D) -> String:
 
 # At the game's full size the party's cards stand two to a row, with room
 # for four rows (six characters and two NPCs) in the list, each drawing race
-# and class, weapon and armor; the Armor Class stands in the corner, and the
-# tooltip names the armor in full. The check's own smaller window keeps one
-# card a row.
+# and class, weapon and armor; the Armor Class stands in the corner, and no
+# tooltip repeats them. The check's own smaller window keeps one card a row.
 func check_party_cards(where: String) -> void:
 	var window_size := root.size
 	root.size = Vector2i(1920, 1080)
@@ -610,13 +609,14 @@ func check_party_cards(where: String) -> void:
 		if not (row is Button and row.visible): continue
 		cards += 1
 		var drawn: PackedStringArray = row.get_node("Detail").text.split("\n")
-		var lines: PackedStringArray = (row as Button).tooltip_text.split("\n")
 		if drawn.size() != 3 or not drawn[0].contains("   ") or drawn[0].contains(" / ") \
 				or level_pattern.search(drawn[0]) != null or drawn[0].contains("ale") \
 				or not drawn[1].begins_with("Weapon: ") or not drawn[2].begins_with("Armor: ") \
-				or not row.get_node("ArmorClass").text.begins_with("AC ") \
-				or lines.size() != 5 or lines[1] != drawn[0] or lines[2] != row.get_node("ArmorClass").text:
-			bug("a party card " + where + " does not separate race, class, AC, weapon and armor", " | ".join(drawn) + " || " + " | ".join(lines))
+				or not row.get_node("ArmorClass").text.begins_with("AC "):
+			bug("a party card " + where + " does not separate race, class, AC, weapon and armor", " | ".join(drawn))
+		var spare: String = row.get_tooltip(row.get_node("Detail").get_rect().get_center())
+		if not spare.is_empty():
+			bug("a party card " + where + " repeats its details in a tooltip", spare)
 		var four_rows: float = (row as Control).size.y * 4 + rows.get_theme_constant("v_separation") * 3
 		if four_rows + rows.get_node("FrontRank").size.y > party.size.y + 1 and not party.get_v_scroll_bar().visible:
 			bug("the party list " + where + " has no room for two NPCs", str(four_rows) + " needed, " + str(party.size.y) + " tall")

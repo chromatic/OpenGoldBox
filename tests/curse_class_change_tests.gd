@@ -119,7 +119,7 @@ func wait_for_choice(text: String) -> void:
 
 func card() -> String:
 	var row: Button = town().get_node("%PartyList/Rows/Member0")
-	return row.tooltip_text
+	return row.get_node("Detail").text
 
 func run_checks() -> void:
 	place_save()
