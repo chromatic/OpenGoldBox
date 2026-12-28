@@ -224,6 +224,9 @@ and a single differently rounded number sends a route down another path.
 - **Case.** Windows and macOS find `Foo.h` when you write `foo.h`; Linux and an
   exported Godot game do not. Match a file's case exactly in includes,
   `res://` paths and data references.
+- **No title in a file name.** Windows rejects `: ? * " < > |`, and a game's
+  title can hold one: a folder named for "Buck Rogers: Countdown to Doomsday"
+  could not be made (`buck_rogers_walls_tests.cpp`).
 - **No POSIX-only calls or places.** `/tmp`, `HOME`, `<unistd.h>`, `popen` and
   `setenv` don't exist on Windows. Wrap them in `#ifdef _WIN32` as
   `diagnostic_log.cpp` and `save_file.cpp` do. Tests that need a home folder

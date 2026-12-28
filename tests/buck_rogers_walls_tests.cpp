@@ -83,7 +83,9 @@ void walls_load_beside_an_invalid_sky(GoldBoxGame game, const fs::path &scratch)
         check(static_cast<bool>(definitions) && !definitions.records.empty(),
               title + " disk " + number + " has wall definitions");
 
-        const auto beside = copy_with_invalid_sky(folder, disk, scratch / (title + number));
+        // Not the title: Windows allows no colon in a folder's name.
+        const auto copy_name = std::to_string(static_cast<unsigned>(game)) + "-" + number;
+        const auto beside = copy_with_invalid_sky(folder, disk, scratch / copy_name);
         const opengold::por::detail::AreaFiles files(folder, {}, {}, game);
         const opengold::por::detail::AreaFiles files_beside(beside, {}, {}, game);
 
