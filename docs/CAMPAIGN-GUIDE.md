@@ -787,13 +787,19 @@ python3 tools/playtest.py slums
 python3 tools/playtest.py slums -- --strong
 ```
 
-In CTest, `opengold_expedition_fixtures` plays the route once with the shop,
-hall, west gate, Ohlo and Slums fixture variables all set, into
-`expedition-fixtures` in the build tree. The Godot checks that load those saves
-(shop disclosure, training hall, area crossing, Ohlo's save route, the Slums
+In CTest, `opengold_expedition_fixtures` plays the route's first steps once
+with the shop, hall, west gate, Ohlo, Slums and town service fixture variables
+all set, into `expedition-fixtures` in the build tree, and stops when the last
+of them is written. The Godot checks that load those saves (shop disclosure,
+town services, training hall, area crossing, Ohlo's save route, the Slums
 encounter, weapon sets and the UI audit) require it and read them from there.
 Each once played the route itself, about 80 seconds on a debug build, while
 holding the Godot project that every Godot check waits on.
+
+The saves of the other maps' events need the whole route. In the game's build
+`opengold_expedition_tests` writes them as it plays, into `area-fixtures`
+(`tests/expedition_route.cmake`), so the suite plays the whole route once; the
+`opengold_godot_area_events_*` checks require it.
 
 The three Krynn earned endings share a party through their winner
 saves. Their files in `tests/fight-records` store the starting seed,

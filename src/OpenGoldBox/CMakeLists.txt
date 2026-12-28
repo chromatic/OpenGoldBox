@@ -420,19 +420,25 @@ if(OPENGOLD_BUILD_TESTS)
         --reset-game-path --shutdown-dialog --shutdown-paused)
     # Needs original files; skipped without Pool of Radiance's files. The
     # saves the checks below load, written once rather than once per check.
+    # The route writes them in its first steps and this run stops there, so
+    # the checks do not wait for the whole route. The other maps' event saves
+    # need all of it: opengold_expedition_tests writes those (area_event_fixtures).
     add_test(NAME opengold_expedition_fixtures COMMAND "${CMAKE_COMMAND}"
         "-DEXPEDITION=$<TARGET_FILE:opengold_expedition_tests>"
         "-DFIXTURES=${CMAKE_BINARY_DIR}/expedition-fixtures"
         "-DGAME_FINDER=$<TARGET_FILE:opengold_census>"
         -P "${PROJECT_SOURCE_DIR}/tests/expedition_fixtures.cmake")
-    # It took 493 s beside the rest of the suite on Windows (#279).
     set_tests_properties(opengold_expedition_fixtures PROPERTIES FIXTURES_SETUP expedition_fixtures
-        TIMEOUT 2700 SKIP_REGULAR_EXPRESSION "Skipped: ")
+        TIMEOUT 1300 SKIP_REGULAR_EXPRESSION "Skipped: ")
     # Every one of those saves loads as the game loads it and saves again byte
-    # for byte (#399).
+    # for byte (#399), and so does every save of the other maps' events.
     add_test(NAME opengold_expedition_saves_resave
         COMMAND opengold_expedition_tests --resave "${CMAKE_BINARY_DIR}/expedition-fixtures")
     set_tests_properties(opengold_expedition_saves_resave PROPERTIES FIXTURES_REQUIRED expedition_fixtures
+        TIMEOUT 600 SKIP_REGULAR_EXPRESSION "Skipped: ")
+    add_test(NAME opengold_area_event_resave
+        COMMAND opengold_expedition_tests --resave "${CMAKE_BINARY_DIR}/area-fixtures")
+    set_tests_properties(opengold_area_event_resave PROPERTIES FIXTURES_REQUIRED area_event_fixtures
         TIMEOUT 600 SKIP_REGULAR_EXPRESSION "Skipped: ")
     add_test(NAME opengold_godot_ohlo_save_route COMMAND "${CMAKE_COMMAND}"
         "-DGODOT=${OPENGOLDBOX_CHECK_GODOT}" "-DPROJECT=${game_project}"
@@ -504,11 +510,11 @@ if(OPENGOLD_BUILD_TESTS)
     foreach(shard RANGE ${last_shard})
         add_test(NAME opengold_godot_area_events_${shard} COMMAND "${CMAKE_COMMAND}"
             "-DGODOT=${OPENGOLDBOX_CHECK_GODOT}" "-DPROJECT=${game_project}"
-            "-DFIXTURES=${CMAKE_BINARY_DIR}/expedition-fixtures"
+            "-DFIXTURES=${CMAKE_BINARY_DIR}/area-fixtures"
             "-DWORK=${CMAKE_BINARY_DIR}/area-events-${shard}" "-DSHARD=${shard}" "-DSHARDS=${area_shards}"
             "-DGAME_FINDER=$<TARGET_FILE:opengold_census>"
             -P "${PROJECT_SOURCE_DIR}/tests/area_events.cmake")
-        set_tests_properties(opengold_godot_area_events_${shard} PROPERTIES FIXTURES_REQUIRED "godot_project;expedition_fixtures"
+        set_tests_properties(opengold_godot_area_events_${shard} PROPERTIES FIXTURES_REQUIRED "godot_project;area_event_fixtures"
             TIMEOUT 1300 LABELS godot SKIP_REGULAR_EXPRESSION "Skipped: ")
     endforeach()
     add_test(NAME opengold_godot_training_hall COMMAND "${CMAKE_COMMAND}"
