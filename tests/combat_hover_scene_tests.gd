@@ -1,5 +1,7 @@
 extends SceneTree
 
+const BATTLEFIELD_SCROLL = preload("battlefield_scroll.gd")
+
 # The zoom buttons save the zoom in the game's settings.cfg (the check's own
 # when ctest names one, else the project's), so the file is put back as it was
 # before this check ends.
@@ -26,6 +28,8 @@ func _initialize() -> void:
 # push_input updates the hover at once. Checks read it before the next frame,
 # when a refresh would follow the real cursor in this window instead.
 func hover_cell(canvas: Control, tile: float, cell: Vector2) -> void:
+    BATTLEFIELD_SCROLL.show_cell(current_scene, cell)
+    await process_frame
     var motion := InputEventMouseMotion.new()
     motion.position = canvas.get_global_transform_with_canvas() * ((cell + Vector2(0.5, 0.5)) * tile)
     root.push_input(motion, true)
@@ -56,7 +60,7 @@ func check() -> void:
     var canvas: Control = combat.get_node("BattlefieldScroll/Canvas")
     var tile: float = canvas.custom_minimum_size.x / 12.0
     var tooltip: PanelContainer = combat.get_node("HoverInfo")
-    hover_cell(canvas, tile, Vector2(6, 4))
+    await hover_cell(canvas, tile, Vector2(6, 4))
     var details: String = combat.get_node("HoverInfo/Details").text
     # Kobolds are SRD Kobold Warriors (MON-1); the leader wears the armor its record readies.
     if not tooltip.visible or not details.contains("Kobold Leader") \
@@ -74,14 +78,14 @@ func check() -> void:
         push_error("Could not capture combat hover")
         finish(1)
         return
-    hover_cell(canvas, tile, Vector2(7, 4))
+    await hover_cell(canvas, tile, Vector2(7, 4))
     details = combat.get_node("HoverInfo/Details").text
     if not tooltip.visible or not details.contains("Kobold") or not details.contains("AC 14") \
             or not details.contains("HP 7/7") or not details.contains("Weapon: Dagger"):
         push_error("Ordinary Kobold hover did not show its dagger: " + details)
         finish(1)
         return
-    hover_cell(canvas, tile, Vector2(7, 5))
+    await hover_cell(canvas, tile, Vector2(7, 5))
     details = combat.get_node("HoverInfo/Details").text
     var cleric: Button = combat.get_node("PartyRowsBounds/Cards/Member2")
     var cleric_name: String = cleric.get_node("Name").text.get_slice("  ·  ", 0)
@@ -91,7 +95,7 @@ func check() -> void:
         push_error("The player character hover omitted its name, AC, HP, or readied mace: " + details)
         finish(1)
         return
-    hover_cell(canvas, tile, Vector2(1, 1))
+    await hover_cell(canvas, tile, Vector2(1, 1))
     if tooltip.visible:
         push_error("Empty square kept the monster tooltip")
         finish(1)
@@ -100,7 +104,7 @@ func check() -> void:
     for frame in range(4):
         await process_frame
     tile = canvas.custom_minimum_size.x / 12.0
-    hover_cell(canvas, tile, Vector2(6, 4))
+    await hover_cell(canvas, tile, Vector2(6, 4))
     if not tooltip.visible or not combat.get_node("HoverInfo/Details").text.contains("Kobold Leader"):
         push_error("Hover mapping did not follow battlefield zoom")
         finish(1)

@@ -41,6 +41,22 @@ func shown(name: String) -> bool:
 func prompt() -> String:
     return current_scene.get_node("Prompt").text
 
+func view_place() -> Vector2i:
+    var scroll: ScrollContainer = current_scene.get_node("BattlefieldScroll")
+    return Vector2i(scroll.scroll_horizontal, scroll.scroll_vertical)
+
+# Scrolls the battlefield off the fighters on both axes, and says where to.
+func scroll_away() -> Vector2i:
+    current_scene.set_process(true); await settle(); current_scene.set_process(false)
+    var fighters := view_place()
+    var scroll: ScrollContainer = current_scene.get_node("BattlefieldScroll")
+    scroll.scroll_horizontal = 0 if fighters.x > 100 else fighters.x + 200
+    scroll.scroll_vertical = 0 if fighters.y > 100 else fighters.y + 200
+    await settle()
+    var away := (view_place() - fighters).abs()
+    require(away.x > 40 and away.y > 40, "The battlefield scrolls away on both axes: %s from %s" % [view_place(), fighters])
+    return view_place()
+
 func load_fixture(name: String) -> void:
     var bytes := FileAccess.get_file_as_bytes(fixtures.path_join(name + ".save"))
     require(not bytes.is_empty(), "Play-test fixture " + name + " exists")
@@ -84,10 +100,11 @@ func run_checks() -> void:
         require(shown("TakeControl") and current_scene.ally_controls()[0]["quick"],
             "Clicking Quick All matches Shift+Q")
         var log: String = current_scene.get_node("%Log").get_parsed_text()
+        var left_at := await scroll_away()
         current_scene.set_process(true)
         for frame in range(240):
             await process_frame
-            if current_scene.get_node("%Log").get_parsed_text() != log: break
+            require(view_place() == left_at, "Quick turns leave the view at %s: %s" % [left_at, view_place()])
         current_scene.set_process(false)
         require(current_scene.get_node("%Log").get_parsed_text() != log, "The computer plays the member on Quick")
         current_scene.get_node("%TakeControl").pressed.emit(); await settle()

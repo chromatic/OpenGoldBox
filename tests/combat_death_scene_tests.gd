@@ -1,5 +1,7 @@
 extends SceneTree
 
+const BATTLEFIELD_SCROLL = preload("battlefield_scroll.gd")
+
 func _initialize() -> void:
     call_deferred("check")
 
@@ -51,6 +53,7 @@ func check() -> void:
             continue
         if turn.contains("Dorian Nightwind turn") or turn.contains("Merric Mistvale turn"):
             combat.get_node("Melee").emit_signal("pressed")
+            BATTLEFIELD_SCROLL.show_cell(combat, kobold_cell)
             click.position = canvas.get_global_transform_with_canvas() * kobold_center
             root.push_input(click)
             if combat.get_node("%Log").text.contains("Kobold 3 is defeated."):
@@ -77,9 +80,7 @@ func check() -> void:
     # Hold the death animation while the log and battlefield finish resizing.
     combat.set_process(false)
     await process_frame
-    var scroll_center := kobold_center - battlefield.size * 0.5
-    battlefield.scroll_horizontal = roundi(scroll_center.x)
-    battlefield.scroll_vertical = roundi(scroll_center.y)
+    BATTLEFIELD_SCROLL.show_cell(combat, kobold_cell)
     await process_frame
     RenderingServer.force_draw(false)
     var first := root.get_texture().get_image()

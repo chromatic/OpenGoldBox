@@ -97,6 +97,10 @@ On the **Buck Rogers solar map**, **M** toggles Move mode when **Fly at once** i
 | Top-row 1–8 | Select the character whose card stands at that place in the party list, counted from the top, and center the battlefield on them. |
 | Esc while moving | Finish free movement, or undo a normal move when **Undo move** is available. |
 
+A fight opens on the first combatant to act. From then on the battlefield stays
+where you scroll it, whoever acts or moves, on Quick too. Zooming centers it on
+the selected member, or on whoever is acting.
+
 ### Targeting and prompts
 
 | When | Keys |

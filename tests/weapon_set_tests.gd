@@ -6,6 +6,7 @@ extends "save_fixture.gd"
 # orc carries a sword and shield and a bow, each with its own new art (#274): it
 # stands in its staged set and holds the set it attacks with, its bow to shoot.
 const EXPLORATION_INPUT = preload("exploration_test_input.gd")
+const BATTLEFIELD_SCROLL = preload("battlefield_scroll.gd")
 const SLOT = "Weapon set fixture"
 # In the order the Options screen lists them.
 const DIFFICULTIES := ["easy", "normal", "hard"]
@@ -91,6 +92,10 @@ func shown_on_screen(combat: Control, missile: Dictionary, screen: Image) -> boo
 
 func check_missiles(combat: Control) -> void:
     if not missile_drawn and not combat.missiles_in_flight().is_empty():
+        var middle: Vector2 = combat.battlefield_visuals()["missiles"][0]["center"] - Vector2.ONE * 0.5
+        BATTLEFIELD_SCROLL.show_cell(combat, middle)
+        await process_frame
+        if combat.missiles_in_flight().is_empty(): return
         RenderingServer.force_draw(false)
         var screen := root.get_texture().get_image()
         for missile in combat.battlefield_visuals()["missiles"]:
@@ -126,7 +131,7 @@ func check_weapon_sets(run_give_up: int) -> bool:
     while Engine.get_process_frames() < give_up:
         await settle(2)
         sets = enemy_sets(combat)
-        check_missiles(combat)
+        await check_missiles(combat)
         if sets.values().has("ranged") and hit_seen and miss_seen and missile_drawn: return true
         if combat.get_node("StatusStack/Turn").text.contains(tr("Party incapacitated / defeat")): return false
         for name in ["%Decline", "%End"]:

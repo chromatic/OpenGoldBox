@@ -304,11 +304,15 @@ class CombatView : public godot::Control
     bool ready_{}, checking_{}, capture_{}, captured_{}, check_slums_{}, checked_input_{};
     bool party_check_{}, defeat_check_{}, expedition_check_{};
     unsigned check_steps_{}, completion_frames_{};
-    unsigned zoom_center_frames_{};
+    // Frames until the view centers on the current combatant: ScrollContainer
+    // applies its new child's bounds during the layout pass, so a new fight or
+    // zoom waits for it. Zero while the view stays where it is.
+    static constexpr unsigned layout_pass_frames = 3;
+    unsigned center_frames_{};
     [[nodiscard]] godot::Dictionary battlefield_visuals();
     void update_hover(const godot::Vector2 &pointer);
     void center_on(opengold::rules::Cell cell);
-    std::optional<std::pair<opengold::rules::EntityId, opengold::rules::Cell>> followed_;
+    void center_on_current();
     bool panning_{}, check_target_centered_{};
     void layout();
     void refresh_encounter();

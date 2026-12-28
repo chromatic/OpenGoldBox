@@ -176,6 +176,7 @@ func run_checks() -> void:
     require(scroll.scroll_horizontal <= canvas.size.x and scroll.scroll_vertical <= canvas.size.y, "Scrolling must clamp to battlefield bounds")
     var before := Vector2(scroll.scroll_horizontal, scroll.scroll_vertical)
     mouse_button(combat.get_node("StatusStack/Turn").global_position, MOUSE_BUTTON_WHEEL_UP, true)
+    mouse_button(combat.get_node("StatusStack/Turn").global_position, MOUSE_BUTTON_WHEEL_UP, false)
     require(Vector2(scroll.scroll_horizontal, scroll.scroll_vertical) == before and
         combat.get_node("%ZoomLevel").text == "200%", "Wheel outside the battlefield keeps its zoom and pan")
     combat.get_node("%ZoomOut100").pressed.emit()
@@ -230,6 +231,18 @@ func run_checks() -> void:
     movement_key(KEY_RIGHT)
     require(combat.selected_character_cell() == origin + Vector2i(1, 0),
         "Keyboard movement works after attacking in the same turn")
+    # The view stays where the player leaves it while the others act.
+    combat.get_node("%ZoomIn100").pressed.emit()
+    combat.set_process(true)
+    await settle()
+    combat.set_process(false)
+    var actor_view := Vector2i(scroll.scroll_horizontal, scroll.scroll_vertical)
+    scroll.scroll_horizontal = 0 if actor_view.x > 40 else 90
+    scroll.scroll_vertical = 0 if actor_view.y > 40 else 70
+    await settle()
+    var left_at := Vector2i(scroll.scroll_horizontal, scroll.scroll_vertical)
+    require(absi(left_at.x - actor_view.x) > 40 and absi(left_at.y - actor_view.y) > 40,
+        "The player's view differs on both axes: %s from %s" % [left_at, actor_view])
     movement_key(KEY_ENTER)
     require(combat.get_node("%End").disabled, "Enter explicitly hands control to the enemy")
     # Resume the production AI: a ranged attack must now be followed by its
@@ -237,10 +250,18 @@ func run_checks() -> void:
     combat.set_process(true)
     for frame in range(600):
         await process_frame
+        require(Vector2i(scroll.scroll_horizontal, scroll.scroll_vertical) == left_at,
+            "Turns and movement leave the view at %s: %s" % [left_at,
+                Vector2i(scroll.scroll_horizontal, scroll.scroll_vertical)])
         if not combat.get_node("%End").disabled:
             break
     require(not combat.get_node("%End").disabled,
         "Enemy AI finishes its retained turn and returns control to the player")
+    var middle := scroll.global_position + scroll.size / 2
+    var wheel := MOUSE_BUTTON_WHEEL_DOWN if left_at.x == 0 else MOUSE_BUTTON_WHEEL_UP
+    mouse_button(middle, wheel, true, true)
+    mouse_button(middle, wheel, false, true)
+    require(scroll.scroll_horizontal != left_at.x, "The player can still scroll afterwards")
     var config := ConfigFile.new()
     config.set_value("combat", "show_available_moves", "on")
     require(config.save(config_path) == OK, "Prepare an older settings file without combat zoom")

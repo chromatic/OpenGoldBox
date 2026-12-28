@@ -1207,29 +1207,33 @@ void CombatView::layout()
     required_node<Button>(*this, "%ZoomIn100").set_disabled(zoom_percent >= 1000);
 }
 
-// A newly opened fight has its own board and acting creature. Ordinary
-// refreshes and window resizes preserve the player's pan.
+// A newly opened fight has its own board and acting creature. From then on the
+// view stays where the player leaves it, whoever acts or moves: only a zoom or
+// choosing a party member centers it again.
 void CombatView::refresh_encounter()
 {
     combat_log_history_.clear();
     seen_combat_log_entries_ = 0;
     inventory_target_.reset();
-    followed_.reset();
     layout();
     refresh();
-    if (demo_ && demo_->has_combat())
+    center_on_current();
+    center_frames_ = layout_pass_frames;
+}
+
+// Centers the view on the chosen party member, or on whoever acts.
+void CombatView::center_on_current()
+{
+    if (!demo_ || !demo_->has_combat())
     {
-        const auto &state = demo_.snapshot();
-        const auto actor = std::find_if(state.combatants.begin(), state.combatants.end(),
-                                        [&](const auto &entry)
-                                        {
-                                            return entry.id == state.actor;
-                                        });
-        if (actor != state.combatants.end())
-        {
-            required_node<Node>(*this, "CombatLayout")
-                .call_deferred("center_on", Vector2i(actor->cell.x, actor->cell.y), combat_zoom_);
-        }
+        return;
+    }
+    const auto &state = demo_.snapshot();
+    const auto current = std::ranges::find(state.combatants, selected_ ? selected_ : state.actor,
+                                           &rules::CombatantView::id);
+    if (current != state.combatants.end())
+    {
+        center_on(current->cell);
     }
 }
 
@@ -2431,12 +2435,10 @@ void CombatView::adjust_zoom(int percentage_points)
 
 void CombatView::apply_zoom(int percent)
 {
-    followed_.reset();
     combat_zoom_ = percent / 100.0;
     layout();
     refresh();
-    // ScrollContainer applies its new child bounds during the layout pass.
-    zoom_center_frames_ = 2;
+    center_frames_ = layout_pass_frames;
 }
 
 void CombatView::select_party_slot(int slot)
@@ -2470,7 +2472,6 @@ void CombatView::select_party(EntityId id)
     }
     selected_ = id;
     error_.clear();
-    followed_.reset();
     center_on(selected->cell);
     refresh();
 }
@@ -5637,24 +5638,9 @@ void CombatView::_process(double delta)
             kept = demo_.snapshot();
         }
         const auto &s = kept ? *kept : demo_.snapshot();
-        if (zoom_center_frames_)
+        if (center_frames_ && --center_frames_ == 0)
         {
-            --zoom_center_frames_;
-        }
-        else
-        {
-            for (const auto &a : s.combatants)
-            {
-                if (a.id == (selected_ ? selected_ : s.actor))
-                {
-                    const auto current = std::pair{a.id, a.cell};
-                    if (followed_ != current)
-                    {
-                        center_on(a.cell);
-                        followed_ = current;
-                    }
-                }
-            }
+            center_on_current();
         }
         if ((checking_ || expedition_check_) && capture_ && !captured_)
         {
