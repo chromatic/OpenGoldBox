@@ -3835,7 +3835,7 @@ msgstr ""
 msgid "Circlet of Gold"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:34 src/OpenGoldBox/rolf_tour_view.cpp:4372
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:48 src/OpenGoldBox/rolf_tour_view.cpp:4372
 msgid "Civic"
 msgstr ""
 
@@ -8375,7 +8375,7 @@ msgstr ""
 msgid "Innate spells"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:34 src/OpenGoldBox/rolf_tour_view.cpp:4373
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:48 src/OpenGoldBox/rolf_tour_view.cpp:4373
 msgid "Inns"
 msgstr ""
 
@@ -14543,7 +14543,7 @@ msgstr ""
 msgid "Shop / select an item"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:34 src/OpenGoldBox/rolf_tour_view.cpp:4372
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:48 src/OpenGoldBox/rolf_tour_view.cpp:4372
 msgid "Shops"
 msgstr ""
 
@@ -15901,7 +15901,7 @@ msgstr ""
 msgid "Target: {target}\nReduce Speed by 10 feet until your next turn starts.\nThe triggering Action or Reaction is already spent."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:34 src/OpenGoldBox/rolf_tour_view.cpp:4373
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:48 src/OpenGoldBox/rolf_tour_view.cpp:4373
 msgid "Taverns"
 msgstr ""
 
@@ -15958,7 +15958,7 @@ msgstr ""
 msgid "Temple of Tyr"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:34 src/OpenGoldBox/rolf_tour_view.cpp:4372
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:48 src/OpenGoldBox/rolf_tour_view.cpp:4372
 msgid "Temples"
 msgstr ""
 
@@ -17247,7 +17247,7 @@ msgstr ""
 msgid "Train {name}"
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:70 src/OpenGoldBox/creation_sheet.cpp:140 src/OpenGoldBox/godot/scenes/combat_demo.tscn:91 src/OpenGoldBox/godot/scenes/minimap_legend.gd:35 src/OpenGoldBox/rolf_tour_view.cpp:4373 src/OpenGoldBox/training_control.cpp:62
+#: src/OpenGoldBox/character_creation_view.cpp:70 src/OpenGoldBox/creation_sheet.cpp:140 src/OpenGoldBox/godot/scenes/combat_demo.tscn:91 src/OpenGoldBox/godot/scenes/minimap_legend.gd:49 src/OpenGoldBox/rolf_tour_view.cpp:4373 src/OpenGoldBox/training_control.cpp:62
 msgid "Training"
 msgstr ""
 
@@ -17321,7 +17321,7 @@ msgstr ""
 msgid "Transmuted Spell"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:35 src/OpenGoldBox/rolf_tour_view.cpp:4374
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:49 src/OpenGoldBox/rolf_tour_view.cpp:4374
 msgid "Travel"
 msgstr ""
 

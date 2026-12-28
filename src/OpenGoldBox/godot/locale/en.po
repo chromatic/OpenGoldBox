@@ -3835,7 +3835,7 @@ msgstr "Circle of the Land"
 msgid "Circlet of Gold"
 msgstr "Circlet of Gold"
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:34 src/OpenGoldBox/rolf_tour_view.cpp:4372
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:48 src/OpenGoldBox/rolf_tour_view.cpp:4372
 msgid "Civic"
 msgstr "Civic"
 
@@ -8375,7 +8375,7 @@ msgstr "Innate Sorcery (2 Sorcery Points)"
 msgid "Innate spells"
 msgstr "Innate spells"
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:34 src/OpenGoldBox/rolf_tour_view.cpp:4373
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:48 src/OpenGoldBox/rolf_tour_view.cpp:4373
 msgid "Inns"
 msgstr "Inns"
 
@@ -14543,7 +14543,7 @@ msgstr "Shop / buying for {name}: party {funds}, carrying {carried}/{capacity} l
 msgid "Shop / select an item"
 msgstr "Shop / select an item"
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:34 src/OpenGoldBox/rolf_tour_view.cpp:4372
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:48 src/OpenGoldBox/rolf_tour_view.cpp:4372
 msgid "Shops"
 msgstr "Shops"
 
@@ -15901,7 +15901,7 @@ msgstr "Target: {target}\nPush up to 10 feet straight away from you.\nThe trigge
 msgid "Target: {target}\nReduce Speed by 10 feet until your next turn starts.\nThe triggering Action or Reaction is already spent."
 msgstr "Target: {target}\nReduce Speed by 10 feet until your next turn starts.\nThe triggering Action or Reaction is already spent."
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:34 src/OpenGoldBox/rolf_tour_view.cpp:4373
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:48 src/OpenGoldBox/rolf_tour_view.cpp:4373
 msgid "Taverns"
 msgstr "Taverns"
 
@@ -15958,7 +15958,7 @@ msgstr "Temple of Bane, the temple's block"
 msgid "Temple of Tyr"
 msgstr "Temple of Tyr"
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:34 src/OpenGoldBox/rolf_tour_view.cpp:4372
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:48 src/OpenGoldBox/rolf_tour_view.cpp:4372
 msgid "Temples"
 msgstr "Temples"
 
@@ -17247,7 +17247,7 @@ msgstr "Train"
 msgid "Train {name}"
 msgstr "Train {name}"
 
-#: src/OpenGoldBox/character_creation_view.cpp:70 src/OpenGoldBox/creation_sheet.cpp:140 src/OpenGoldBox/godot/scenes/combat_demo.tscn:91 src/OpenGoldBox/godot/scenes/minimap_legend.gd:35 src/OpenGoldBox/rolf_tour_view.cpp:4373 src/OpenGoldBox/training_control.cpp:62
+#: src/OpenGoldBox/character_creation_view.cpp:70 src/OpenGoldBox/creation_sheet.cpp:140 src/OpenGoldBox/godot/scenes/combat_demo.tscn:91 src/OpenGoldBox/godot/scenes/minimap_legend.gd:49 src/OpenGoldBox/rolf_tour_view.cpp:4373 src/OpenGoldBox/training_control.cpp:62
 msgid "Training"
 msgstr "Training"
 
@@ -17321,7 +17321,7 @@ msgstr "Trampling Charge"
 msgid "Transmuted Spell"
 msgstr "Transmuted Spell"
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:35 src/OpenGoldBox/rolf_tour_view.cpp:4374
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:49 src/OpenGoldBox/rolf_tour_view.cpp:4374
 msgid "Travel"
 msgstr "Travel"
 

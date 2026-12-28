@@ -20,38 +20,64 @@ func settle() -> void:
         await process_frame
 
 func check_minimap_legend(scene: Control, grow_text: bool) -> void:
-    var legend: HFlowContainer = scene.get_node("%MinimapLegend")
+    var legend: Container = scene.get_node("%MinimapLegend")
     legend.show()
+    var cards := range(6).map(func(slot: int) -> Button: return scene.get_node("%PartyList/Rows/Member" + str(slot)))
+    for card: Button in cards:
+        card.show()
     var colors := ["40F676", "BB70FF", "4693FF", "FF9B3D", "FF4F83", "F6E437", "31E5F2"]
     for index in colors.size():
         var swatch := legend.get_child(index).get_child(0) as ColorRect
         if not swatch.color.is_equal_approx(Color(colors[index])):
             return fail("Minimap legend color %d must match its approved swatch" % index)
+    var display := root.get_node("DisplayLayout")
     if grow_text:
-        for entry in legend.get_children():
-            var caption: Label = entry.get_child(1)
-            caption.add_theme_font_size_override("font_size", 24)
+        display.set_text_size(200)
     await settle()
-    var previous := Rect2()
-    var wraps := false
-    for entry: HBoxContainer in legend.get_children():
+    scene.get_node("Layout").call("fit_party_columns")
+    await settle()
+    var letters := ["S", "T", "C", "I", "V", "H", "G"]
+    var names := ["Shops", "Temples", "Civic", "Inns", "Taverns", "Training", "Travel"]
+    var places: Array[Rect2] = []
+    for index in legend.get_child_count():
+        var entry := legend.get_child(index) as HBoxContainer
         var bounds := entry.get_global_rect()
-        if previous.has_area():
-            if is_equal_approx(bounds.position.y, previous.position.y):
-                if bounds.position.x - previous.end.x < 10.0:
-                    return fail("Minimap legend swatches need space from the preceding entry")
-            else:
-                wraps = true
-                if bounds.position.y - previous.end.y < 8.0:
-                    return fail("Wrapped minimap legend rows need vertical separation")
         var swatch: ColorRect = entry.get_child(0)
         var label: Label = entry.get_child(1)
         if not bounds.encloses(swatch.get_global_rect()) or not bounds.encloses(label.get_global_rect()) \
-                or swatch.get_global_rect().end.x >= label.get_global_rect().position.x:
+                or swatch.get_global_rect().end.x >= label.get_global_rect().position.x \
+                or label.size.x < label.get_minimum_size().x:
             return fail("Each minimap legend entry must keep its swatch and label together")
-        previous = bounds
-    if grow_text and not wraps:
-        return fail("Large minimap legend text should wrap at the narrow window size")
+        if label.text != "%s %s" % [letters[index], names[index]]:
+            return fail("Minimap legend entry %d reads %s" % [index, label.text])
+        if not legend.get_global_rect().grow(1).encloses(bounds) or not root.get_visible_rect().encloses(bounds):
+            return fail("Minimap legend entry %s leaves the key: %s" % [label.text, bounds])
+        for place in places:
+            if place.intersects(bounds):
+                return fail("Minimap legend entry %s covers another: %s %s" % [label.text, bounds, place])
+        places.append(bounds)
+    for index in range(1, places.size()):
+        var place := places[index]
+        var previous := places[index - 1]
+        if is_equal_approx(place.position.y, previous.position.y):
+            if place.position.x - previous.end.x < 10.0:
+                return fail("Minimap legend swatches need space from the preceding entry")
+        elif absf(place.position.y - previous.end.y - 4.0) > 0.5:
+            return fail("Minimap legend rows stand four pixels apart: %s %s" % [previous, place])
+    if grow_text:
+        display.set_text_size(100)
+        await settle()
+        if is_equal_approx(places[2].position.y, places[0].position.y):
+            return fail("Large minimap legend text should wrap at the narrow window size")
+    else:
+        for index in places.size():
+            if not is_equal_approx(places[index].position.x, places[index % 3].position.x) \
+                    or not is_equal_approx(places[index].position.y, places[index - index % 3].position.y):
+                return fail("The minimap legend must stand in three columns: %s" % [places])
+        if (scene.get_node("%PartyList/Rows") as GridContainer).columns != 2:
+            return fail("The minimap legend must leave the party two columns")
+    for card: Button in cards:
+        card.hide()
     legend.hide()
 
 func check_ranks(scene: Control) -> void:
@@ -182,7 +208,9 @@ func run_checks() -> void:
                     return fail("%s leaves the window at %s (shopping %s)" % [name, dimensions, shopping])
         await check_ranks(scene)
         scene.get_node("Layout").call("apply_layout", false)
-        await check_minimap_legend(scene, dimensions == SIZES[0])
+        await check_minimap_legend(scene, false)
+        if dimensions == SIZES[0]:
+            await check_minimap_legend(scene, true)
         var box: Node = scene.get_node("%DialogueBounds")
         var choices: ItemList = scene.get_node("%Choices")
         choices.add_item("Go")

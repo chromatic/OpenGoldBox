@@ -378,12 +378,12 @@ mouse_filter = 1
 script = ExtResource("16_minimap_tooltip")
 metadata/aspect = 1.0
 
-[node name="MinimapLegend" type="HFlowContainer" parent="Layout/Page/Body/Main/Top/Side"]
+[node name="MinimapLegend" type="Container" parent="Layout/Page/Body/Main/Top/Side"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 mouse_filter = 2
-theme_type_variation = &"HFlowContainerGap10x8"
+theme_type_variation = &"MinimapLegendGap"
 script = ExtResource("15_minimap_legend")
 
 [node name="MapTitle" type="Label" parent="Layout/Page/Body/Main/Top/Side"]
@@ -716,7 +716,7 @@ autowrap_mode = 3
 layout_mode = 2
 size_flags_vertical = 8
 mouse_filter = 2
-theme_type_variation = &"HFlowContainerGap10x8"
+theme_type_variation = &"MinimapLegendGap"
 
 [node name="Progress" type="Label" parent="Layout/Page/Body/Main/DialogueBounds/DialogueRows/DialogueBottom/Actions"]
 unique_name_in_owner = true
