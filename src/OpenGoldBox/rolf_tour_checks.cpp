@@ -735,7 +735,7 @@ bool RolfTourView::check_expedition_step()
     check_district_labels(s);
     if (fight_waits_on_picture_)
     {
-        // This check steps the view itself, so it hurries the close-up as a key does.
+        // This check steps the view itself, so it ends the close-up as a key does.
         if (++monster_picture_check_frames_ < 120)
         {
             return false;

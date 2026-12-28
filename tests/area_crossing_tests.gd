@@ -69,6 +69,7 @@ func step_forward() -> bool:
     while Engine.get_process_frames() < give_up:
         if in_combat(): return false
         if not town().get_node("%Forward").disabled: return true
+        if EXPLORATION_INPUT.end_close_up(root, town()): return false
         if town().get_node("%Continue").disabled:
             await process_frame
         else:

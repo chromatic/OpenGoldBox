@@ -178,7 +178,11 @@ func campaign(conditions := false) -> void:
             if choices.get_item_text(i).to_upper() in fight_choices:
                 choices.select(i)
         var continue_button: Button = town().get_node("%Continue")
-        if continue_button.disabled:
+        if EXPLORATION_INPUT.close_up_waits(town()):
+            if not conditions:
+                await audit("monster-close-up", town())
+            EXPLORATION_INPUT.end_close_up(root, town()); await settle(20)
+        elif continue_button.disabled:
             await process_frame
         else:
             continue_button.pressed.emit(); await settle(20)

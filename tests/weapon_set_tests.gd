@@ -5,6 +5,7 @@ extends "save_fixture.gd"
 # orcs (orcs.ogs from OPENGOLD_SLUMS_FIXTURES in opengold_expedition_tests). An
 # orc carries a sword and shield and a bow, each with its own new art (#274): it
 # stands in its staged set and holds the set it attacks with, its bow to shoot.
+const EXPLORATION_INPUT = preload("exploration_test_input.gd")
 const SLOT = "Weapon set fixture"
 # In the order the Options screen lists them.
 const DIFFICULTIES := ["easy", "normal", "hard"]
@@ -50,7 +51,8 @@ func start_the_fight() -> void:
         for i in range(choices.item_count):
             if choices.get_item_text(i).to_upper() in ["FIGHT", "BASH"]: choices.select(i)
         var continue_button: Button = town().get_node("%Continue")
-        if continue_button.disabled: await process_frame
+        if EXPLORATION_INPUT.end_close_up(root, town()): await process_frame
+        elif continue_button.disabled: await process_frame
         else:
             continue_button.pressed.emit()
             for frame in range(20):

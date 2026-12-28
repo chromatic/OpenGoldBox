@@ -26,11 +26,16 @@ func _bounds(view: Control, node_name: String) -> Rect2:
 func _draw() -> void:
     var view := get_parent()
     var data: Dictionary = view.tour_visuals()
+    var prompt: PanelContainer = $FightPrompt
+    if not data.get("fight_waits", false) and prompt.visible:
+        prompt.hide.call_deferred()
     if data.is_empty():
         return
     if data.has("solar"):
         _draw_solar_map(view, data)
         _draw_solar_picture(view, data["solar"])
+        if data["fight_waits"]:
+            prompt.show_on.call_deferred(_bounds(view, "SceneBounds"))
         return
     _draw_scene(view, data)
     _draw_map(view, data)
@@ -107,6 +112,8 @@ func _draw_scene(view: Control, data: Dictionary) -> void:
     var image_size := source * pixel_scale
     var image_rect := Rect2(bounds.position + (bounds.size - image_size) * 0.5, image_size)
     draw_texture_rect(wall, image_rect, false)
+    if data["fight_waits"]:
+        $FightPrompt.show_on.call_deferred(image_rect)
     if data.has("picture"):
         draw_texture_rect(data["picture"], image_rect, false)
     elif data.has("sprite"):

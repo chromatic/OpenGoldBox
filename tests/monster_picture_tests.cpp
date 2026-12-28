@@ -28,11 +28,6 @@ void frames_follow_the_original_timer()
     const std::array<std::uint32_t, 2> still{0, 0};
     check(presentation::monster_frame_at(still, 5) == 0, "A picture with no timing stays put");
     const std::array<std::uint32_t, 4> orc{15, 0, 7, 0};
-    check(presentation::monster_picture_lasts(orc) > 1.2 &&
-              presentation::monster_picture_lasts(orc) < 1.21,
-          "The fight opens after one full loop");
-    check(presentation::monster_picture_lasts(still) == 1.0,
-          "A picture with no timing is still seen before the fight");
     // New close-up art draws only the frames held on screen.
     check(presentation::held_frames(orc) == std::vector<std::size_t>{0, 2},
           "The orc holds two of its four frames");

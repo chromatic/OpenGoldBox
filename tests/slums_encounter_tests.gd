@@ -6,7 +6,7 @@ const EXPLORATION_INPUT = preload("exploration_test_input.gd")
 # fixture was written for. The fixture is the party south of the Slums trolls'
 # room (trolls.ogs from OPENGOLD_SLUMS_FIXTURES in opengold_expedition_tests).
 # The exploration title names the area, the monster close-up says how to start
-# the fight and Continue starts it, and the finished fight shows no key hints.
+# the fight and a key starts it, and the finished fight shows no key hints.
 const SLOT = "Slums encounter fixture"
 # The trolls' close-up, PIC2 record 31, holds five frames. The check gives it
 # new art in a new art folder of its own for the length of the run.
@@ -54,6 +54,44 @@ func check_close_up_art() -> void:
     require(town().tour_visuals()["picture"].get_width() == 88, "Original 3D view art brings back the original close-up at once")
     art.select(0); art.item_selected.emit(0); await settle(1)
     require(town().tour_visuals()["picture"].get_width() == 352, "New 3D view art brings the new close-up back at once")
+
+# The close-up stays, asking for a key, long past the second or two it once
+# took to open the fight by itself. Neither the held key that chose to fight
+# nor a click ends it; one new key does, and does nothing in the fight.
+func check_close_up_waits() -> void:
+    var prompt: Control = town().get_node("TourVisuals/FightPrompt")
+    var words: Label = prompt.get_node("Text")
+    var held := InputEventKey.new()
+    held.keycode = KEY_ENTER
+    held.pressed = true
+    held.echo = true
+    root.push_input(held, true)
+    var click := InputEventMouseButton.new()
+    click.button_index = MOUSE_BUTTON_LEFT
+    click.pressed = true
+    click.position = prompt.get_global_rect().get_center()
+    root.push_input(click, true)
+    var seconds := 0.0
+    while seconds < 10.0:
+        await process_frame
+        seconds += root.get_process_delta_time()
+        if in_combat() or not prompt.is_visible_in_tree():
+            break
+    require(not in_combat() and town().tour_visuals().has("picture"), "The close-up waits for a key after %.1f s" % seconds)
+    require(prompt.is_visible_in_tree() and words.text == "Press any key to continue", "It says to press a key")
+    var scene: Rect2 = town().get_node("%SceneBounds").get_global_rect()
+    var passage: Rect2 = town().get_node("%DialogueBounds").get_global_rect()
+    require(scene.grow(1).encloses(prompt.get_global_rect()) and not passage.intersects(prompt.get_global_rect()),
+        "The words stand on the close-up, not in the dialogue: %s in %s" % [prompt.get_global_rect(), scene])
+    require(words.get_visible_line_count() == words.get_line_count(), "The words are whole")
+    # Escape opens the menu in the fight and while exploring, so a key let
+    # through would show.
+    EXPLORATION_INPUT.tap(root, KEY_ESCAPE)
+    await settle(2)
+    require(in_combat(), "One key opens the fight")
+    require(not prompt.is_visible_in_tree(), "The words leave with the close-up")
+    require(not current_scene.get_node("GameMenu").visible, "The key does nothing but open the fight")
+
 
 func settle(frames := 5) -> void:
     for frame in range(frames): await process_frame
@@ -299,10 +337,7 @@ func run_checks() -> void:
     await reach_close_up()
     await check_close_up_art()
     remove_troll_art()
-    for wait in range(600):
-        if in_combat(): break
-        await settle(1)
-    require(in_combat(), "The fight opens by itself after the close-up")
+    await check_close_up_waits()
     var opening_log: String = current_scene.get_node("CampaignCombat/%Log").get_parsed_text()
     require(opening_log.contains("Opposition: "), "The combat pane shows the opening enemy count")
     check_starting_ranks()

@@ -279,8 +279,10 @@ func play(path: Array) -> Dictionary:
 				await pick(answer)
 			continue
 		var before := text + str(choices())
-		# Continue is off while the monster close-up plays (the fight then
-		# opens by itself) and while the script pauses (DELAY): wait, up to
+		if EXPLORATION_INPUT.end_close_up(root, town()):
+			await settle()
+			continue
+		# Continue is off while the script pauses (DELAY): wait, up to
 		# WAIT_FRAMES of nothing to press.
 		var waiting: bool = town().get_node("%Continue").disabled and choices().is_empty()
 		if waiting:

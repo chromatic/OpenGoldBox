@@ -18,6 +18,7 @@
 
 [ext_resource type="Script" path="res://scenes/minimap_legend.gd" id="15_minimap_legend"]
 [ext_resource type="Script" path="res://scenes/minimap_tooltip.gd" id="16_minimap_tooltip"]
+[ext_resource type="Script" path="res://scenes/scene_prompt.gd" id="scene_prompt"]
 
 [sub_resource type="StyleBoxEmpty" id="RankHeadingPadding"]
 content_margin_bottom = 2.0
@@ -48,6 +49,20 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("3_tour_visuals")
+
+[node name="FightPrompt" type="PanelContainer" parent="TourVisuals"]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+theme_type_variation = &"ScenePrompt"
+script = ExtResource("scene_prompt")
+
+[node name="Text" type="Label" parent="TourVisuals/FightPrompt"]
+layout_mode = 2
+theme_type_variation = &"LabelText18"
+text = "Press any key to continue"
+horizontal_alignment = 1
+autowrap_mode = 3
 
 [node name="Layout" type="MarginContainer" parent="."]
 anchors_preset = 15

@@ -2858,7 +2858,7 @@ void RolfTourView::respond_to_input(const Ref<InputEvent> &event)
     }
     if (fight_waits_on_picture_)
     {
-        // The close-up opens the fight by itself; a key only hurries it.
+        // The close-up stays until a key is pressed, and that key does only this.
         dismiss_monster_picture();
         get_viewport()->set_input_as_handled();
         return;
@@ -3115,11 +3115,6 @@ void RolfTourView::advance_frame(double delta)
         {
             monster_picture_seconds_ += delta;
             required_node<Control>(*this, "TourVisuals").queue_redraw();
-            if (fight_waits_on_picture_ &&
-                monster_picture_seconds_ >= presentation::monster_picture_lasts(monster_delays_))
-            {
-                dismiss_monster_picture();
-            }
         }
     }
     if (mastery_rest_check_)
@@ -4296,6 +4291,7 @@ Dictionary RolfTourView::tour_visuals()
         return data;
     }
     const auto &state = session_->snapshot();
+    data["fight_waits"] = fight_waits_on_picture_;
     data["wall"] = wall_view_;
     // The image itself: a headless check cannot read a texture's pixels back.
     data["wall_image"] = wall_image_;

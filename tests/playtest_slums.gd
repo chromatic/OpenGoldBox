@@ -118,9 +118,9 @@ func play_story(wanted: Array) -> void:
                 await create_timer(0.25).timeout
             if in_combat(): return
             if continue_button.disabled:
-                # A monster close-up plays, then the fight opens by itself.
+                # A monster close-up plays until a key starts the fight.
                 await capture("close-up")
-                await create_timer(2.0).timeout
+                EXPLORATION_INPUT.end_close_up(root, town())
                 await settle(30)
                 if not in_combat(): return
             continue

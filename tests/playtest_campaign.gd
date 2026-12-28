@@ -491,6 +491,9 @@ func play_on(items: Array, at: int) -> int:
         if not has_town():
             problem("the town screen is gone")
             return -1
+        if EXPLORATION_INPUT.end_close_up(root, town()):
+            await settle(4)
+            continue
         var speaker: String = (town().get_node("%Speaker") as Label).text
         if speaker == "Unable to continue":
             problem("script stopped: " + dialogue().replace("\n", " "))

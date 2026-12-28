@@ -86,6 +86,9 @@ func run_checks() -> void:
 	require(await press(town().get_node("%Forward")), "The forward key is available before the encounter")
 	for attempt in range(40):
 		if fighting(): break
+		if EXPLORATION_INPUT.end_close_up(root, town()):
+			await settle()
+			continue
 		require(await press(town().get_node("%Continue")), "The surveillance room's text reads on to its fight")
 	require(fighting(), "Stepping into the surveillance room begins its fight")
 	await settle()

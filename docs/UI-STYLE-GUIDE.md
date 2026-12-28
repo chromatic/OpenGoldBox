@@ -221,7 +221,7 @@ in the key. Walls, doors and the party marker keep their existing colors.
 
 | Color | Theme name | Used for |
 |---|---|---|
-| `#121A20` | `OpenGoldPalette/background`, `DialogSurface`, `StartupDialogSurface` | Screen and dialog background. |
+| `#121A20` | `OpenGoldPalette/background`, `DialogSurface`, `StartupDialogSurface`, `ScenePrompt` | Screen and dialog background; the plate under a line shown on the 3D view. |
 | `#1C272E` | `OpenGoldPalette/panel` | Panel that contains a group. |
 | `#1C262E`, border `#D7B479` 1 px | `PanelInventory` | Inventory, spell casting, game menu and ship combat panels. |
 | `#202D34`, border `#405058` | `CreationChoices` | Character creation choice lists. |

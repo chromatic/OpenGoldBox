@@ -137,7 +137,7 @@ func run() -> void:
     await press("CampaignTown/%Continue")
     await settle(30)
     await capture("08-close-up")
-    await create_timer(2.0).timeout
+    preload("exploration_test_input.gd").end_close_up(root, town())
     await settle(30)
     if not current_scene.has_node("CampaignCombat"): fail("Norris's fight opens the combat screen"); return
     await capture("09-norris-fight")

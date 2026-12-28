@@ -174,7 +174,9 @@ func read_in_a_fight() -> bool:
 	var inputs := 0
 	while fight() == null and inputs < 80:
 		var go_on: Button = town().get_node("%Continue")
-		if exploring():
+		if EXPLORATION_INPUT.end_close_up(root, town()):
+			inputs += 1
+		elif exploring():
 			for step in ["Forward", "TurnAround"]:
 				if exploring() and fight() == null:
 					inputs += 1
