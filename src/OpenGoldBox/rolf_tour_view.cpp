@@ -3970,14 +3970,13 @@ void RolfTourView::refresh()
     // shop, else what the purse cannot pay for in yellow, else armor or a
     // shield that would not raise the member's Armor Class in gray. All are
     // drawn again whenever another member is chosen.
-    String color_notes;
+    String loot_color_note;
     if (shopping && campaign_ && campaign_->selected())
     {
         const auto chosen = campaign_->selected();
         const auto name = member_name(chosen);
         const auto &listed = treasure ? dax_session().treasure_pile() : dax_session().shop_stock();
         const auto purse = campaign_->shop_balance();
-        bool any_unusable = false, any_unaffordable = false, any_no_gain = false;
         for (int row = 0; row < choices->get_item_count() && row < static_cast<int>(listed.size());
              ++row)
         {
@@ -3988,51 +3987,41 @@ void RolfTourView::refresh()
             // member cannot use fully, yellow for one the purse cannot pay for,
             // gray for armor or a shield that would not raise its Armor Class.
             Color color;
+            String guidance;
             if (!campaign_->can_use(chosen, item))
             {
-                any_unusable = true;
                 color = get_theme_color("shop_item_unusable", "OpenGoldPalette");
+                if (treasure)
+                {
+                    loot_color_note = i18n::format(
+                        N_("Dark red: {name} is not trained to use it, or cannot use it."),
+                        {{"name", name}});
+                }
+                else
+                {
+                    guidance = i18n::format(N_("{name} cannot use this item."), {{"name", name}});
+                }
             }
             else if (!treasure && dax_session().shop_price(index) > purse)
             {
-                any_unaffordable = true;
                 color = get_theme_color("shop_item_unaffordable", "OpenGoldPalette");
+                guidance = i18n::text(N_("The party cannot afford this item."));
             }
             else if (!treasure && campaign_->adds_no_armor_class(chosen, item))
             {
-                any_no_gain = true;
                 color = get_theme_color("shop_item_no_gain", "OpenGoldPalette");
+                guidance =
+                    i18n::format(N_("No Armor Class improvement for {name}."), {{"name", name}});
             }
             choices->set_item_custom_fg_color(row, color);
             if (!treasure)
             {
+                choices->set_item_metadata(row, guidance);
                 choices->set_item_tooltip(
                     row, shop_item_hover(campaign_->preview(chosen, item), i18n::text(item.label()),
                                          name,
                                          shop_amount(*campaign_, dax_session().shop_price(index))));
             }
-        }
-        std::vector<String> notes;
-        if (any_unusable)
-        {
-            notes.push_back(i18n::format(
-                treasure
-                    ? N_("Dark red: {name} is not trained to use it, or cannot use it.")
-                    : N_("Dark red: {name} is not trained to use it, or cannot use it, but can still buy it."),
-                {{"name", name}}));
-        }
-        if (any_unaffordable)
-        {
-            notes.push_back(i18n::text(N_("Yellow: the party cannot afford it.")));
-        }
-        if (any_no_gain)
-        {
-            notes.push_back(i18n::format(N_("Gray: it would not raise {name}'s Armor Class."),
-                                         {{"name", name}}));
-        }
-        for (const auto &note : notes)
-        {
-            color_notes += (color_notes.is_empty() ? String() : String("  ")) + note;
         }
     }
     auto &dialogue_box = required_node<Node>(*this, "%DialogueBounds");
@@ -4041,7 +4030,7 @@ void RolfTourView::refresh()
                       : multiple && !fight_waits_on_picture_ ? "multiple"
                       : answer                               ? "answer"
                                                              : "normal",
-                      in_shop || combat_loot);
+                      in_shop || combat_loot, in_shop);
     if (treasure)
     {
         // Show the current warning or pickup, with any auto-equip results.
@@ -4065,18 +4054,13 @@ void RolfTourView::refresh()
         if (line.is_empty() || (!treasure_leave_warned_ && treasure_notice_.is_empty()))
         {
             const auto lead = line.is_empty() ? i18n::text(N_("Choose what to take.")) : line;
-            line = color_notes.is_empty() ? lead : lead + String("  ") + color_notes;
+            line = loot_color_note.is_empty() ? lead : lead + String("  ") + loot_color_note;
         }
         passage = line;
     }
     else if (shopping)
     {
-        // A purchase's news first; otherwise the color notes, else prices.
-        passage =
-            (!s.diagnostic.empty()     ? i18n::text(s.diagnostic)
-             : !color_notes.is_empty() ? color_notes
-                                       : i18n::text("Prices are per listed item or bundle.")) +
-            gear_change_notices(s);
+        passage = i18n::text(s.diagnostic) + gear_change_notices(s);
     }
     if (answer && !s.diagnostic.empty())
     {

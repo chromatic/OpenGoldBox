@@ -475,22 +475,33 @@ func check_shop_inventory_shortcut() -> void:
 		bug("closing inventory lost the active shop or selected shopper", selected)
 
 # What the party purse cannot pay for is listed in yellow, unless the chosen
-# member cannot use it (dark red), and the news says what yellow means.
+# member cannot use it (dark red). Selection explains the color beside the stock.
 func check_shop_colors(stock: Array, gold: int) -> void:
 	var list: ItemList = town().get_node("%Choices")
 	var yellow := Color(1.0, 0.86, 0.3)
 	var dark_red := Color(0.78, 0.22, 0.22)
-	var any_yellow := false
+	var gray := list.get_theme_color("shop_item_no_gain", "OpenGoldPalette")
+	var guidance: Label = town().get_node("%ShopItemGuidance")
+	var log_before: String = town().get_node("%Dialogue").get_parsed_text()
 	for i in range(stock.size()):
 		var price := gp(stock[i].split(" / ")[1].trim_suffix(" gp"))
 		var color := list.get_item_custom_fg_color(i)
 		var shown_yellow := color.is_equal_approx(yellow)
-		any_yellow = any_yellow or shown_yellow
-		var wrong := not (shown_yellow or color.is_equal_approx(dark_red)) if price > gold else shown_yellow
+		var shown_red := color.is_equal_approx(dark_red)
+		var wrong := not (shown_yellow or shown_red) if price > gold else shown_yellow
 		if wrong:
 			bug("a shop item's color does not say whether the party can afford it", stock[i] + " at " + str(gold) + " gp shows " + str(color))
-	if any_yellow != dialogue().contains("Yellow: the party cannot afford it."):
-		bug("the shop's news does not explain yellow", "'" + dialogue() + "'")
+		list.select(i)
+		list.item_selected.emit(i)
+		var expected := "cannot afford this item" if shown_yellow else "cannot use this item" if shown_red \
+			else "No Armor Class improvement" if color.is_equal_approx(gray) else "Prices are per listed item or bundle."
+		if not guidance.is_visible_in_tree() or not guidance.text.contains(expected):
+			bug("the selected stock item has no matching explanation beside the list", guidance.text)
+	if town().get_node("%Dialogue").get_parsed_text() != log_before:
+		bug("browsing shop items adds guidance to the dialogue log", dialogue())
+	if list.item_count:
+		list.select(0)
+		list.item_selected.emit(0)
 
 # A member's portrait changes from its sheet at any time: another new one
 # while the Options screen's Portraits are New, else the original's head and
