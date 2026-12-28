@@ -13540,9 +13540,35 @@ void write_view_fixture()
     archer.weapon_type = 44; // Pool of Radiance's short bow.
     archer.missile = original::Missile{
         .range = 7, .rate_per_two_rounds = 4, .loaded = true, .needs_no_ammunition = true};
-    auto shooting = arrange({{"Archer", rules::Side::party, {2, 2}, archer},
-                             {"Orc", rules::Side::opposition, {6, 2}, creature(30)}},
-                            4);
+    std::vector<por::ItemTemplate> bow_types(45);
+    bow_types[44].properties =
+        por::item_property::fires_arrows | por::item_property::fires_ammunition;
+    auto shooting =
+        arrange({{"Archer", rules::Side::party, {2, 2}, archer},
+                 {"Orc", rules::Side::opposition, {6, 2}, creature(30)}},
+                4, {}, 100, GoldBoxGame::pool_of_radiance, false, false, nullptr, bow_types);
+    for (const bool expect_hit : {true, false})
+    {
+        archer.thac0 = expect_hit ? 0 : 40;
+        auto battle =
+            arrange({{"Archer", rules::Side::party, {2, 2}, archer},
+                     {"Orc", rules::Side::opposition, {6, 2}, creature(30)}},
+                    4, {}, 100, GoldBoxGame::pool_of_radiance, false, false, nullptr, bow_types);
+        for (const std::string_view verb : {"quick", "quick_magic"})
+        {
+            auto probe = battle.module->restore(battle.session->save());
+            check(probe->submit(order(*probe, verb)), "A Quick archer acts");
+            const auto shots = probe->projectile_cues();
+            check(!shots.empty() && shots.front().hit == expect_hit &&
+                      shots.front().missile == rules::Missile::arrow &&
+                      shots.front().from == rules::Cell{2, 2} &&
+                      shots.front().aim == rules::Cell{6, 2},
+                  "Quick reports each real launch, including arrows that miss");
+            auto checkpoint = probe->save();
+            check(battle.module->restore(checkpoint)->projectile_cues().empty(),
+                  "Projectile events are transient and only play once");
+        }
+    }
     std::ofstream shot(folder / "bow_shot.save", std::ios::binary);
     shot << shooting.session->save();
     check(bool(shot), "Write the original bow shot fixture");

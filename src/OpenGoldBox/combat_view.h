@@ -225,6 +225,9 @@ class CombatView : public godot::Control
     void launch_missile(const opengold::rules::Command &command,
                         const opengold::rules::Snapshot &before,
                         const opengold::rules::Snapshot &after);
+    void queue_projectile(opengold::rules::EntityId actor, opengold::rules::Missile missile,
+                          godot::Vector2 from, godot::Vector2 aim, bool hit,
+                          double start_seconds = 0.0);
     [[nodiscard]] godot::Ref<godot::ImageTexture>
     missile_texture(const MissileFlight &flight) const;
 

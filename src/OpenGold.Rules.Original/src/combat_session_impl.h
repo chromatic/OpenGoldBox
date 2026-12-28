@@ -875,6 +875,10 @@ class Session final : public rules::CombatSession
         item_words_ = std::move(words);
     }
 
+    [[nodiscard]] std::span<const rules::ProjectileCue> projectile_cues() const noexcept override
+    {
+        return projectile_cues_;
+    }
     [[nodiscard]] rules::Snapshot snapshot() const override;
     [[nodiscard]] std::vector<rules::Command> legal_commands() const override;
     [[nodiscard]] std::vector<Cell> movement_reach(EntityId actor) const override;
@@ -904,6 +908,7 @@ class Session final : public rules::CombatSession
     EntityId actor_{};
     rules::Outcome outcome_{rules::Outcome::ongoing};
     std::vector<rules::LogEntry> log_;
+    std::vector<rules::ProjectileCue> projectile_cues_;
     // The encounter's morale, 0 to 100, which the opposition's whole strength
     // is weighed against (the script's MORALE_THRESHOLD).
     unsigned morale_threshold_{100};
@@ -1310,6 +1315,7 @@ class Session final : public rules::CombatSession
     [[nodiscard]] std::optional<std::string> attack_verb(const Fighter &attacker,
                                                          const Fighter &target) const;
     [[nodiscard]] bool enemy_next_to(const Fighter &f) const;
+    [[nodiscard]] rules::Missile missile_kind(const Fighter &shooter) const;
     void shoot(Fighter &attacker, Fighter &target);
     bool sweep(Fighter &attacker, Fighter &defender);
     void step_to(Fighter &mover, Cell next);

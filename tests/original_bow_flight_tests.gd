@@ -93,5 +93,46 @@ func check_flight() -> void:
             if before.get_pixel(x, y) != after.get_pixel(x, y):
                 changed = true
     require(changed, "The arrow changes rendered pixels between the shooter and target")
+    await check_quick_flight(combat, false)
+    await check_quick_flight(combat, true)
     print("Original bow flight passed")
     quit(0)
+
+
+func check_quick_flight(combat: Control, magic: bool) -> void:
+    require(combat.load_original_check(fixtures.path_join("bow_shot.save"), 0),
+        "Quick uses the same Original Rules bow fixture")
+    combat.set_process(false)
+    combat.get_node("%TakeControl").pressed.emit()
+    var magic_toggle: Button = combat.get_node("%QuickMagic")
+    if magic_toggle.text.ends_with("On") != magic:
+        magic_toggle.pressed.emit()
+    combat.get_node("CombatLayout").call("center_on", Vector2i(TARGET), 1.0)
+    await settle(4)
+    combat.get_node("%Quick").pressed.emit()
+    combat.set_process(true)
+    for frame in 180:
+        if not combat.missiles_in_flight().is_empty():
+            break
+        await process_frame
+    var flights: Array = combat.missiles_in_flight()
+    require(not flights.is_empty() and flights[0].missile == "arrow" and
+        flights[0].from == Vector2(2.5, 2.5) and flights[0].target == TARGET,
+        "Quick bow shots expose their actual origin and target, magic %s" % magic)
+    var before := capture()
+    await settle(12)
+    combat.set_process(false)
+    var rendered: Array = combat.battlefield_visuals()["missiles"]
+    require(not rendered.is_empty(), "Quick shows the arrow during flight")
+    var center: Vector2 = rendered[0].center
+    require(center.x > 3.5 and center.x < TARGET.x, "The Quick arrow travels toward its target")
+    var canvas: Control = combat.get_node("BattlefieldScroll/Canvas")
+    var tile: float = combat.cell_pixels()
+    var transform := root.get_final_transform() * canvas.get_global_transform_with_canvas()
+    var point := Vector2i(transform * (center * tile))
+    var after := capture()
+    var changed := false
+    for y in range(point.y - 4, point.y + 5):
+        for x in range(point.x - 8, point.x + 9):
+            changed = changed or before.get_pixel(x, y) != after.get_pixel(x, y)
+    require(changed, "Quick draws real arrow pixels on the battlefield")

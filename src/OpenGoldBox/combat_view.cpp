@@ -2928,11 +2928,7 @@ void CombatView::launch_missile(const Command &command, const Snapshot &before,
     const bool hit = after.reaction_pending ||
                      target->hit_points + target->temporary_hp.amount <
                          target_before->hit_points + target_before->temporary_hp.amount;
-    const auto to = hit ? aim : aim + line.normalized() * missile_miss_squares;
-    missile_flights_.push_back(
-        {command.actor, missile, from, to, aim, 0.0,
-         std::max(missile_shortest_seconds,
-                  static_cast<double>(from.distance_to(to)) / missile_squares_per_second)});
+    queue_projectile(command.actor, missile, from, aim, hit);
     if (shooter->side != rules::Side::party)
     {
         // So a shot from art that shows no such weapon can be traced afterwards.
@@ -2943,6 +2939,21 @@ void CombatView::launch_missile(const Command &command, const Snapshot &before,
                                 : "staged or melee") +
                            " weapon set");
     }
+}
+
+void CombatView::queue_projectile(EntityId actor, Missile missile, Vector2 from, Vector2 aim,
+                                  bool hit, double start_seconds)
+{
+    const auto line = aim - from;
+    if (line.length() <= 0.0F || missile_art_.arrow[0].is_null())
+    {
+        return;
+    }
+    const auto to = hit ? aim : aim + line.normalized() * missile_miss_squares;
+    missile_flights_.push_back(
+        {actor, missile, from, to, aim, start_seconds,
+         std::max(missile_shortest_seconds,
+                  static_cast<double>(from.distance_to(to)) / missile_squares_per_second)});
 }
 
 Ref<ImageTexture> CombatView::missile_texture(const MissileFlight &flight) const
@@ -2965,6 +2976,10 @@ Array CombatView::missiles_in_flight() const
     Array flights;
     for (const auto &flight : missile_flights_)
     {
+        if (flight.elapsed < 0)
+        {
+            continue;
+        }
         Dictionary entry;
         entry["actor"] = static_cast<std::int64_t>(flight.actor);
         entry["missile"] = missile_name(flight.missile);
@@ -3326,7 +3341,29 @@ void CombatView::act(Command command)
             {
                 sound = hit ? 7 : 9;
             }
-            launch_missile(command, before, after);
+            if (command.verb == "quick" || command.verb == "quick_magic")
+            {
+                const auto center = [](Cell cell, Footprint size)
+                {
+                    return Vector2(
+                        static_cast<real_t>(cell.x) + static_cast<real_t>(size.width) / 2,
+                        static_cast<real_t>(cell.y) + static_cast<real_t>(size.height) / 2);
+                };
+                for (const auto &cue : demo_->combat().projectile_cues())
+                {
+                    const double start =
+                        missile_flights_.empty()
+                            ? 0.0
+                            : missile_flights_.back().elapsed - missile_flights_.back().seconds;
+                    queue_projectile(cue.shooter, cue.missile, center(cue.from, cue.shooter_size),
+                                     center(cue.aim, cue.target_size), cue.hit,
+                                     std::min(0.0, start));
+                }
+            }
+            else
+            {
+                launch_missile(command, before, after);
+            }
             launch_spell_effects(command, before, after);
             if (sound)
             {
@@ -5374,6 +5411,10 @@ Dictionary CombatView::battlefield_visuals()
     Array missiles;
     for (const auto &flight : missile_flights_)
     {
+        if (flight.elapsed < 0)
+        {
+            continue;
+        }
         Dictionary entry;
         entry["center"] = flight.from.lerp(
             flight.to, static_cast<float>(std::min(flight.elapsed / flight.seconds, 1.0)));

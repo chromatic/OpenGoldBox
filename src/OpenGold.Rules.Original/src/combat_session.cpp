@@ -867,6 +867,17 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
         ground_attack(attacker, defender);
         return;
     }
+    const auto missile =
+        ranged && attacker.side == Side::party ? missile_kind(attacker) : rules::Missile::none;
+    const auto show_projectile = [&](bool hit)
+    {
+        if (missile != rules::Missile::none)
+        {
+            projectile_cues_.push_back({attacker.id, defender.id, missile, attacker.cell,
+                                        defender.cell, attacker.footprint, defender.footprint,
+                                        hit});
+        }
+    };
     const bool later_backstab = treasures() || kit() || native_weighs_spells();
     const int turns_while_below = curse_engine() || later_backstab ? 2 : 3;
     if (defender.flank_count < turns_while_below && !from_behind)
@@ -922,6 +933,7 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
                             sight_penalty;
     if (defender.helpless())
     {
+        show_projectile(true);
         slay_helpless(attacker, defender);
         return;
     }
@@ -968,6 +980,7 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
             if ((aside || !attack_hits(natural, attacker.numbers.thac0, armor_class, modifier)) &&
                 !defender.helpless())
             {
+                show_projectile(false);
                 Message miss{"{attacker} misses {name}.",
                              {{"attacker", attacker.name}, {"name", defender.name}}};
                 if (!ranged)
@@ -977,6 +990,7 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
                 log(std::move(miss));
                 continue;
             }
+            show_projectile(true);
             // A Secret creature that swallows whole does so on a natural 20,
             // before the blow lands (EffSwallowWhole, at its damage).
             if (attacker.has(effect::swallows_whole) && natural == 20)
@@ -1236,6 +1250,25 @@ bool Session::enemy_next_to(const Fighter &f) const
                        {
                            return other.side != f.side && other.able() && adjacent(f, other);
                        });
+}
+
+rules::Missile Session::missile_kind(const Fighter &shooter) const
+{
+    const auto type = static_cast<std::size_t>(shooter.numbers.weapon_type);
+    if (shooter.numbers.missile && !shooter.numbers.missile->thrown && type < item_types_.size())
+    {
+        namespace bit = por::item_property;
+        const auto &launcher = item_types_[type];
+        if (launcher.has(bit::fires_arrows) || launcher.has(bit::fires_quarrels))
+        {
+            return rules::Missile::arrow;
+        }
+        if (launcher.has(bit::fires_ammunition))
+        {
+            return rules::Missile::stone;
+        }
+    }
+    return rules::Missile::none;
 }
 
 // A missile attack spends a shot for each attack made (cbtacts.pas, MakeAttack).
@@ -8768,20 +8801,7 @@ rules::Snapshot Session::snapshot() const
             state.combatants.push_back(std::move(view));
             continue;
         }
-        const auto weapon_type = static_cast<std::size_t>(f->numbers.weapon_type);
-        if (f->numbers.missile && !f->numbers.missile->thrown && weapon_type < item_types_.size())
-        {
-            namespace bit = por::item_property;
-            const auto &launcher = item_types_[weapon_type];
-            if (launcher.has(bit::fires_arrows) || launcher.has(bit::fires_quarrels))
-            {
-                view.ranged_missile = rules::Missile::arrow;
-            }
-            else if (launcher.has(bit::fires_ammunition))
-            {
-                view.ranged_missile = rules::Missile::stone;
-            }
-        }
+        view.ranged_missile = missile_kind(*f);
         // What is left of a party member's items, for the game to trim its
         // inventory to: an item gone is 0, a scroll the bits of its spells
         // not read.
@@ -9306,6 +9326,7 @@ bool Session::submit(const rules::Command &command)
     {
         return false;
     }
+    projectile_cues_.clear();
     if (command.verb == "continue_battle")
     {
         ++revision_;

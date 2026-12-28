@@ -1447,6 +1447,17 @@ struct AreaCreatureTerms
 [[nodiscard]] bool better_area_aim(const AreaSpellJudgement &first,
                                    const AreaSpellJudgement &second) noexcept;
 
+// The visible facts of an individual shot, including shots that happened
+// within a single command for a whole computer-controlled turn.
+struct ProjectileCue
+{
+    EntityId shooter{}, target{};
+    Missile missile{};
+    Cell from, aim;
+    Footprint shooter_size, target_size;
+    bool hit{};
+};
+
 class CombatSession
 {
   public:
@@ -1466,6 +1477,13 @@ class CombatSession
     [[nodiscard]] virtual std::optional<std::vector<Cell>> preview_area(const Command &, Cell) const
     {
         return std::nullopt;
+    }
+
+    // A successful command replaces the last command's cues. They are
+    // transient and never part of a saved encounter.
+    [[nodiscard]] virtual std::span<const ProjectileCue> projectile_cues() const noexcept
+    {
+        return {};
     }
 
     virtual bool submit(const Command &command) = 0;
