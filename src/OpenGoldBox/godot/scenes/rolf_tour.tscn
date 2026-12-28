@@ -19,6 +19,9 @@
 [ext_resource type="Script" path="res://scenes/minimap_legend.gd" id="15_minimap_legend"]
 [ext_resource type="Script" path="res://scenes/minimap_tooltip.gd" id="16_minimap_tooltip"]
 
+[sub_resource type="StyleBoxEmpty" id="RankHeadingPadding"]
+content_margin_bottom = 2.0
+
 [node name="RolfTour" type="RolfTourView"]
 texture_filter = 1
 layout_mode = 3
@@ -262,13 +265,19 @@ theme_type_variation = &"GridContainerGap8"
 [node name="FrontRank" type="Label" parent="Layout/Page/Body/Main/Top/PartyColumn/PartyList/Rows"]
 visible = false
 layout_mode = 2
+size_flags_vertical = 1
+theme_override_styles/normal = SubResource("RankHeadingPadding")
 theme_type_variation = &"LabelGoldText16"
+vertical_alignment = 2
 text = "Front Rank"
 
 [node name="RearRank" type="Label" parent="Layout/Page/Body/Main/Top/PartyColumn/PartyList/Rows"]
 visible = false
 layout_mode = 2
+size_flags_vertical = 1
+theme_override_styles/normal = SubResource("RankHeadingPadding")
 theme_type_variation = &"LabelGoldText16"
+vertical_alignment = 2
 text = "Rear Rank"
 
 [node name="Member0" type="Button" parent="Layout/Page/Body/Main/Top/PartyColumn/PartyList/Rows"]
@@ -356,6 +365,7 @@ metadata/max_length = 430.0
 [node name="Coordinates" type="Label" parent="Layout/Page/Body/Main/Top/Side"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_override_styles/normal = SubResource("RankHeadingPadding")
 theme_type_variation = &"LabelText16"
 autowrap_mode = 3
 

@@ -82,6 +82,18 @@ func check_ranks(scene: Control) -> void:
             fail("Minimap %s and readout %s must align with card %s and heading %s" %
                 [map, readout.get_global_rect(), top_card.get_global_rect(), front.get_global_rect()])
             return
+        var rear_card: Button = rows.get_node("Member%d" % half)
+        for pair in [[front, top_card], [rear, rear_card]]:
+            var heading: Label = pair[0]
+            var card: Button = pair[1]
+            var line_bottom := heading.get_global_rect().end.y - heading.get_theme_stylebox("normal").get_margin(SIDE_BOTTOM)
+            if heading.vertical_alignment != VERTICAL_ALIGNMENT_BOTTOM or \
+                    absf(card.get_global_rect().position.y - line_bottom - 10.0) > 1.0:
+                return fail("%s must sit ten pixels above its first card: heading %s, line bottom %s, card %s, alignment %s" %
+                    [heading.name, heading.get_global_rect(), line_bottom, card.get_global_rect(), heading.vertical_alignment])
+        if rows.columns == 2 and absf(front.get_global_rect().end.y - rear.get_global_rect().end.y) > 1.0:
+            return fail("Front and Rear Rank must share a baseline: %s and %s" %
+                [front.get_global_rect(), rear.get_global_rect()])
         if rows.columns == 2:
             for index in range(half):
                 var first: Button = rows.get_node("Member%d" % index)
@@ -254,6 +266,7 @@ func run_checks() -> void:
                         TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE)
                     if size.y + padding.y > key.size.y:
                         return fail("Navigation key %s clips its French label at 200%%" % name)
+            await check_ranks(scene)
             TranslationServer.set_locale(locale)
             display.set_text_size(100)
             await settle()

@@ -229,8 +229,9 @@ func fit_party_columns() -> void:
     var coordinates: Label = get_node("%Coordinates")
     front.custom_minimum_size.y = coordinates.get_minimum_size().y
     var ranks_height := front.get_combined_minimum_size().y
-    if rows.columns == 1 and rear.visible:
-        ranks_height += rear.get_minimum_size().y
+    if rear.visible:
+        var rear_height := rear.get_combined_minimum_size().y
+        ranks_height = maxf(ranks_height, rear_height) if rows.columns == 2 else ranks_height + rear_height
     # The dialogue is below the same eight-slot roster with or without hirelings.
     var row_count := 4 if rows.columns == 2 else 8
     var gap := rows.get_theme_constant("v_separation")
