@@ -1,7 +1,8 @@
 extends Button
 
-# A party member's card, the only one: the exploration list and the combat
-# sidebar (combat_party_rows.gd) both show it, filled by party_card.cpp. The
+# A party member's card, the only one: the exploration list, the combat
+# sidebar (combat_party_rows.gd) and the party screen's roster
+# (party_roster.gd) all show it, filled by party_card.cpp. The
 # portrait keeps one size on every card of a list, with the health bar at its
 # right and the text beside them; the Armor Class stands in the corner. The
 # last line is for readiness and effects, and stays blank without any.
@@ -27,7 +28,9 @@ var accept_opens_sheet := true
 var _card := {}
 var _preferred_height := 0.0
 var _party_slot := -1
-var _drop_source := -1
+# Where a member dragged over the card would land: above it (-1), below it
+# (1) or not here (0).
+var _drop_edge := 0
 var _name_label: Label
 var _armor_class: Label
 var _text: Label
@@ -43,7 +46,7 @@ func _ready() -> void:
     _status = _add_label("Status")
     _status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
     resized.connect(_layout_card)
-    theme_changed.connect(_format_card, CONNECT_DEFERRED)
+    theme_changed.connect(format_card, CONNECT_DEFERRED)
 
 
 func _add_label(label_name: String) -> Label:
@@ -60,10 +63,22 @@ func _add_label(label_name: String) -> Label:
 # knows: selected, leader, hostile, acting, quick.
 func show_member(card: Dictionary) -> void:
     _card = card
-    theme_type_variation = &"SelectedMemberRow" if card.get("selected", false) else &"ButtonText16"
+    mark_selected(card.get("selected", false))
     accessibility_name = _title()
     accessibility_description = "%s\n%s" % [card.get("armor_class", ""), card.get("vitals", "")]
-    _format_card()
+    format_card()
+
+
+func mark_selected(selected: bool) -> void:
+    theme_type_variation = &"SelectedMemberRow" if selected else &"ButtonText16"
+
+
+# For a list that takes the mouse in the card's place.
+func mark_hovered(hovered: bool) -> void:
+    if hovered:
+        add_theme_stylebox_override("normal", get_theme_stylebox("hover"))
+    else:
+        remove_theme_stylebox_override("normal")
 
 
 # Anywhere on the card, the hit points and conditions.
@@ -83,7 +98,7 @@ func _title() -> String:
     return title if acting.is_empty() else title + "  ·  " + acting
 
 
-func _format_card() -> void:
+func format_card() -> void:
     if not is_instance_valid(_text) or _card.is_empty():
         return
     var font_size := get_theme_font_size("font_size")
@@ -273,23 +288,27 @@ func _get_drag_data(_position: Vector2) -> Variant:
     return {"exploration_member_slot": _party_slot}
 
 
+func mark_drop(edge: int) -> void:
+    if _drop_edge != edge:
+        _drop_edge = edge
+        queue_redraw()
+
+
 func _can_drop_data(_position: Vector2, data: Variant) -> bool:
     var source: int = int(data.get("exploration_member_slot", -1)) if data is Dictionary else -1
-    _drop_source = source if _party_slot >= 0 and source != _party_slot else -1
-    queue_redraw()
-    return _drop_source >= 0
+    var lands_here := _party_slot >= 0 and source >= 0 and source != _party_slot
+    mark_drop(0 if not lands_here else 1 if source < _party_slot else -1)
+    return lands_here
 
 
 func _drop_data(_position: Vector2, data: Variant) -> void:
-    _drop_source = -1
+    mark_drop(0)
     member_reordered.emit(int(data["exploration_member_slot"]), _party_slot)
-    queue_redraw()
 
 
 func _notification(what: int) -> void:
     if what == NOTIFICATION_DRAG_END or what == NOTIFICATION_MOUSE_EXIT:
-        _drop_source = -1
-        queue_redraw()
+        mark_drop(0)
 
 
 func _draw() -> void:
@@ -303,6 +322,6 @@ func _draw() -> void:
         draw_texture_rect(picture, Rect2(frame.position + (frame.size - painted) / 2, painted), false)
     draw_rect(health_rect(), get_theme_color("combat_hp_track", "OpenGoldPalette"))
     draw_rect(health_fill_rect(), get_theme_color("combat_hp_fill", "OpenGoldPalette"))
-    if _drop_source >= 0:
-        var y := size.y - 2 if _drop_source < _party_slot else 2.0
+    if _drop_edge != 0:
+        var y := size.y - 2 if _drop_edge > 0 else 2.0
         draw_line(Vector2(0, y), Vector2(size.x, y), get_theme_color("gold", "OpenGoldPalette"), 3.0)

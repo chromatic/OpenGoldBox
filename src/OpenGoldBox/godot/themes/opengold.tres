@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=33 format=3]
+[gd_resource type="Theme" load_steps=34 format=3]
 
 [sub_resource type="FontVariation" id="bold_font"]
 variation_embolden = 0.6
@@ -460,6 +460,8 @@ corner_radius_top_right = 5
 corner_radius_bottom_right = 5
 corner_radius_bottom_left = 5
 
+[sub_resource type="StyleBoxEmpty" id="card_row"]
+
 [resource]
 BoxContainer/constants/separation = 4
 HBoxContainer/constants/separation = 4
@@ -533,6 +535,14 @@ CreationChoices/constants/v_separation = 18
 CreationChoices/font_sizes/font_size = 20
 LevelUpRoster/base_type = &"ItemList"
 LevelUpRoster/constants/v_separation = 8
+LevelUpRoster/styles/selected = SubResource("card_row")
+LevelUpRoster/styles/selected_focus = SubResource("card_row")
+LevelUpRoster/styles/hovered = SubResource("card_row")
+LevelUpRoster/styles/hovered_selected = SubResource("card_row")
+LevelUpRoster/styles/hovered_selected_focus = SubResource("card_row")
+LevelUpRoster/styles/cursor = SubResource("card_row")
+LevelUpRoster/styles/cursor_unfocused = SubResource("card_row")
+LevelUpRoster/colors/guide_color = Color(0, 0, 0, 0)
 CreationWarning/constants/line_spacing = -3
 CreationAbility/base_type = &"Button"
 CreationAbility/font_sizes/font_size = 13
@@ -618,10 +628,6 @@ OpenGoldMetrics/constants/combat_spiritual_radius_percent = 30
 OpenGoldMetrics/constants/combat_flame_radius_percent = 40
 OpenGoldMetrics/constants/combat_guardian_radius_percent = 45
 OpenGoldMetrics/constants/tour_wall_vertical_percent = 120
-OpenGoldMetrics/constants/party_arrow_gap = 16
-OpenGoldMetrics/constants/party_roster_portrait_size = 110
-OpenGoldMetrics/constants/party_creation_portrait_size = 132
-OpenGoldMetrics/constants/party_arrow_right_inset = 8
 OpenGoldMetrics/constants/screenshot_notice_margin = 20
 OpenGoldMetrics/constants/screenshot_notice_max_width = 800
 OpenGoldMetrics/constants/combat_hover_offset_x = 18

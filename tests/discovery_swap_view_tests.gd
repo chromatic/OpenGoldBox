@@ -41,7 +41,7 @@ func run_checks() -> void:
     for locale in ["en", "es"]:
         TranslationServer.set_locale(locale)
         change_scene_to_file("res://scenes/character_creation.tscn"); await settle(); await press("Party"); await load_fixture_slot(SLOT)
-        await press("PartyPanel/Roster/Advance1")
+        await press("PartyPanel/Roster/Member1/Advance")
         var level: Window = current_scene.get_node("LevelUp")
         require(level.visible and "7" in level.get_node("Title").text, "Level 7 opens")
         await to_swaps(level)
@@ -60,7 +60,7 @@ func run_checks() -> void:
         require(not level.visible, "The level-up completes")
         if locale == "en":
             # Level 8's Replace page lists the new discovery, not the old one.
-            await press("PartyPanel/Roster/Advance1")
+            await press("PartyPanel/Roster/Member1/Advance")
             await to_swaps(level)
             var now := items(level.get_node("SwapPage/SwapDiscovery"))
             require("ice_storm" in now and not old in now, "The new discovery is known: " + str(now))

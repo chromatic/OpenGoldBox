@@ -351,7 +351,8 @@ func countdown() -> void:
 	var roster: ItemList = node("PartyPanel/Roster")
 	require(roster.item_count == 1, "The character joins the party")
 	for fact in ["Mira Kade", "Desert Runner", "Warrior"]:
-		require(" ".join(roster._members[0]).contains(TranslationServer.translate(fact)), "The roster identifies " + fact)
+		require((roster.card_at(0).get_node("Name").text + roster.card_at(0).get_node("Detail").text).contains(TranslationServer.translate(fact)),
+			"The roster identifies " + fact)
 	var member: RichTextLabel = node("PartyPanel/Sheet")
 	require(member.is_visible_in_tree() and not node("PartyPanel/CharacterSheet").visible,
 		"Buck Rogers keeps the text member sheet on the party page")

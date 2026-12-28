@@ -56,7 +56,7 @@ func run_checks() -> void:
                 root.size = size; await settle(); await capture("acquisition-" + locale + "-" + str(size.x), modal)
             modal.get_node("Confirm").grab_focus(); await key(modal, KEY_ENTER)
             require(not modal.visible, "Keyboard confirmation applies level three")
-            current_scene.get_node("PartyPanel/Roster/Advance1").pressed.emit(); await settle()
+            current_scene.get_node("PartyPanel/Roster/Member1/Advance").pressed.emit(); await settle()
             require(modal.visible and "4" in modal.get_node("Title").text, "Confirmed Fighter is now ready for level four")
             continue
         change_scene_to_file("res://scenes/combat_demo.tscn"); await settle()

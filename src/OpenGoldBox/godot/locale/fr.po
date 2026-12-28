@@ -35,7 +35,7 @@ msgstr "   Acier du groupe {gold}   PX {xp}"
 msgid "   THAC0 {thac0}"
 msgstr "   TAC0 {thac0}"
 
-#: src/OpenGoldBox/party_preview.cpp:753
+#: src/OpenGoldBox/party_preview.cpp:751
 msgid " (Reserve)"
 msgstr " (Réserve)"
 
@@ -1120,35 +1120,35 @@ msgstr "Importer un personnage depuis Pool of Radiance ou Curse"
 msgid "Add character from Secret of the Silver Blades"
 msgstr "Importer un personnage depuis Secret of the Silver Blades"
 
-#: src/OpenGoldBox/party_preview.cpp:823
+#: src/OpenGoldBox/party_preview.cpp:819
 msgid "Add from Champions"
 msgstr "Importer depuis Champions"
 
-#: src/OpenGoldBox/party_preview.cpp:821
+#: src/OpenGoldBox/party_preview.cpp:817
 msgid "Add from Countdown"
 msgstr "Importer depuis Countdown"
 
-#: src/OpenGoldBox/party_preview.cpp:820
+#: src/OpenGoldBox/party_preview.cpp:816
 msgid "Add from Curse"
 msgstr "Importer depuis Curse"
 
-#: src/OpenGoldBox/party_preview.cpp:824
+#: src/OpenGoldBox/party_preview.cpp:820
 msgid "Add from Death Knights"
 msgstr "Importer depuis Death Knights"
 
-#: src/OpenGoldBox/party_preview.cpp:819
+#: src/OpenGoldBox/party_preview.cpp:815
 msgid "Add from Gateway"
 msgstr "Importer depuis Gateway"
 
-#: src/OpenGoldBox/godot/scenes/party_panel.tscn:167
+#: src/OpenGoldBox/godot/scenes/party_panel.tscn:165
 msgid "Add from Pool of Radiance"
 msgstr "Importer depuis Pool of Radiance"
 
-#: src/OpenGoldBox/party_preview.cpp:825
+#: src/OpenGoldBox/party_preview.cpp:821
 msgid "Add from Pool or Curse"
 msgstr "Importer depuis Pool ou Curse"
 
-#: src/OpenGoldBox/party_preview.cpp:822
+#: src/OpenGoldBox/party_preview.cpp:818
 msgid "Add from Secret"
 msgstr "Importer depuis Secret"
 
@@ -1160,7 +1160,7 @@ msgstr "Ajouter un pack local…"
 msgid "Add proficiency to Initiative; optionally swap Initiative with an eligible ally before the first turn."
 msgstr "Ajoutez votre bonus de maîtrise à l’initiative. Avant le premier tour, vous pouvez échanger votre initiative avec celle d’un allié admissible."
 
-#: src/OpenGoldBox/godot/scenes/character_creation.tscn:1276 src/OpenGoldBox/godot/scenes/character_creation.tscn:1663 src/OpenGoldBox/godot/scenes/character_creation.tscn:1797 src/OpenGoldBox/party_preview.cpp:1450
+#: src/OpenGoldBox/godot/scenes/character_creation.tscn:1276 src/OpenGoldBox/godot/scenes/character_creation.tscn:1663 src/OpenGoldBox/godot/scenes/character_creation.tscn:1797 src/OpenGoldBox/party_preview.cpp:1446
 msgid "Add to party"
 msgstr "Ajouter au groupe"
 
@@ -1684,7 +1684,7 @@ msgstr "Épée arcanique"
 msgid "Arcane Sword attack"
 msgstr "Attaque de l’épée arcanique"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:1431 src/OpenGoldBox/level_up_view.cpp:558 src/OpenGoldBox/level_up_view.cpp:580
+#: src/OpenGold.Rules.Srd5/src/module.cpp:1431 src/OpenGoldBox/level_up_view.cpp:537 src/OpenGoldBox/level_up_view.cpp:559
 msgid "Archery"
 msgstr "Tir à l’arc"
 
@@ -2165,7 +2165,7 @@ msgstr "Hébétement"
 msgid "Begin"
 msgstr "Commencer"
 
-#: src/OpenGoldBox/godot/scenes/party_panel.tscn:141 src/OpenGoldBox/party_preview.cpp:1893 src/OpenGoldBox/party_preview.cpp:809
+#: src/OpenGoldBox/godot/scenes/party_panel.tscn:139 src/OpenGoldBox/party_preview.cpp:1889 src/OpenGoldBox/party_preview.cpp:805
 msgid "Begin Adventuring"
 msgstr "Partir à l’aventure"
 
@@ -2992,7 +2992,7 @@ msgstr "Compétences de carrière"
 msgid "Careful Spell"
 msgstr "Sort prudent"
 
-#: src/OpenGoldBox/character_sheet_data.cpp:274 src/OpenGoldBox/character_sheet_model.cpp:562 src/OpenGoldBox/combat_view.cpp:2352 src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/party_preview.cpp:925 src/OpenGoldBox/town_sheet_dialog.cpp:179
+#: src/OpenGoldBox/character_sheet_data.cpp:274 src/OpenGoldBox/character_sheet_model.cpp:562 src/OpenGoldBox/combat_view.cpp:2352 src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/party_preview.cpp:921 src/OpenGoldBox/town_sheet_dialog.cpp:179
 msgid "Carried"
 msgstr "Dans le paquetage"
 
@@ -3230,7 +3230,7 @@ msgstr "Chance"
 msgid "Change [C]"
 msgstr "Modifier [C]"
 
-#: src/OpenGoldBox/party_preview.cpp:845
+#: src/OpenGoldBox/party_preview.cpp:841
 msgid "Change a character's ability scores and Hit Points before it gains its first experience."
 msgstr "Modifiez les valeurs de caractéristique et les points de vie du personnage avant qu’il gagne son premier point d’expérience."
 
@@ -3286,7 +3286,7 @@ msgstr "Chaotique Neutre"
 msgid "Character"
 msgstr "Personnage"
 
-#: src/OpenGoldBox/godot/scenes/party_panel.tscn:161
+#: src/OpenGoldBox/godot/scenes/party_panel.tscn:159
 msgid "Character Pool"
 msgstr "Réserve de personnages"
 
@@ -3302,7 +3302,7 @@ msgstr "Fiche de personnage"
 msgid "Character art could not be loaded. Restart with --reset-game-path to choose your Pool of Radiance folder."
 msgstr "Impossible de charger les illustrations des personnages. Redémarrez avec --reset-game-path pour choisir votre dossier de Pool of Radiance."
 
-#: src/OpenGoldBox/godot/scenes/party_panel.tscn:146
+#: src/OpenGoldBox/godot/scenes/party_panel.tscn:144
 msgid "Character creation"
 msgstr "Création de personnage"
 
@@ -4472,11 +4472,11 @@ msgstr "Création de mort-vivant"
 msgid "Create a character before saving"
 msgstr "Créez un personnage avant de le sauvegarder"
 
-#: src/OpenGoldBox/party_preview.cpp:767
+#: src/OpenGoldBox/party_preview.cpp:763
 msgid "Create a character, finish its sheet, then Add to party.\n\nA party holds six characters, and up to two others may join it on the way. Removed members remain in the roster."
 msgstr "Créez un personnage, terminez sa fiche, puis choisissez « Ajouter au groupe ».\n\nUn groupe comprend jusqu’à six personnages. Deux compagnons peuvent les rejoindre en chemin. Les personnages retirés du groupe restent disponibles dans la réserve."
 
-#: src/OpenGoldBox/godot/scenes/party_panel.tscn:111
+#: src/OpenGoldBox/godot/scenes/party_panel.tscn:109
 msgid "Create character"
 msgstr "Créer un personnage"
 
@@ -4841,11 +4841,11 @@ msgstr[1] "Retirez les {count} points restants pour continuer."
 msgid "Default wake time: {time} (no shop schedule)."
 msgstr "Heure de réveil par défaut : {time} (aucun horaire des commerces)."
 
-#: src/OpenGoldBox/party_preview.cpp:2411
+#: src/OpenGoldBox/party_preview.cpp:2407
 msgid "Defeat"
 msgstr "Défaite"
 
-#: src/OpenGoldBox/party_preview.cpp:2496
+#: src/OpenGoldBox/party_preview.cpp:2492
 msgid "Defeat test"
 msgstr "Test de défaite"
 
@@ -4857,7 +4857,7 @@ msgstr "Invisibilité de la cible"
 msgid "Defender's Aurak bonus"
 msgstr "Bonus d’Aurak de la cible"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:1424 src/OpenGoldBox/level_up_view.cpp:493
+#: src/OpenGold.Rules.Srd5/src/module.cpp:1424 src/OpenGoldBox/level_up_view.cpp:472
 msgid "Defense"
 msgstr "Défense"
 
@@ -5570,7 +5570,7 @@ msgstr "Résistance naine"
 msgid "Dwarven Toughness"
 msgstr "Robustesse naine"
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:649 src/OpenGold.Rules.Srd5/src/module.cpp:2077 src/OpenGold.Rules.Srd5/src/session_movement.cpp:1032 src/OpenGoldBox/level_up_view.cpp:429
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:649 src/OpenGold.Rules.Srd5/src/module.cpp:2077 src/OpenGold.Rules.Srd5/src/session_movement.cpp:1032 src/OpenGoldBox/level_up_view.cpp:408
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Dwarven Toughness: +{hp} maximum HP."
 msgstr "Robustesse naine : +{hp} au maximum de PV."
@@ -5597,19 +5597,19 @@ msgstr "Chaque gain d'expérience est divisé par {count}. Le personnage garde u
 msgid "Each member gains {points} experience points."
 msgstr "Chaque membre gagne {points} points d’expérience."
 
-#: src/OpenGoldBox/party_preview.cpp:710
+#: src/OpenGoldBox/party_preview.cpp:711
 msgid "Each new character brings 1,000 credits and its two free items. Save game keeps this party to play on later."
 msgstr "Chaque nouveau personnage apporte 1 000 crédits et deux objets gratuits. Sauvegardez la partie pour reprendre l’aventure plus tard avec ce groupe."
 
-#: src/OpenGoldBox/party_preview.cpp:704
+#: src/OpenGoldBox/party_preview.cpp:705
 msgid "Each new character brings 3d6 × 10 gold pieces. Save game keeps this party to play on later."
 msgstr "Chaque nouveau personnage apporte 3d6 × 10 pièces d’or. Sauvegardez la partie pour reprendre l’aventure plus tard avec ce groupe."
 
-#: src/OpenGoldBox/party_preview.cpp:715
+#: src/OpenGoldBox/party_preview.cpp:716
 msgid "Each new character brings starting steel and equipment for this campaign. Save game keeps this party to play on later."
 msgstr "Chaque nouveau personnage apporte les pièces d’acier et l’équipement de départ prévus pour cette campagne. Sauvegardez la partie pour reprendre l’aventure plus tard avec ce groupe."
 
-#: src/OpenGoldBox/party_preview.cpp:732
+#: src/OpenGoldBox/party_preview.cpp:733
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Each new character brings {amount} gold."
 msgstr "Chaque nouveau personnage apporte {amount} pièces d’or."
@@ -6036,7 +6036,7 @@ msgstr "Équipé"
 msgid "Equipped / "
 msgstr "Équipement / "
 
-#: src/OpenGoldBox/party_preview.cpp:979 src/OpenGoldBox/rolf_tour_view.cpp:1997
+#: src/OpenGoldBox/party_preview.cpp:975 src/OpenGoldBox/rolf_tour_view.cpp:1997
 msgid "Equipped."
 msgstr "Équipé."
 
@@ -6156,7 +6156,7 @@ msgstr "Souffler (Souffle du dragon)"
 msgid "Exit"
 msgstr "Quitter"
 
-#: src/OpenGoldBox/party_preview.cpp:2419
+#: src/OpenGoldBox/party_preview.cpp:2415
 msgid "Exit to OS"
 msgstr "Quitter le jeu"
 
@@ -6518,7 +6518,7 @@ msgstr "Filtrer par"
 msgid "Final score"
 msgstr "Valeur finale"
 
-#: src/OpenGoldBox/character_sheet_view.cpp:125 src/OpenGoldBox/level_up_view.cpp:421
+#: src/OpenGoldBox/character_sheet_view.cpp:125 src/OpenGoldBox/level_up_view.cpp:400
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Final score: {score}"
 msgstr "Score final : {score}"
@@ -6573,7 +6573,7 @@ msgstr "Terminez de lancer {spell}. Cliquez sur une cible en surbrillance ou ouv
 msgid "Finish casting {spell}. Open Spell options (C)."
 msgstr "Terminez de lancer {spell}. Ouvrez Options du sort (C)."
 
-#: src/OpenGoldBox/party_preview.cpp:2188
+#: src/OpenGoldBox/party_preview.cpp:2184
 msgid "Finish combat, dialogue or shopping before returning to the party."
 msgstr "Terminez le combat, la conversation ou vos achats avant de revenir au groupe."
 
@@ -8453,7 +8453,7 @@ msgstr "Intuition"
 msgid "Inspect the selected character's inventory (I), or the acting character's inventory (U)."
 msgstr "Consultez l’inventaire du personnage sélectionné (I) ou du personnage qui joue (U)."
 
-#: src/OpenGoldBox/party_preview.cpp:2187
+#: src/OpenGoldBox/party_preview.cpp:2183
 msgid "Inspect your party and equipment."
 msgstr "Consultez les fiches et l’équipement du groupe."
 
@@ -8581,7 +8581,7 @@ msgstr "Le terrain d’invocation dans la sauvegarde du combat est incorrect"
 msgid "Invalid wrapped summoning checkpoint"
 msgstr "Les données de combat de la sauvegarde d’invocation sont incorrectes"
 
-#: src/OpenGoldBox/character_sheet_data.cpp:281 src/OpenGoldBox/character_sheet_text.cpp:298 src/OpenGoldBox/character_sheet_text.cpp:542 src/OpenGoldBox/creation_sheet.cpp:161 src/OpenGoldBox/godot/scenes/character_creation.tscn:1551 src/OpenGoldBox/godot/scenes/party_inventory.tscn:6 src/OpenGoldBox/godot/scenes/party_panel.tscn:204 src/OpenGoldBox/godot/scenes/rolf_tour.tscn:480
+#: src/OpenGoldBox/character_sheet_data.cpp:281 src/OpenGoldBox/character_sheet_text.cpp:298 src/OpenGoldBox/character_sheet_text.cpp:542 src/OpenGoldBox/creation_sheet.cpp:161 src/OpenGoldBox/godot/scenes/character_creation.tscn:1551 src/OpenGoldBox/godot/scenes/party_inventory.tscn:6 src/OpenGoldBox/godot/scenes/party_panel.tscn:202 src/OpenGoldBox/godot/scenes/rolf_tour.tscn:480
 msgid "Inventory"
 msgstr "Inventaire"
 
@@ -9243,11 +9243,11 @@ msgstr "Niveau par niveau"
 msgid "Level cap reached"
 msgstr "Niveau maximal du jeu atteint"
 
-#: src/OpenGoldBox/godot/scenes/character_creation.tscn:1588 src/OpenGoldBox/godot/scenes/level_up_dialog.tscn:8 src/OpenGoldBox/godot/scenes/party_panel.tscn:198 src/OpenGoldBox/level_up_dialog.cpp:76 src/OpenGoldBox/level_up_view.cpp:100 src/OpenGoldBox/rolf_tour_view.cpp:585
+#: src/OpenGoldBox/godot/scenes/character_creation.tscn:1588 src/OpenGoldBox/godot/scenes/level_up_dialog.tscn:8 src/OpenGoldBox/godot/scenes/party_panel.tscn:196 src/OpenGoldBox/level_up_dialog.cpp:76 src/OpenGoldBox/level_up_view.cpp:96 src/OpenGoldBox/rolf_tour_view.cpp:585
 msgid "Level up"
 msgstr "Monter de niveau"
 
-#: src/OpenGoldBox/level_up_view.cpp:102 src/OpenGoldBox/rolf_tour_view.cpp:4251
+#: src/OpenGoldBox/level_up_view.cpp:98 src/OpenGoldBox/rolf_tour_view.cpp:4251
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Level up {name}"
 msgstr "Faire monter {name} de niveau"
@@ -9272,7 +9272,7 @@ msgstr "Niveau {level} / Âge {age}"
 msgid "Level {level} / {alignment} / {background}"
 msgstr "Niveau {level} / {alignment} / {background}"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:2031 src/OpenGoldBox/level_up_view.cpp:420
+#: src/OpenGold.Rules.Srd5/src/module.cpp:2031 src/OpenGoldBox/level_up_view.cpp:399
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Level {level} Ability Score Improvement"
 msgstr "Amélioration de caractéristiques au niveau {level}"
@@ -9515,7 +9515,7 @@ msgstr "Charger"
 msgid "Load Character"
 msgstr "Charger un personnage"
 
-#: src/OpenGoldBox/party_preview.cpp:2415
+#: src/OpenGoldBox/party_preview.cpp:2411
 msgid "Load a saved game to continue."
 msgstr "Charger une sauvegarde pour continuer."
 
@@ -9536,7 +9536,7 @@ msgstr "Charger le personnage"
 msgid "Load combat"
 msgstr "Charger le combat"
 
-#: src/OpenGoldBox/campaign_save_view.cpp:165 src/OpenGoldBox/godot/scenes/game_menu.tscn:77 src/OpenGoldBox/godot/scenes/party_panel.tscn:177 src/OpenGoldBox/godot/scenes/startup.tscn:266 src/OpenGoldBox/save_slots.cpp:195
+#: src/OpenGoldBox/campaign_save_view.cpp:165 src/OpenGoldBox/godot/scenes/game_menu.tscn:77 src/OpenGoldBox/godot/scenes/party_panel.tscn:175 src/OpenGoldBox/godot/scenes/startup.tscn:266 src/OpenGoldBox/save_slots.cpp:195
 msgid "Load game"
 msgstr "Charger une partie"
 
@@ -9888,7 +9888,7 @@ msgstr "Menu principal"
 msgid "Majere"
 msgstr "Majere"
 
-#: src/OpenGoldBox/godot/scenes/character_creation.tscn:1563 src/OpenGoldBox/godot/scenes/party_panel.tscn:190
+#: src/OpenGoldBox/godot/scenes/character_creation.tscn:1563 src/OpenGoldBox/godot/scenes/party_panel.tscn:188
 msgid "Make leader"
 msgstr "Placer en tête du groupe"
 
@@ -10198,7 +10198,7 @@ msgstr "Attaque avec une arme de corps à corps utilisant votre caractéristique
 msgid "Melee weapons"
 msgstr "Armes de corps à corps"
 
-#: src/OpenGoldBox/godot/scenes/party_panel.tscn:212
+#: src/OpenGoldBox/godot/scenes/party_panel.tscn:210
 msgid "Member"
 msgstr "Membre"
 
@@ -10412,7 +10412,7 @@ msgstr "Foulée brumeuse"
 msgid "Modifier"
 msgstr "Modificateur"
 
-#: src/OpenGoldBox/godot/scenes/character_creation.tscn:1298 src/OpenGoldBox/godot/scenes/party_panel.tscn:151
+#: src/OpenGoldBox/godot/scenes/character_creation.tscn:1298 src/OpenGoldBox/godot/scenes/party_panel.tscn:149
 msgid "Modifiers"
 msgstr "Modificateurs"
 
@@ -10437,7 +10437,7 @@ msgstr "Les modificateurs incluent {amount} pour la lune de la robe"
 msgid "Modify"
 msgstr "Modifier"
 
-#: src/OpenGoldBox/godot/scenes/character_creation.tscn:1820 src/OpenGoldBox/godot/scenes/party_panel.tscn:129
+#: src/OpenGoldBox/godot/scenes/character_creation.tscn:1820 src/OpenGoldBox/godot/scenes/party_panel.tscn:127
 msgid "Modify character"
 msgstr "Modifier le personnage"
 
@@ -11441,7 +11441,7 @@ msgstr "Donner le butin réservé à une classe aux personnages qui peuvent l’
 msgid "Only one of each worn item may be worn"
 msgstr "Vous ne pouvez porter qu’un objet de chaque type à la fois."
 
-#: src/OpenGoldBox/party_preview.cpp:724
+#: src/OpenGoldBox/party_preview.cpp:725
 msgid "Only thieves bring starting gold (2d6)."
 msgstr "Seuls les voleurs apportent de l’or au départ (2d6)."
 
@@ -13126,7 +13126,7 @@ msgstr "Réincarnation"
 msgid "Reincarnate needs a Humanoid dead up to ten days"
 msgstr "Réincarnation requiert un humanoïde mort depuis dix jours au plus."
 
-#: src/OpenGoldBox/godot/scenes/party_panel.tscn:123
+#: src/OpenGoldBox/godot/scenes/party_panel.tscn:121
 msgid "Rejoin party"
 msgstr "Rejoindre le groupe"
 
@@ -13163,7 +13163,7 @@ msgstr "Savoir-faire : {name} a obtenu {roll} au d20. Ce résultat compte comme 
 msgid "Religion"
 msgstr "Religion"
 
-#: src/OpenGoldBox/party_preview.cpp:2419
+#: src/OpenGoldBox/party_preview.cpp:2415
 msgid "Reload a Saved Game"
 msgstr "Recharger une sauvegarde"
 
@@ -13183,7 +13183,7 @@ msgstr "Retirer"
 msgid "Remove Curse"
 msgstr "Délivrance des malédictions"
 
-#: src/OpenGoldBox/godot/scenes/party_panel.tscn:117
+#: src/OpenGoldBox/godot/scenes/party_panel.tscn:115
 msgid "Remove member"
 msgstr "Retirer un membre"
 
@@ -13635,7 +13635,7 @@ msgstr "Entravé (Toile d’araignée)"
 msgid "Restrained until it escapes or the spell ends."
 msgstr "Entravé jusqu’à ce qu’il s’échappe ou que le sort se termine."
 
-#: src/OpenGoldBox/campaign_save_view.cpp:737 src/OpenGoldBox/party_preview.cpp:809
+#: src/OpenGoldBox/campaign_save_view.cpp:737 src/OpenGoldBox/party_preview.cpp:805
 msgid "Resume Adventuring"
 msgstr "Reprendre l’aventure"
 
@@ -14039,7 +14039,7 @@ msgstr "Arme sacrée"
 msgid "Sacred Weapon (Radiant)"
 msgstr "Arme sacrée (Radiant)"
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:369 src/OpenGoldBox/level_up_view.cpp:418 src/OpenGoldBox/level_up_view.cpp:423
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:369 src/OpenGoldBox/level_up_view.cpp:397 src/OpenGoldBox/level_up_view.cpp:402
 msgid "Sage"
 msgstr "Sage"
 
@@ -14068,7 +14068,7 @@ msgstr "Affaiblissement"
 msgid "Sap ({source}): next attack roll has Disadvantage."
 msgstr "Affaiblissement ({source}) : désavantage au prochain jet d’attaque."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:1428 src/OpenGoldBox/level_up_view.cpp:493
+#: src/OpenGold.Rules.Srd5/src/module.cpp:1428 src/OpenGoldBox/level_up_view.cpp:472
 msgid "Savage Attacker"
 msgstr "Attaquant sauvage"
 
@@ -14096,7 +14096,7 @@ msgstr "Sauvegarder le personnage"
 msgid "Save combat"
 msgstr "Sauvegarder le combat"
 
-#: src/OpenGoldBox/campaign_save_view.cpp:165 src/OpenGoldBox/godot/scenes/game_menu.tscn:66 src/OpenGoldBox/godot/scenes/party_panel.tscn:172 src/OpenGoldBox/rolf_tour_rest.cpp:283 src/OpenGoldBox/rolf_tour_rest.cpp:332 src/OpenGoldBox/save_slots.cpp:195
+#: src/OpenGoldBox/campaign_save_view.cpp:165 src/OpenGoldBox/godot/scenes/game_menu.tscn:66 src/OpenGoldBox/godot/scenes/party_panel.tscn:170 src/OpenGoldBox/rolf_tour_rest.cpp:283 src/OpenGoldBox/rolf_tour_rest.cpp:332 src/OpenGoldBox/save_slots.cpp:195
 msgid "Save game"
 msgstr "Sauvegarder la partie"
 
@@ -14124,7 +14124,7 @@ msgstr "Sauvegarde créée dans la version d’origine de Curse of the Azure Bon
 msgid "Saved in the original Pool of Radiance"
 msgstr "Sauvegarde créée dans la version d’origine de Pool of Radiance"
 
-#: src/OpenGoldBox/godot/scenes/character_creation.tscn:1365 src/OpenGoldBox/godot/scenes/character_creation.tscn:1368 src/OpenGoldBox/godot/scenes/party_panel.tscn:156
+#: src/OpenGoldBox/godot/scenes/character_creation.tscn:1365 src/OpenGoldBox/godot/scenes/character_creation.tscn:1368 src/OpenGoldBox/godot/scenes/party_panel.tscn:154
 msgid "Saving Throws"
 msgstr "Jets de sauvegarde"
 
@@ -15491,7 +15491,7 @@ msgstr "Lueur étoilée"
 msgid "Start"
 msgstr "Démarrer"
 
-#: src/OpenGoldBox/godot/scenes/character_creation.tscn:467 src/OpenGoldBox/party_preview.cpp:1449
+#: src/OpenGoldBox/godot/scenes/character_creation.tscn:467 src/OpenGoldBox/party_preview.cpp:1445
 msgid "Start over"
 msgstr "Recommencer"
 
@@ -16384,12 +16384,12 @@ msgstr "Les morts ne peuvent pas lire."
 msgid "The dead rise when the minute of casting ends."
 msgstr "Les morts se relèvent au terme de la minute d’incantation."
 
-#: src/OpenGoldBox/party_preview.cpp:2244
+#: src/OpenGoldBox/party_preview.cpp:2240
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "The default party could not be made: {problem}"
 msgstr "Impossible de créer le groupe par défaut : {problem}"
 
-#: src/OpenGoldBox/party_preview.cpp:728
+#: src/OpenGoldBox/party_preview.cpp:729
 msgid "The design sets each character's starting money and equipment."
 msgstr "Le scénario détermine l’argent et l’équipement de départ de chaque personnage."
 
@@ -19054,7 +19054,7 @@ msgstr "Votre arme de mêlée est votre arme de pacte : maîtrise, Charisme pour
 msgid "Your party flees the battle."
 msgstr "Votre groupe fuit le combat."
 
-#: src/OpenGoldBox/party_preview.cpp:2413
+#: src/OpenGoldBox/party_preview.cpp:2409
 msgid "Your party has been defeated."
 msgstr "Votre groupe est vaincu."
 
@@ -19739,7 +19739,7 @@ msgstr "{attacks} à partir du niveau {level}"
 msgid "{average} and the Constitution modifier, 1 at least"
 msgstr "{average} et le modificateur de Constitution, 1 au moins"
 
-#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:582 src/OpenGoldBox/level_up_view.cpp:418 src/OpenGoldBox/level_up_view.cpp:423
+#: src/OpenGold.Rules.Srd5/src/character_rules.cpp:582 src/OpenGoldBox/level_up_view.cpp:397 src/OpenGoldBox/level_up_view.cpp:402
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{background} background"
 msgstr "Historique : {background}"
@@ -23490,7 +23490,7 @@ msgstr "{name} rédige un parchemin de {spell}."
 msgid "{name} yells a taunt."
 msgstr "{name} lance une provocation."
 
-#: src/OpenGoldBox/combat_view.cpp:2458 src/OpenGoldBox/party_preview.cpp:937 src/OpenGoldBox/town_sheet_dialog.cpp:264
+#: src/OpenGoldBox/combat_view.cpp:2458 src/OpenGoldBox/party_preview.cpp:933 src/OpenGoldBox/town_sheet_dialog.cpp:264
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} · Inventory"
 msgstr "{name} · Inventaire"

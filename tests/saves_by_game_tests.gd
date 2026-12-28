@@ -276,7 +276,7 @@ func check_pool(game: String, added: bool) -> void:
 	var roster: ItemList = current_scene.get_node("PartyPanel/Roster")
 	require(roster.item_count == 1, game + " keeps a single recruit")
 	if PACK_COLORS.has(game) and OS.get_environment("OPENGOLD_NEW_ART_DIR").is_empty() and not OS.get_environment("OPENGOLD_SETTINGS_FILE").is_empty():
-		var texture := roster.get_item_icon(0)
+		var texture: Texture2D = roster.call("card_at", 0).get("_card")["portrait"]
 		require(texture != null and texture.get_image().get_pixel(0, 0) == PACK_COLORS[game], game + " loads its own shared.png")
 		var filters: OptionButton = current_scene.get_node("PortraitRace")
 		require(filters.item_count == 2 and filters.get_item_metadata(1) == game, game + " refreshes portrait choices")

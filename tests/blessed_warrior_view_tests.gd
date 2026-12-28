@@ -48,7 +48,7 @@ func run_checks() -> void:
         var defense := "Defense" if locale == "en" else "Defensa"
         var f = FileAccess.open(slot, FileAccess.WRITE); f.store_buffer(source); f.close()
         change_scene_to_file("res://scenes/character_creation.tscn"); await settle(); await press("Party"); await load_fixture_slot(SLOT)
-        await press("PartyPanel/Roster/Advance1")
+        await press("PartyPanel/Roster/Member1/Advance")
         var level: Window = current_scene.get_node("LevelUp")
         await select_style(level, blessed)
         await press("LevelUp/Confirm")

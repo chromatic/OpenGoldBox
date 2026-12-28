@@ -56,10 +56,10 @@ func run_checks() -> void:
         await press("Party"); await load_fixture_slot(SLOT)
         var list: ItemList = current_scene.get_node("PartyPanel/Roster")
         require(list.item_count == 1, "Fixture holds the one Scholar Wizard")
-        await press("PartyPanel/Roster/Advance1")
+        await press("PartyPanel/Roster/Member1/Advance")
         await choose_scholar()
         await press("LevelUp/Cancel")
-        await press("PartyPanel/Roster/Advance1")
+        await press("PartyPanel/Roster/Member1/Advance")
         require(current_scene.get_node("LevelUp/AdvancementTraining").selected == 0, "Cancel discards level-up edits")
         await choose_scholar()
         for size in [Vector2i(1120,800), Vector2i(1920,1080)]:

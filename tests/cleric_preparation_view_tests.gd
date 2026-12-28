@@ -47,7 +47,7 @@ func run_checks() -> void:
         var heading := "Prepared spells" if locale == "en" else "Conjuros preparados"
         var f = FileAccess.open(slot, FileAccess.WRITE); f.store_buffer(source); f.close()
         change_scene_to_file("res://scenes/character_creation.tscn"); await settle(); await press("Party"); await load_fixture_slot(SLOT)
-        await press("PartyPanel/Roster/Advance1")
+        await press("PartyPanel/Roster/Member1/Advance")
         var level: Window = current_scene.get_node("LevelUp")
         require(not level.get_node("Spell0").visible, "The old Cleric spell checkboxes are gone")
         await press("LevelUp/Confirm"); await past_swaps(level)
@@ -59,7 +59,7 @@ func run_checks() -> void:
         require(rows.get_node("prepared/Count").text == heading + " (5 / 5)", "Level two prepares five")
         await press("LevelUp/Confirm")
         require(not level.visible, "Cleric level two completes")
-        await press("PartyPanel/Roster/Advance1"); await press("LevelUp/Confirm"); await past_swaps(level)
+        await press("PartyPanel/Roster/Member1/Advance"); await press("LevelUp/Confirm"); await past_swaps(level)
         var blind: CheckBox = rows.get_node("prepared/blindness")
         require(blind.visible and blind.button_pressed and not blind.disabled, "Level three proposes a new level-two spell")
         blind.set_pressed(false); await settle()

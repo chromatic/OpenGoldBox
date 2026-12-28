@@ -45,7 +45,7 @@ func panel_button() -> Button:
 	return current_scene.get_node("PartyPanel/LevelUp")
 
 func roster_button() -> Button:
-	return current_scene.get_node("PartyPanel/Roster/Advance1")
+	return current_scene.get_node("PartyPanel/Roster/Member1/Advance")
 
 func town() -> Control:
 	return current_scene.get_node("CampaignTown")

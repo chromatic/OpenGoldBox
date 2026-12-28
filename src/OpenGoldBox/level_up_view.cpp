@@ -79,20 +79,16 @@ void CharacterCreationView::refresh_advancement_arrows()
     {
         return;
     }
-    list->force_update_list_size();
-    const auto &roster = campaign_->state().roster;
-    const auto rows = roster_rows();
-    for (std::size_t i = 0; i < rows.size(); ++i)
+    for (const auto &member : campaign_->state().roster)
     {
-        const auto &member = roster[rows[i]];
-        const auto name = String("Advance") + String::num_uint64(member.id);
-        auto *arrow = Object::cast_to<Button>(list->get_node_or_null(name));
+        auto &card = required_node<Button>(*list, String("Member") + String::num_uint64(member.id));
+        auto *arrow = Object::cast_to<Button>(card.get_node_or_null("Advance"));
         if (!arrow)
         {
             auto owned = presentation::instantiate_control<Button>(
                 "res://scenes/control_templates/party_advance.tscn");
-            owned->set_name(name);
-            arrow = presentation::attach_child(*list, std::move(owned));
+            owned->set_name("Advance");
+            arrow = presentation::attach_child(card, std::move(owned));
             arrow->connect("pressed",
                            presentation::guarded(this, &CharacterCreationView::open_advancement)
                                .bind(member.id));
@@ -100,27 +96,10 @@ void CharacterCreationView::refresh_advancement_arrows()
         arrow->set_text(i18n::text(N_("Level up")));
         arrow->set_tooltip_text(
             i18n::format("Level up {name}", {{"name", gs(member.character.sheet().name)}}));
-        const bool fits = arrow->call("place_in_roster", static_cast<std::int32_t>(i));
-        arrow->set_visible(campaign_->can_advance(member.id) && fits);
+        arrow->set_visible(campaign_->can_advance(member.id));
     }
-    for (int n = 0; n < list->get_child_count(); ++n)
-    {
-        if (auto *arrow = Object::cast_to<Button>(list->get_child(n));
-            arrow && String(arrow->get_name()).begins_with("Advance"))
-        {
-            const auto id = String(arrow->get_name()).substr(7).to_int();
-            if (std::none_of(roster.begin(), roster.end(),
-                             [&](const auto &m)
-                             {
-                                 return m.id == id;
-                             }))
-            {
-                arrow->hide();
-            }
-        }
-    }
-    // The rows' last lines end short of the buttons now shown.
-    list->queue_redraw();
+    // A card makes room for the button it now shows.
+    list->call("fit_cards");
 }
 
 bool CharacterCreationView::advancement_allowed(opengold::MemberId id) const
@@ -198,7 +177,7 @@ void CharacterCreationView::advancement_check()
     };
     const auto arrow = [](opengold::MemberId id)
     {
-        return String("PartyPanel/Roster/Advance") + String::num_uint64(id);
+        return String("PartyPanel/Roster/Member") + String::num_uint64(id) + "/Advance";
     };
     const auto capture_dialog = [&](const char *name)
     {
@@ -363,9 +342,9 @@ void CharacterCreationView::advancement_check()
         for (unsigned i = 0; i < 4; ++i)
         {
             auto *button = &required_node<Button>(*this, arrow(campaign_->state().slots[i]));
-            if (std::cmp_not_equal(list->get_item_at_position(
-                                       button->get_position() + button->get_size() / 2, true),
-                                   i))
+            const auto center =
+                button->get_global_rect().get_center() - list->get_global_position();
+            if (std::cmp_not_equal(list->get_item_at_position(center, true), i))
             {
                 throw std::runtime_error("Level-up arrow is not beside its own character row");
             }

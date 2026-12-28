@@ -691,8 +691,8 @@ func run_checks() -> void:
 		"Make Leader moves the star in town and on the party roster, and is then unavailable")
 	await close()
 	require(card_text(0).split("\n")[2].ends_with("   Fighter/Magic-User/Thief")
-		and roster.get("_members")[0].slice(1) == PackedStringArray(["Fighter/Magic-User/Thief", "Elf"]),
-		"The party lists name race and classes, without levels or gender: %s | %s" % [card_text(0), roster.get("_members")[0]])
+		and roster.call("card_at", 0).get_node("Detail").text == member(0).get_node("Detail").text,
+		"The party lists name race and classes, without levels or gender: %s | %s" % [card_text(0), roster.call("card_at", 0).get_node("Detail").text])
 	var order := [roster.get_item_text(0), roster.get_item_text(1)]
 	var rows := [card_text(0), card_text(1)]
 

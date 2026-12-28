@@ -615,10 +615,11 @@ Variant CharacterCreationView::drag_member(Vector2 position)
         return {};
     }
     auto preview = presentation::make_node<TextureRect>();
-    preview->set_texture(list->get_item_icon(row));
+    preview->set_texture(
+        portraits_->texture(member.character.appearance(), member.character.creation_data()));
     preview->set_expand_mode(TextureRect::EXPAND_IGNORE_SIZE);
     preview->set_stretch_mode(TextureRect::STRETCH_KEEP_ASPECT_CENTERED);
-    preview->set_size(list->get_fixed_icon_size());
+    preview->set_size(list->call("portrait_size", row));
     preview->set_modulate(get_theme_color("drag_preview", "OpenGoldPalette"));
     list->set_drag_preview(preview.get());
     // Godot adopts the preview only while a drag can show it; one it refused
@@ -741,28 +742,23 @@ void CharacterCreationView::refresh_party()
     const auto &state = campaign_->state();
     const auto rows = roster_rows();
     Array members;
-    PackedStringArray vitals;
     for (const auto index : rows)
     {
         const auto &m = state.roster[index];
         const auto slot = std::find(state.slots.begin(), state.slots.end(), m.id);
         const bool leader = slot != state.slots.end() && m.id == campaign_->leader();
-        const auto &sheet = m.character.sheet();
-        // The roster has room for the six starting members' photos and identity.
-        const auto title = (leader ? String::utf8("★ ") : String()) + gs(sheet.name) +
-                           (slot == state.slots.end() ? i18n::text(" (Reserve)") : String());
-        list->add_item(title,
-                       portraits_->texture(m.character.appearance(), m.character.creation_data()));
-        members.push_back(
-            PackedStringArray({title, i18n::class_summary(sheet, true), i18n::text(sheet.race)}));
-        vitals.push_back(presentation::member_vitals(*campaign_, m.id));
-        if (leader)
-        {
-            list->call("mark_leader", list->get_item_count() - 1);
-        }
+        const auto name = gs(m.character.sheet().name) +
+                          (slot == state.slots.end() ? i18n::text(" (Reserve)") : String());
+        list->add_item((leader ? String::utf8("★ ") : String()) + name);
+        auto card = presentation::party_card(
+            *campaign_, m.id,
+            portraits_->texture(m.character.appearance(), m.character.creation_data()));
+        card["id"] = static_cast<std::int64_t>(m.id);
+        card["name"] = name;
+        card["leader"] = leader;
+        members.push_back(card);
     }
-    list->call("set_creation_layout", !get_node_or_null("CampaignTown"));
-    list->call("show_members", members, vitals);
+    list->call("show_members", members);
     bool character_sheet = false;
     std::string sheet = i18n::utf8(
         "Create a character, finish its sheet, then Add to party.\n\nA party holds six characters, and up to two others may join it on the way. Removed members remain in the roster.");
@@ -1982,7 +1978,7 @@ void CharacterCreationView::party_check()
             throw std::runtime_error("XP must wait for explicit level-up confirmation");
         }
         refresh_advancement_arrows();
-        const auto path = "PartyPanel/Roster/Advance" + std::to_string(id);
+        const auto path = "PartyPanel/Roster/Member" + std::to_string(id) + "/Advance";
         press(path.c_str());
         if (!required_node<Window>(*this, "LevelUp").is_visible())
         {

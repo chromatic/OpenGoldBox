@@ -26,14 +26,14 @@ func run_checks() -> void:
         var f = FileAccess.open(slot, FileAccess.WRITE); f.store_buffer(FileAccess.get_file_as_bytes(fixture)); f.close()
         change_scene_to_file("res://scenes/character_creation.tscn"); await settle(); await press("Party"); await load_fixture_slot(SLOT)
         var before: String = current_scene.get_node("PartyPanel/Sheet").get_parsed_text()
-        await press("PartyPanel/Roster/Advance1"); await allocate_points()
+        await press("PartyPanel/Roster/Member1/Advance"); await allocate_points()
         var level: Window = current_scene.get_node("LevelUp")
         await capture("asi-" + klass + "-" + locale, level)
         level.close_requested.emit(); await settle()
         require(not level.visible and current_scene.get_node("PartyPanel/Sheet").get_parsed_text() == before, "Closing the dialog preserves character and advancement")
-        await press("PartyPanel/Roster/Advance1"); await allocate_points(); await press("LevelUp/Cancel")
+        await press("PartyPanel/Roster/Member1/Advance"); await allocate_points(); await press("LevelUp/Cancel")
         require(current_scene.get_node("PartyPanel/Sheet").get_parsed_text() == before, "Cancel preserves source records and wounds")
-        await press("PartyPanel/Roster/Advance1"); await allocate_points()
+        await press("PartyPanel/Roster/Member1/Advance"); await allocate_points()
         level.get_node("Confirm").grab_focus(); await key(level, KEY_ENTER)
         if klass == "cleric":
             require(level.visible and level.get_node("SwapPage").visible, "A Cleric may replace a cantrip it knows first")
@@ -41,7 +41,7 @@ func run_checks() -> void:
         if klass in ["wizard", "cleric", "paladin", "ranger"]:
             require(level.visible and level.get_node("SpellChoicesPage").visible, "Spellcasters use the second spell page")
             level.get_node("Confirm").grab_focus(); await key(level, KEY_ENTER)
-        require(not level.visible and not current_scene.get_node("PartyPanel/Roster/Advance1").visible, "Keyboard commits one level-four entitlement")
+        require(not level.visible and not current_scene.get_node("PartyPanel/Roster/Member1/Advance").visible, "Keyboard commits one level-four entitlement")
         await press("PartyPanel/Save"); current_scene.get_node("SaveSlots/Name").text = SLOT
         await press("SaveSlots/Action"); await press("SaveSlots/Action")
         require(not current_scene.get_node("SaveSlots").visible, "Advanced character saves through existing out-of-combat flow")

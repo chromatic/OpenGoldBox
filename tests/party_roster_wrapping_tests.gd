@@ -2,6 +2,7 @@ extends SceneTree
 
 const ROSTER_SCRIPT := preload("res://scenes/party_roster.gd")
 const PARTY_PANEL := preload("res://scenes/party_panel.tscn")
+const CARD := preload("res://scenes/party_member_row.gd")
 
 
 func _initialize() -> void:
@@ -13,31 +14,36 @@ func settle() -> void:
         await process_frame
 
 
-func add_members(list: ItemList, people: Array, portrait: Texture2D) -> void:
+# The cards' facts, as presentation::party_card gives them.
+func facts(name: String, identity: String, portrait: Texture2D) -> Dictionary:
+    return {"id": name.hash(), "name": name, "identity": identity, "portrait": portrait, "armor_class": "AC 4",
+        "hp": 7, "maximum": 8, "gear": "Weapon: Long Sword\nArmor: Studded Leather, Shield",
+        "status": PackedStringArray(["Bless"]), "vitals": "HP 7 / 8\nBless"}
+
+
+func add_members(list: ItemList, people: Array) -> void:
     list.clear()
-    for member: PackedStringArray in people:
-        list.add_item(member[0], portrait if list.item_count != 1 else null)
-    list.call("show_members", people, PackedStringArray())
-    list.force_update_list_size()
+    for member: Dictionary in people:
+        list.add_item(member["name"])
+    list.call("show_members", people)
 
 
+# Every card is the shared one, whole, and lies in its own row.
 func complete_rows_fit(list: ItemList, people: Array) -> bool:
-    var displayed: Array = list.get("_lines")
-    var font := list.get_theme_font("font")
-    var font_size := list.get_theme_font_size("font_size")
-    var row_width: float = list.call("_text_width", list.fixed_icon_size.x)
     for index in people.size():
+        var card: Button = list.call("card_at", index)
+        var detail: Label = card.get_node("Detail")
+        var status: Label = card.get_node("Status")
         var row := list.get_item_rect(index)
-        var lines: PackedStringArray = displayed[index]
-        var line_height := font.get_height(font_size)
-        if row.size.y < line_height * lines.size():
+        row.position.y -= list.get_v_scroll_bar().value
+        if card.get_script() != CARD or not row.encloses(card.get_rect()) or status.text != "Bless" \
+                or detail.get_visible_line_count() < detail.get_line_count() \
+                or not Rect2(Vector2.ZERO, card.size).encloses(detail.get_rect()) \
+                or not Rect2(Vector2.ZERO, card.size).encloses(status.get_rect()) \
+                or card.get_node("Name").text != people[index]["name"]:
+            push_error("Row %d %s, card %s, text %s of %d lines, status %s '%s'" % [index, row, card.get_rect(),
+                detail.get_rect(), detail.get_line_count(), status.get_rect(), status.text])
             return false
-        var original := " ".join(people[index]).replace(" ", "")
-        if " ".join(lines).replace(" ", "") != original:
-            return false
-        for line in lines:
-            if font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > row_width + 1:
-                return false
     return true
 
 
@@ -50,8 +56,6 @@ func run_checks() -> void:
     root.add_child(panel)
     var list: ItemList = panel.get_node("Roster")
     list.call("set_advancement", true)
-    var in_game_width := list.fixed_icon_size.x
-    list.call("set_creation_layout", true)
     if list.get_script() != ROSTER_SCRIPT:
         push_error("The party scene must use the checked roster implementation")
         quit(1)
@@ -61,26 +65,27 @@ func run_checks() -> void:
     image.fill(Color.WHITE)
     var portrait := ImageTexture.create_from_image(image)
     var people := [
-        PackedStringArray(["Aelar", "Cleric/Fighter/Magic-User", "Half-Elf"]),
-        PackedStringArray(["Mira", "Fighter", "Elf"]),
-        PackedStringArray(["Bryn", "Thief", "Halfling"]),
-        PackedStringArray(["Cora", "Cleric", "Human"]),
-        PackedStringArray(["Darin", "Fighter", "Dwarf"]),
-        PackedStringArray(["Fenn", "Magic-User", "Human"]),
+        facts("Aelar", "Half-Elf   Cleric/Fighter/Magic-User", portrait),
+        facts("Mira", "Elf   Fighter", portrait),
+        facts("Bryn", "Halfling   Thief", portrait),
+        facts("Cora", "Human   Cleric", portrait),
+        facts("Darin", "Dwarf   Fighter", portrait),
+        facts("Fenn", "Human   Magic-User", portrait),
     ]
-    add_members(list, people, portrait)
+    add_members(list, people)
     await settle()
-    var first: PackedStringArray = list.get("_lines")[0]
-    if first.size() < 3 or not complete_rows_fit(list, people) \
-            or list.get_item_rect(5).end.y > list.size.y or list.get_v_scroll_bar().visible:
-        push_error("Six complete entries must fit at 1920 × 1080: %s, last row %s in %s, scrollbar %s" % [
-            first, list.get_item_rect(5), list.size, list.get_v_scroll_bar().visible])
+    if not complete_rows_fit(list, people) or list.get_item_rect(5).end.y > list.size.y or list.get_v_scroll_bar().visible:
+        push_error("Six complete entries must fit at 1920 × 1080: last row %s in %s, scrollbar %s" % [
+            list.get_item_rect(5), list.size, list.get_v_scroll_bar().visible])
         quit(1)
         return
-    if list.fixed_icon_size.x <= in_game_width or list.get_item_icon(0).get_size() != Vector2(90, 150):
-        push_error("The roster should give the unchanged portrait texture more space")
-        quit(1)
-        return
+    list.select(2)
+    await settle()
+    for index in people.size():
+        if (list.call("card_at", index).theme_type_variation == &"SelectedMemberRow") != (index == 2):
+            push_error("The selected row's card, and no other, stands out")
+            quit(1)
+            return
 
     # Exercise the shared list's compact behavior and two extra hireling rows
     # inside its own viewport, independent of the form's outer scrollbar.
@@ -88,15 +93,10 @@ func run_checks() -> void:
     panel.free()
     list.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
     list.size = Vector2(340, 752)
-    list.call("set_creation_layout", false)
-    if list.fixed_icon_size.x != in_game_width:
-        push_error("The in-game roster retains its original portrait sizing")
-        quit(1)
-        return
     root.size = Vector2i(1600, 1000)
     await settle()
-    people[0] = PackedStringArray(["Aelar", "Clérigo/Guerrero/Mago", "Semielfo"])
-    add_members(list, people, portrait)
+    people[0] = facts("Aelar", "Semielfo   Clérigo/Guerrero/Mago", portrait)
+    add_members(list, people)
     await settle()
     if not complete_rows_fit(list, people):
         push_error("The Spanish class list must fit at the middle window size")
@@ -109,10 +109,10 @@ func run_checks() -> void:
         push_error("The test could not enable large text")
         quit(1)
         return
-    people[0] = PackedStringArray(["Aelar", "Clerc/Guerrier/Magicien", "Demi-elfe"])
-    people.append(PackedStringArray(["Hireling 1", "Fighter", "Human"]))
-    people.append(PackedStringArray(["Hireling 2", "Fighter", "Human"]))
-    add_members(list, people, portrait)
+    people[0] = facts("Aelar", "Demi-elfe   Clerc/Guerrier/Magicien", portrait)
+    people.append(facts("Hireling 1", "Human   Fighter", portrait))
+    people.append(facts("Hireling 2", "Human   Fighter", portrait))
+    add_members(list, people)
     list.select(0)
     list.grab_focus()
     await settle()

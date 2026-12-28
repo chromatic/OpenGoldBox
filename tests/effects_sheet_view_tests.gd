@@ -159,6 +159,54 @@ func check_readiness() -> void:
     await close_sheet()
 
 
+func roster() -> ItemList:
+    return current_scene.get_node("PartyPanel/Roster")
+
+
+# Each screen loads its own copy of a portrait.
+func picture(card: Button) -> PackedByteArray:
+    return card.get("_card")["portrait"].get_image().get_data()
+
+
+# The party screen shows the exploration screen's own cards (#1260), each
+# whole and in its row, and its rows still select a member and open its record.
+func check_roster(context: String) -> void:
+    for slot in range(4):
+        var card: Button = roster().call("card_at", slot)
+        require(card.get_script() == member(slot).get_script(), context + ": one card on both screens")
+        for fact in ["name", "identity", "armor_class", "gear", "hp", "maximum", "status", "vitals", "leader"]:
+            require(card.get("_card")[fact] == member(slot).get("_card")[fact], "%s: member %d has the same %s" % [context, slot, fact])
+        require(picture(card) == picture(member(slot)), "%s: member %d has the same portrait" % [context, slot])
+        var row := roster().get_item_rect(slot)
+        row.position.y -= roster().get_v_scroll_bar().value
+        require(row.encloses(card.get_rect()), "%s: card %d is in its row: %s in %s" % [context, slot, card.get_rect(), row])
+        var bottom: float = card.get_node("Status").get_rect().end.y
+        require(bottom <= card.size.y, "%s: card %d is whole: %s of %s" % [context, slot, bottom, card.size.y])
+    await shoot("roster_" + context)
+
+
+func check_party_screen() -> void:
+    await press("Party")
+    require(roster().is_visible_in_tree(), "The party screen opens")
+    for dimensions: Vector2i in [Vector2i(1920, 1080), Vector2i(1600, 1000), Vector2i(1120, 800)]:
+        await resize(dimensions.x, dimensions.y)
+        await check_roster(str(dimensions.x))
+    await resize(1120, 800, 200)
+    await check_roster("1120_200")
+    await resize(1920, 1080)
+    var at := roster().get_item_rect(2).get_center()
+    for pressed in [true, false]:
+        var click := InputEventMouseButton.new()
+        click.button_index = MOUSE_BUTTON_LEFT
+        click.position = roster().get_global_transform() * at
+        click.pressed = pressed
+        root.push_input(click, true)
+    await settle()
+    require(roster().is_selected(2) and current_scene.get_node("PartyPanel/CharacterSheet").sheet_text().contains("DEAD"),
+        "A click on a card opens that member's record")
+    require(roster()._get_tooltip(at) == member(2).get_tooltip(Vector2.ZERO), "Hovering a card tells the member's state")
+
+
 func run_checks() -> void:
     await load_party()
     for dimensions: Vector2i in [Vector2i(1920, 1080), Vector2i(1600, 1000), Vector2i(1120, 800)]:
@@ -173,6 +221,7 @@ func run_checks() -> void:
     await resize(1120, 800, 200)
     await check_effects("1120_200", 2)
     await resize(1920, 1080)
+    await check_party_screen()
     restore_files()
     print("Sheet view passed: effects")
     quit(0)

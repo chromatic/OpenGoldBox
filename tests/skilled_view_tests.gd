@@ -48,7 +48,7 @@ func run_checks() -> void:
         var level: Window = current_scene.get_node("LevelUp")
 
         # Every skill less what this character already holds, each offered once.
-        await press("PartyPanel/Roster/Advance1"); await choose_skilled()
+        await press("PartyPanel/Roster/Member1/Advance"); await choose_skilled()
         var boxes := skilled_boxes()
         require(boxes.size() > 3 and boxes.size() < 18, "The page offers the unheld skills")
         var labels := {}
@@ -107,17 +107,17 @@ func run_checks() -> void:
         await press("LevelUp/Cancel")
         require(current_scene.get_node("PartyPanel/Sheet").get_parsed_text() == before,
             "Cancel preserves source records and wounds")
-        require(current_scene.get_node("PartyPanel/Roster/Advance1").visible,
+        require(current_scene.get_node("PartyPanel/Roster/Member1/Advance").visible,
             "Cancel leaves the entitlement unspent")
 
         # Closing the window commits nothing either.
-        await press("PartyPanel/Roster/Advance1"); await choose_skilled()
+        await press("PartyPanel/Roster/Member1/Advance"); await choose_skilled()
         level.close_requested.emit(); await settle()
         require(not level.visible and current_scene.get_node("PartyPanel/Sheet").get_parsed_text() == before,
             "Closing the dialog preserves character and advancement")
 
         # Keyboard confirmation through every page.
-        await press("PartyPanel/Roster/Advance1"); await choose_skilled()
+        await press("PartyPanel/Roster/Member1/Advance"); await choose_skilled()
         fresh = skilled_boxes()
         for i in range(3): await toggle(fresh[i], true)
         level.get_node("Confirm").grab_focus(); await key(level, KEY_ENTER)
@@ -130,7 +130,7 @@ func run_checks() -> void:
                 "Back from the spell page returns to the Skilled page")
             await press("LevelUp/Confirm")
             level.get_node("Confirm").grab_focus(); await key(level, KEY_ENTER)
-        require(not level.visible and not current_scene.get_node("PartyPanel/Roster/Advance1").visible,
+        require(not level.visible and not current_scene.get_node("PartyPanel/Roster/Member1/Advance").visible,
             "Keyboard commits one level-four entitlement")
         require(current_scene.get_node("PartyPanel/Sheet").get_parsed_text() != before, "The sheet records Skilled")
 

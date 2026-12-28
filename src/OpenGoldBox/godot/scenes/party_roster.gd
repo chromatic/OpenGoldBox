@@ -1,85 +1,161 @@
 extends ItemList
 
-# Keep the native list's hit testing, selection, keyboard search and icon
-# proportions. The script lays out each character's identity beside the icon.
+# The party screen's roster, at the end of character creation and in the game:
+# the exploration screen's own cards (party_member_row.gd) in one column. The
+# native list underneath keeps the hit testing, the selection, the keyboard
+# search and the dragging; each card lies over its row and only shows.
+const CARD := preload("res://scenes/party_member_row.gd")
 const MemberTooltip := preload("res://scenes/member_tooltip.gd")
-var _members: Array = []
-# Each member's hit points and conditions, for its tooltip.
-var _vitals := PackedStringArray()
-var _lines: Array[PackedStringArray] = []
-var _empty_portrait := PlaceholderTexture2D.new()
-var _leader := -1
-var _creation_layout := false
-# While a member is dragged: the row the line marks (-1 for none), and whether
-# the line runs below it rather than above.
-var _drop_row := -1
-var _drop_below := false
+# The exploration list's tallest card.
+const CARD_HEIGHT := 128.0
+# The list has room for the six starting members; the two who may join them
+# scroll into view.
+const ROOM_FOR := 6
+
+# The cards by row.
+var _cards: Array[Button] = []
+# The height each was given.
+var _heights := {}
+var _fit_pending := false
+var _hovered: Button
 
 
 func _ready() -> void:
-    _empty_portrait.size = Vector2.ONE
-    theme_changed.connect(_fit_lines)
-    resized.connect(_fit_lines)
-    _fit_lines()
+    theme_changed.connect(_format_cards, CONNECT_DEFERRED)
+    resized.connect(_fit_later)
+    get_v_scroll_bar().value_changed.connect(func(_value: float) -> void: _place_cards())
+    mouse_exited.connect(_hover.bind(-1))
 
 
-func set_creation_layout(active: bool) -> void:
-    if _creation_layout != active:
-        _creation_layout = active
-        _fit_lines()
+# The members by row, each a card's facts (presentation::party_card) with its
+# id. The host has added the rows, which keep the names for the search.
+func show_members(members: Array) -> void:
+    var before := _cards.duplicate()
+    _cards.clear()
+    for index in members.size():
+        var card := _card_of(members[index]["id"])
+        card.show_member(members[index])
+        _cards.append(card)
+        set_item_custom_fg_color(index, Color.TRANSPARENT)
+    for card: Button in before:
+        if card not in _cards:
+            if card == _hovered:
+                _hovered = null
+            remove_child(card)
+            card.queue_free()
+    fit_cards()
 
 
-func _fit_lines() -> void:
-    var metric := "party_creation_portrait_size" if _creation_layout else "party_roster_portrait_size"
-    var portrait := get_theme_constant(metric, "OpenGoldMetrics")
-    var font := get_theme_font("font")
-    var font_size := get_theme_font_size("font_size")
-    var width := _text_width(portrait)
-    var longest := 0
-    _lines.clear()
-    for member: PackedStringArray in _members:
-        var lines := PackedStringArray()
-        for field: String in member:
-            var paragraph := TextParagraph.new()
-            paragraph.width = width
-            paragraph.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND \
-                | TextServer.BREAK_ADAPTIVE
-            paragraph.add_string(field, font, font_size)
-            for row in paragraph.get_line_count():
-                var span := paragraph.get_line_range(row)
-                lines.append(field.substr(span.x, span.y - span.x).strip_edges())
-        longest = maxi(longest, lines.size())
-        _lines.append(lines)
-    # ItemList reserves the height of its icon. The artwork itself is fitted
-    # inside this envelope by the native list, so text can make the row taller.
-    fixed_icon_size = Vector2i(portrait, maxi(portrait, ceili(_line_height() * longest)))
+func _card_of(member: int) -> Button:
+    var card := get_node_or_null("Member%d" % member) as Button
+    if card == null:
+        card = CARD.new()
+        card.name = "Member%d" % member
+        card.mouse_filter = MOUSE_FILTER_IGNORE
+        card.focus_mode = FOCUS_NONE
+        add_child(card)
+        card.minimum_size_changed.connect(_refit.bind(card))
+    return card
+
+
+func card_at(row: int) -> Button:
+    return _cards[row]
+
+
+func portrait_size(row: int) -> Vector2:
+    return _cards[row].portrait_rect().size
+
+
+func _format_cards() -> void:
+    for card in _cards:
+        card.format_card()
+    _fit_later()
+
+
+# A card that has laid itself out again, as for a new font, may need another
+# height than the row it was given.
+func _refit(card: Button) -> void:
+    var row := _cards.find(card)
+    if row >= 0 and card.custom_minimum_size.y != _heights.get(row):
+        _fit_later()
+
+
+func _fit_later() -> void:
+    if not _fit_pending:
+        _fit_pending = true
+        fit_cards.call_deferred()
+
+
+# Gives each row its card's height. As in a fight's sidebar, every portrait
+# narrows alike, by up to a line of text, when long names or classes would
+# keep six members from fitting.
+func fit_cards() -> void:
+    _fit_pending = false
+    if _cards.is_empty() or _cards.size() != item_count:
+        return
+    var frame := get_theme_stylebox("panel").get_minimum_size()
+    # The scroll bar's room is always kept, so its coming changes no line.
+    var width := maxf(1.0, size.x - frame.x - get_v_scroll_bar().get_combined_minimum_size().x )
+    var room := size.y - frame.y
+    var between := get_theme_constant("v_separation")
+    var least: float = _cards[0].narrowest_height()
+    var height := clampf(floorf(room / ROOM_FOR - between), least, CARD_HEIGHT)
+    while _size_cards(width, height, between) > room:
+        if height <= least:
+            # The list scrolls however narrow the portraits are.
+            _size_cards(width, maxf(least, _cards[0].compact_height()), between)
+            break
+        height = maxf(least, height - 2)
+    for index in _cards.size():
+        # An empty icon gives the native row its height.
+        var row := Image.create_empty(1, ceili(_cards[index].size.y), false, Image.FORMAT_RGBA8)
+        set_item_icon(index, ImageTexture.create_from_image(row))
+        _heights[index] = _cards[index].custom_minimum_size.y
+    force_update_list_size()
+    _place_cards()
     queue_redraw()
 
 
-func _text_width(portrait: int) -> float:
-    var inset := get_theme_stylebox("panel").get_minimum_size().x
-    # Reserve the scrollbar's width before measuring so adding a reserve member
-    # or revealing a scrollbar cannot make an existing line run off its row.
-    return maxf(1.0, size.x - inset - get_v_scroll_bar().get_combined_minimum_size().x \
-        - portrait - get_theme_constant("icon_margin") - 2 * get_theme_constant("h_separation"))
+# Returns the height of them all.
+func _size_cards(width: float, height: float, between: float) -> float:
+    var total := 0.0
+    for card in _cards:
+        card.size.x = width
+        card.set_preferred_height(height)
+        card.size.y = card.custom_minimum_size.y
+        total += card.size.y + between
+    return total
 
 
-func show_members(members: Array, vitals: PackedStringArray) -> void:
-    _members = members
-    _vitals = vitals
-    for index in item_count:
-        # A row without artwork needs the same minimum height as its peers.
-        if not get_item_icon(index):
-            set_item_icon(index, _empty_portrait)
-        set_item_custom_fg_color(index, Color.TRANSPARENT)
-    _fit_lines()
+func _place_cards() -> void:
+    if _cards.size() != item_count:
+        return
+    for index in _cards.size():
+        _cards[index].position = get_item_rect(index).position - Vector2(0, get_v_scroll_bar().value)
+        _cards[index].mark_selected(is_selected(index))
+
+
+func _gui_input(event: InputEvent) -> void:
+    if event is InputEventMouseMotion:
+        _hover(get_item_at_position(event.position, true))
+
+
+func _hover(row: int) -> void:
+    var card := _cards[row] if row >= 0 and row < _cards.size() else null
+    if card == _hovered:
+        return
+    if is_instance_valid(_hovered):
+        _hovered.mark_hovered(false)
+    _hovered = card
+    if card:
+        card.mark_hovered(true)
 
 
 # Over a member, its hit points and conditions; past the last one, how to
 # change the order.
 func _get_tooltip(at_position: Vector2) -> String:
     var index := get_item_at_position(at_position, true)
-    return _vitals[index] if index >= 0 and index < _vitals.size() else tooltip_text
+    return _cards[index].get_tooltip(Vector2.ZERO) if index >= 0 and index < _cards.size() else tooltip_text
 
 
 func _make_custom_tooltip(for_text: String) -> Object:
@@ -88,16 +164,11 @@ func _make_custom_tooltip(for_text: String) -> Object:
     return MemberTooltip.telling(func() -> String: return _get_tooltip(get_local_mouse_position()))
 
 
-func mark_leader(index: int) -> void:
-    _leader = index
-
-
+# While a member is dragged: the row the line marks (-1 for none), and whether
+# the line runs below it rather than above.
 func show_drop(row: int, below: bool) -> void:
-    if row == _drop_row and below == _drop_below:
-        return
-    _drop_row = row
-    _drop_below = below
-    queue_redraw()
+    for index in _cards.size():
+        _cards[index].mark_drop(0 if index != row else 1 if below else -1)
 
 
 func _notification(what: int) -> void:
@@ -109,60 +180,6 @@ func set_advancement(active: bool) -> void:
     theme_type_variation = &"LevelUpRoster" if active else &"ItemList"
 
 
-# Where an item's text starts, past its photo.
-func text_left(index: int) -> float:
-    return get_item_rect(index).position.x + fixed_icon_size.x \
-        + get_theme_constant("icon_margin") + get_theme_constant("h_separation")
-
-
-# The middle of an item's last line, before scrolling, where its Level up
-# button stands (party_advance.gd).
-func last_line_center(index: int) -> float:
-    var line := _line_height()
-    var count := _lines[index].size() if index < _lines.size() else 1
-    var rect := get_item_rect(index)
-    return rect.position.y + (rect.size.y - line * count) / 2 + line * (count - 0.5)
-
-
-func _line_height() -> float:
-    return get_theme_font("font").get_height(get_theme_font_size("font_size"))
-
-
-# Where the item's last line must end: short of its Level up button.
-func last_line_end(index: int) -> float:
-    for child in get_children():
-        var button := child as Button
-        if button and button.visible and button.get_meta("roster_row", -1) == index:
-            return button.position.x - get_theme_constant("party_arrow_gap", "OpenGoldMetrics")
-    return INF
-
-
+# The list draws itself again when a row is selected.
 func _draw() -> void:
-    var font := get_theme_font("font")
-    var font_size := get_theme_font_size("font_size")
-    var line := _line_height()
-    var scroll := get_v_scroll_bar().value
-    for index in mini(_lines.size(), item_count):
-        var lines := _lines[index]
-        var rect := get_item_rect(index)
-        var top := rect.position.y - scroll + (rect.size.y - line * lines.size()) / 2
-        var color := get_theme_color("font_selected_color" if is_selected(index) else "font_color")
-        var left := text_left(index)
-        for row in lines.size():
-            var shade := get_theme_color("gold", "OpenGoldPalette") \
-                if row == 0 and index == _leader else color
-            var end := last_line_end(index) if row == lines.size() - 1 else INF
-            if end < INF:
-                var clipped := TextLine.new()
-                clipped.add_string(lines[row], font, font_size)
-                clipped.width = maxf(0.0, end - left)
-                clipped.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-                clipped.draw(get_canvas_item(), Vector2(left, top + row * line), shade)
-                continue
-            draw_string(font, Vector2(left, top + font.get_ascent(font_size) + row * line),
-                lines[row], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, shade)
-    if _drop_row >= 0 and _drop_row < item_count:
-        var target := get_item_rect(_drop_row)
-        var y := target.position.y - scroll + (target.size.y if _drop_below else 0.0)
-        draw_line(Vector2(target.position.x, y), Vector2(target.end.x, y),
-            get_theme_color("gold", "OpenGoldPalette"), 3.0)
+    _place_cards()

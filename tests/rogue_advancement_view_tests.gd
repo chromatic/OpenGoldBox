@@ -41,7 +41,7 @@ func run_checks() -> void:
         var f = FileAccess.open(slot, FileAccess.WRITE); f.store_buffer(source); f.close()
         change_scene_to_file("res://scenes/character_creation.tscn"); await settle(); await press("Party"); await load_fixture_slot(SLOT)
         for attained in [2,3,4]:
-            await press("PartyPanel/Roster/Advance1")
+            await press("PartyPanel/Roster/Member1/Advance")
             var level: Window = current_scene.get_node("LevelUp")
             require(level.visible and str(attained) in level.get_node("Title").text, "Ordinary level-up opens for next Rogue level")
             if attained >= 3:
@@ -53,7 +53,7 @@ func run_checks() -> void:
             var before: String = current_scene.get_node("PartyPanel/Sheet").text
             await press("LevelUp/Cancel")
             require(not level.visible and current_scene.get_node("PartyPanel/Sheet").text == before, "Cancel preserves character")
-            await press("PartyPanel/Roster/Advance1")
+            await press("PartyPanel/Roster/Member1/Advance")
             level.get_node("Confirm").grab_focus(); await key(level, KEY_ENTER)
             require(not level.visible, "Keyboard confirms complete advancement")
         await press("PartyPanel/Save"); current_scene.get_node("SaveSlots/Name").text = SLOT
@@ -62,5 +62,5 @@ func run_checks() -> void:
         if not output.is_empty():
             f = FileAccess.open(output, FileAccess.WRITE); f.store_buffer(FileAccess.get_file_as_bytes(slot)); f.close()
         await load_fixture_slot(SLOT)
-        require(not current_scene.get_node("PartyPanel/Roster/Advance1").visible, "Reload retains level four and offers no level five without its experience")
+        require(not current_scene.get_node("PartyPanel/Roster/Member1/Advance").visible, "Reload retains level four and offers no level five without its experience")
     restore_files(); print("Rogue advancement UI checks passed"); quit(0)

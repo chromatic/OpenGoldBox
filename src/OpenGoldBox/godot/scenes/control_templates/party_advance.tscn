@@ -1,8 +1,5 @@
-[gd_scene load_steps=2 format=3]
-
-[ext_resource type="Script" path="res://scenes/control_templates/party_advance.gd" id="1_advance_layout"]
+[gd_scene format=3]
 
 [node name="Advance" type="Button"]
 theme_type_variation = &"PartyAdvance"
 text = "Level up"
-script = ExtResource("1_advance_layout")
