@@ -497,15 +497,20 @@ if(OPENGOLD_BUILD_TESTS)
         set_tests_properties(opengold_godot_slums_events_${shard} PROPERTIES FIXTURES_REQUIRED "godot_project;slums_event_fixtures"
             TIMEOUT 1300 LABELS godot SKIP_REGULAR_EXPRESSION "Skipped: ")
     endforeach()
-    # A sample of every other map's event squares, the same way.
-    add_test(NAME opengold_godot_area_events COMMAND "${CMAKE_COMMAND}"
-        "-DGODOT=${OPENGOLDBOX_CHECK_GODOT}" "-DPROJECT=${game_project}"
-        "-DFIXTURES=${CMAKE_BINARY_DIR}/expedition-fixtures"
-        "-DWORK=${CMAKE_BINARY_DIR}/area-events"
-        "-DGAME_FINDER=$<TARGET_FILE:opengold_census>"
-        -P "${PROJECT_SOURCE_DIR}/tests/area_events.cmake")
-    set_tests_properties(opengold_godot_area_events PROPERTIES FIXTURES_REQUIRED "godot_project;expedition_fixtures"
-        TIMEOUT 1300 LABELS godot SKIP_REGULAR_EXPRESSION "Skipped: ")
+    # A sample of every other map's event squares, the same way, partitioned
+    # by index as the Slums' saves are.
+    set(area_shards 4)
+    math(EXPR last_shard "${area_shards} - 1")
+    foreach(shard RANGE ${last_shard})
+        add_test(NAME opengold_godot_area_events_${shard} COMMAND "${CMAKE_COMMAND}"
+            "-DGODOT=${OPENGOLDBOX_CHECK_GODOT}" "-DPROJECT=${game_project}"
+            "-DFIXTURES=${CMAKE_BINARY_DIR}/expedition-fixtures"
+            "-DWORK=${CMAKE_BINARY_DIR}/area-events-${shard}" "-DSHARD=${shard}" "-DSHARDS=${area_shards}"
+            "-DGAME_FINDER=$<TARGET_FILE:opengold_census>"
+            -P "${PROJECT_SOURCE_DIR}/tests/area_events.cmake")
+        set_tests_properties(opengold_godot_area_events_${shard} PROPERTIES FIXTURES_REQUIRED "godot_project;expedition_fixtures"
+            TIMEOUT 1300 LABELS godot SKIP_REGULAR_EXPRESSION "Skipped: ")
+    endforeach()
     add_test(NAME opengold_godot_training_hall COMMAND "${CMAKE_COMMAND}"
         "-DGODOT=${OPENGOLDBOX_CHECK_GODOT}" "-DPROJECT=${game_project}"
         "-DFIXTURES=${CMAKE_BINARY_DIR}/expedition-fixtures"
