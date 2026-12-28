@@ -4370,7 +4370,7 @@ msgstr "Continuer"
 msgid "Continue  [Enter]"
 msgstr "Continuer [Entrée]"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:8858 src/OpenGold.Rules.Original/src/combat_session_impl.h:1230 src/OpenGoldBox/continue_battle_controls.cpp:15
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:8858 src/OpenGold.Rules.Original/src/combat_session_impl.h:1232 src/OpenGoldBox/continue_battle_controls.cpp:15
 msgid "Continue Battle"
 msgstr "Continuer le combat"
 
@@ -21679,7 +21679,7 @@ msgstr "{name} n’est pas en état d’essayer."
 msgid "{name} is intimidated."
 msgstr "{name} se laisse intimider."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:1653 src/OpenGold.Rules.Original/src/combat_session.cpp:1662 src/OpenGold.Rules.Original/src/combat_session_impl.h:1370 src/OpenGold.Rules.Original/src/ground_combat.cpp:894
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:1653 src/OpenGold.Rules.Original/src/combat_session.cpp:1662 src/OpenGold.Rules.Original/src/combat_session_impl.h:1372 src/OpenGold.Rules.Original/src/ground_combat.cpp:894
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} is killed."
 msgstr "{name} meurt."

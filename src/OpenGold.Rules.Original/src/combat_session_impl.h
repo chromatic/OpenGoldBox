@@ -866,12 +866,14 @@ class Session final : public rules::CombatSession
     // The game's item types, which a hammer the fight conjures is made of.
     void know_item_types(std::vector<por::ItemTemplate> types)
     {
+        forget_snapshot();
         item_types_ = std::move(types);
     }
 
     // A Buck Rogers game's item words, which name what the fight offers to ready.
     void know_item_words(std::vector<std::string> words)
     {
+        forget_snapshot();
         item_words_ = std::move(words);
     }
 
