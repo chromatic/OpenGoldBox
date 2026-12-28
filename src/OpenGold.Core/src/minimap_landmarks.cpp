@@ -1,16 +1,57 @@
 #include "opengold/minimap_landmarks.h"
+#include <algorithm>
 #include <array>
 #include <initializer_list>
+#include <iterator>
 #include <set>
 #include <utility>
 
 namespace opengold
 {
-std::vector<std::optional<Landmark>> minimap_landmarks(unsigned area, const por::GeoMap &map,
-                                                       const por::MapKnowledge &visited,
-                                                       const por::MapKnowledge &seen,
-                                                       std::span<const ShopSite> shops,
-                                                       std::span<const TempleSite> temples)
+namespace
+{
+struct HallRoom
+{
+    unsigned x, y;
+    TrainingHall hall;
+    const char *name;
+};
+
+// The rooms where the training script (ECL3.DAX, record 11) offers training:
+// events 12, 13, 16 and 17 of GEO3:0.
+constexpr auto hall_rooms = std::to_array<HallRoom>({
+    {5, 0, TrainingHall::clerics, "Clerics' Hall"},
+    {7, 0, TrainingHall::magic_users, "Magic-Users' Hall"},
+    {8, 0, TrainingHall::fighters, "Fighters' Hall"},
+    {9, 0, TrainingHall::thieves, "Thieves' Hall"},
+});
+
+Landmark training_halls(const LandmarkServices &services)
+{
+    Landmark shared{LandmarkCategory::training, "Training Halls", {}};
+    for (const auto &room : hall_rooms)
+    {
+        std::ranges::move(services.classes_trained(room.hall),
+                          std::back_inserter(shared.classes_trained));
+    }
+    return shared;
+}
+
+// The harbor master's passages (ECL3.DAX, record 0, at 9C5Ch).
+std::vector<std::string> boat_destinations(const LandmarkServices &services)
+{
+    if (!services.sokal_keep_free)
+    {
+        return {"Sokal Keep"};
+    }
+    return {"Sokal Keep", "the east", "the west", "the north side of the bay"};
+}
+} // namespace
+
+std::vector<std::optional<Landmark>>
+minimap_landmarks(unsigned area, const por::GeoMap &map, const por::MapKnowledge &visited,
+                  const por::MapKnowledge &seen, std::span<const ShopSite> shops,
+                  std::span<const TempleSite> temples, const LandmarkServices &services)
 {
     std::vector<std::optional<Landmark>> tiles(map.cells.size());
     const auto put = [&](unsigned x, unsigned y, const Landmark &landmark)
@@ -21,24 +62,6 @@ std::vector<std::optional<Landmark>> minimap_landmarks(unsigned area, const por:
         }
     };
     using enum LandmarkCategory;
-    if (area == 8 || area == 11)
-    {
-        const auto place = area == 8 ? Landmark{civic, "City Hall", {}, false}
-                                     : Landmark{training, "Training Halls", {}, false};
-        for (unsigned y = 0; y < map.height; ++y)
-        {
-            for (unsigned x = 0; x < map.width; ++x)
-            {
-                const auto offset = y * map.width + x;
-                if (visited.test(offset) || (visited.any() && seen.test(offset)))
-                {
-                    put(x, y, place);
-                    tiles[offset]->show_symbol = visited.test(offset);
-                }
-            }
-        }
-        return tiles;
-    }
     if (area != 0)
     {
         return tiles;
@@ -50,7 +73,9 @@ std::vector<std::optional<Landmark>> minimap_landmarks(unsigned area, const por:
         {
             for (const auto &[x, y] : site.markers)
             {
-                put(x, y, {shop, site.name, site.shopkeeper, false});
+                Landmark place{shop, site.name, site.shopkeeper};
+                place.shop_type = site.type;
+                put(x, y, place);
             }
         }
     }
@@ -76,9 +101,21 @@ std::vector<std::optional<Landmark>> minimap_landmarks(unsigned area, const por:
         }
     };
     mark({civic, "City Hall", {}, true}, {{4, 4}});
-    mark({training, "Training Halls", {}, true}, {{6, 1}, {6, 2}});
-    mark({travel, "Passenger Docks", {}, true}, {{11, 1}, {11, 2}});
-    mark({travel, "West Gate", {}, true}, {{0, 4}});
+    auto halls = training_halls(services);
+    halls.entrance = true;
+    mark(halls, {{6, 1}, {6, 2}});
+    for (const auto &room : hall_rooms)
+    {
+        Landmark hall{training, room.name, {}};
+        hall.classes_trained = services.classes_trained(room.hall);
+        put(room.x, room.y, hall);
+    }
+    Landmark docks{travel, "Passenger Docks", {}, true};
+    docks.destinations = boat_destinations(services);
+    mark(docks, {{11, 1}, {11, 2}});
+    Landmark gate{travel, "West Gate", {}, true};
+    gate.destinations = {"Slums"};
+    mark(gate, {{0, 4}});
     mark({inn, "The Wayfarer's Rest", {}, false}, {{4, 12}, {4, 13}});
     mark({inn, "The Open Lantern", {}, false}, {{6, 12}, {6, 13}});
     mark({inn, "The Westward Inn", {}, false}, {{0, 14}, {1, 14}, {2, 14}});
@@ -97,24 +134,15 @@ std::vector<std::optional<Landmark>> minimap_landmarks(unsigned area, const por:
     };
 
     static constexpr auto room_floors = std::to_array<RoomFloor>({
-        {4, 4, 4, 5},
-        {4, 4, 4, 6},   // City Hall
-        {6, 1, 6, 0},   // Training Halls
-        {11, 1, 12, 1}, // Passenger Docks
-        {10, 8, 9, 8},
-        {10, 8, 11, 8},
-        {10, 8, 9, 9}, // The Copper Cup
-        {8, 9, 8, 8},  // The Lantern and Cask
-        {11, 3, 9, 4},
-        {11, 3, 10, 4},
-        {11, 3, 11, 4}, // Temple of Tyr
-        {8, 6, 9, 6},
-        {8, 6, 10, 6},
-        {1, 1, 2, 1},
-        {1, 1, 1, 2}, // Temple of Sune
-        {0, 12, 0, 13},
-        {0, 12, 1, 13},
-        {0, 12, 2, 13}, // Temple of Tempus
+        {4, 4, 4, 5},   {4, 4, 4, 6}, // City Hall
+        {6, 1, 6, 0},   {6, 1, 7, 1},   {6, 1, 8, 1},   {6, 1, 9, 1},
+        {6, 1, 7, 2},   {6, 1, 8, 2},   {6, 1, 9, 2},   // Training Halls' shared rooms
+        {11, 1, 12, 1},                                 // Passenger Docks
+        {10, 8, 9, 8},  {10, 8, 11, 8}, {10, 8, 9, 9},  // The Copper Cup
+        {8, 9, 8, 8},                                   // The Lantern and Cask
+        {11, 3, 9, 4},  {11, 3, 10, 4}, {11, 3, 11, 4}, // Temple of Tyr
+        {8, 6, 9, 6},   {8, 6, 10, 6},  {1, 1, 2, 1},   {1, 1, 1, 2}, // Temple of Sune
+        {0, 12, 0, 13}, {0, 12, 1, 13}, {0, 12, 2, 13},               // Temple of Tempus
     });
     std::set<std::string> discovered;
     for (std::size_t i = 0; i < tiles.size(); ++i)

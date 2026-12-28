@@ -704,6 +704,9 @@ class CampaignParty
         std::uint32_t fee{};
     };
 
+    // The classes one of New Phlan's halls trains, of those a character can
+    // have under the party's rules.
+    [[nodiscard]] std::vector<std::string> classes_trained(TrainingHall hall) const;
     [[nodiscard]] HallTraining hall_training(MemberId id, TrainingHall hall) const;
     // The same at a hall of the later games, made of its script's class mask
     // (original_mask_classes).

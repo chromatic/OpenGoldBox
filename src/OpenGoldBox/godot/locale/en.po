@@ -3857,7 +3857,11 @@ msgstr "Circle of the Land"
 msgid "Circlet of Gold"
 msgstr "Circlet of Gold"
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:48 src/OpenGoldBox/rolf_tour_view.cpp:4415
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+msgid "City Hall"
+msgstr "City Hall"
+
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:48 src/OpenGoldBox/rolf_tour_view.cpp:4460
 msgid "Civic"
 msgstr "Civic"
 
@@ -3974,6 +3978,10 @@ msgstr "Cleric/Ranger"
 #: src/OpenGold.Rules.Original/src/character_rules.cpp:91
 msgid "Cleric/Thief"
 msgstr "Cleric/Thief"
+
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+msgid "Clerics' Hall"
+msgstr "Clerics' Hall"
 
 #: src/OpenGoldBox/creation_alignment_model.cpp:182
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
@@ -4952,6 +4960,16 @@ msgstr "Design difficulty"
 #: src/OpenGoldBox/godot/scenes/character_creation.tscn:2135
 msgid "Desired Class(es)"
 msgstr "Desired Class(es)"
+
+#: src/OpenGoldBox/rolf_tour_view.cpp:4355
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "Destination: {places}"
+msgstr "Destination: {places}"
+
+#: src/OpenGoldBox/rolf_tour_view.cpp:4356
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "Destinations: {places}"
+msgstr "Destinations: {places}"
 
 #: src/OpenGold.Rules.Original/src/spells.cpp:217
 msgid "Destruction"
@@ -6497,6 +6515,10 @@ msgstr "Fighter/Magic-User/Thief"
 #: src/OpenGold.Rules.Original/src/character_rules.cpp:95
 msgid "Fighter/Thief"
 msgstr "Fighter/Thief"
+
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+msgid "Fighters' Hall"
+msgstr "Fighters' Hall"
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/level_up_dialog.cpp:879
 msgid "Fighting Style"
@@ -8437,7 +8459,7 @@ msgstr "Innate Sorcery (2 Sorcery Points)"
 msgid "Innate spells"
 msgstr "Innate spells"
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:48 src/OpenGoldBox/rolf_tour_view.cpp:4416
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:48 src/OpenGoldBox/rolf_tour_view.cpp:4461
 msgid "Inns"
 msgstr "Inns"
 
@@ -9817,6 +9839,10 @@ msgstr "Magic-User"
 #: src/OpenGold.Rules.Original/src/character_rules.cpp:99
 msgid "Magic-User/Thief"
 msgstr "Magic-User/Thief"
+
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+msgid "Magic-Users' Hall"
+msgstr "Magic-Users' Hall"
 
 #: src/OpenGoldBox/creation_class_page.cpp:1223
 msgid "Magic-user scrolls"
@@ -11830,6 +11856,10 @@ msgstr "Party roster"
 #: src/OpenGoldBox/godot/scenes/game_menu.tscn:863
 msgid "Party weight"
 msgstr "Party weight"
+
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+msgid "Passenger Docks"
+msgstr "Passenger Docks"
 
 #: src/OpenGoldBox/creation_sheet_model.cpp:228
 msgid "Passive Perception"
@@ -14613,7 +14643,7 @@ msgstr "Shop / buying for {name}: party {funds}, carrying {carried}/{capacity} l
 msgid "Shop / select an item"
 msgstr "Shop / select an item"
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:48 src/OpenGoldBox/rolf_tour_view.cpp:4415
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:48 src/OpenGoldBox/rolf_tour_view.cpp:4460
 msgid "Shops"
 msgstr "Shops"
 
@@ -15987,7 +16017,7 @@ msgstr "Target: {target}\nPush up to 10 feet straight away from you.\nThe trigge
 msgid "Target: {target}\nReduce Speed by 10 feet until your next turn starts.\nThe triggering Action or Reaction is already spent."
 msgstr "Target: {target}\nReduce Speed by 10 feet until your next turn starts.\nThe triggering Action or Reaction is already spent."
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:48 src/OpenGoldBox/rolf_tour_view.cpp:4416
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:48 src/OpenGoldBox/rolf_tour_view.cpp:4461
 msgid "Taverns"
 msgstr "Taverns"
 
@@ -16044,7 +16074,7 @@ msgstr "Temple of Bane, the temple's block"
 msgid "Temple of Tyr"
 msgstr "Temple of Tyr"
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:48 src/OpenGoldBox/rolf_tour_view.cpp:4415
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:48 src/OpenGoldBox/rolf_tour_view.cpp:4460
 msgid "Temples"
 msgstr "Temples"
 
@@ -16998,6 +17028,10 @@ msgid "Thief: Use Magic Device, a 6 on 1d6 to keep a spent charge, and any scrol
 msgstr "Thief: Use Magic Device, a 6 on 1d6 to keep a spent charge, and any scroll read with Intelligence.\nSneak Attack 7d6; Proficiency Bonus +5."
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+msgid "Thieves' Hall"
+msgstr "Thieves' Hall"
+
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Thieves' Tools"
 msgstr "Thieves' Tools"
 
@@ -17333,9 +17367,13 @@ msgstr "Train"
 msgid "Train {name}"
 msgstr "Train {name}"
 
-#: src/OpenGoldBox/character_creation_view.cpp:70 src/OpenGoldBox/creation_sheet.cpp:140 src/OpenGoldBox/godot/scenes/combat_demo.tscn:91 src/OpenGoldBox/godot/scenes/minimap_legend.gd:49 src/OpenGoldBox/rolf_tour_view.cpp:4416 src/OpenGoldBox/training_control.cpp:62
+#: src/OpenGoldBox/character_creation_view.cpp:70 src/OpenGoldBox/creation_sheet.cpp:140 src/OpenGoldBox/godot/scenes/combat_demo.tscn:91 src/OpenGoldBox/godot/scenes/minimap_legend.gd:49 src/OpenGoldBox/rolf_tour_view.cpp:4461 src/OpenGoldBox/training_control.cpp:62
 msgid "Training"
 msgstr "Training"
+
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+msgid "Training Halls"
+msgstr "Training Halls"
 
 #: src/OpenGoldBox/godot/scenes/game_menu.tscn:732
 msgid "Training after the win"
@@ -17395,6 +17433,11 @@ msgstr "Training with Martial weapons and Heavy armor."
 msgid "Training with Martial weapons and Medium armor."
 msgstr "Training with Martial weapons and Medium armor."
 
+#: src/OpenGoldBox/rolf_tour_view.cpp:4346
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "Trains: {classes}"
+msgstr "Trains: {classes}"
+
 #: src/OpenGoldBox/creation_race_page.cpp:419
 msgid "Trait"
 msgstr "Trait"
@@ -17407,7 +17450,7 @@ msgstr "Trampling Charge"
 msgid "Transmuted Spell"
 msgstr "Transmuted Spell"
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:49 src/OpenGoldBox/rolf_tour_view.cpp:4417
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:49 src/OpenGoldBox/rolf_tour_view.cpp:4462
 msgid "Travel"
 msgstr "Travel"
 
@@ -18471,6 +18514,10 @@ msgstr "Well of Knowledge"
 msgid "West"
 msgstr "West"
 
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+msgid "West Gate"
+msgstr "West Gate"
+
 #: src/OpenGoldBox/rolf_tour_view.cpp:214
 msgid "Western Crevasses"
 msgstr "Western Crevasses"
@@ -19475,13 +19522,25 @@ msgstr "the buccaneer captain"
 msgid "the drider, phase spiders"
 msgstr "the drider, phase spiders"
 
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+msgid "the east"
+msgstr "the east"
+
 #: src/OpenGoldBox/monster_ability_options.h:67
 msgid "the master thief"
 msgstr "the master thief"
 
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+msgid "the north side of the bay"
+msgstr "the north side of the bay"
+
 #: src/OpenGoldBox/monster_ability_options.h:31
 msgid "the vampire"
 msgstr "the vampire"
+
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+msgid "the west"
+msgstr "the west"
 
 #: src/OpenGoldBox/monster_ability_options.h:66
 msgid "tigers"
@@ -20305,15 +20364,10 @@ msgstr "{name}"
 msgid "{name} (beyond Raise Dead)"
 msgstr "{name} (beyond Raise Dead)"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4430
+#: src/OpenGoldBox/rolf_tour_view.cpp:4330
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} ({category})"
 msgstr "{name} ({category})"
-
-#: src/OpenGoldBox/rolf_tour_view.cpp:4432
-#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
-msgid "{name} ({category})\n{proprietor}"
-msgstr "{name} ({category})\n{proprietor}"
 
 #: src/OpenGoldBox/rolf_tour_view.cpp:4184
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.

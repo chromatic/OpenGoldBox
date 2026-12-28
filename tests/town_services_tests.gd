@@ -12,6 +12,8 @@ extends "town_screen_check.gd"
 #   in the first shop, Sell is immediate and undoable; Drop asks first;
 # - a temple must list its record's services and prices, offer each to the
 #   members it helps and no one else, take the price once paid, and cure;
+# - a hall, the west gate and the docks must tell on the minimap whom they
+#   train or where they lead;
 # - an inn must charge the quoted gold once a night, and its first night must
 #   restore the party.
 # Exploring and in a shop the party's cards stand two to a row, in four rows
@@ -211,6 +213,32 @@ func check_landmark(x: int, y: int, category: int, name: String, owner := "") ->
 	if not legend.is_visible_in_tree() or legend.get_child_count() != 7:
 		bug("the minimap legend does not show its seven categories", str(legend.get_child_count()))
 
+# Steps onto a landmark and reads what its tooltip offers (#1262).
+func check_offer(x: int, y: int, category: int, name: String, offer: String) -> void:
+	await press("CampaignTown/%Forward")
+	check_landmark(x, y, category, name)
+	var tooltip: String = town().tour_visuals().get("landmarks", {}).get(y * 16 + x, {}).get("tooltip", "")
+	if tooltip.get_slice("\n", 1) != offer:
+		bug("the minimap hover does not tell what the place offers", "'" + tooltip + "' instead of '" + offer + "'")
+	var shown: Label = town().get_node("%MapBounds")._make_custom_tooltip(tooltip)
+	root.add_child(shown)
+	shown.reset_size()
+	if shown.text != tooltip or shown.size.x > root.get_visible_rect().size.x / 2 + 1:
+		bug("the minimap hover is wider than half the screen", str(shown.size))
+	shown.free()
+
+func check_landmark_offer(x: int, y: int, party: String) -> void:
+	const FIGHTERS := "Fighter, Barbarian, Paladin, Ranger"
+	const THIEVES := "Rogue, Bard, Monk"
+	match Vector2i(x, y):
+		Vector2i(6, 1): await check_offer(x, y, 5, "Training Halls",
+			"Trains: Cleric, Druid, Wizard, Sorcerer, Warlock, " + FIGHTERS + ", " + THIEVES)
+		Vector2i(8, 0): await check_offer(x, y, 5, "Fighters' Hall", "Trains: " + FIGHTERS)
+		Vector2i(9, 0): await check_offer(x, y, 5, "Thieves' Hall", "Trains: " + THIEVES)
+		Vector2i(0, 4): await check_offer(x, y, 6, "West Gate", "Destination: Slums")
+		Vector2i(11, 2): await check_offer(x, y, 6, "Passenger Docks",
+			"Destinations: Sokal Keep, the east, the west, the north side of the bay" if party == "free" else "Destination: Sokal Keep")
+
 func check_landmark_survives_reload(x: int, y: int, record: Dictionary) -> void:
 	const SLOT := "Landmark discovery"
 	await press("CampaignTown/%Menu")
@@ -353,6 +381,9 @@ func check_shop(x: int, y: int, party: String) -> void:
 		bug("a shop door has no shop record", "(" + str(x) + "," + str(y) + ") sells the original list of " + str(stock.size()))
 	else:
 		check_landmark(x, y, 0, location_names[record["id"]], record["shopkeeper"])
+		var hover: String = town().tour_visuals()["landmarks"][y * 16 + x]["tooltip"]
+		if not hover.contains(" (" + record["type"] + ")"):
+			bug("the minimap hover does not tell the shop's type", hover)
 		await check_shop_fits_small_window()
 		# The fixtures' parties play SRD rules, which have no ammunition: the
 		# shop leaves out the arrows and quarrels in the shipped stock records.
@@ -1062,7 +1093,7 @@ func check_inn(x: int, y: int, party: String) -> void:
 	if not await enter_inn():
 		bug("the inn does not quote its price", "(" + str(x) + "," + str(y) + ") dialogue '" + dialogue() + "'")
 		return
-	check_landmark(x, y, 3, "")
+	check_landmark(x, y, 3, "The Wayfarer's Rest" if x == 4 else "The Open Lantern" if x == 6 else "The Westward Inn")
 	# A party with 9 gp keeps its purse and receives no rest.
 	if party == "poor":
 		var wounded := member_hp()
@@ -1302,6 +1333,12 @@ func run() -> void:
 			if not await load_fixture(file): continue
 		if party == "outlaw":
 			await check_refusal()
+			continue
+		if kind == "landmark":
+			await check_landmark_offer(x, y, party)
+			# The original rules' hall trains only the classes they have.
+			if Vector2i(x, y) == Vector2i(8, 0) and await load_fixture("../original-hall.ogs", "original hall"):
+				await check_offer(x, y, 5, "Fighters' Hall", "Trains: Fighter")
 			continue
 		if kind == "shop": await check_shop(x, y, party)
 		elif kind == "temple": await check_temple(x, y, party)

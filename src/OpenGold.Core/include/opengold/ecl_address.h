@@ -119,6 +119,10 @@ inline constexpr EclAddress ecl_party_size{0x6E3E};
 // The archive bank (ECLn.DAX) of the script a NEW ECL loads.
 inline constexpr EclAddress ecl_script_bank{0x6E12};
 
+// The commission to free Sokal Keep: 254 once it is free, 255 once rewarded.
+// Until then New Phlan's harbor master sells passage only to the keep.
+inline constexpr EclAddress ecl_sokal_keep_commission{0x4AA7};
+
 // Slums event 1 sets this to 255 once its four-orc fight is won.
 inline constexpr EclAddress ecl_slums_orc_victory{0x4ACA};
 

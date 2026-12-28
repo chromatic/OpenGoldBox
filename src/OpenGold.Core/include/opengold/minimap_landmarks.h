@@ -3,6 +3,8 @@
 
 #include "opengold/exploration_view.h"
 #include "opengold/shop_data.h"
+#include "opengold/training_hall.h"
+#include <functional>
 #include <optional>
 #include <span>
 #include <string>
@@ -28,7 +30,17 @@ struct Landmark
     std::string proprietor;
     bool entrance{};
     bool show_symbol{true};
+    std::string shop_type{};                    // "Arms & Armor"
+    std::vector<std::string> classes_trained{}; // by their stable IDs
+    std::vector<std::string> destinations{};
     bool operator==(const Landmark &) const = default;
+};
+
+// What New Phlan's services offer this party now.
+struct LandmarkServices
+{
+    std::function<std::vector<std::string>(TrainingHall)> classes_trained;
+    bool sokal_keep_free{};
 };
 
 // Discovered New Phlan landmarks and their revealed interior squares.
@@ -36,7 +48,7 @@ struct Landmark
 [[nodiscard]] std::vector<std::optional<Landmark>>
 minimap_landmarks(unsigned area, const por::GeoMap &map, const por::MapKnowledge &visited,
                   const por::MapKnowledge &seen, std::span<const ShopSite> shops,
-                  std::span<const TempleSite> temples);
+                  std::span<const TempleSite> temples, const LandmarkServices &services);
 } // namespace opengold
 
 #endif

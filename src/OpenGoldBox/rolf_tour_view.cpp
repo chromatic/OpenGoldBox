@@ -4321,6 +4321,44 @@ bool RolfTourView::map_withheld() const
     return tour && tour->position_hidden() && !always_show_position_;
 }
 
+// What the minimap tells of a place under the pointer: its name and kind, then
+// a line for its shopkeeper, the classes it trains or where one can go from it.
+static String landmark_tooltip(const opengold::Landmark &place, const char *category,
+                               bool original_rules)
+{
+    const auto kind = place.shop_type.empty() ? i18n::text(category) : i18n::text(place.shop_type);
+    auto tooltip = i18n::format(N_("{name} ({category})"),
+                                {{"name", i18n::text(place.name)}, {"category", kind}});
+    if (!place.proprietor.empty())
+    {
+        tooltip += "\n" + String::utf8(place.proprietor.c_str());
+    }
+    if (!place.classes_trained.empty())
+    {
+        PackedStringArray classes;
+        for (const auto &klass : place.classes_trained)
+        {
+            classes.push_back(
+                original_rules ? i18n::class_label(klass, opengold::GoldBoxGame::pool_of_radiance)
+                               : i18n::class_label(klass));
+        }
+        tooltip +=
+            "\n" + i18n::format(N_("Trains: {classes}"), {{"classes", String(", ").join(classes)}});
+    }
+    if (!place.destinations.empty())
+    {
+        PackedStringArray destinations;
+        for (const auto &destination : place.destinations)
+        {
+            destinations.push_back(i18n::text(destination));
+        }
+        tooltip += "\n" + i18n::format(destinations.size() == 1 ? N_("Destination: {places}")
+                                                                : N_("Destinations: {places}"),
+                                       {{"places", String(", ").join(destinations)}});
+    }
+    return tooltip;
+}
+
 Dictionary RolfTourView::tour_visuals()
 {
     Dictionary data;
@@ -4411,7 +4449,14 @@ Dictionary RolfTourView::tour_visuals()
     {
         Dictionary places;
         const auto landmarks = opengold::minimap_landmarks(
-            state.area_id, *map, state.visited, state.seen, campaign->shops(), campaign->temples());
+            state.area_id, *map, state.visited, state.seen, campaign->shops(), campaign->temples(),
+            {.classes_trained =
+                 [this](opengold::TrainingHall hall)
+             {
+                 return campaign_->classes_trained(hall);
+             },
+             .sokal_keep_free =
+                 campaign->script_variable(opengold::por::ecl_sokal_keep_commission) >= 254});
         static constexpr std::array categories{N_("Shops"), N_("Temples"), N_("Civic"),
                                                N_("Inns"),  N_("Taverns"), N_("Training"),
                                                N_("Travel")};
@@ -4420,19 +4465,13 @@ Dictionary RolfTourView::tour_visuals()
             if (const auto &place = landmarks[tile])
             {
                 const auto category = static_cast<int>(place->category);
-                const auto kind = i18n::text(categories[category]);
                 Dictionary mark;
                 mark["category"] = category;
                 mark["entrance"] = place->entrance;
                 mark["show_symbol"] = place->show_symbol;
                 mark["tooltip"] =
-                    place->proprietor.empty()
-                        ? i18n::format(N_("{name} ({category})"),
-                                       {{"name", i18n::text(place->name)}, {"category", kind}})
-                        : i18n::format(N_("{name} ({category})\n{proprietor}"),
-                                       {{"name", i18n::text(place->name)},
-                                        {"category", kind},
-                                        {"proprietor", String::utf8(place->proprietor.c_str())}});
+                    landmark_tooltip(*place, categories[category],
+                                     campaign_->rule_module().plays_original_records());
                 places[static_cast<int>(tile)] = mark;
             }
         }

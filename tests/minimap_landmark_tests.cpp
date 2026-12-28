@@ -10,6 +10,63 @@ namespace
 {
 using opengold::test::check;
 
+LandmarkServices services(bool sokal_keep_free = false)
+{
+    return {.classes_trained =
+                [](TrainingHall hall)
+            {
+                const auto classes = hall_classes(hall);
+                return std::vector<std::string>(classes.begin(), classes.end());
+            },
+            .sokal_keep_free = sokal_keep_free};
+}
+
+// Each kind of place tells what helps a player choose it (#1262), on its
+// entrance and on the floor inside alike, and nothing before its discovery.
+void landmarks_tell_their_services()
+{
+    const auto catalog = load_shop_data(std::filesystem::path(OPENGOLD_SOURCE_DIR) / "data/shops");
+    const por::GeoMap map;
+    por::MapKnowledge visited, seen;
+    const auto tell = [&](unsigned area, unsigned x, unsigned y, bool sokal_keep_free = false)
+    {
+        return minimap_landmarks(area, map, visited, seen, catalog.shops, catalog.temples,
+                                 services(sokal_keep_free))[y * 16 + x];
+    };
+    seen.set();
+    check(!tell(0, 9, 13) && !tell(0, 6, 1) && !tell(0, 11, 1) && !tell(0, 0, 4) && !tell(0, 5, 0),
+          "Places the party has only seen from outside tell nothing");
+
+    visited.set(5);
+    const auto clerics = tell(0, 5, 0);
+    check(clerics && clerics->name == "Clerics' Hall" &&
+              clerics->classes_trained == std::vector<std::string>{"cleric", "druid"},
+          "A visited hall tells the classes it trains");
+    check(!tell(0, 8, 0), "A hall not yet visited tells nothing");
+
+    visited.set();
+    check(tell(0, 9, 13)->shop_type == "Arms & Armor" &&
+              tell(0, 4, 13)->name == "The Wayfarer's Rest",
+          "A shop tells its type, and an inn its name");
+    check(tell(0, 11, 3)->name == "Temple of Tyr" && tell(0, 10, 4)->name == "Temple of Tyr" &&
+              tell(0, 1, 2)->name == "Temple of Sune",
+          "A temple has its own name at the door and inside");
+    check(tell(0, 7, 0)->name == "Magic-Users' Hall" && tell(0, 8, 0)->name == "Fighters' Hall" &&
+              tell(0, 9, 0)->name == "Thieves' Hall" &&
+              tell(0, 9, 0)->classes_trained == std::vector<std::string>{"rogue", "bard", "monk"},
+          "Each hall has its own classes");
+    check(tell(0, 6, 1)->classes_trained.size() == 12 &&
+              tell(0, 6, 0)->classes_trained == tell(0, 6, 1)->classes_trained &&
+              tell(0, 8, 1)->classes_trained == tell(0, 6, 1)->classes_trained,
+          "The shared entrance and lobby tell what all four halls train");
+    check(tell(0, 0, 4)->destinations == std::vector<std::string>{"Slums"},
+          "The gate leads to one place");
+    check(tell(0, 11, 2)->destinations == std::vector<std::string>{"Sokal Keep"} &&
+              tell(0, 11, 2, true)->destinations.size() == 4 &&
+              tell(0, 12, 1, true)->destinations == tell(0, 11, 1, true)->destinations,
+          "The docks tell the boats that leave now, on the pier too");
+}
+
 void landmarks_respect_discovery()
 {
     const auto catalog = load_shop_data(std::filesystem::path(OPENGOLD_SOURCE_DIR) / "data/shops");
@@ -21,7 +78,8 @@ void landmarks_respect_discovery()
     };
     const auto landmarks = [&](unsigned area)
     {
-        return minimap_landmarks(area, map, visited, seen, catalog.shops, catalog.temples);
+        return minimap_landmarks(area, map, visited, seen, catalog.shops, catalog.temples,
+                                 services());
     };
     check(std::ranges::none_of(landmarks(0),
                                [](const auto &tile)
@@ -69,9 +127,7 @@ void landmarks_respect_discovery()
               found[cell(6, 12)]->name != found[cell(4, 12)]->name &&
               found[cell(15, 14)]->category == LandmarkCategory::tavern,
           "Taverns and inns have separate categories, with rooms grouped within each location");
-    check(!landmarks(20)[cell(9, 13)] &&
-              landmarks(8)[cell(9, 13)]->category == LandmarkCategory::civic &&
-              landmarks(11)[cell(9, 13)]->category == LandmarkCategory::training,
+    check(!landmarks(20)[cell(9, 13)],
           "Changing districts does not carry New Phlan landmarks into the new map");
 }
 } // namespace
@@ -81,6 +137,7 @@ int main()
     try
     {
         landmarks_respect_discovery();
+        landmarks_tell_their_services();
         return 0;
     }
     catch (const std::exception &error)

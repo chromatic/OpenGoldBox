@@ -3936,6 +3936,21 @@ void CampaignParty::grant_experience_shares(unsigned amount, std::span<const Mem
     state_ = std::move(next);
 }
 
+std::vector<std::string> CampaignParty::classes_trained(TrainingHall hall) const
+{
+    const auto playable = character_rules()->choices(rules::CreationField::character_class);
+    std::vector<std::string> classes;
+    for (const auto klass :
+         rules_->trains_at_halls() ? original_hall_classes(hall) : hall_classes(hall))
+    {
+        if (std::ranges::find(playable, klass, &rules::CreationChoice::id) != playable.end())
+        {
+            classes.emplace_back(klass);
+        }
+    }
+    return classes;
+}
+
 CampaignParty::HallTraining CampaignParty::hall_training(MemberId id, TrainingHall hall) const
 {
     return hall_training(id, original_class_mask(hall));

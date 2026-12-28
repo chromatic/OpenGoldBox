@@ -10655,6 +10655,29 @@ void write_town_service_fixtures(const std::filesystem::path &directory,
         write_campaign_file(folder / ("notice-3-4-" + std::to_string(commission) + ".ogs"),
                             encode_campaign(*party, &town, assets));
     }
+    // The places whose minimap tooltip tells what they offer now: the halls'
+    // shared entrance, two of the halls, the gate, and the docks before and
+    // after Sokal Keep is free.
+    for (const auto &[x, y, sokal_keep] :
+         {std::tuple{6u, 1u, 0}, std::tuple{8u, 0u, 0}, std::tuple{9u, 0u, 0},
+          std::tuple{0u, 4u, 0}, std::tuple{11u, 2u, 0}, std::tuple{11u, 2u, 254}})
+    {
+        auto [party, town] = create_party(directory);
+        if (y == 0)
+        {
+            walk_to(town, party, x, 1);
+            face(town, party, 0);
+        }
+        else
+        {
+            check(walk_to_door(town, party, x, y, "landmark"), "Reach the landmark's door");
+        }
+        test::TourAccess::set_variable(town, por::ecl_sokal_keep_commission,
+                                       static_cast<std::uint16_t>(sokal_keep));
+        write_campaign_file(folder / ("landmark-" + std::to_string(x) + "-" + std::to_string(y) +
+                                      (sokal_keep ? "-free" : "") + ".ogs"),
+                            encode_campaign(*party, &town, assets));
+    }
     for (unsigned y = 0; y < 16; ++y)
     {
         for (unsigned x = 0; x < 16; ++x)
