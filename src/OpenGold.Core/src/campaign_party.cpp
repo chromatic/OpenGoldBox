@@ -2895,7 +2895,8 @@ LootPlanner CampaignParty::plan_loot(std::span<const por::Equipment> items,
             {maximum - std::min(maximum, held),
              native_pack ? pack_records -
                                static_cast<unsigned>(std::min<std::size_t>(records, pack_records))
-                         : std::numeric_limits<unsigned>::max()});
+                         : std::numeric_limits<unsigned>::max(),
+             held});
     }
     std::vector<LootCandidate> candidates;
     candidates.reserve(items.size());

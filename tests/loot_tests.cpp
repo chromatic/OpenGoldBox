@@ -5,6 +5,7 @@
 #include <atomic>
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <fstream>
 #include <functional>
 #include <iostream>
@@ -83,6 +84,23 @@ void campaign_loot()
               party.member(wizard).character.inventory().items().size() == 1 &&
               party.member(fighter).character.inventory().items().size() == 1,
           "With strict matching off, another member carries the loot without losing existing gear");
+
+    // The fighter's own gear is half of what that character can carry, and
+    // each crate a tenth of what the wizard can.
+    party.restore(previous);
+    load.stored.weight = static_cast<std::uint16_t>(party.carrying_capacity(fighter) * 5);
+    party.take_item(fighter, load);
+    por::Equipment crate = load;
+    crate.stored.weight = static_cast<std::uint16_t>(party.carrying_capacity(wizard));
+    const std::vector<por::Equipment> crates(7, crate);
+    check(party.take_all_loot(crates, {}, false).size() == crates.size(), "The party takes it all");
+    const auto share = [&](MemberId id)
+    {
+        return 1.0 * party.carried_weight(id) / party.carrying_capacity(id);
+    };
+    check(std::abs(share(fighter) - share(wizard)) < 2.0,
+          "Take All counts the gear each character carries already: " +
+              std::to_string(share(fighter)) + "% and " + std::to_string(share(wizard)) + "%");
 }
 
 auto score(std::vector<LootCarrier> carriers, const std::vector<LootCandidate> &items,
@@ -220,6 +238,136 @@ void individually_uncollectable_loot()
     }
 }
 
+// Each carrier's load after Take All, own gear included, in percent of its limit.
+std::vector<double> loads_after(const std::vector<LootCandidate> &items,
+                                const std::vector<LootCarrier> &carriers,
+                                const std::vector<LootPlacement> &placements)
+{
+    std::vector<double> loads;
+    for (std::size_t carrier = 0; carrier < carriers.size(); ++carrier)
+    {
+        auto carried = carriers[carrier].carried;
+        for (const auto &placement : placements)
+        {
+            carried += placement.carrier == carrier ? items[placement.item].weight : 0;
+        }
+        loads.push_back(100.0 * carried / (carriers[carrier].carried + carriers[carrier].weight));
+    }
+    return loads;
+}
+
+double spread(const std::vector<double> &loads)
+{
+    const auto [least, most] = std::ranges::minmax(loads);
+    return most - least;
+}
+
+void evens_out_the_loads()
+{
+    // Six empty packs of one size, any of which could take the whole pile.
+    std::vector<LootCandidate> items;
+    for (unsigned index = 0; index < 24; ++index)
+    {
+        items.push_back({50 + index * 10, 10, 0xff, false});
+    }
+    std::vector<LootCarrier> carriers(6, {10'000, 40});
+    auto taken = assign_loot(items, carriers, false);
+    check(taken.size() == items.size() && spread(loads_after(items, carriers, taken)) <= 1.0,
+          "Comparable empty packs carry even loads");
+    const auto again = assign_loot(items, carriers, false);
+    check(std::ranges::equal(taken, again,
+                             [](const auto &a, const auto &b)
+                             {
+                                 return a.item == b.item && a.carrier == b.carrier;
+                             }),
+          "The same pile and party always give the same result");
+
+    // Own gear and carrying limits differ: the shares of the limits even out.
+    carriers = {{9'000, 40, 1'000}, {20'000, 40}, {7'000, 40, 3'000}, {5'000, 40}};
+    items.assign(60, {200, 10, 0xff, false});
+    taken = assign_loot(items, carriers, false);
+    check(taken.size() == items.size() && spread(loads_after(items, carriers, taken)) <= 4.0,
+          "Uneven gear and limits end as even shares of each limit");
+
+    // One who starts above the others' share gets nothing more.
+    carriers = {{1'000, 40, 9'000}, {10'000, 40}, {10'000, 40}};
+    items.assign(10, {200, 10, 0xff, false});
+    taken = assign_loot(items, carriers, false);
+    check(taken.size() == items.size() && std::ranges::none_of(taken,
+                                                               [](const auto &placement)
+                                                               {
+                                                                   return placement.carrier == 0;
+                                                               }),
+          "A loaded character gets no loot while others have room");
+}
+
+void balance_keeps_the_priorities()
+{
+    // Only the second character can use the plate mail, heavy as it is.
+    std::vector<LootCandidate> items{{4'000, 400, 0b010, true}};
+    items.insert(items.end(), 12, {500, 10, 0xff, false});
+    std::vector<LootCarrier> carriers(3, {10'000, 16});
+    for (const bool strict : {false, true})
+    {
+        const auto taken = assign_loot(items, carriers, strict);
+        const auto loads = loads_after(items, carriers, taken);
+        check(std::ranges::any_of(taken,
+                                  [](const auto &placement)
+                                  {
+                                      return placement.item == 0 && placement.carrier == 1;
+                                  }) &&
+                  taken.size() == items.size() && spread(loads) <= 10.0,
+              "A restricted item stays with its user and the rest is shared around it");
+    }
+
+    // Leaving the heavy treasure would be even, and collect less.
+    items = {{900, 1'000, 0xff, false}, {100, 10, 0xff, false}, {100, 10, 0xff, false}};
+    carriers = {{1'000, 16}, {100, 16}};
+    const auto taken = assign_loot(items, carriers, false);
+    unsigned value = 0;
+    for (const auto &placement : taken)
+    {
+        value += items[placement.item].sale_value;
+    }
+    check(value == 1'020, "Value comes before even loads");
+
+    // A full pack has no records left, however light it is.
+    items.assign(6, {100, 10, 0xff, false});
+    carriers = {{1'000, 1}, {1'000, 16}};
+    const auto limited = assign_loot(items, carriers, false);
+    check(limited.size() == items.size() &&
+              std::ranges::count(limited, std::size_t{0}, &LootPlacement::carrier) == 1,
+          "Even loads respect the pack's records");
+}
+
+// Packs with rules of their own refuse a handover as they refuse a pickup.
+void balance_asks_the_packs()
+{
+    const std::vector<LootCandidate> items(4, {100, 10, 0xff, false});
+    const std::vector<LootCarrier> carriers(3, {1'000, 16});
+    std::vector<LootPlacement> held;
+    const LootPacking packing{.place =
+                                  [&](LootPlacement placement)
+                              {
+                                  if (placement.carrier == 1)
+                                  {
+                                      return false;
+                                  }
+                                  held.push_back(placement);
+                                  return true;
+                              },
+                              .undo =
+                                  [&]
+                              {
+                                  held.pop_back();
+                              }};
+    const auto taken = assign_loot(items, carriers, false, &packing);
+    check(held.empty() && taken.size() == 4 &&
+              std::ranges::count(taken, std::size_t{0}, &LootPlacement::carrier) == 2 &&
+              std::ranges::count(taken, std::size_t{2}, &LootPlacement::carrier) == 2,
+          "Loads even out among the packs that accept the items");
+}
+
 void cancelled_packing_search()
 {
     const std::array items{LootCandidate{100, 10, 0xff, false},
@@ -252,6 +400,9 @@ int main()
         compare_to_exhaustive_search();
         over_capacity_pile();
         individually_uncollectable_loot();
+        evens_out_the_loads();
+        balance_keeps_the_priorities();
+        balance_asks_the_packs();
         cancelled_packing_search();
         campaign_loot();
         return 0;

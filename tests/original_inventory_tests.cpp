@@ -12,6 +12,7 @@
 #include "test_support.h"
 #include "tour_access.h"
 
+#include <chrono>
 #include <fstream>
 #include <iostream>
 
@@ -264,6 +265,40 @@ void acquisitions_respect_the_native_record_cap(GoldBoxGame game, por::RolfTourS
         check(party.state().wealth == full.wealth, "Earlier shop retains the full pack's money");
     }
     party.restore(snapshot);
+}
+
+// Take All evens out the loads through the games' own pickup, which joins
+// stacks in four of them.
+void share_a_native_pile(por::RolfTourSession &world, CampaignParty &party, MemberId first)
+{
+    const auto before = party.checkpoint();
+    const auto second = party.add_pc(party.member(first).character);
+    const auto third = party.add_pc(party.member(first).character);
+    std::vector<por::Equipment> pile;
+    for (unsigned index = 0; index < 24; ++index)
+    {
+        por::Equipment item;
+        const bool arrows = index % 3 == 0;
+        item.stored.type = 36;
+        item.stored.name_components[2] = arrows ? 22 : 36;
+        item.stored.weight = static_cast<std::uint16_t>(arrows ? 1 : 20 + index);
+        item.stored.value = 10;
+        item.stored.stack_size = arrows ? 10 : 0;
+        item.base = world.resources()->item_templates.at(36);
+        item.stored.write_item_fields();
+        pile.push_back(std::move(item));
+    }
+    const auto started = std::chrono::steady_clock::now();
+    const auto taken = party.take_all_loot(pile, {}, false);
+    const auto spent = std::chrono::steady_clock::now() - started;
+    check(taken.size() == pile.size(), "The party carries the whole pile");
+    const auto [least, most] = std::minmax(
+        {party.carried_weight(first), party.carried_weight(second), party.carried_weight(third)});
+    // The three carry alike, so equal weights are equal shares.
+    check(most - least <= 200, "Three alike share the pile evenly: " + std::to_string(least) +
+                                   " to " + std::to_string(most));
+    check(spent < std::chrono::seconds(2), "Take All stays responsive");
+    party.restore(before);
 }
 
 void split_join_and_trade_native_items(GoldBoxGame game, por::RolfTourSession &world,
@@ -630,6 +665,7 @@ void appraisal(GoldBoxGame game, const std::filesystem::path &fixture_folder)
         return;
     }
     acquisitions_respect_the_native_record_cap(game, world, party, buyer);
+    share_a_native_pile(world, *party, buyer);
     split_join_and_trade_native_items(game, world, *party, buyer);
     if (game == GoldBoxGame::dark_queen_of_krynn ||
         game == GoldBoxGame::secret_of_the_silver_blades)

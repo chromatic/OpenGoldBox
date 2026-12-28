@@ -10,10 +10,13 @@
 
 namespace opengold
 {
+// The weight and the records a carrier still has room for, and the weight it
+// carries already. The first and the last make its carrying limit.
 struct LootCarrier
 {
     unsigned weight;
     unsigned pack_slots;
+    unsigned carried{};
 };
 
 struct LootCandidate
@@ -39,7 +42,9 @@ struct LootPacking
     std::function<void()> undo;
 };
 
-// Pickups in executable order. The default packs use additive weight and
+// Pickups in executable order: the most gold, then the most class matches and
+// items, and of the ways to carry those the one single moves and swaps cannot
+// make more even, by each carrier's share of its limit. The default packs use additive weight and
 // record limits. A custom pack tests admission against its own rules.
 // The optional cancellation flag must outlive the search.
 [[nodiscard]] std::vector<LootPlacement> assign_loot(std::span<const LootCandidate> items,

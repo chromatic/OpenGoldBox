@@ -86,17 +86,151 @@ class LootSearch
         }
         if (!packing_ && prove_relaxed_optimum())
         {
-            return std::move(assignment_);
+            return balanced(std::move(assignment_));
         }
         search(0, {});
         if (stop_requested())
         {
             return {};
         }
-        return std::move(best_);
+        return balanced(std::move(best_));
     }
 
   private:
+    struct Load
+    {
+        std::uint64_t carried;
+        std::uint64_t limit;
+        unsigned pack_slots;
+    };
+
+    // Whether moving this weight brings the two shares of their limits closer
+    // to the party's. The measure is the sum of carried² / limit, least when
+    // every share is the same; both sides are whole numbers, so that equal
+    // inputs always give equal results.
+    static bool evens_out(const Load &from, const Load &to, std::uint64_t weight)
+    {
+        return weight && to.carried + weight <= to.limit &&
+               (2 * to.carried + weight) * from.limit < (2 * from.carried - weight) * to.limit;
+    }
+
+    // Whether the item can change hands without losing a class match.
+    bool keeps_match(const LootPlacement &held, std::size_t carrier) const
+    {
+        const auto &item = items_[held.item];
+        return !item.class_restricted || eligible(item, carrier) || !eligible(item, held.carrier);
+    }
+
+    // Whether packs with rules of their own accept these pickups in order.
+    bool packs_accept(const std::vector<LootPlacement> &pickups) const
+    {
+        if (!packing_)
+        {
+            return true;
+        }
+        const auto refused = std::ranges::find_if_not(pickups, packing_->place);
+        for (auto placed = pickups.begin(); placed != refused; ++placed)
+        {
+            packing_->undo();
+        }
+        return refused == pickups.end();
+    }
+
+    // Hands the chosen items round until no move of one item and no swap of
+    // two makes the loads more even. Each step evens them out, so this ends.
+    std::vector<LootPlacement> balanced(std::vector<LootPlacement> pickups) const
+    {
+        std::vector<Load> loads;
+        loads.reserve(remaining_.size());
+        for (const auto &space : remaining_)
+        {
+            loads.push_back(
+                {space.carried, std::uint64_t{space.carried} + space.weight, space.pack_slots});
+        }
+        for (const auto &pickup : pickups)
+        {
+            loads[pickup.carrier].carried += items_[pickup.item].weight;
+            --loads[pickup.carrier].pack_slots;
+        }
+        bool changed = true;
+        while (changed)
+        {
+            changed = false;
+            for (std::size_t index = 0; index < pickups.size(); ++index)
+            {
+                if (stop_requested())
+                {
+                    return {};
+                }
+                const bool moved = move_to_even(pickups, index, loads);
+                const bool swapped = swap_to_even(pickups, index, loads);
+                changed = changed || moved || swapped;
+            }
+        }
+        return pickups;
+    }
+
+    bool move_to_even(std::vector<LootPlacement> &pickups, std::size_t index,
+                      std::vector<Load> &loads) const
+    {
+        auto &pickup = pickups[index];
+        const auto weight = items_[pickup.item].weight;
+        bool moved = false;
+        for (std::size_t to = 0; to < loads.size(); ++to)
+        {
+            const auto from = pickup.carrier;
+            // Packs with rules of their own count their own records.
+            if (to == from || !(packing_ || loads[to].pack_slots) || !keeps_match(pickup, to) ||
+                !evens_out(loads[from], loads[to], weight))
+            {
+                continue;
+            }
+            pickup.carrier = to;
+            if (!packs_accept(pickups))
+            {
+                pickup.carrier = from;
+                continue;
+            }
+            loads[from].carried -= weight;
+            ++loads[from].pack_slots;
+            loads[to].carried += weight;
+            --loads[to].pack_slots;
+            moved = true;
+        }
+        return moved;
+    }
+
+    bool swap_to_even(std::vector<LootPlacement> &pickups, std::size_t index,
+                      std::vector<Load> &loads) const
+    {
+        bool swapped = false;
+        for (std::size_t other = index + 1; other < pickups.size(); ++other)
+        {
+            const bool first_is_heavier =
+                items_[pickups[index].item].weight > items_[pickups[other].item].weight;
+            auto &heavy = pickups[first_is_heavier ? index : other];
+            auto &light = pickups[first_is_heavier ? other : index];
+            const auto difference = items_[heavy.item].weight - items_[light.item].weight;
+            auto &from = loads[heavy.carrier];
+            auto &to = loads[light.carrier];
+            if (heavy.carrier == light.carrier || !keeps_match(heavy, light.carrier) ||
+                !keeps_match(light, heavy.carrier) || !evens_out(from, to, difference))
+            {
+                continue;
+            }
+            std::swap(heavy.carrier, light.carrier);
+            if (!packs_accept(pickups))
+            {
+                std::swap(heavy.carrier, light.carrier);
+                continue;
+            }
+            from.carried -= difference;
+            to.carried += difference;
+            swapped = true;
+        }
+        return swapped;
+    }
+
     // Select the optimum for a shared weight limit first. If those exact
     // items can be assigned to real carriers with every eligible match the
     // relaxation assumed, the relaxed upper bound proves the assignment.
