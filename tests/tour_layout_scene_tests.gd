@@ -22,6 +22,11 @@ func settle() -> void:
 func check_minimap_legend(scene: Control, grow_text: bool) -> void:
     var legend: HFlowContainer = scene.get_node("%MinimapLegend")
     legend.show()
+    var colors := ["40F676", "BB70FF", "4693FF", "FF9B3D", "FF4F83", "F6E437", "31E5F2"]
+    for index in colors.size():
+        var swatch := legend.get_child(index).get_child(0) as ColorRect
+        if not swatch.color.is_equal_approx(Color(colors[index])):
+            return fail("Minimap legend color %d must match its approved swatch" % index)
     if grow_text:
         for entry in legend.get_children():
             var caption: Label = entry.get_child(1)

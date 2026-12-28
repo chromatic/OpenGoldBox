@@ -4349,8 +4349,8 @@ Dictionary RolfTourView::tour_visuals()
     if (campaign_ && campaign && campaign->game() == opengold::GoldBoxGame::pool_of_radiance)
     {
         Dictionary places;
-        const auto landmarks = opengold::minimap_landmarks(state.area_id, *map, state.visited,
-                                                           campaign->shops(), campaign->temples());
+        const auto landmarks = opengold::minimap_landmarks(
+            state.area_id, *map, state.visited, state.seen, campaign->shops(), campaign->temples());
         static constexpr std::array categories{N_("Shops"), N_("Temples"), N_("Civic"),
                                                N_("Inns"),  N_("Taverns"), N_("Training"),
                                                N_("Travel")};
@@ -4363,6 +4363,7 @@ Dictionary RolfTourView::tour_visuals()
                 Dictionary mark;
                 mark["category"] = category;
                 mark["entrance"] = place->entrance;
+                mark["show_symbol"] = place->show_symbol;
                 mark["tooltip"] =
                     place->proprietor.empty()
                         ? i18n::format(N_("{name} ({category})"),
