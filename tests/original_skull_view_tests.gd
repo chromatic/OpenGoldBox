@@ -54,6 +54,39 @@ func red_pixels(origin: Vector2, tile: float) -> int:
 func can_move_to_orc(combat: Node) -> bool:
     return has_overlay(combat, "move_only") or has_overlay(combat, "move_attack")
 
+func check_opening_frame(combat: Node, frame_both: bool) -> void:
+    var fixture := fixtures.path_join("orc_dying.save")
+    combat.set_process(true)
+    require(combat.load_original_check(fixture, 0), "Load an opening formation")
+    await settle(8)
+    var scroll: ScrollContainer = combat.get_node("BattlefieldScroll")
+    var hbar := scroll.get_h_scroll_bar()
+    var vbar := scroll.get_v_scroll_bar()
+    var cells := 6 if frame_both else 2
+    for step in range(9):
+        if combat.cell_pixels() * cells <= minf(hbar.page, vbar.page):
+            break
+        combat.get_node("%ZoomOut10").pressed.emit()
+        await settle()
+    require(combat.load_original_check(fixture, 0), "Reopen at the current zoom")
+    await settle(8)
+    var tile: float = combat.cell_pixels()
+    var page := Vector2(hbar.page, vbar.page)
+    # The Striker and Follower occupy (2, 2) through (3, 3). The nearby Orc
+    # fits inside their bounds. The Sentry stands at the map edge (7, 7).
+    var party := Rect2(Vector2(2, 2) * tile, Vector2(2, 2) * tile)
+    var both := Rect2(party.position, Vector2(6, 6) * tile)
+    var fits := both.size.x <= page.x and both.size.y <= page.y
+    require(fits == frame_both, "The test distinguishes formations that can and cannot fit")
+    var formation := both if frame_both else party
+    var limit := (Vector2(hbar.max_value, vbar.max_value) - page).max(Vector2.ZERO)
+    var expected := (formation.get_center() - page * 0.5).clamp(Vector2.ZERO, limit)
+    var actual := Vector2(scroll.scroll_horizontal, scroll.scroll_vertical)
+    require(actual.distance_to(expected) <= 1.5,
+        "Opening camera frames the whole formation at %s, expected %s" % [actual, expected])
+    require(Rect2(actual, page).grow(1.5).encloses(formation),
+        "Every square in the framed formation is visible")
+
 
 func check_cue(combat: Node, lethal: bool, block: bool, last_enemy := false) -> void:
     var preferences := ConfigFile.new()
@@ -219,5 +252,7 @@ func run_checks() -> void:
     for lethal in [false, true]:
         await check_cue(current_scene, lethal, false, true)
     await check_melee_audio(current_scene)
+    for frame_both in [false, true]:
+        await check_opening_frame(current_scene, frame_both)
     print("Original skull cue passed")
     quit(0)

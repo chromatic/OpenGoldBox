@@ -139,6 +139,18 @@ func center_on(cell: Vector2i, zoom: float) -> void:
     scroll.scroll_horizontal = roundi(position.x)
     scroll.scroll_vertical = roundi(position.y)
 
+func frame_formations(everyone: Rect2, party: Rect2, zoom: float) -> void:
+    _restore_pending = false
+    var scroll := _scroll()
+    var page := Vector2(scroll.get_h_scroll_bar().page, scroll.get_v_scroll_bar().page)
+    if page.x <= 0 or page.y <= 0:
+        page = scroll.size
+    var tile := cell_pixels(zoom)
+    var fits := everyone.size.x * tile <= page.x and everyone.size.y * tile <= page.y
+    var position := (everyone if fits else party).get_center() * tile - page * 0.5
+    scroll.scroll_horizontal = roundi(position.x)
+    scroll.scroll_vertical = roundi(position.y)
+
 
 func cell_pixels(zoom: float) -> float:
     return base_tile * zoom

@@ -1226,7 +1226,7 @@ void CombatView::layout()
     required_node<Button>(*this, "%ZoomIn100").set_disabled(zoom_percent >= 1000);
 }
 
-// A newly opened fight has its own board and acting creature. From then on the
+// A newly opened fight frames both sides when they fit. From then on the
 // view stays where the player leaves it, whoever acts or moves: only a zoom or
 // choosing a party member centers it again.
 void CombatView::refresh_encounter()
@@ -1236,8 +1236,37 @@ void CombatView::refresh_encounter()
     inventory_target_.reset();
     layout();
     refresh();
-    center_on_current();
+    frame_encounter();
+    opening_frame_ = true;
     center_frames_ = layout_pass_frames;
+}
+
+void CombatView::frame_encounter()
+{
+    if (!demo_ || !demo_->has_combat())
+    {
+        return;
+    }
+    Rect2 everyone, party;
+    for (const auto &actor : demo_.snapshot().combatants)
+    {
+        if (actor.fled || actor.surrendered || actor.banished || actor.status == "waiting")
+        {
+            continue;
+        }
+        const Rect2 occupied(Vector2i(actor.cell.x, actor.cell.y),
+                             Vector2i(actor.footprint.width, actor.footprint.height));
+        everyone = everyone.has_area() ? everyone.merge(occupied) : occupied;
+        if (actor.side == rules::Side::party)
+        {
+            party = party.has_area() ? party.merge(occupied) : occupied;
+        }
+    }
+    if (everyone.has_area())
+    {
+        required_node<Node>(*this, "CombatLayout")
+            .call("frame_formations", everyone, party.has_area() ? party : everyone, combat_zoom_);
+    }
 }
 
 // Centers the view on the chosen party member, or on whoever acts.
@@ -2514,6 +2543,7 @@ void CombatView::apply_zoom(int percent)
     combat_zoom_ = percent / 100.0;
     layout();
     refresh();
+    opening_frame_ = false;
     center_frames_ = layout_pass_frames;
 }
 
@@ -4132,6 +4162,7 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
         }
         const auto inverse = get_global_transform_with_canvas().affine_inverse();
         const auto delta = inverse.basis_xform(motion->get_relative());
+        center_frames_ = 0;
         required_node<Node>(*this, "CombatLayout").call("pan_by", delta);
         get_viewport()->set_input_as_handled();
         return;
@@ -4153,16 +4184,25 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
     const auto point = motion.is_valid() ? motion->get_position() : mouse->get_position();
     const auto local = get_global_transform_with_canvas().affine_inverse().xform(point);
     // Keep clicks on the scrollbars out of combat targeting.
-    if (!scroll->get_rect().has_point(local) ||
-        bool(required_node<Node>(*this, "CombatLayout").call("is_on_scrollbar", point)))
+    const bool over_bar = required_node<Node>(*this, "CombatLayout").call("is_on_scrollbar", point);
+    if (!scroll->get_rect().has_point(local) || over_bar)
     {
+        if (over_bar && mouse.is_valid() && mouse->is_pressed())
+        {
+            center_frames_ = 0;
+        }
         preview_spell(std::nullopt);
         return;
     }
-    if (mouse.is_valid() && mouse->is_pressed() && !mouse->is_shift_pressed() &&
+    if (mouse.is_valid() && mouse->is_pressed() &&
         (mouse->get_button_index() == MOUSE_BUTTON_WHEEL_UP ||
          mouse->get_button_index() == MOUSE_BUTTON_WHEEL_DOWN))
     {
+        if (mouse->is_shift_pressed())
+        {
+            center_frames_ = 0;
+            return;
+        }
         get_viewport()->set_input_as_handled();
         adjust_zoom(mouse->get_button_index() == MOUSE_BUTTON_WHEEL_UP ? 10 : -10);
         return;
@@ -5900,7 +5940,14 @@ void CombatView::_process(double delta)
         const auto &s = kept ? *kept : demo_.snapshot();
         if (center_frames_ && --center_frames_ == 0)
         {
-            center_on_current();
+            if (std::exchange(opening_frame_, false))
+            {
+                frame_encounter();
+            }
+            else
+            {
+                center_on_current();
+            }
         }
         if ((checking_ || expedition_check_) && capture_ && !captured_)
         {
