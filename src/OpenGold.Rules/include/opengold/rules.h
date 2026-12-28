@@ -1447,6 +1447,13 @@ struct AreaSpellJudgement
     double score{};
 };
 
+// One aim of an area spell and the verdict on it.
+struct JudgedAim
+{
+    Cell aim;
+    AreaSpellJudgement judgement;
+};
+
 // What one creature adds to the verdict on an aim (judge_area_spell), which
 // does not depend on the others the aim reaches: an ally the spell would
 // likely slay rules the aim out, one badly hurt lets it pass only if every
@@ -1603,6 +1610,17 @@ class CombatSession
         (void)spell;
         (void)aim;
         return std::nullopt;
+    }
+
+    // The verdict on every aim of the spell that reaches anyone, under the
+    // party's limits, as a computer-run caster judges them; none where
+    // area_outlook has none.
+    [[nodiscard]] virtual std::vector<JudgedAim> area_judgements(EntityId caster,
+                                                                 unsigned spell) const
+    {
+        (void)caster;
+        (void)spell;
+        return {};
     }
 
   protected:
