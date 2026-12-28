@@ -179,7 +179,7 @@ When play switches to reading, prioritize the passage and responses. Reclaim roo
 
 ### 7.2 Party and combat
 
-- Use the [portrait row](../src/OpenGoldBox/godot/scenes/party_member_row.gd) to group identity, health and relevant conditions. Keep portraits visible while managing the party. A compact health bar supports scanning. Preserve exact HP when deciding whether to heal. Put AC and urgent conditions ahead of biographical detail during combat.
+- Use the [portrait row](../src/OpenGoldBox/godot/scenes/party_member_row.gd) to group identity, health and relevant conditions. Keep portraits visible while managing the party. It is the only party card: exploration, services and combat all show it. The red health bar beside the portrait supports scanning, and the portrait's tooltip gives the exact HP and conditions. AC stands in the upper right corner. Leave out class levels and gender, which the character sheet shows.
 - Distinguish the leader, selected member, active combatant and recipient. An outline that moves with keyboard focus cannot carry all four meanings. Match the acting member to the battlefield marker.
 - Walk through a turn with two adjacent enemies. In a move-to-attack mode, the chosen direction or square identifies the target. An undirected **Attack** leaves the choice unresolved. Make legal spell choices, targets and cancellation discoverable in the appropriate casting mode. Show the outcome in the log.
 - Keep map zoom independent of text scale and roster length. Follow the [combat layout](../src/OpenGoldBox/godot/scenes/combat_layout.gd) and [display baseline](PROJECT-REFERENCE.md#docs-tech-display-baseline) when evaluating available space.
@@ -284,8 +284,8 @@ Level-up choices (`LevelUpChoice`) have their own states. Corner radius is 3 px.
 
 | Color | Theme name | Used for |
 |---|---|---|
-| `#F3D55B` | `OpenGoldPalette/score_positive` | A positive score change. In character creation, a modifier or effect that helps the character ([§6.2](#62-make-the-effect-legible)). Hit points below maximum and above one fifth, in combat and exploration. |
-| `#F08080` | `OpenGoldPalette/score_negative` | A negative score change. In character creation, a modifier or effect that hurts the character ([§6.2](#62-make-the-effect-legible)). Hit points at or below one fifth of maximum, or at 0 or below, in combat and exploration. |
+| `#F3D55B` | `OpenGoldPalette/score_positive` | A positive score change. In character creation, a modifier or effect that helps the character ([§6.2](#62-make-the-effect-legible)). Hit points below maximum and above one fifth, in the combat status line and on the character sheet. |
+| `#F08080` | `OpenGoldPalette/score_negative` | A negative score change. In character creation, a modifier or effect that hurts the character ([§6.2](#62-make-the-effect-legible)). Hit points at or below one fifth of maximum, or at 0 or below, in the combat status line and on the character sheet. |
 | `#E0E0E0` | `OpenGoldPalette/score_neutral` | A score change of 0. |
 | `#80D99A` | `OpenGoldPalette/hp_full` | Hit points at maximum. |
 | `#10171C`, border `#687D88` | `ScoreNormal` | A score field that meets its requirement. |
@@ -331,6 +331,7 @@ Level-up choices (`LevelUpChoice`) have their own states. Corner radius is 3 px.
 | `#FFFFFF` | `OpenGoldPalette/combat_reachable` | Sprite tint of a conscious figure (no change). |
 | `#A6A6A6` | `OpenGoldPalette/combat_unconscious` | Sprite tint of an unconscious figure. |
 | `#1B282E`, `#344950` | `OpenGoldPalette/combat_row`, `combat_row_selected` | Party rows, normal and selected. |
+| `#C73838` | `OpenGoldPalette/combat_hp_fill` | The filled part of a party row's HP bar: the hit points left. |
 | `#37191D` | `OpenGoldPalette/combat_hp_track` | The empty part of a party row's HP bar. |
 | `#E2EDF0` | `OpenGoldPalette/combat_name` | Names in party rows. |
 | `#A8C1C7` | `OpenGoldPalette/combat_detail` | Details in party rows. |

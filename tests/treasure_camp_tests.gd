@@ -20,7 +20,7 @@ var fight_save := false
 var hp_pattern := RegEx.new()
 
 func _initialize() -> void:
-	hp_pattern.compile("HP (-?\\d+)/(\\d+)")
+	hp_pattern.compile("^HP (-?\\d+) / (\\d+)")
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--camp-save="): camp_save = arg.trim_prefix("--camp-save=")
 		if arg.begins_with("--fight-save="):
@@ -64,7 +64,7 @@ func party_hp() -> int:
 	for slot in range(8):
 		var row: Button = town().get_node_or_null("%PartyList/Rows/Member" + str(slot))
 		if row == null or not row.visible: continue
-		var found := hp_pattern.search(row.tooltip_text)
+		var found := hp_pattern.search(row.get_tooltip(row.portrait_rect().get_center()))
 		if found: total += int(found.get_string(1))
 	return total
 

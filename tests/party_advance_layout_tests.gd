@@ -13,7 +13,7 @@ func run_checks() -> void:
     list.fixed_icon_size = Vector2i(100, 100)
     list.add_item("Ari")
     root.add_child(list)
-    list.call("show_members", [PackedStringArray(["Ari", "Fighter", "Human", "Female"])])
+    list.call("show_members", [PackedStringArray(["Ari", "Fighter", "Human"])])
     var roster_arrow: Button = load("res://scenes/control_templates/party_advance.tscn").instantiate()
     list.add_child(roster_arrow)
     await process_frame
@@ -50,20 +50,20 @@ func run_checks() -> void:
     var town_arrow: Button = load("res://scenes/control_templates/party_advance.tscn").instantiate()
     row.add_child(town_arrow)
     await process_frame
-    var lines := PackedStringArray(["Ari", "Fighter"])
-    row.call("show_member", null, lines, PackedStringArray(), &"", PackedStringArray(), true)
+    var card := {"name": "Ari", "identity": "Human   Fighter", "armor_class": "AC 5", "leader": true}
+    row.call("show_member", card)
     var title := row.get_node("Name") as Label
     if absf(town_arrow.position.y - title.position.y) > 1 or town_arrow.position.x < title.get_rect().end.x or \
             not row.get_rect().encloses(town_arrow.get_rect()):
         push_error("Town Level up must follow a short name on its line inside its row")
         quit(1)
         return
-    lines[0] = "Aribeth Longname of the Moonsea Coast"
-    row.call("show_member", null, lines, PackedStringArray(), &"", PackedStringArray(), true)
-    var name_width := title.get_theme_font("font").get_string_size(lines[0], HORIZONTAL_ALIGNMENT_LEFT, -1,
+    card["name"] = "Aribeth Longname of the Moonsea Coast"
+    row.call("show_member", card)
+    var name_width := title.get_theme_font("font").get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
         title.get_theme_font_size("font_size")).x
     if town_arrow.position.y < title.get_rect().end.y or title.get_rect().intersects(town_arrow.get_rect()) or \
-            title.size.x < minf(name_width, row.size.x - title.position.x - 20):
+            title.size.x < minf(name_width, (row.get_node("ArmorClass") as Label).position.x - title.position.x - 20):
         push_error("Town Level up must go under a long name without narrowing it")
         quit(1)
         return
@@ -74,7 +74,8 @@ func run_checks() -> void:
         push_error("The leader is named in gold")
         quit(1)
         return
-    row.call("show_member", null, lines, PackedStringArray(), &"", PackedStringArray(), true, true)
+    card["hostile"] = true
+    row.call("show_member", card)
     var hostile: Color = row.get_theme_color("hostile", "OpenGoldPalette")
     if title.get_theme_color("font_color") != hostile or hostile == gold:
         push_error("A member who will turn on the party is named in yellow")

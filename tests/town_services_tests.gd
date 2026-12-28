@@ -39,6 +39,7 @@ var records := []
 var location_names := {}
 var checked_landmark_reload := false
 var hp_pattern := RegEx.new()
+var level_pattern := RegEx.create_from_string("\\d")
 var gold_pattern := RegEx.new()
 var buyer_pattern := RegEx.new()
 # Purchases auto-equip put on (EQUIP-1, on by default): the shop says so.
@@ -56,7 +57,7 @@ var sale_line_pattern := RegEx.new()
 const POOL_AMMUNITION := [28, 73]
 
 func _initialize() -> void:
-	hp_pattern.compile("HP (-?\\d+)/(\\d+)")
+	hp_pattern.compile("^HP (-?\\d+) / (\\d+)")
 	gold_pattern.compile("party (\\d+) gp")
 	place_pattern.compile("(\\d+, \\d+)\\s+(North|East|South|West)")
 	sale_line_pattern.compile(" / sells for (\\d+) gp$")
@@ -128,6 +129,10 @@ func party_gold() -> int:
 	found = buyer_pattern.search(town().get_node("%Speaker").text)
 	return int(found.get_string(2)) if found else -1
 
+# What a party card tells over its portrait: hit points and conditions.
+func portrait_hover(card: Button) -> String:
+	return card.get_tooltip(card.portrait_rect().get_center())
+
 # Each member's name and hit points from the party list.
 func member_hp() -> Dictionary:
 	var result := {}
@@ -135,7 +140,7 @@ func member_hp() -> Dictionary:
 		var row: Button = town().get_node_or_null("%PartyList/Rows/Member" + str(slot))
 		if row == null or not row.visible: continue
 		var name := row.tooltip_text.split("\n")[0].trim_prefix("★ ").strip_edges()
-		var found := hp_pattern.search(row.tooltip_text)
+		var found := hp_pattern.search(portrait_hover(row))
 		if found: result[name] = [int(found.get_string(1)), int(found.get_string(2))]
 	return result
 
@@ -485,7 +490,7 @@ func check_portrait_change() -> void:
 		choice.select(1 if original else 0)
 		choice.item_selected.emit(1 if original else 0)
 		await settle(10)
-		var before := portrait_name(card.get("_portrait"))
+		var before := portrait_name(card.get("_card")["portrait"])
 		if before.begins_with("original-head-") != original:
 			bug("a party card does not show the " + mode + " portrait", "'" + before + "'")
 		card.emit_signal("opened")
@@ -504,7 +509,7 @@ func check_portrait_change() -> void:
 			dialog.get_node("%Next").pressed.emit()
 		await settle(10)
 		var after := portrait_name(dialog.get_node("%Preview").texture)
-		var shown := portrait_name(card.get("_portrait"))
+		var shown := portrait_name(card.get("_card")["portrait"])
 		if after == before or shown != after:
 			bug("a " + mode + " portrait change does not show on the party card", before + " -> " + after + ", card " + shown)
 		dialog.get_node("%Close").pressed.emit()
@@ -588,9 +593,10 @@ func portrait_name(texture: Texture2D) -> String:
 	return "" if texture == null else texture.resource_name
 
 # At the game's full size the party's cards stand two to a row, with room
-# for four rows (six characters and two NPCs) in the list, each drawing three
-# lines; their tooltip adds class, race, gender, weapon and armor. The check's
-# own smaller window keeps one card a row.
+# for four rows (six characters and two NPCs) in the list, each drawing race
+# and class, weapon and armor; the Armor Class stands in the corner, and the
+# tooltip names the armor in full. The check's own smaller window keeps one
+# card a row.
 func check_party_cards(where: String) -> void:
 	var window_size := root.size
 	root.size = Vector2i(1920, 1080)
@@ -603,13 +609,14 @@ func check_party_cards(where: String) -> void:
 	for row in rows.get_children():
 		if not (row is Button and row.visible): continue
 		cards += 1
-		var drawn: PackedStringArray = row.get("_identity")
+		var drawn: PackedStringArray = row.get_node("Detail").text.split("\n")
 		var lines: PackedStringArray = (row as Button).tooltip_text.split("\n")
-		if drawn.size() != 4 or not drawn[1].contains("   ") or drawn[1].contains(" / ") \
-				or not drawn[2].begins_with("Weapon: ") or not drawn[3].begins_with("Armor: ") \
-				or drawn[2].contains("·") or not (row.get("_condition") as PackedStringArray).is_empty() \
-				or lines.size() != 7 or not lines[4].begins_with("AC ") or not lines[4].contains("   HP "):
-			bug("a party card " + where + " does not separate race, class, AC, HP, weapon and armor", " | ".join(drawn) + " || " + " | ".join(lines))
+		if drawn.size() != 3 or not drawn[0].contains("   ") or drawn[0].contains(" / ") \
+				or level_pattern.search(drawn[0]) != null or drawn[0].contains("ale") \
+				or not drawn[1].begins_with("Weapon: ") or not drawn[2].begins_with("Armor: ") \
+				or not row.get_node("ArmorClass").text.begins_with("AC ") \
+				or lines.size() != 5 or lines[1] != drawn[0] or lines[2] != row.get_node("ArmorClass").text:
+			bug("a party card " + where + " does not separate race, class, AC, weapon and armor", " | ".join(drawn) + " || " + " | ".join(lines))
 		var four_rows: float = (row as Control).size.y * 4 + rows.get_theme_constant("v_separation") * 3
 		if four_rows + rows.get_node("FrontRank").size.y > party.size.y + 1 and not party.get_v_scroll_bar().visible:
 			bug("the party list " + where + " has no room for two NPCs", str(four_rows) + " needed, " + str(party.size.y) + " tall")
@@ -691,17 +698,20 @@ func check_filter(stock: Array) -> void:
 	if listed != stock.size() or choices() != stock:
 		bug("a shop's filters do not share out its stock", str(listed) + " of " + str(stock.size()))
 
-# Each card colors its current hit points by how low they are.
-func check_hit_point_colors() -> void:
+# Each card's portrait tells the hit points its bar shows.
+func check_health_bars() -> void:
 	for slot in range(8):
 		var row: Button = town().get_node_or_null("%PartyList/Rows/Member" + str(slot))
 		if row == null or not row.visible: continue
-		var found := hp_pattern.search(row.tooltip_text)
+		var found := hp_pattern.search(portrait_hover(row))
+		if found == null:
+			bug("a card's portrait does not tell its hit points", portrait_hover(row))
+			continue
 		var current := int(found.get_string(1))
 		var maximum := int(found.get_string(2))
-		var expected := &"score_negative" if current <= 0 or current * 5 <= maximum else (&"score_positive" if current < maximum else &"hp_full")
-		if row.get("_health_color") != expected:
-			bug("a card colors its hit points wrongly", str(current) + "/" + str(maximum) + " shows '" + str(row.get("_health_color")) + "'")
+		var share: float = row.health_fill_rect().size.y / row.health_rect().size.y
+		if absf(share - clampf(float(current) / maximum, 0, 1)) > 0.01:
+			bug("a card's bar shows other hit points", "%d/%d fills %f" % [current, maximum, share])
 
 func buyer() -> Array:
 	var found := buyer_pattern.search(town().get_node("%Speaker").text)
@@ -1218,22 +1228,17 @@ func check_watch() -> void:
 
 	else:
 		var roster: ScrollContainer = node("CampaignCombat/PartyRowsBounds")
-		var front: Label = roster.get("_front_rank")
-		var rear: Label = roster.get("_rear_rank")
 		var cards := roster.get_node("Cards").get_children().filter(func(row: Node) -> bool:
 			return row is Button and row.visible)
-		var split := ceili(cards.size() / 2.0)
-		if cards.size() < 2 or not front.visible or not rear.visible \
-				or cards[split - 1].get_rect().end.y > rear.position.y \
-				or rear.get_rect().end.y > cards[split].position.y:
-			bug("combat ranks do not follow the shared party order", str(cards.size()))
+		if cards.size() < 2:
+			bug("the watch's fight shows no party", str(cards.size()))
 		var has_empty_gear := cards.any(func(card: Button) -> bool:
 			var equipment: String = card.get_node("Detail").text
 			return equipment.contains("Weapon: No weapon") and equipment.contains("Armor: No armor"))
 		if not has_empty_gear:
 			bug("unarmed and unarmored members lack empty equipment labels in combat", str(cards.size()))
 		for card: Button in cards:
-			if card.get_script() != null:
+			if card._get_drag_data(Vector2.ZERO) != null:
 				bug("an active combat card offers reordering", str(card.name))
 
 # --- The plan -----------------------------------------------------------------
@@ -1280,7 +1285,7 @@ func run() -> void:
 		if kind == "notice":
 			await check_proclamation_notice(party)
 			continue
-		check_hit_point_colors()
+		check_health_bars()
 		if file == files[0]:
 			if current_scene.get_node("ReturnParty").is_visible_in_tree():
 				bug("Return to Party is still visible during exploration", "")

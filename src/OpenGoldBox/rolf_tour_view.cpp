@@ -1,12 +1,13 @@
 #include "godot_images.h"
 #include "game_rules.h"
+#include "character_sheet_text.h"
 #include "class_text.h"
 #include "godot_nodes.h"
 #include "application_settings.h"
 #include "game_lifecycle.h"
 #include "character_text.h"
 #include "character_sheet_data.h"
-#include "character_sheet_text.h"
+#include "party_card.h"
 #include "hp_presentation.h"
 #include "localization.h"
 #include "display_units.h"
@@ -4187,29 +4188,9 @@ void RolfTourView::refresh()
     shown_revision_ = s.revision;
 }
 
-namespace
-{
-// The Armor Class and hit points line in three parts: before, at and after the
-// current hit points, so the row can color them alone wherever the language
-// puts them in the line.
-PackedStringArray armor_and_hit_points(int armor_class, int current, int maximum)
-{
-    // A private-use character no message holds marks the current hit points.
-    const auto marker = String::chr(0xE000);
-    const auto line =
-        i18n::format(N_("AC {ac}   HP {current}/{maximum}"),
-                     {{"ac", armor_class}, {"current", marker}, {"maximum", maximum}});
-    const auto at = line.find(marker);
-    return {line.substr(0, at), String::num_int64(current), line.substr(at + marker.length())};
-}
-
-} // namespace
-
-// Each member's card, the same while exploring and in a shop: the portrait,
-// then name, race and class, then Armor Class and hit points; its tooltip adds
-// gender, the weapon in hand and the armor worn. The selected member, who
-// receives services, is highlighted, and the list scrolls to them when the
-// selection changes.
+// Each member's card (party_card.h), the same while exploring and in a shop.
+// The selected member, who receives services, is highlighted, and the list
+// scrolls to them when the selection changes.
 void RolfTourView::show_party_rows()
 {
     const auto selected = campaign_ ? campaign_->state().selected_slot.index : 0U;
@@ -4227,34 +4208,22 @@ void RolfTourView::show_party_rows()
         {
             portraits_ = PortraitCatalog::load(application_settings(*this));
         }
-        const bool leader = id == campaign_->leader();
-        button->call("set_highlight", slot == selected);
         const auto &m = campaign_->member(id);
         button->call("set_reorder_slot", embedded_party_ && session_->can_leave() &&
                                                  !campaign_->in_combat() && m.npc_source.empty()
                                              ? static_cast<int>(slot)
                                              : -1);
-        const auto &cs = m.character.sheet();
-        const auto name = (leader ? String::utf8("★ ") : String()) + String::utf8(cs.name.c_str());
-        const auto gear = presentation::party_gear(*campaign_, m);
-        const auto maximum = campaign_->hit_point_maximum(id);
-        const auto health =
-            armor_and_hit_points(campaign_->profile(id).armor_class, m.vitals.hit_points, maximum);
         auto *arrow = &required_node<Button>(*button, "Advance");
         arrow->set_visible(embedded_party_ && campaign_->can_advance(id) && session_->can_leave());
-        arrow->set_tooltip_text(
-            i18n::format("Level up {name}", {{"name", String::utf8(cs.name.c_str())}}));
-        button->call("show_member",
-                     portraits_->texture(m.character.appearance(), m.character.creation_data()),
-                     PackedStringArray(
-                         {name, i18n::text(cs.race) + "   " + i18n::class_summary(cs, true),
-                          i18n::format(N_("Weapon: {weapon}"), {{"weapon", gear.weapons}}),
-                          i18n::format(N_("Armor: {armor}"), {{"armor", gear.compact_armor}})}),
-                     health, StringName(presentation::hp_color_name(m.vitals.hit_points, maximum)),
-                     PackedStringArray(), leader, session_ && session_->turns_on_party(id));
-        button->set_tooltip_text(String("\n").join(PackedStringArray(
-            {name, i18n::class_summary(cs), i18n::text(cs.race), i18n::text(cs.gender),
-             String().join(health), gear.weapons, gear.armor})));
+        arrow->set_tooltip_text(i18n::format(
+            "Level up {name}", {{"name", String::utf8(m.character.sheet().name.c_str())}}));
+        auto card = presentation::party_card(
+            *campaign_, id,
+            portraits_->texture(m.character.appearance(), m.character.creation_data()));
+        card["selected"] = slot == selected;
+        card["leader"] = id == campaign_->leader();
+        card["hostile"] = session_ && session_->turns_on_party(id);
+        button->call("show_member", card);
         if (slot == selected && shown_selected_slot_ != slot)
         {
             shown_selected_slot_ = slot;

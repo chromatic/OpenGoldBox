@@ -33,7 +33,7 @@ func complete_rows_fit(list: ItemList, people: Array) -> bool:
         if row.size.y < line_height * lines.size():
             return false
         var original := " ".join(people[index]).replace(" ", "")
-        if " ".join(lines).replace("·", "").replace(" ", "") != original:
+        if " ".join(lines).replace(" ", "") != original:
             return false
         for line in lines:
             if font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > row_width + 1:
@@ -61,17 +61,17 @@ func run_checks() -> void:
     image.fill(Color.WHITE)
     var portrait := ImageTexture.create_from_image(image)
     var people := [
-        PackedStringArray(["Aelar", "Cleric 1 / Fighter 1 / Magic-User 1", "Half-Elf", "Male"]),
-        PackedStringArray(["Mira", "Fighter", "Elf", "Female"]),
-        PackedStringArray(["Bryn", "Thief", "Halfling", "Male"]),
-        PackedStringArray(["Cora", "Cleric", "Human", "Female"]),
-        PackedStringArray(["Darin", "Fighter", "Dwarf", "Male"]),
-        PackedStringArray(["Fenn", "Magic-User", "Human", "Male"]),
+        PackedStringArray(["Aelar", "Cleric/Fighter/Magic-User", "Half-Elf"]),
+        PackedStringArray(["Mira", "Fighter", "Elf"]),
+        PackedStringArray(["Bryn", "Thief", "Halfling"]),
+        PackedStringArray(["Cora", "Cleric", "Human"]),
+        PackedStringArray(["Darin", "Fighter", "Dwarf"]),
+        PackedStringArray(["Fenn", "Magic-User", "Human"]),
     ]
     add_members(list, people, portrait)
     await settle()
     var first: PackedStringArray = list.get("_lines")[0]
-    if first.size() < 4 or not complete_rows_fit(list, people) \
+    if first.size() < 3 or not complete_rows_fit(list, people) \
             or list.get_item_rect(5).end.y > list.size.y or list.get_v_scroll_bar().visible:
         push_error("Six complete entries must fit at 1920 × 1080: %s, last row %s in %s, scrollbar %s" % [
             first, list.get_item_rect(5), list.size, list.get_v_scroll_bar().visible])
@@ -95,7 +95,7 @@ func run_checks() -> void:
         return
     root.size = Vector2i(1600, 1000)
     await settle()
-    people[0] = PackedStringArray(["Aelar", "Clérigo 1 / Guerrero 1 / Mago 1", "Semielfo", "Hombre"])
+    people[0] = PackedStringArray(["Aelar", "Clérigo/Guerrero/Mago", "Semielfo"])
     add_members(list, people, portrait)
     await settle()
     if not complete_rows_fit(list, people):
@@ -109,9 +109,9 @@ func run_checks() -> void:
         push_error("The test could not enable large text")
         quit(1)
         return
-    people[0] = PackedStringArray(["Aelar", "Clerc 1 / Guerrier 1 / Magicien 1", "Demi-elfe", "Homme"])
-    people.append(PackedStringArray(["Hireling 1", "Fighter", "Human", "Male"]))
-    people.append(PackedStringArray(["Hireling 2", "Fighter", "Human", "Female"]))
+    people[0] = PackedStringArray(["Aelar", "Clerc/Guerrier/Magicien", "Demi-elfe"])
+    people.append(PackedStringArray(["Hireling 1", "Fighter", "Human"]))
+    people.append(PackedStringArray(["Hireling 2", "Fighter", "Human"]))
     add_members(list, people, portrait)
     list.select(0)
     list.grab_focus()

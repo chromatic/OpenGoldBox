@@ -797,6 +797,25 @@ bool is_usable_weapon(const rules::RulesModule &rules, const rules::CharacterShe
 }
 } // namespace
 
+std::vector<Message> vital_conditions(const rules::VitalState &vitals)
+{
+    std::vector<Message> conditions;
+    if (vitals.dead)
+    {
+        conditions.push_back(text(N_("Dead")));
+    }
+    else if (vitals.hit_points <= 0 && vitals.description != original::dying_description &&
+             vitals.description != original::stoned_description)
+    {
+        conditions.push_back(text(N_("Unconscious")));
+    }
+    if (!vitals.description.empty())
+    {
+        conditions.push_back(translated(vitals.description));
+    }
+    return conditions;
+}
+
 CharacterSheet member_sheet(const CampaignParty &party, const PartyMember &member)
 {
     const auto &rules = party.rule_module();
@@ -846,20 +865,7 @@ CharacterSheet member_sheet(const CampaignParty &party, const PartyMember &membe
     }
     result.hit_points = {member.vitals.hit_points, party.hit_point_maximum(member.id),
                          member.vitals.dead};
-    if (member.vitals.dead)
-    {
-        result.conditions.push_back(text(N_("Dead")));
-    }
-    else if (member.vitals.hit_points <= 0 &&
-             member.vitals.description != original::dying_description &&
-             member.vitals.description != original::stoned_description)
-    {
-        result.conditions.push_back(text(N_("Unconscious")));
-    }
-    if (!member.vitals.description.empty())
-    {
-        result.conditions.push_back(translated(member.vitals.description));
-    }
+    result.conditions = vital_conditions(member.vitals);
     for (const auto &effect : party.status_effects(member.id))
     {
         result.conditions.push_back(effect.name);

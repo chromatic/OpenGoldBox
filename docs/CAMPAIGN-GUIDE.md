@@ -110,9 +110,12 @@ travel, automatic combat, original tactical geometry and persistent rewards.
    **Return to party** becomes available when the event finishes. The street or
    encounter view occupies only its required width at the left. Immediately to
    its right, the members' cards stand two to a row when they fit, the same
-   while exploring and in a shop: the roster's portrait, the name, race and
-   class, then AC and current/maximum HP. Their tooltip adds gender, the weapons
-   in hand and the armor and shield worn. The list sizes its cards so four
+   while exploring and in a shop: the roster's portrait, a hit point bar beside
+   it, the name with the Armor Class in the corner (`AC 3`), then race and
+   class, weapon and armor. A fight's sidebar shows the same cards. Mousing over
+   the portrait or the bar tells current and maximum HP and any conditions;
+   over the rest of the card, the weapons in hand and the armor and shield worn
+   in full. The list sizes its cards so four
    rows fit, room for six characters and two NPCs, and scrolls only when the
    window is too short for that (the user's request, 2026-11-08). The selected member's row has
    the roster's gold border: that member receives services (the buyer in a shop,
@@ -120,8 +123,7 @@ travel, automatic combat, original tactical geometry and persistent rewards.
    that member outside events; double-clicking it also opens the character sheet
    without leaving town, on any of these screens. During an active dialogue the
    sheet is read-only.
-   The hit points on the cards are colored as in a fight: green at the
-   maximum, yellow below it, and red at or below a fifth of it or at 0 (#923).
+   The red bar reaches the top at full hit points and is empty at 0 or below.
    The status under the area map shows the selected member's name, hit points
    and item count on one line (#922). The line below it shows the party's gold
    (steel on Krynn); the Buck Rogers games show the member's **Personal
@@ -2041,7 +2043,7 @@ lists these keys.
 | Key | Does |
 | --- | --- |
 | Tab | Choose the next party member as the buyer, or as the one who takes the treasure. |
-| 1 to 8 | Choose that party member (top-row number keys; 1 is the first row). |
+| 1 to 8 | Choose that party member (top-row number keys; 1 is the first card). |
 | Enter | Buy the selected item. |
 
 <a id="docs-keyboard-camp"></a>

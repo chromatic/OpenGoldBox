@@ -526,13 +526,16 @@ func check_combat_icon() -> void:
 
 func check_town_card_health() -> void:
 	for slot in [0, 1]:
-		var text: RichTextLabel = member(slot).get("_large_text")
-		var health := "AC 4   HP 20/24" if slot == 0 else "HP 27/27"
-		require(text.get_parsed_text().contains(health),
-			"The exploration card includes the exact health: " + text.get_parsed_text())
-		require(text.size.y + 1 >= text.get_content_height() and
-			member(slot).get_rect().size.y >= text.get_rect().end.y - 1,
+		var card := member(slot)
+		var hover: String = card.get_tooltip(card.portrait_rect().get_center())
+		require(hover.begins_with("HP 20 / 24" if slot == 0 else "HP 27 / 27"),
+			"The exploration portrait tells the exact health: " + hover)
+		var share: float = card.health_fill_rect().size.y / card.health_rect().size.y
+		require(absf(share - (20.0 / 24 if slot == 0 else 1.0)) < 0.01, "The bar fills by the hit points left: %f" % share)
+		var text: Label = card.get_node("Detail")
+		require(card.size.y >= text.get_rect().end.y - 1 and text.get_visible_line_count() >= text.get_line_count(),
 			"The exploration card contains its full wrapped text")
+		require(slot != 0 or card.get_node("ArmorClass").text == "AC 4", "The card's corner shows the Armor Class")
 
 # Check the actual viewport. sheet_text() includes rows below the fold.
 func in_view(words: String) -> bool:
@@ -668,15 +671,16 @@ func run_checks() -> void:
 		"The exploration view leaves both actions to the record")
 	await open(0)
 	var make: Button = dialog().get_node("MakeLeader")
-	require(member(1).tooltip_text.begins_with("★ ") and make.is_visible_in_tree() and not make.disabled,
+	require(member(1).get_node("Name").text.begins_with("★ ") and make.is_visible_in_tree() and not make.disabled,
 		"The selected member's record offers Make Leader for a member who does not lead")
 	make.pressed.emit(); await settle()
-	require(make.disabled and member(0).tooltip_text.begins_with("★ ") and not member(1).tooltip_text.begins_with("★ ")
+	require(make.disabled and member(0).get_node("Name").text.begins_with("★ ") and not member(1).get_node("Name").text.begins_with("★ ")
 		and roster.get_item_text(0).begins_with("★ ") and not roster.get_item_text(1).begins_with("★ "),
 		"Make Leader moves the star in town and on the party roster, and is then unavailable")
 	await close()
-	require(member(0).tooltip_text.split("\n")[1] == "Fighter 4 / Magic-User 4 / Thief 5",
-		"The party list names each class's own level: " + member(0).tooltip_text)
+	require(member(0).tooltip_text.split("\n")[1].ends_with("   Fighter/Magic-User/Thief")
+		and roster.get("_members")[0].slice(1) == PackedStringArray(["Fighter/Magic-User/Thief", "Elf"]),
+		"The party lists name race and classes, without levels or gender: %s | %s" % [member(0).tooltip_text, roster.get("_members")[0]])
 	var order := [roster.get_item_text(0), roster.get_item_text(1)]
 	var rows := [member(0).tooltip_text, member(1).tooltip_text]
 

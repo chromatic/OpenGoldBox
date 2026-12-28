@@ -60,7 +60,7 @@ var keep_quick := false
 var quick_ends := 0
 
 func _initialize() -> void:
-	hp_pattern.compile("HP (-?\\d+)/(\\d+)")
+	hp_pattern.compile("^HP (-?\\d+) / (\\d+)")
 	gold_pattern.compile("party (\\d+) gp")
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--fixtures="): fixtures = arg.trim_prefix("--fixtures=")
@@ -166,7 +166,7 @@ func party_hp() -> int:
 	for slot in range(8):
 		var row: Button = town().get_node_or_null("%PartyList/Rows/Member" + str(slot))
 		if row == null or not row.visible: continue
-		var found := hp_pattern.search(row.tooltip_text)
+		var found := hp_pattern.search(row.get_tooltip(row.portrait_rect().get_center()))
 		if found: total += int(found.get_string(1))
 	return total
 
@@ -174,7 +174,7 @@ func party_names() -> Array:
 	var names := []
 	for slot in range(8):
 		var row: Button = town().get_node_or_null("%PartyList/Rows/Member" + str(slot))
-		if row and row.visible: names.append(row.tooltip_text.split("\n")[0].trim_prefix("★ ").strip_edges())
+		if row and row.visible: names.append(row.tooltip_text.split("\n")[0])
 	return names
 
 func load_fixture(file: String) -> bool:

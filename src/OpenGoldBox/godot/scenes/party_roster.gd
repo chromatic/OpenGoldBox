@@ -36,8 +36,7 @@ func _fit_lines() -> void:
     _lines.clear()
     for member: PackedStringArray in _members:
         var lines := PackedStringArray()
-        var fields := [member[0], member[1], "%s · %s" % [member[2], member[3]]]
-        for field: String in fields:
+        for field: String in member:
             var paragraph := TextParagraph.new()
             paragraph.width = width
             paragraph.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND \

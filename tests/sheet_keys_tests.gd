@@ -77,6 +77,16 @@ func dialog() -> Window:
 func rows() -> Array:
 	return town().get_node("%PartyList/Rows").get_children().filter(func(row): return row is Button and row.visible)
 
+# The card a number key selects: the cards count from the front rank's first,
+# in the order Tab visits them.
+func numbered_card(cards: Array, number: int) -> Button:
+	var firsts := cards.filter(func(card: Button) -> bool: return card.focus_previous.is_empty())
+	require(firsts.size() == 1, "One card comes first")
+	var card: Button = firsts[0]
+	for step in range(1, number):
+		card = card.get_node(card.focus_next)
+	return card
+
 func selected_row() -> Button:
 	for row: Button in rows():
 		if row.theme_type_variation == &"SelectedMemberRow": return row
@@ -168,12 +178,12 @@ func check_selection() -> void:
 	require(dialog().visible and shown_text().contains(member_name(other)), "Enter again opens that member's sheet")
 	await check_escape(other, "The other member's sheet")
 	await check_town_inventory()
-	var first: Button = rows().filter(func(row: Button) -> bool: return row.get_node("Shortcut").text == "1")[0]
-	var second: Button = rows().filter(func(row: Button) -> bool: return row.get_node("Shortcut").text == "2")[0]
+	var first := numbered_card(rows(), 1)
+	var second := numbered_card(rows(), 2)
 	await tap(KEY_1)
-	require(selected_row() == first, "In exploration, 1 selects the card labeled 1")
+	require(selected_row() == first, "In exploration, 1 selects the first card")
 	await tap(KEY_2)
-	require(selected_row() == second, "In exploration, 2 selects the card labeled 2")
+	require(selected_row() == second, "In exploration, 2 selects the second card")
 
 # Enter plays the opening on, as a player's does: a window the opening opens
 # (a rest's spell choices) takes the key first.
@@ -217,16 +227,14 @@ func check_fight() -> void:
 		await settle(2)
 	require(end.is_visible_in_tree() and view.is_visible_in_tree() and not initiative.visible,
 		"The fight reaches a party member's turn, which offers View: " + combat().get_node("StatusStack/Turn").text)
-	# The first two keys use the number shown on each card, including when the
+	# The first two keys count the cards from the top, including when the
 	# battlefield rank order differs from the campaign slot order.
-	var cards := combat().get_node("PartyRowsBounds/Cards").get_children()
+	var cards := combat().get_node("PartyRowsBounds/Cards").get_children().filter(
+		func(card: Node) -> bool: return card is Button and card.visible)
 	var before: Dictionary = {}
 	for number in [1, 2]:
-		var found := cards.filter(func(card: Node) -> bool:
-			return card is Button and card.visible and card.get_node("Shortcut").text == str(number))
-		require(found.size() == 1, "Exactly one combat card shows %d" % number)
-		if found.size() != 1: return
-		found[0].pressed.emit(); await settle()
+		require(cards[number - 1] == numbered_card(cards, number), "The combat cards stand in their Tab order")
+		cards[number - 1].pressed.emit(); await settle()
 		before[number] = combat().selected_character_id()
 	for number in [1, 2]:
 		await tap(KEY_0 + number)
@@ -277,12 +285,7 @@ func check_fight() -> void:
 	dialog().get_node("Close").pressed.emit(); await settle()
 	require(not dialog().visible and root.gui_get_focus_owner() == view and combat().is_processing() == processing,
 		"Close returns to the fight with the keyboard on View")
-	var first_card: Button
-	for card in cards:
-		if card is Button and card.visible and card.get_node("Shortcut").text == "1":
-			first_card = card
-			break
-	require(first_card != null, "The first party card is on the combat roster")
+	var first_card: Button = cards[0]
 	await click_combat_card(first_card)
 	require(not dialog().visible and combat().selected_character_id() == before[1],
 		"A single click selects the party member without opening the record")

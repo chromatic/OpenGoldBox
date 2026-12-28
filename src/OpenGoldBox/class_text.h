@@ -22,6 +22,8 @@ namespace i18n
 [[nodiscard]] godot::String class_summary(std::span<const std::string> level_classes,
                                           const godot::String &separator = " / ");
 
+// The party's cards and roster name the classes without levels ("Fighter/Rogue"),
+// which `compact` asks for.
 [[nodiscard]] godot::String class_summary(const opengold::rules::CharacterSheet &sheet,
                                           bool compact = false);
 } // namespace i18n

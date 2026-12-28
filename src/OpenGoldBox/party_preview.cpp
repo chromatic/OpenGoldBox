@@ -751,8 +751,8 @@ void CharacterCreationView::refresh_party()
                            (slot == state.slots.end() ? i18n::text(" (Reserve)") : String());
         list->add_item(title,
                        portraits_->texture(m.character.appearance(), m.character.creation_data()));
-        members.push_back(PackedStringArray(
-            {title, i18n::class_summary(sheet), i18n::text(sheet.race), i18n::text(sheet.gender)}));
+        members.push_back(
+            PackedStringArray({title, i18n::class_summary(sheet, true), i18n::text(sheet.race)}));
         if (leader)
         {
             list->call("mark_leader", list->get_item_count() - 1);

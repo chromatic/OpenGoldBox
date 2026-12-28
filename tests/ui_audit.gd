@@ -195,11 +195,16 @@ func campaign(conditions := false) -> void:
     if root.get_node("DisplayLayout").percent == 200:
         var rows: ScrollContainer = combat.get_node("PartyRowsBounds")
         var slot: int = rows.get("_acting_slot")
-        var hp := rows.get_node_or_null("Cards/Member%d/PartyHP%d" % [slot, slot]) as RichTextLabel
-        if hp == null or not rows.get_global_rect().encloses(hp.get_global_rect()):
-            findings.append("The acting character's HP and AC must be in view at 200% in " + locale)
+        var card := rows.get_node_or_null("Cards/Member%d" % slot) as Button
+        if card == null or not rows.get_global_rect().encloses(card.get_global_transform() * (card.health_rect() as Rect2)) \
+                or not rows.get_global_rect().encloses((card.get_node("ArmorClass") as Label).get_global_rect()):
+            findings.append("The acting character's health bar and AC must be in view at 200% in " + locale)
     (combat.get_node("%Quick") as Button).pressed.emit()
     await audit("campaign-combat-quick", combat)
+
+# What a party card tells over its portrait: hit points and conditions.
+func portrait_hover(card: Button) -> String:
+    return card.get_tooltip(card.portrait_rect().get_center())
 
 func combat_conditions(combat: Control) -> void:
     var rows: ScrollContainer = combat.get_node("PartyRowsBounds")
@@ -210,11 +215,8 @@ func combat_conditions(combat: Control) -> void:
     for slot in entries.size():
         if entries[slot].is_empty():
             continue
-        var stats := rows.get_node("Cards/Member%d/PartyHP%d" % [slot, slot]) as RichTextLabel
-        var text := stats.get_parsed_text()
+        var text := portrait_hover(rows.get_node("Cards/Member%d" % slot))
         var vitals := Vector2i(entries[slot]["hp"], entries[slot]["maximum"])
-        if text.contains("Â·"):
-            findings.append("The status separator must render as a middle dot")
         if text.contains("Poisoned"):
             if slot != rows.get("_acting_slot"):
                 affected.append(slot)
@@ -229,8 +231,7 @@ func combat_conditions(combat: Control) -> void:
     if off_turn < 0 or off_turn not in [2, 3]:
         findings.append("An off-turn Poisoned member needs a healthy counterpart with matching current and maximum HP")
         return
-    var poisoned := rows.get_node("Cards/Member%d/PartyHP%d" % [off_turn, off_turn]) as RichTextLabel
-    var card := poisoned.get_parent() as Button
+    var card := rows.get_node("Cards/Member%d" % off_turn) as Button
     var visible_cards := rows.get_node("Cards").get_children().filter(
         func(node: Node) -> bool: return node is Button and node.visible)
     visible_cards.sort_custom(func(a: Button, b: Button) -> bool: return a.position.y < b.position.y)
@@ -241,20 +242,18 @@ func combat_conditions(combat: Control) -> void:
     else:
         card.grab_focus()
         await settle()
-    if not card.has_focus() or not rows.get_global_rect().encloses(poisoned.get_global_rect()):
-        findings.append("The off-turn condition must be visible on its focusable card")
+    if not card.has_focus() or not rows.get_global_rect().encloses(card.get_global_transform() * (card.portrait_rect() as Rect2)):
+        findings.append("The portrait that tells the off-turn condition must be in view on its focusable card")
     var give_up := game_seconds + 300
     var end: Button = combat.get_node("%End")
-    while game_seconds < give_up and poisoned.get_parsed_text().contains("Poisoned"):
+    while game_seconds < give_up and portrait_hover(card).contains("Poisoned"):
         var decline: Button = combat.get_node("%Decline")
         if decline.is_visible_in_tree() and not decline.disabled:
             decline.pressed.emit()
         elif end.is_visible_in_tree() and not end.disabled:
             end.pressed.emit()
         await create_timer(0.05).timeout
-    # The card's tooltip is rebuilt when the combat view next draws.
-    await process_frame
-    if poisoned.get_parsed_text().contains("Poisoned") or card.tooltip_text.contains("Poisoned"):
+    if portrait_hover(card).contains("Poisoned"):
         findings.append("The party card must clear Poisoned when its duration ends")
 
 func drag(from: Vector2, to: Vector2) -> void:

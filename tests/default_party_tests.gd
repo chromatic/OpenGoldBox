@@ -55,7 +55,7 @@ func party_names() -> Array:
 	var names := []
 	for slot in range(8):
 		var row: Button = town().get_node_or_null("%PartyList/Rows/Member" + str(slot))
-		if row and row.visible: names.append(row.tooltip_text.split("\n")[0].trim_prefix("★ ").strip_edges())
+		if row and row.visible: names.append(row.tooltip_text.split("\n")[0])
 	return names
 
 func game_files_here() -> bool:

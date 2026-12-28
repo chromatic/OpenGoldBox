@@ -78,12 +78,12 @@ func check_leader() -> void:
     var first: Button = town().get_node("%PartyList/Rows/Member0")
     var second: Button = town().get_node("%PartyList/Rows/Member1")
     var roster: ItemList = current_scene.get_node("PartyPanel/Roster")
-    require(first.tooltip_text.begins_with("★ ") and not second.tooltip_text.begins_with("★"), "The first member leads: " + first.tooltip_text)
-    # Each row shows the roster's lines, then Armor Class and hit points, the
-    # weapon in hand and the armor worn.
+    require(first.get_node("Name").text.begins_with("★ ") and not second.get_node("Name").text.begins_with("★"), "The first member leads: " + first.get_node("Name").text)
+    # A card's tooltip: name, race and class, Armor Class, the weapon in hand
+    # and the armor worn.
     var lines := second.tooltip_text.split("\n")
-    require(lines.size() == 7 and lines[4].begins_with("AC ") and not lines[5].is_empty() and not lines[6].is_empty(),
-        "A party row lists identity, AC and HP, weapon and armor: " + second.tooltip_text)
+    require(lines.size() == 5 and lines[2].begins_with("AC ") and not lines[3].is_empty() and not lines[4].is_empty(),
+        "A party row lists identity, AC, weapon and armor: " + second.tooltip_text)
     var sheet: Window = current_scene.get_node("TownSheet")
     # One click chooses the member services go to; a double click opens the sheet.
     second.pressed.emit(); await settle()
@@ -99,10 +99,10 @@ func check_leader() -> void:
     var text: RichTextLabel = sheet.get_node("Text")
     var portrait_size := text.get_theme_constant("sheet_portrait_size", "OpenGoldMetrics")
     require(portrait_size == 300 and text.get_line_offset(1) >= portrait_size
-        and text.get_parsed_text().begins_with(second.tooltip_text.split("\n")[0].trim_prefix("★ ")),
+        and text.get_parsed_text().begins_with(second.tooltip_text.split("\n")[0]),
         "The sheet starts with the member's name beside the 300 px portrait on its right: " + text.get_parsed_text().left(40))
     make.pressed.emit(); await settle()
-    require(make.disabled and second.tooltip_text.begins_with("★ ") and not first.tooltip_text.begins_with("★"), "Make leader moves the star: " + second.tooltip_text)
+    require(make.disabled and second.get_node("Name").text.begins_with("★ ") and not first.get_node("Name").text.begins_with("★"), "Make leader moves the star: " + second.get_node("Name").text)
     require(roster.get_item_text(1).begins_with("★ ") and not roster.get_item_text(0).begins_with("★"), "The party roster marks the new leader")
     sheet.get_node("Inventory").pressed.emit(); await settle()
     var inventory: Control = town().get_node("InventoryPanel")

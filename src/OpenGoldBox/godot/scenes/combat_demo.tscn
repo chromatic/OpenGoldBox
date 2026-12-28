@@ -71,13 +71,13 @@ anchor_left = 0.801041667
 anchor_right = 0.9875
 anchor_bottom = 1
 offset_top = 100
-offset_bottom = -60
+offset_bottom = -16
 horizontal_scroll_mode = 0
 follow_focus = true
 
-[node name="Cards" type="Control" parent="PartyRowsBounds"]
+[node name="Cards" type="VBoxContainer" parent="PartyRowsBounds"]
 size_flags_horizontal = 3
-size_flags_vertical = 3
+theme_type_variation = &"VBoxContainerGap4"
 mouse_filter = 2
 
 [node name="Training" type="Button" parent="."]
@@ -416,78 +416,6 @@ offset_right = 536
 offset_bottom = 270
 metadata/layout_reference = Rect2(288, 230, 248, 40)
 text = "Use new"
-
-[node name="PartyHP0" type="RichTextLabel" parent="PartyRowsBounds/Cards"]
-unique_name_in_owner = true
-script = ExtResource("98_rich_text")
-theme_type_variation = &"RichTextLabelText14"
-visible = false
-bbcode_enabled = true
-scroll_active = false
-mouse_filter = 2
-
-[node name="PartyHP1" type="RichTextLabel" parent="PartyRowsBounds/Cards"]
-unique_name_in_owner = true
-script = ExtResource("98_rich_text")
-theme_type_variation = &"RichTextLabelText14"
-visible = false
-bbcode_enabled = true
-scroll_active = false
-mouse_filter = 2
-
-[node name="PartyHP2" type="RichTextLabel" parent="PartyRowsBounds/Cards"]
-unique_name_in_owner = true
-script = ExtResource("98_rich_text")
-theme_type_variation = &"RichTextLabelText14"
-visible = false
-bbcode_enabled = true
-scroll_active = false
-mouse_filter = 2
-
-[node name="PartyHP3" type="RichTextLabel" parent="PartyRowsBounds/Cards"]
-unique_name_in_owner = true
-script = ExtResource("98_rich_text")
-theme_type_variation = &"RichTextLabelText14"
-visible = false
-bbcode_enabled = true
-scroll_active = false
-mouse_filter = 2
-
-[node name="PartyHP4" type="RichTextLabel" parent="PartyRowsBounds/Cards"]
-unique_name_in_owner = true
-script = ExtResource("98_rich_text")
-theme_type_variation = &"RichTextLabelText14"
-visible = false
-bbcode_enabled = true
-scroll_active = false
-mouse_filter = 2
-
-[node name="PartyHP5" type="RichTextLabel" parent="PartyRowsBounds/Cards"]
-unique_name_in_owner = true
-script = ExtResource("98_rich_text")
-theme_type_variation = &"RichTextLabelText14"
-visible = false
-bbcode_enabled = true
-scroll_active = false
-mouse_filter = 2
-
-[node name="PartyHP6" type="RichTextLabel" parent="PartyRowsBounds/Cards"]
-unique_name_in_owner = true
-script = ExtResource("98_rich_text")
-theme_type_variation = &"RichTextLabelText14"
-visible = false
-bbcode_enabled = true
-scroll_active = false
-mouse_filter = 2
-
-[node name="PartyHP7" type="RichTextLabel" parent="PartyRowsBounds/Cards"]
-unique_name_in_owner = true
-script = ExtResource("98_rich_text")
-theme_type_variation = &"RichTextLabelText14"
-visible = false
-bbcode_enabled = true
-scroll_active = false
-mouse_filter = 2
 
 [node name="TacticalMind" type="Window" parent="."]
 title = "Tactical Mind"

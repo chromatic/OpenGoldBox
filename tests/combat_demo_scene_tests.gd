@@ -172,19 +172,18 @@ func check_resize_burst(combat: Node) -> void:
         "The center click after resizing selects Liora at (5, 5)")
 
 
-# A condition that ends changes a card's statistics line but not its row; the
-# card's tooltip follows the line.
-func check_stats_line_follows(combat: Node) -> void:
+# A condition that starts or ends changes only the texts over the portrait.
+func check_condition_follows(combat: Node) -> void:
     var rows: ScrollContainer = combat.get_node("PartyRowsBounds")
     var card := rows.get_node("Cards/Member0") as Button
-    var stats := card.get_node("PartyHP0") as RichTextLabel
-    var shown := stats.text
-    stats.render(shown + "\nPoisoned")
-    rows.set_rows(rows.get("_rows"))
-    require(card.tooltip_text.contains("Poisoned"), "The card's tooltip shows a new condition: " + card.tooltip_text)
-    stats.render(shown)
-    rows.set_rows(rows.get("_rows"))
-    require(not card.tooltip_text.contains("Poisoned"), "The card's tooltip drops a condition that ends: " + card.tooltip_text)
+    var portrait: Vector2 = card.portrait_rect().get_center()
+    var shown: Array = rows.get("_rows")
+    var poisoned := shown.duplicate(true)
+    poisoned[0]["vitals"] += "\nPoisoned"
+    rows.set_rows(poisoned)
+    require(card.get_tooltip(portrait).contains("Poisoned"), "The portrait tells a new condition: " + card.get_tooltip(portrait))
+    rows.set_rows(shown)
+    require(not card.get_tooltip(portrait).contains("Poisoned"), "The portrait drops a condition that ends: " + card.get_tooltip(portrait))
 
 
 func check_cleared_sidebar(combat: Node) -> void:
@@ -206,12 +205,11 @@ func check_cleared_sidebar(combat: Node) -> void:
     rows.get_node("Cards").queue_redraw()
     for frame in 3: await process_frame
     RenderingServer.force_draw(false)
-    require(not first.is_visible_in_tree() and rows.get_node("Cards").custom_minimum_size.y == 0
-        and rows.scroll_vertical == 0 and not rows.get_v_scroll_bar().visible
-        and not rows.get_node("Cards/Member0/PartyHP0").is_visible_in_tree(),
-        "Cleared sidebar: button visible %s, content height %s, scroll %d, scrollbar visible %s, HP visible %s" % [
-            first.is_visible_in_tree(), rows.get_node("Cards").custom_minimum_size.y, rows.scroll_vertical,
-            rows.get_v_scroll_bar().visible, rows.get_node("Cards/Member0/PartyHP0").is_visible_in_tree()])
+    require(not first.is_visible_in_tree() and rows.get_node("Cards").get_combined_minimum_size().y == 0
+        and rows.scroll_vertical == 0 and not rows.get_v_scroll_bar().visible,
+        "Cleared sidebar: button visible %s, content height %s, scroll %d, scrollbar visible %s" % [
+            first.is_visible_in_tree(), rows.get_node("Cards").get_combined_minimum_size().y, rows.scroll_vertical,
+            rows.get_v_scroll_bar().visible])
     var click := InputEventMouseButton.new()
     click.button_index = MOUSE_BUTTON_LEFT
     click.pressed = true
@@ -265,32 +263,30 @@ func check_demo() -> void:
     require(first.is_visible_in_tree() and first.focus_mode == Control.FOCUS_ALL and not first.disabled,
         "Party rows remain visible and the first row is selectable")
     require(first.get_node("Name").text.contains("Liora Hallowgrove") and
-        first.get_node("Portrait").texture != null, "The selectable card shows the name and portrait")
+        party_rows.get("_rows")[0]["portrait"] != null, "The selectable card shows the name and portrait")
     var cleric := party_rows.get_node("Cards/Member2") as Button
     var gear: String = cleric.get_node("Detail").text
-    require(gear.contains("Weapon: Mace") and gear.contains("\nArmor: Leather armor"),
+    require(gear.contains("Weapon: Mace") and gear.contains("\nArmor: Leather"),
         "The cleric's combat card shows the equipped mace and armor: " + gear)
-    var portrait := first.get_node("Portrait") as TextureRect
-    var bar := first.get_node("HealthBar") as ColorRect
-    require(portrait.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_CENTERED and
-        portrait.size.x >= first.size.x * 0.3,
-        "Combat portraits fill their allotted width while keeping the full original image")
-    require(absf(first.size.y - bar.get_rect().end.y - 4) < 1 and
-        portrait.get_rect().end.x < first.get_node("Name").position.x,
-        "The portrait and health bar fill the card height beside its text")
     var members := party_rows.get_node("Cards").get_children().filter(func(row: Node) -> bool:
         return row is Button and row.visible)
-    var front: Label = party_rows.get("_front_rank")
-    var rear: Label = party_rows.get("_rear_rank")
-    require(members.size() > 1 and front.is_visible_in_tree() and rear.is_visible_in_tree(),
-        "The combat sidebar shows both occupied ranks")
-    var rank_split := ceili(members.size() / 2.0)
-    require(members[rank_split - 1].get_rect().end.y <= rear.position.y
-        and rear.get_rect().end.y <= members[rank_split].position.y,
-        "The rear heading separates the front and rear cards")
+    require(members.size() > 1 and party_rows.find_children("*Rank*", "", true, false).is_empty()
+        and party_rows.get_node("Cards").get_children().all(func(row: Node) -> bool: return row is Button),
+        "The combat sidebar holds the party's cards and no rank headings")
+    for member: Button in members:
+        var entry: Dictionary = member.get("_card")
+        var hover: String = member.get_tooltip(member.portrait_rect().get_center())
+        require(hover.begins_with("HP %d / %d" % [entry["hp"], entry["maximum"]]),
+            "The portrait tells the hit points: " + hover)
+        require(member.get_node("ArmorClass").text.begins_with("AC ")
+            and not member.get_node("Detail").text.contains("AC ") and not member.get_node("Detail").text.contains("HP "),
+            "A card shows its Armor Class once, in the corner, and no hit point line: " + member.get_node("Detail").text)
+        require(member.portrait_rect() == first.portrait_rect(), "Every combat portrait has the same place and size")
     require(not party_rows.get_node("Cards/Member7").is_visible_in_tree(),
         "Unused party slots collapse")
-    var english_detail: String = party_rows.get("_rows")[0]["detail"]
+    var english_detail: String = party_rows.get("_rows")[0]["identity"]
+    require(not english_detail.contains("ale") and RegEx.create_from_string("\\d").search(english_detail) == null,
+        "A card names race and class without gender or levels: " + english_detail)
     var display := root.get_node("DisplayLayout")
     root.size = Vector2i(1120, 800)
     require(display.set_text_size(200), "Double the combat text size")
@@ -300,26 +296,27 @@ func check_demo() -> void:
     combat.get_node("%ZoomOut10").pressed.emit()
     for frame in range(8):
         await process_frame
-    var spanish_detail: String = party_rows.get("_rows")[0]["detail"]
+    var spanish_detail: String = party_rows.get("_rows")[0]["identity"]
     var acting_slot: int = party_rows.get("_acting_slot")
     require(acting_slot >= 0 and party_rows.get("_rows")[acting_slot]["name"] == "Dorian Nightwind",
         "The roster identifies the actor even before selecting his card")
-    var acting_hp := party_rows.get_node("Cards/Member%d/PartyHP%d" % [acting_slot, acting_slot]) as RichTextLabel
-    require(party_rows.get_global_rect().encloses(acting_hp.get_global_rect()) and
-        acting_hp.get_parsed_text().contains("/"), "The actor's full HP and AC are in view at 200%%: %s in %s at scroll %d, %s" % [
-            acting_hp.get_global_rect(), party_rows.get_global_rect(), party_rows.scroll_vertical,
-            acting_hp.get_parsed_text()])
+    var acting_card := party_rows.get_node("Cards/Member%d" % acting_slot) as Button
+    var acting_vitals := acting_card.get_global_transform() * (acting_card.health_rect() as Rect2)
+    var acting_armor := (acting_card.get_node("ArmorClass") as Label).get_global_rect()
+    require(party_rows.get_global_rect().encloses(acting_vitals) and party_rows.get_global_rect().encloses(acting_armor),
+        "The actor's health bar and AC are in view at 200%%: %s, %s in %s at scroll %d" % [
+            acting_vitals, acting_armor, party_rows.get_global_rect(), party_rows.scroll_vertical])
     var roster_scroll := party_rows.get_v_scroll_bar()
     require(roster_scroll.visible, "The compact combat roster scrolls")
     var right_edge := minf(roster_scroll.get_global_rect().position.x, party_rows.get_global_rect().end.x)
     for member: Button in members:
-        var number: Label = member.get_node("Shortcut")
-        var text_width := number.get_theme_font("font").get_string_size(number.text,
-            HORIZONTAL_ALIGNMENT_LEFT, -1, number.get_theme_font_size("font_size")).x
-        require(not number.text.is_empty() and number.size.x >= text_width
-            and number.get_global_rect().end.x <= right_edge + 0.5,
-            "The combat shortcut stays clear of the scrollbar at 200%%: %s in %s" %
-                [number.get_global_rect(), roster_scroll.get_global_rect()])
+        var armor: Label = member.get_node("ArmorClass")
+        var text_width := armor.get_theme_font("font").get_string_size(armor.text,
+            HORIZONTAL_ALIGNMENT_LEFT, -1, armor.get_theme_font_size("font_size")).x
+        require(not armor.text.is_empty() and armor.size.x >= text_width - 1
+            and armor.get_global_rect().end.x <= right_edge + 0.5,
+            "The Armor Class stays clear of the scrollbar at 200%%: %s in %s" %
+                [armor.get_global_rect(), roster_scroll.get_global_rect()])
     # The turn line names everything the active character has left, even in
     # Spanish on the smallest window: a line too wide for it wraps.
     var header: Label = combat.get_node("%LogHeader")
@@ -365,7 +362,7 @@ func check_demo() -> void:
     for frame in range(4):
         await process_frame
     require(spanish_detail != english_detail,
-        "A party card names class, race and gender in the player's language: " + spanish_detail)
+        "A party card names race and class in the player's language: " + spanish_detail)
     require(not combat.has_node("%Footer") and is_equal_approx(log_panel.anchor_bottom, 0.99),
         "Removing the keyboard legend gives its space to the combat dialogue")
     require(not combat.get_node("StatusStack/Roster").visible and not combat.get_node("StatusStack/Turn").visible,
@@ -557,7 +554,7 @@ func check_demo() -> void:
         "A one-square arrow cannot voluntarily end movement on an ally")
     require(combat.get_node("%End").visible and not combat.get_node("%End").disabled,
         "Allied transit keeps the existing End Turn control available")
-    check_stats_line_follows(combat)
+    check_condition_follows(combat)
     await check_cleared_sidebar(combat)
     await check_resize_burst(combat)
     if failed:

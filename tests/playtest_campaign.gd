@@ -764,15 +764,11 @@ func camp(items: Array, at: int) -> int:
         await settle(4)
     return await play_on(items, at)
 
-# The party's rows show each member's Hit Points.
+# The party's cards show each member's hit points as a bar.
 func badly_hurt() -> bool:
     for row in (town().get_node("%PartyList/Rows") as Node).get_children():
         if not (row is Button) or not row.is_visible_in_tree(): continue
-        var text: String = row.text if not row.text.is_empty() else str(row.get("tooltip_text"))
-        var at_hp := text.find("HP ")
-        if at_hp < 0: continue
-        var numbers := text.substr(at_hp + 3).split("/")
-        if numbers.size() >= 2 and int(numbers[0]) * 2 < int(numbers[1]): return true
+        if row.health_fill_rect().size.y * 2 < row.health_rect().size.y: return true
     return false
 
 # A player does not walk on with the party at half strength.

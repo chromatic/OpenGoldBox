@@ -30,7 +30,7 @@
 #include "game_monsters.h"
 #include "portrait_catalog.h"
 #include "opengold/creature_art.h"
-#include "character_sheet_text.h"
+#include "party_card.h"
 #include "combat_view.h"
 #include "combat_sprite_layout.h"
 #include "godot_sound_output.h"
@@ -4391,52 +4391,6 @@ void CombatView::refresh()
         }
     }
     required_node<RichTextLabel>(*this, "StatusStack/Roster").call("render", roster);
-    for (unsigned slot = 0; slot < 8; ++slot)
-    {
-        auto *label = &required_node<RichTextLabel>(*this, gs("%PartyHP" + std::to_string(slot)));
-        const auto id = campaign_ ? campaign_->state().slots[slot] : 0;
-        label->set_visible(static_cast<bool>(id));
-        if (!id)
-        {
-            continue;
-        }
-        const auto found = std::find_if(s.combatants.begin(), s.combatants.end(),
-                                        [&](const auto &a)
-                                        {
-                                            return a.id == id;
-                                        });
-        if (found == s.combatants.end())
-        {
-            label->hide();
-            continue;
-        }
-        const auto &a = *found;
-        auto stats = presentation::hp_text(a.hit_points, a.max_hit_points, a.dead, a.temporary_hp,
-                                           a.hp_messages) +
-                     "  " + i18n::format("AC {ac}", {{"ac", a.armor_class}});
-        PackedStringArray conditions;
-        const auto add_condition = [&conditions](const rules::Message &message)
-        {
-            const auto name = i18n::render(message);
-            if (!name.is_empty() && !conditions.has(name))
-            {
-                conditions.append(name);
-            }
-        };
-        for (const auto &condition : a.conditions)
-        {
-            add_condition(condition);
-        }
-        for (const auto &effect : a.status_effects)
-        {
-            add_condition(effect.name);
-        }
-        if (!conditions.is_empty())
-        {
-            stats += "\n" + presentation::bbcode_literal(String::utf8(" · ").join(conditions));
-        }
-        label->call("render", stats);
-    }
     const auto active = std::find_if(s.combatants.begin(), s.combatants.end(),
                                      [&](const auto &a)
                                      {
@@ -5212,19 +5166,20 @@ void CombatView::draw_view()
             const auto id = campaign_->state().slots[slot];
             if (id)
             {
-                const auto &member = campaign_->member(id);
                 const auto found =
-                    std::find_if(snapshot.combatants.begin(), snapshot.combatants.end(),
-                                 [&](const auto &combatant)
-                                 {
-                                     return combatant.id == id;
-                                 });
-                const int hp = found == snapshot.combatants.end() ? member.vitals.hit_points
-                                                                  : found->hit_points;
-                const int maximum = found == snapshot.combatants.end()
-                                        ? campaign_->hit_point_maximum(id)
-                                        : found->max_hit_points;
-                const auto &sheet = member.character.sheet();
+                    std::ranges::find(snapshot.combatants, id, &rules::CombatantView::id);
+                Ref<Texture2D> portrait;
+                if (const auto photo = portraits_.find(id); photo != portraits_.end())
+                {
+                    portrait = photo->second;
+                }
+                else if (const auto sprite = art_.find(id); sprite != art_.end())
+                {
+                    portrait = sprite->second.texture;
+                }
+                entry = presentation::party_card(*campaign_, id, portrait,
+                                                 found == snapshot.combatants.end() ? nullptr
+                                                                                    : &*found);
                 entry["selected"] = id == selected_;
                 entry["rank_order"] = starting_rank_order_[slot];
                 if (id == snapshot.actor && snapshot.outcome == Outcome::ongoing)
@@ -5232,27 +5187,8 @@ void CombatView::draw_view()
                     entry["acting"] =
                         i18n::text(snapshot.reaction_pending ? N_("Reaction") : N_("Acting"));
                 }
-                entry["name"] = gs(sheet.name);
-                entry["detail"] = i18n::class_summary(sheet) + " / " + i18n::text(sheet.race) +
-                                  " / " + i18n::text(sheet.gender);
-                const auto gear = presentation::party_gear(
-                    *campaign_, member, found == snapshot.combatants.end() ? nullptr : &*found);
-                entry["gear"] = String("\n").join(PackedStringArray{
-                    i18n::format(N_("Weapon: {weapon}"), {{"weapon", gear.weapons}}),
-                    i18n::format(N_("Armor: {armor}"), {{"armor", gear.armor}})});
-                entry["hp"] = hp;
-                entry["maximum"] = maximum;
-                entry["hp_color"] = presentation::hp_color_name(hp, maximum);
                 entry["quick"] = is_quick(id);
                 entry["quick_text"] = i18n::text(N_("QUICK"));
-                if (const auto portrait = portraits_.find(id); portrait != portraits_.end())
-                {
-                    entry["portrait"] = portrait->second;
-                }
-                else if (const auto sprite = art_.find(id); sprite != art_.end())
-                {
-                    entry["portrait"] = sprite->second.texture;
-                }
             }
             rows[slot] = entry;
         }

@@ -1,120 +1,153 @@
 extends Button
 
-# The exploration card remains a button. The text wraps beside the portrait,
-# so the full Armor Class and HP remain available at every text size.
+# A party member's card, the only one: the exploration list and the combat
+# sidebar (combat_party_rows.gd) both show it, filled by party_card.cpp. The
+# portrait keeps one size on every card of a list, with the health bar at its
+# right and the text beside them; the Armor Class stands in the corner.
 signal opened
 signal inventory_requested
 signal member_reordered(source: int, destination: int)
 
 const PORTRAIT_SIDE := 128.0
 const PORTRAIT_GAP := 10.0
+const HEALTH_GAP := 4.0
+const HEALTH_WIDTH := 8.0
+# Beside the portrait the text needs this many times its font size; in less,
+# as in the combat sidebar at large text sizes, it goes under the portrait.
+const NARROWEST_TEXT := 5.0
 
-var _portrait: Texture2D
-var _identity := PackedStringArray()
-var _health := PackedStringArray()
-var _health_color := &""
-var _condition := PackedStringArray()
-var _leader := false
-var _hostile := false
+# Whether Enter and Space on the selected member open its sheet. In a fight
+# they select the member, and V opens the sheet.
+var accept_opens_sheet := true
+var _card := {}
 var _preferred_height := 0.0
 var _party_slot := -1
 var _drop_source := -1
 var _name_label: Label
-var _shortcut: Label
-var _large_text: RichTextLabel
+var _armor_class: Label
+var _text: Label
 
 
 func _ready() -> void:
-    _name_label = Label.new()
-    _name_label.name = "Name"
-    _name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    _name_label = _add_label("Name")
     _name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    add_child(_name_label)
-    _shortcut = Label.new()
-    _shortcut.name = "Shortcut"
-    _shortcut.theme_type_variation = &"LabelText16"
-    _shortcut.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    add_child(_shortcut)
-    _large_text = RichTextLabel.new()
-    _large_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    _large_text.fit_content = true
-    _large_text.scroll_active = false
-    add_child(_large_text)
-    _name_label.minimum_size_changed.connect(_layout_card, CONNECT_DEFERRED)
-    _large_text.minimum_size_changed.connect(_layout_card, CONNECT_DEFERRED)
+    _armor_class = _add_label("ArmorClass")
+    _text = _add_label("Detail")
+    _text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    _text.add_theme_constant_override("line_spacing", 0)
     resized.connect(_layout_card)
     theme_changed.connect(_format_card, CONNECT_DEFERRED)
 
 
-func show_member(portrait: Texture2D, identity: PackedStringArray, health: PackedStringArray,
-        health_color: StringName, condition: PackedStringArray, leader: bool,
-        hostile := false) -> void:
-    _portrait = portrait
-    _identity = identity
-    _health = health
-    _health_color = health_color
-    _condition = condition
-    _leader = leader
-    _hostile = hostile
-    accessibility_name = identity[0] if not identity.is_empty() else ""
-    accessibility_description = "".join(health)
+func _add_label(label_name: String) -> Label:
+    var label := Label.new()
+    label.name = label_name
+    label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    # The names are the players' own and the rest is translated already.
+    label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+    add_child(label)
+    return label
+
+
+# The card's facts (presentation::party_card), with what only the screen
+# knows: selected, leader, hostile, acting, quick.
+func show_member(card: Dictionary) -> void:
+    _card = card
+    theme_type_variation = &"SelectedMemberRow" if card.get("selected", false) else &"ButtonText16"
+    tooltip_text = card.get("details", "")
+    accessibility_name = _title()
+    accessibility_description = "%s\n%s" % [card.get("armor_class", ""), card.get("vitals", "")]
     _format_card()
 
 
-func set_shortcut_number(number: int) -> void:
-    _shortcut.text = str(number)
+# Over the portrait and its health bar, the hit points and conditions;
+# elsewhere on the card, its equipment in full.
+func _get_tooltip(at_position: Vector2) -> String:
+    var vitals := portrait_rect().merge(health_rect())
+    return _card.get("vitals", "") if vitals.has_point(at_position) else tooltip_text
 
 
-func set_highlight(active: bool) -> void:
-    theme_type_variation = &"SelectedMemberRow" if active else &"ButtonText16"
+func _title() -> String:
+    var title: String = _card.get("name", "")
+    if _card.get("leader", false):
+        title = "★ " + title
+    var acting: String = _card.get("acting", "")
+    return title if acting.is_empty() else title + "  ·  " + acting
 
 
 func _format_card() -> void:
-    if not is_instance_valid(_large_text) or _identity.is_empty():
+    if not is_instance_valid(_text) or _card.is_empty():
         return
     var font := get_theme_font("font")
     var font_size := get_theme_font_size("font_size")
-    _name_label.add_theme_font_override("font", font)
-    _name_label.add_theme_font_size_override("font_size", font_size)
+    for label: Label in [_name_label, _armor_class, _text]:
+        label.add_theme_font_override("font", font)
+        label.add_theme_font_size_override("font_size", font_size)
     _name_label.add_theme_color_override("font_color", _name_color())
-    _name_label.text = _identity[0]
-    _large_text.add_theme_font_override("normal_font", font)
-    _large_text.add_theme_font_size_override("normal_font_size", font_size)
-    _large_text.add_theme_color_override("default_color", get_theme_color("font_color"))
-    _large_text.clear()
-    if not _health.is_empty():
-        for index in _health.size():
-            var shaded := index == 1 and not _health_color.is_empty()
-            if shaded:
-                _large_text.push_color(get_theme_color(_health_color, "OpenGoldPalette"))
-            _large_text.add_text(_health[index])
-            if shaded:
-                _large_text.pop()
-    for index in range(1, _identity.size()):
-        if index > 1 or not _health.is_empty():
-            _large_text.newline()
-        _large_text.add_text(_identity[index])
-    for condition in _condition:
-        _large_text.add_text("\n" + condition)
+    _name_label.text = _title()
+    _armor_class.text = _card.get("armor_class", "")
+    _text.add_theme_color_override("font_color", get_theme_color("combat_detail", "OpenGoldPalette"))
     _layout_card()
 
 
 func _name_color() -> Color:
-    if _hostile:
+    if _card.get("hostile", false):
         return get_theme_color("hostile", "OpenGoldPalette")
-    if _leader:
+    if _card.get("leader", false) or not String(_card.get("acting", "")).is_empty():
         return get_theme_color("gold", "OpenGoldPalette")
-    return get_theme_color("font_color")
+    return get_theme_color("combat_name", "OpenGoldPalette")
+
+
+# Quick mode, race and class, weapon and armor. Under the portrait, at large
+# text sizes, race and class give their room to the equipment.
+func _lines(under_portrait: bool) -> String:
+    var lines := PackedStringArray()
+    if _card.get("quick", false):
+        lines.append(_card["quick_text"])
+    if not under_portrait:
+        lines.append(_card.get("identity", ""))
+    lines.append(_card.get("gear", ""))
+    return "\n".join(lines)
+
+
+func line_height() -> float:
+    return get_theme_font("font").get_height(get_theme_font_size("font_size"))
+
+
+# The height of the name and three lines of text. A list that asks for less
+# narrows the portrait, which leaves the text more width.
+func compact_height() -> float:
+    return ceilf(line_height() * 4 + get_theme_stylebox("normal").get_minimum_size().y)
+
+
+# The least height that still narrows the portrait.
+func narrowest_height() -> float:
+    return compact_height() - line_height()
 
 
 func _preferred_portrait_side() -> float:
-    var font := get_theme_font("font")
-    return minf(PORTRAIT_SIDE, maxf(_preferred_height - 14, ceilf(font.get_height(get_theme_font_size("font_size")) * 4)))
+    var height := maxf(_preferred_height, narrowest_height()) if _preferred_height > 0 else compact_height()
+    return minf(PORTRAIT_SIDE, height - get_theme_stylebox("normal").get_minimum_size().y)
 
 
-func _portrait_side() -> float:
-    var inner_width := size.x - get_theme_stylebox("normal").get_minimum_size().x
-    return clampf(inner_width * 0.4, 0.0, _preferred_portrait_side())
+func portrait_rect() -> Rect2:
+    var style := get_theme_stylebox("normal")
+    var inner_width := size.x - style.get_minimum_size().x
+    var side := floorf(clampf(inner_width * 0.4, 0.0, _preferred_portrait_side()))
+    return Rect2(style.get_margin(SIDE_LEFT), style.get_margin(SIDE_TOP), side, side)
+
+
+func health_rect() -> Rect2:
+    var portrait := portrait_rect()
+    return Rect2(portrait.end.x + HEALTH_GAP, portrait.position.y, HEALTH_WIDTH, portrait.size.y)
+
+
+# The red part of the bar, from the bottom: all of it at full hit points,
+# none at 0 or below.
+func health_fill_rect() -> Rect2:
+    var bar := health_rect()
+    var share := clampf(float(_card.get("hp", 0)) / maxi(1, _card.get("maximum", 1)), 0.0, 1.0)
+    return Rect2(bar.position.x, bar.end.y - bar.size.y * share, bar.size.x, bar.size.y * share)
 
 
 # The Level up button, while the member may use it.
@@ -123,14 +156,11 @@ func _shown_arrow() -> Button:
     return arrow if arrow and arrow.visible else null
 
 
-# Width needed for the complete health line beside the portrait. Below this,
-# switch to one card per row and let the text wrap if the window is narrower.
+# The narrowest card with room for its text beside the portrait. Below this,
+# the exploration list puts one card on a row.
 func compact_width() -> float:
-    var font := get_theme_font("font")
-    var line := font.get_string_size("".join(_health), HORIZONTAL_ALIGNMENT_LEFT,
-        -1, get_theme_font_size("font_size")).x
-    return ceilf(get_theme_stylebox("normal").get_minimum_size().x +
-        _preferred_portrait_side() + PORTRAIT_GAP + line)
+    return ceilf(get_theme_stylebox("normal").get_minimum_size().x + _preferred_portrait_side() +
+        HEALTH_GAP + HEALTH_WIDTH + PORTRAIT_GAP + 7.5 * get_theme_font_size("font_size"))
 
 
 func set_preferred_height(height: float) -> void:
@@ -138,60 +168,62 @@ func set_preferred_height(height: float) -> void:
     _layout_card()
 
 
-func _text_left() -> float:
-    return get_theme_stylebox("normal").get_margin(SIDE_LEFT) + _portrait_side() + PORTRAIT_GAP
-
-
 func _layout_card() -> void:
-    if not is_instance_valid(_large_text):
+    if not is_instance_valid(_text):
         return
     var style := get_theme_stylebox("normal")
     var top := style.get_margin(SIDE_TOP)
-    var right := style.get_margin(SIDE_RIGHT)
-    var left := _text_left()
-    var width := maxf(1, size.x - left - right)
+    var right := size.x - style.get_margin(SIDE_RIGHT)
+    var portrait := portrait_rect()
+    var left := health_rect().end.x + PORTRAIT_GAP
+    _armor_class.size = _armor_class.get_minimum_size()
+    _armor_class.position = Vector2(right - _armor_class.size.x, top)
+    var under_portrait := right - left < NARROWEST_TEXT * get_theme_font_size("font_size")
+    var heading_right := _armor_class.position.x - PORTRAIT_GAP
+    if under_portrait:
+        left = style.get_margin(SIDE_LEFT)
+        top = maxf(portrait.end.y, _armor_class.get_rect().end.y)
+        heading_right = right
+    var heading_width := maxf(1, heading_right - left)
     var font := _name_label.get_theme_font("font")
     var name_width := ceilf(font.get_string_size(_name_label.text, HORIZONTAL_ALIGNMENT_LEFT,
         -1, _name_label.get_theme_font_size("font_size")).x) + 1
     _name_label.position = Vector2(left, top)
-    var arrow := _shown_arrow()
-    var arrow_size := arrow.get_combined_minimum_size() if arrow else Vector2.ZERO
-    # Level up stands beside the whole name, or on a line of its own under it
-    # when both do not fit: the name never narrows to make room.
-    _shortcut.size = _shortcut.get_minimum_size()
-    _shortcut.position = Vector2(size.x - right - _shortcut.size.x, top)
-    var heading_width := maxf(1, width - _shortcut.size.x - PORTRAIT_GAP)
-    var beside := arrow != null and name_width + PORTRAIT_GAP + arrow_size.x <= heading_width
     _name_label.size.x = clampf(name_width, 1.0, heading_width)
     _name_label.size.y = _name_label.get_minimum_size().y
-    var heading_height := maxf(_name_label.size.y, _shortcut.size.y)
+    var heading_height := _name_label.size.y
+    # Level up stands beside the whole name, or on a line of its own under it
+    # when both do not fit: the name never narrows to make room.
+    var arrow := _shown_arrow()
     if arrow:
-        arrow.size = arrow_size
-        if beside:
-            arrow.position = Vector2(_name_label.position.x + _name_label.size.x + PORTRAIT_GAP, top)
+        arrow.size = arrow.get_combined_minimum_size()
+        if name_width + PORTRAIT_GAP + arrow.size.x <= heading_width:
+            arrow.position = Vector2(_name_label.get_rect().end.x + PORTRAIT_GAP, top)
             heading_height = maxf(heading_height, arrow.size.y)
         else:
             arrow.position = Vector2(left, top + heading_height)
             heading_height += arrow.size.y
-    _large_text.position = Vector2(left, top + heading_height)
-    _large_text.size.x = width
-    var content := float(_large_text.get_content_height())
-    _large_text.size.y = content
-    var height := ceilf(maxf(heading_height + content, _portrait_side()) + top + style.get_margin(SIDE_BOTTOM))
-    custom_minimum_size.y = maxf(_preferred_height, height)
+    _text.text = _lines(under_portrait)
+    _text.position = Vector2(left, top + heading_height)
+    _text.size.x = maxf(1, right - left)
+    _text.size.y = _text.get_minimum_size().y
+    var bottom := maxf(portrait.end.y, _text.get_rect().end.y)
+    custom_minimum_size.y = maxf(_preferred_height, ceilf(bottom + style.get_margin(SIDE_BOTTOM)))
     queue_redraw()
 
 
 # A double click opens the member's sheet. So do Enter and Space on the
-# selected member; on another member they select it, as a click does.
+# selected member, outside a fight; on another member they select it, as a
+# click does.
 func _gui_input(event: InputEvent) -> void:
     var click := event as InputEventMouseButton
     if click and click.pressed and click.button_index == MOUSE_BUTTON_RIGHT:
         accept_event()
         inventory_requested.emit()
     elif click and click.double_click and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+        accept_event()
         opened.emit()
-    elif event.is_action_pressed("ui_accept") and theme_type_variation == &"SelectedMemberRow":
+    elif accept_opens_sheet and event.is_action_pressed("ui_accept") and theme_type_variation == &"SelectedMemberRow":
         accept_event()
         opened.emit()
 
@@ -204,10 +236,10 @@ func _get_drag_data(_position: Vector2) -> Variant:
     if _party_slot < 0:
         return null
     var preview := TextureRect.new()
-    preview.texture = _portrait
+    preview.texture = _card.get("portrait")
     preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
     preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-    preview.size = Vector2.ONE * _portrait_side()
+    preview.size = portrait_rect().size
     preview.modulate = get_theme_color("drag_preview", "OpenGoldPalette")
     set_drag_preview(preview)
     return {"exploration_member_slot": _party_slot}
@@ -233,13 +265,16 @@ func _notification(what: int) -> void:
 
 
 func _draw() -> void:
-    if _portrait:
-        var side := _portrait_side()
-        var style := get_theme_stylebox("normal")
-        var source := _portrait.get_size()
-        var painted := source * (side / maxf(source.x, source.y))
-        var upper_left := Vector2(style.get_margin(SIDE_LEFT), style.get_margin(SIDE_TOP))
-        draw_texture_rect(_portrait, Rect2(upper_left + (Vector2.ONE * side - painted) / 2, painted), false)
+    if _card.is_empty():
+        return
+    var picture: Texture2D = _card.get("portrait")
+    if picture:
+        var frame := portrait_rect()
+        var source := picture.get_size()
+        var painted := source * (frame.size.x / maxf(source.x, source.y))
+        draw_texture_rect(picture, Rect2(frame.position + (frame.size - painted) / 2, painted), false)
+    draw_rect(health_rect(), get_theme_color("combat_hp_track", "OpenGoldPalette"))
+    draw_rect(health_fill_rect(), get_theme_color("combat_hp_fill", "OpenGoldPalette"))
     if _drop_source >= 0:
         var y := size.y - 2 if _drop_source < _party_slot else 2.0
         draw_line(Vector2(0, y), Vector2(size.x, y), get_theme_color("gold", "OpenGoldPalette"), 3.0)

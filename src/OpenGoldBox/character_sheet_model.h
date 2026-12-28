@@ -171,6 +171,11 @@ struct CharacterSheet
     std::vector<Message> campaign;
 };
 
+// Death, unconsciousness and what else a creature's vital state tells of it,
+// such as dying. The effects on it are listed apart (status_effects).
+[[nodiscard]] std::vector<opengold::rules::Message>
+vital_conditions(const opengold::rules::VitalState &vitals);
+
 // A party member's sheet: its readied gear, live Hit Points and conditions,
 // the party's funds, its experience and the spells it has left to cast.
 // Comparing the weapons it carries readies nothing.
