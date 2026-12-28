@@ -906,7 +906,7 @@ void RolfTourView::next()
     {
         return;
     }
-    if (fight_waits_on_picture_)
+    if (fight_waits_on_picture_ || approach_in_progress())
     {
         return;
     }
@@ -3605,9 +3605,20 @@ int RolfTourView::shown_sprite_frame() const
     {
         return state.sprite_frame;
     }
-    constexpr double stage_seconds = 0.6;
+    constexpr double stage_seconds = 1.0;
     const int walked = static_cast<int>(approach_seconds_ / stage_seconds);
     return std::clamp(approach_from_ - walked, 0, state.sprite_frame);
+}
+
+bool RolfTourView::approach_in_progress() const
+{
+    if (!session_ || session_->snapshot().phase != TourPhase::awaiting_continue ||
+        !session_->snapshot().approach)
+    {
+        return false;
+    }
+    const auto frame = shown_sprite_frame();
+    return frame > 0 && sprites_[frame].is_valid();
 }
 
 void RolfTourView::follow_approach(double delta)
@@ -3626,7 +3637,12 @@ void RolfTourView::follow_approach(double delta)
     }
     const int before = shown_sprite_frame();
     approach_seconds_ += delta;
-    if (shown_sprite_frame() != before)
+    const int now = shown_sprite_frame();
+    if (now == 0)
+    {
+        refresh();
+    }
+    else if (now != before)
     {
         required_node<Control>(*this, "TourVisuals").queue_redraw();
     }
@@ -3874,7 +3890,8 @@ void RolfTourView::refresh()
             : event_dialogue(resource + "/dialogue", s, game,
                              campaign_ ? campaign_->coin_rates() : opengold::srd_coin_rates);
     required_node<Button>(*this, "%Continue")
-        .set_disabled(fight_waits_on_picture_ || (!waiting && !shopping && !answer) ||
+        .set_disabled(fight_waits_on_picture_ || approach_in_progress() ||
+                      (!waiting && !shopping && !answer) ||
                       (combat_loot && (!loot_available || loot_search_)));
     required_node<Button>(*this, "%Continue")
         .set_text(i18n::text(treasure   ? N_("Take [Enter]")

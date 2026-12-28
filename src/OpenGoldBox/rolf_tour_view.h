@@ -384,6 +384,7 @@ class RolfTourView : public godot::Control
     void buyer_key(godot::Key keycode);
     void sync_monster_picture();
     [[nodiscard]] int shown_sprite_frame() const;
+    [[nodiscard]] bool approach_in_progress() const;
     void follow_approach(double delta);
     [[nodiscard]] std::size_t current_monster_frame() const;
     void forget_monster_picture();
