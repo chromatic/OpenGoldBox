@@ -1233,7 +1233,7 @@ msgstr "Adrenaline Rush: keep current Temporary HP"
 msgid "Adrenaline Rush: use new Temporary HP"
 msgstr "Adrenaline Rush: use new Temporary HP"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:154
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:149
 msgid "Advance the game clock in place."
 msgstr "Advance the game clock in place."
 
@@ -1622,7 +1622,7 @@ msgstr "Apply spell choices"
 msgid "Apply training"
 msgstr "Apply training"
 
-#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/rolf_tour.tscn:751
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/rolf_tour.tscn:752
 msgid "Appraise"
 msgstr "Appraise"
 
@@ -1751,7 +1751,7 @@ msgstr "Arms"
 msgid "Arms & Armor"
 msgstr "Arms & Armor"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:437
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:438
 msgid "Arrow: party & facing\nGold: doors   Teal: visited"
 msgstr "Arrow: party & facing\nGold: doors   Teal: visited"
 
@@ -2776,7 +2776,7 @@ msgstr "Call Lightning"
 msgid "Call Lightning: another bolt"
 msgstr "Call Lightning: another bolt"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:148
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:122
 msgid "Camp [C]"
 msgstr "Camp [C]"
 
@@ -3040,11 +3040,11 @@ msgstr "Cast Shield against the hit"
 msgid "Cast Word of Recall at a temple with a known return route first."
 msgstr "Cast Word of Recall at a temple with a known return route first."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:127
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:129
 msgid "Cast [M]"
 msgstr "Cast [M]"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:126
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:128
 msgid "Cast a spell or use a feature outside combat."
 msgstr "Cast a spell or use a feature outside combat."
 
@@ -3208,7 +3208,7 @@ msgstr "Champions of Krynn"
 msgid "Chance"
 msgstr "Chance"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:514
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:515
 msgid "Change [C]"
 msgstr "Change [C]"
 
@@ -3228,7 +3228,7 @@ msgstr "Change portrait"
 msgid "Change portrait…"
 msgstr "Change portrait…"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:513
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:514
 msgid "Change the game's settings: the difficulty and the other Options."
 msgstr "Change the game's settings: the difficulty and the other Options."
 
@@ -4361,7 +4361,7 @@ msgstr "Contingency: {spell} takes effect on {name}."
 msgid "Continue"
 msgstr "Continue"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:771
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:772
 msgid "Continue  [Enter]"
 msgstr "Continue  [Enter]"
 
@@ -4935,7 +4935,7 @@ msgstr "Desired Class(es)"
 msgid "Destruction"
 msgstr "Destruction"
 
-#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/rolf_tour.tscn:744
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/rolf_tour.tscn:745
 msgid "Detect"
 msgstr "Detect"
 
@@ -6456,7 +6456,7 @@ msgstr "Fighting Style"
 msgid "Fill all six boxes to continue.\nAssigned scores include bonuses."
 msgstr "Fill all six boxes to continue.\nAssigned scores include bonuses."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:731 src/OpenGoldBox/rolf_tour_view.cpp:602
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:732 src/OpenGoldBox/rolf_tour_view.cpp:602
 msgid "Filter"
 msgstr "Filter"
 
@@ -6711,35 +6711,35 @@ msgstr "Fly  /  arrow keys, numpad for diagonals"
 msgid "Fly at once"
 msgstr "Fly at once"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:569
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:570
 msgid "Fly east (Right, keypad 6)."
 msgstr "Fly east (Right, keypad 6)."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:536
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:537
 msgid "Fly north (Up, keypad 8)."
 msgstr "Fly north (Up, keypad 8)."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:544
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:545
 msgid "Fly north-east (Page Up, keypad 9)."
 msgstr "Fly north-east (Page Up, keypad 9)."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:528
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:529
 msgid "Fly north-west (Home, keypad 7)."
 msgstr "Fly north-west (Home, keypad 7)."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:585
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:586
 msgid "Fly south (Down, keypad 2)."
 msgstr "Fly south (Down, keypad 2)."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:593
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:594
 msgid "Fly south-east (Page Down, keypad 3)."
 msgstr "Fly south-east (Page Down, keypad 3)."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:577
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:578
 msgid "Fly south-west (End, keypad 1)."
 msgstr "Fly south-west (End, keypad 1)."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:552
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:553
 msgid "Fly west (Left, keypad 4)."
 msgstr "Fly west (Left, keypad 4)."
 
@@ -6999,7 +6999,7 @@ msgstr "Frightened of the mummy until the end of its next turn."
 msgid "From Hard: monsters use their potions, wands and scrolls, and temples cast no Resurrection. Each monster ability below has its own lowest difficulty."
 msgstr "From Hard: monsters use their potions, wands and scrolls, and temples cast no Resurrection. Each monster ability below has its own lowest difficulty."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:272
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:273
 msgid "Front Rank"
 msgstr "Front Rank"
 
@@ -7015,7 +7015,7 @@ msgstr "Frost's Chill"
 msgid "Frost's Chill: Speed reduced by 10 feet."
 msgstr "Frost's Chill: Speed reduced by 10 feet."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:403 src/OpenGoldBox/rolf_tour_solar_map.cpp:422 src/OpenGoldBox/ship_combat_view.cpp:56
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:404 src/OpenGoldBox/rolf_tour_solar_map.cpp:422 src/OpenGoldBox/ship_combat_view.cpp:56
 msgid "Fuel"
 msgstr "Fuel"
 
@@ -8193,7 +8193,7 @@ msgstr "Identify the scroll to learn its spells."
 msgid "Identify {item} for 20 platinum?"
 msgstr "Identify {item} for 20 platinum?"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:711
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:712
 msgid "If no eligible character can carry an item, it stays here."
 msgstr "If no eligible character can carry an item, it stays here."
 
@@ -8519,7 +8519,7 @@ msgstr "Invalid summoning terrain in combat checkpoint"
 msgid "Invalid wrapped summoning checkpoint"
 msgstr "Invalid wrapped summoning checkpoint"
 
-#: src/OpenGoldBox/character_sheet_data.cpp:241 src/OpenGoldBox/character_sheet_text.cpp:298 src/OpenGoldBox/character_sheet_text.cpp:532 src/OpenGoldBox/creation_sheet.cpp:161 src/OpenGoldBox/godot/scenes/character_creation.tscn:1533 src/OpenGoldBox/godot/scenes/party_inventory.tscn:6 src/OpenGoldBox/godot/scenes/party_panel.tscn:202 src/OpenGoldBox/godot/scenes/rolf_tour.tscn:464
+#: src/OpenGoldBox/character_sheet_data.cpp:241 src/OpenGoldBox/character_sheet_text.cpp:298 src/OpenGoldBox/character_sheet_text.cpp:532 src/OpenGoldBox/creation_sheet.cpp:161 src/OpenGoldBox/godot/scenes/character_creation.tscn:1533 src/OpenGoldBox/godot/scenes/party_inventory.tscn:6 src/OpenGoldBox/godot/scenes/party_panel.tscn:202 src/OpenGoldBox/godot/scenes/rolf_tour.tscn:465
 msgid "Inventory"
 msgstr "Inventory"
 
@@ -9077,7 +9077,7 @@ msgstr "Leave Wild Shape"
 msgid "Leave it behind"
 msgstr "Leave it behind"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:765 src/OpenGoldBox/rolf_tour_view.cpp:3899
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:766 src/OpenGoldBox/rolf_tour_view.cpp:3899
 msgid "Leave shop"
 msgstr "Leave shop"
 
@@ -9550,7 +9550,7 @@ msgstr "Longstrider (level 2 slot)"
 msgid "Longsword"
 msgstr "Longsword"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:141
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:135
 msgid "Look [L]"
 msgstr "Look [L]"
 
@@ -9894,7 +9894,7 @@ msgstr "Maximize damage"
 msgid "Maximize defense"
 msgstr "Maximize defense"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:757
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:758
 msgid "Maximizes the total estimated sale value the party can carry."
 msgstr "Maximizes the total estimated sale value the party can carry."
 
@@ -10160,7 +10160,7 @@ msgstr "Mendor's Library"
 msgid "Menu"
 msgstr "Menu"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:162
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:158
 msgid "Menu (Esc)"
 msgstr "Menu (Esc)"
 
@@ -10476,7 +10476,7 @@ msgstr "Move Nature's Sanctuary"
 msgid "Move Silently"
 msgstr "Move Silently"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:500 src/OpenGoldBox/rolf_tour_solar_map.cpp:397
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:501 src/OpenGoldBox/rolf_tour_solar_map.cpp:397
 msgid "Move [M]"
 msgstr "Move [M]"
 
@@ -10488,7 +10488,7 @@ msgstr "Move down"
 msgid "Move silently"
 msgstr "Move silently"
 
-#: src/OpenGoldBox/godot/scenes/tour_layout.gd:76
+#: src/OpenGoldBox/godot/scenes/tour_layout.gd:79
 msgid "Move south with Down or numpad 2."
 msgstr "Move south with Down or numpad 2."
 
@@ -10517,7 +10517,7 @@ msgstr "Move up"
 msgid "Move up to {feet} feet without Opportunity Attacks or spending normal movement. Other pending effects wait."
 msgstr "Move up to {feet} feet without Opportunity Attacks or spending normal movement. Other pending effects wait."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:499
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:500
 msgid "Move: the pad and the arrow keys fly the rocket until Done."
 msgstr "Move: the pad and the arrow keys fly the rocket until Done."
 
@@ -11367,7 +11367,7 @@ msgstr "Only an active member copies a spell"
 msgid "Only an active member writes a scroll"
 msgstr "Only an active member writes a scroll"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:705
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:706
 msgid "Only give class-restricted loot to characters who can use it"
 msgstr "Only give class-restricted loot to characters who can use it"
 
@@ -12492,7 +12492,7 @@ msgstr "Qualinesti Elf"
 msgid "Quarterstaff"
 msgstr "Quarterstaff"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:474 src/OpenGoldBox/godot/scenes/rolf_tour.tscn:856
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:475 src/OpenGoldBox/godot/scenes/rolf_tour.tscn:857
 msgid "Quest items"
 msgstr "Quest items"
 
@@ -12958,7 +12958,7 @@ msgstr "Ready {item}"
 msgid "Ready: Open Level-Up uses the game's real dialog and rules."
 msgstr "Ready: Open Level-Up uses the game's real dialog and rules."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:281
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:282
 msgid "Rear Rank"
 msgstr "Rear Rank"
 
@@ -13241,7 +13241,7 @@ msgstr "Replace the assembled party with this DOS party?"
 msgid "Replacement limit"
 msgstr "Replacement limit"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:600
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:601
 msgid "Replay tour"
 msgstr "Replay tour"
 
@@ -13759,7 +13759,7 @@ msgstr "Rocket ({x}, {y})   {heading}"
 msgid "Rocket Jock"
 msgstr "Rocket Jock"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:507
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:508
 msgid "Rocket [R]"
 msgstr "Rocket [R]"
 
@@ -13937,7 +13937,7 @@ msgstr "Ruins of Old Verdigris"
 msgid "Rules"
 msgstr "Rules"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:147
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:121
 msgid "Run the area's pre-camp check and attempt an eight-hour long rest."
 msgstr "Run the area's pre-camp check and attempt an eight-hour long rest."
 
@@ -14030,7 +14030,7 @@ msgstr "Save combat"
 msgid "Save game"
 msgstr "Save game"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:161
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:157
 msgid "Save game, Load game, Options and Exit (Escape)."
 msgstr "Save game, Load game, Options and Exit (Escape)."
 
@@ -14205,11 +14205,11 @@ msgstr "Sear Undead: Turn Undead also deals Radiant damage, a d8 for each point 
 msgid "Search"
 msgstr "Search"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:135
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:143
 msgid "Search [S]"
 msgstr "Search [S]"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:133
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:141
 msgid "Search mode: each step searches the square, as Look does, and takes ten minutes more."
 msgstr "Search mode: each step searches the square, as Look does, and takes ten minutes more."
 
@@ -15491,7 +15491,7 @@ msgstr "Steel"
 msgid "Stench"
 msgstr "Stench"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:183
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:184
 msgid "Step forward with Up or numpad 8."
 msgstr "Step forward with Up or numpad 8."
 
@@ -15786,7 +15786,7 @@ msgstr "Tactical Shift: {name} may move {feet} feet without provoking Opportunit
 msgid "Take"
 msgstr "Take"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:758
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:759
 msgid "Take All"
 msgstr "Take All"
 
@@ -16724,7 +16724,7 @@ msgstr "The team boards the {ship}."
 msgid "The team rests a day."
 msgstr "The team rests a day."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:506
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:507
 msgid "The team's ship: its systems as they are now and whole."
 msgstr "The team's ship: its systems as they are now and whole."
 
@@ -17442,15 +17442,15 @@ msgstr "Tsunami (vertical)"
 msgid "Turn Undead"
 msgstr "Turn Undead"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:210 src/OpenGoldBox/godot/scenes/tour_layout.gd:77
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:211 src/OpenGoldBox/godot/scenes/tour_layout.gd:80
 msgid "Turn around with Down or numpad 2."
 msgstr "Turn around with Down or numpad 2."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:199
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:200
 msgid "Turn left with Left or numpad 4."
 msgstr "Turn left with Left or numpad 4."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:221
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:222
 msgid "Turn right with Right or numpad 6."
 msgstr "Turn right with Right or numpad 6."
 
@@ -17458,7 +17458,7 @@ msgstr "Turn right with Right or numpad 6."
 msgid "Turn undead"
 msgstr "Turn undead"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:223
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:224
 msgid "Turn →\nNum 6"
 msgstr "Turn →\nNum 6"
 
@@ -18049,7 +18049,7 @@ msgstr "WIS"
 msgid "Wait"
 msgstr "Wait"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:155
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:150
 msgid "Wait [T]"
 msgstr "Wait [T]"
 
@@ -24044,7 +24044,7 @@ msgstr "{who} takes the helm."
 msgid "{who} takes {damage} damage."
 msgstr "{who} takes {damage} damage."
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:201
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:202
 msgid "← Turn\nNum 4"
 msgstr "← Turn\nNum 4"
 
@@ -24056,7 +24056,7 @@ msgstr "← W\nNum 4"
 msgid "↑ N\nNum 8"
 msgstr "↑ N\nNum 8"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:185
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:186
 msgid "↑ Step\nNum 8"
 msgstr "↑ Step\nNum 8"
 
@@ -24064,7 +24064,7 @@ msgstr "↑ Step\nNum 8"
 msgid "→ E\nNum 6"
 msgstr "→ E\nNum 6"
 
-#: src/OpenGoldBox/godot/scenes/tour_layout.gd:73
+#: src/OpenGoldBox/godot/scenes/tour_layout.gd:76
 msgid "↓ Move south"
 msgstr "↓ Move south"
 
@@ -24072,7 +24072,7 @@ msgstr "↓ Move south"
 msgid "↓ S\nNum 2"
 msgstr "↓ S\nNum 2"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:212 src/OpenGoldBox/godot/scenes/tour_layout.gd:73
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:213 src/OpenGoldBox/godot/scenes/tour_layout.gd:76
 msgid "↓ Turn around"
 msgstr "↓ Turn around"
 

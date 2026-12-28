@@ -40,8 +40,11 @@ func _ready() -> void:
 
 func _fit_action_buttons() -> void:
     var actions: HFlowContainer = get_node("%ExplorationActions")
+    # Menu stands on its own line under the actions, at their size.
+    var buttons: Array[Node] = actions.get_children()
+    buttons.append(get_node("%Menu"))
     var width := 0.0
-    for button: Button in actions.get_children():
+    for button: Button in buttons:
         var font := button.get_theme_font("font")
         var label_width := font.get_string_size(button.tr(button.text), HORIZONTAL_ALIGNMENT_LEFT,
             -1, button.get_theme_font_size("font_size")).x
@@ -59,12 +62,12 @@ func _fit_action_buttons() -> void:
             column.set_meta("share", share)
             body.queue_sort()
     var height := 36.0
-    for button: Button in actions.get_children():
+    for button: Button in buttons:
         var font := button.get_theme_font("font")
         var padding := button.get_theme_stylebox("normal").get_minimum_size()
         var label_height := font.get_height(button.get_theme_font_size("font_size"))
         height = maxf(height, ceilf(label_height + padding.y))
-    for button: Button in actions.get_children():
+    for button: Button in buttons:
         button.custom_minimum_size = Vector2(width, height)
 
 

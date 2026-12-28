@@ -144,19 +144,26 @@ func run_checks() -> void:
             var toolbar := scene.get_node("%ExplorationActions")
             var turns := rect(scene, "Turns")
             var action_row := rect(scene, "ExplorationActions")
+            var menu := rect(scene, "Menu")
+            var gap: int = toolbar.get_parent().get_theme_constant("separation")
             var bottom_margin: int = scene.get_node("Layout").get_theme_constant("margin_bottom")
             if (scene.get_node("%Title") as Control).is_visible_in_tree() \
-                    or action_row.position.y < view.end.y - 1.0 or action_row.end.y > turns.position.y \
+                    or action_row.end.y > turns.position.y \
                     or absf(action_row.get_center().x - view.get_center().x) > 1.0 \
                     or absf(turns.end.y - (window.end.y - bottom_margin)) > 1.0:
                 return fail("Exploration actions must be above the bottom navigation keys: %s %s %s in %s" %
                     [view, action_row, turns, window])
+            if absf(action_row.position.y - view.end.y - gap) > 1.0:
+                return fail("Exploration actions must stand right under the view at %s: %s %s" % [dimensions, view, action_row])
+            if absf(menu.position.y - action_row.end.y - gap) > 1.0 or absf(menu.get_center().x - view.get_center().x) > 1.0 \
+                    or menu.end.y > turns.position.y or not menu.size.is_equal_approx(rect(scene, "Camp").size):
+                return fail("Menu must have its own line under the actions at %s: %s %s" % [dimensions, action_row, menu])
             var preceding := Rect2()
-            for action in ["Cast", "Search", "Look", "Camp", "Wait", "Menu"]:
+            for action in ["Camp", "Cast", "Look", "Search", "Wait"]:
                 if (scene.get_node("%" + action) as Button).get_parent() != toolbar:
                     return fail("%s is outside the exploration toolbar" % action)
                 var bounds := rect(scene, action)
-                if not bounds.size.is_equal_approx(rect(scene, "Cast").size):
+                if not bounds.size.is_equal_approx(rect(scene, "Camp").size):
                     return fail("%s differs in size from the other exploration actions" % action)
                 if preceding.has_area() and is_equal_approx(bounds.position.y, preceding.position.y) \
                         and not is_equal_approx(bounds.position.x - preceding.end.x, float(toolbar.get_theme_constant("h_separation"))):
@@ -235,10 +242,11 @@ func run_checks() -> void:
             display.set_text_size(200)
             await settle()
             var controls: Rect2 = scene.get_node("%ExplorationActions").get_global_rect()
-            for name in ["Cast", "Search", "Look", "Camp", "Wait", "Menu"]:
+            controls = controls.merge(rect(scene, "Menu"))
+            for name in ["Camp", "Cast", "Look", "Search", "Wait", "Menu"]:
                 if not scene.get_node("%" + name).is_visible_in_tree() or not controls.grow(1).encloses(rect(scene, name)) \
                         or not root.get_visible_rect().encloses(rect(scene, name)) \
-                        or not rect(scene, name).size.is_equal_approx(rect(scene, "Cast").size):
+                        or not rect(scene, name).size.is_equal_approx(rect(scene, "Camp").size):
                     return fail("%s is clipped at 200%%: %s in %s, window %s" % [
                         name, rect(scene, name), controls, root.get_visible_rect()])
             var layout := scene.get_node("Layout")

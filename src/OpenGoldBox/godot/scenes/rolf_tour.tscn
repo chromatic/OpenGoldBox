@@ -106,11 +106,6 @@ mouse_filter = 2
 metadata/aspect = 0.833333
 metadata/center_shape = true
 
-[node name="AboveActions" type="Control" parent="Layout/Page/Body/SceneColumn"]
-layout_mode = 2
-size_flags_vertical = 3
-mouse_filter = 2
-
 [node name="ExplorationActions" type="HFlowContainer" parent="Layout/Page/Body/SceneColumn"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -119,12 +114,25 @@ theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
 alignment = 1
 
+[node name="Camp" type="Button" parent="Layout/Page/Body/SceneColumn/ExplorationActions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+tooltip_text = "Run the area's pre-camp check and attempt an eight-hour long rest."
+text = "Camp [C]"
+
 [node name="Cast" type="Button" parent="Layout/Page/Body/SceneColumn/ExplorationActions"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 tooltip_text = "Cast a spell or use a feature outside combat."
 text = "Cast [M]"
+
+[node name="Look" type="Button" parent="Layout/Page/Body/SceneColumn/ExplorationActions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+text = "Look [L]"
 
 [node name="Search" type="Button" parent="Layout/Page/Body/SceneColumn/ExplorationActions"]
 unique_name_in_owner = true
@@ -134,19 +142,6 @@ tooltip_text = "Search mode: each step searches the square, as Look does, and ta
 toggle_mode = true
 text = "Search [S]"
 
-[node name="Look" type="Button" parent="Layout/Page/Body/SceneColumn/ExplorationActions"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 36)
-layout_mode = 2
-text = "Look [L]"
-
-[node name="Camp" type="Button" parent="Layout/Page/Body/SceneColumn/ExplorationActions"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 36)
-layout_mode = 2
-tooltip_text = "Run the area's pre-camp check and attempt an eight-hour long rest."
-text = "Camp [C]"
-
 [node name="Wait" type="Button" parent="Layout/Page/Body/SceneColumn/ExplorationActions"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 36)
@@ -154,12 +149,18 @@ layout_mode = 2
 tooltip_text = "Advance the game clock in place."
 text = "Wait [T]"
 
-[node name="Menu" type="Button" parent="Layout/Page/Body/SceneColumn/ExplorationActions"]
+[node name="Menu" type="Button" parent="Layout/Page/Body/SceneColumn"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
+size_flags_horizontal = 4
 tooltip_text = "Save game, Load game, Options and Exit (Escape)."
 text = "Menu (Esc)"
+
+[node name="AboveTurns" type="Control" parent="Layout/Page/Body/SceneColumn"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
 
 [node name="Turns" type="GridContainer" parent="Layout/Page/Body/SceneColumn"]
 unique_name_in_owner = true
