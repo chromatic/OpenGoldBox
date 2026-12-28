@@ -476,7 +476,6 @@ class Session final : public CombatSession
     };
 
     mutable std::array<std::optional<WalledBoard>, 2> walled_boards_;
-    std::shared_ptr<ProfileDefinitions> profiles_ = std::make_shared<ProfileDefinitions>();
     std::vector<ChampionMove> champion_offers_;
     std::optional<EffectReaction> effect_reaction_origin_;
     // Reactions to a hit (Shield, Deflect Attacks) land deep inside a command.
