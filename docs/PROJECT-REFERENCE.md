@@ -4902,8 +4902,9 @@ at a time while native tests run alongside. The game's Godot checks run side by
 side: each gets its own user data and `settings.cfg` (`OPENGOLD_SETTINGS_FILE`,
 see [First-run setup and configuration](CAMPAIGN-GUIDE.md#docs-configuration-environment-overrides)), and they share
 only the imported project, which `opengold_godot_prepare` makes before any of
-them starts. A check that changes files in the project folder runs with
-`RUN_SERIAL`, alone, as the Slums encounter check does.
+them starts. No check changes files in the project folder: the Slums
+encounter check keeps its stand-in troll art in its own user data. One that
+had to would run with `RUN_SERIAL`, alone.
 Checks drawn in a real window (`GRAPHICAL=ON`, and the package smoke check's
 windowed run) draw in an invisible display of their own
 ([virtual_display.cmake](../tests/virtual_display.cmake)), so they pass with

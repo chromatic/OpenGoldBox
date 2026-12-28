@@ -551,9 +551,7 @@ if(OPENGOLD_BUILD_TESTS)
         "-DGAME_FINDER=$<TARGET_FILE:opengold_census>"
         -P "${PROJECT_SOURCE_DIR}/tests/slums_encounter.cmake")
     set_tests_properties(opengold_godot_slums_encounter PROPERTIES FIXTURES_REQUIRED "godot_project;expedition_fixtures"
-        TIMEOUT 450 LABELS godot SKIP_REGULAR_EXPRESSION "Skipped: "
-        # It adds stand-in troll art to the project's data for a moment, so it runs alone.
-        RUN_SERIAL TRUE)
+        TIMEOUT 450 LABELS godot SKIP_REGULAR_EXPRESSION "Skipped: ")
     # A member's character sheet under the original rules (issue 862).
     add_test(NAME opengold_godot_town_sheet COMMAND "${CMAKE_COMMAND}"
         "-DGODOT=${OPENGOLDBOX_CHECK_GODOT}" "-DPROJECT=${game_project}"
