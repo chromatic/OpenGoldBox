@@ -114,7 +114,34 @@ static func describe(control: Control, root: Node) -> String:
         text = " \"" + (control.text as String).replace("\n", " ").left(40) + "\""
     return str(root.get_path_to(control)) + text
 
+# The first word that a wrapping label or button breaks across two lines, or
+# a lone word or number that a rich text does; empty when none is broken.
+static func broken_word(control: Control) -> String:
+    if control is RichTextLabel:
+        var word: String = control.get_parsed_text().strip_edges()
+        var whole := not " " in word and not "\n" in word and not "\t" in word
+        return word if whole and control.get_line_count() > 1 else ""
+    if not (control is Label or control is Button) or control.autowrap_mode == TextServer.AUTOWRAP_OFF \
+            or control.autowrap_mode == TextServer.AUTOWRAP_ARBITRARY:
+        return ""
+    # A button keeps room for its widest style, whichever it shows.
+    var margins := 0.0
+    for state in (["normal", "hover", "pressed", "disabled"] if control is Button else ["normal"]):
+        margins = maxf(margins, control.get_theme_stylebox(state).get_minimum_size().x)
+    var room := control.size.x - margins
+    var font := control.get_theme_font("font")
+    var font_size := control.get_theme_font_size("font_size")
+    for word: String in control.atr(control.text).replace("\n", " ").split(" ", false):
+        # Hyphens and slashes are places to break a line.
+        for piece in word.replace("-", "- ").replace("/", "/ ").split(" ", false):
+            if font.get_string_size(piece, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > room + 1:
+                return piece
+    return ""
+
 static func text_problem(control: Control) -> String:
+    var broken := broken_word(control)
+    if not broken.is_empty():
+        return "the word \"%s\" breaks across lines in %d px" % [broken, control.size.x]
     if control is Label:
         var label := control as Label
         if label.text.is_empty() or label.clip_text or \

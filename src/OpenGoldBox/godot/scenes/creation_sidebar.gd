@@ -44,9 +44,11 @@ func apply_layout() -> void:
     var form := view.get_node("LargeTextForm")
     var plain_steps: ScrollContainer = view.get_node("PlainSteps")
     var width := WIDTH
-    if form.handles_layout() and display.percent > 100:
+    if plain_steps.visible and form.handles_layout() and display.percent > 100:
         # Leave room beside the plain list for Buck Rogers' four-column roll table.
-        width = 304.0 if plain_steps.visible else 420.0
+        width = 304.0
+    elif not plain_steps.visible and form.handles_layout():
+        width = _width_for_words(view, 420.0 if display.percent > 100 else WIDTH)
     var inset := LEFT + width + 14.0
     if form.left_inset != inset:
         form.left_inset = inset
@@ -93,11 +95,30 @@ func apply_layout() -> void:
     _place(footer, LEFT, y, width, footer_height)
 
 
+# The column widens until no step's name or button's caption breaks inside a
+# word, up to 36% of the window.
+func _width_for_words(view: Control, least: float) -> float:
+    var width := maxf(least, view.get_node("StepList").narrowest_width())
+    for path in ["Back", "Next", "AddParty", "Party", "Restart"]:
+        var button: Button = view.get_node(path)
+        if button.visible:
+            for word in button.text.split(" ", false):
+                width = maxf(width, ceilf(_text_width(button, word)))
+    return minf(width, view.size.x * 0.36)
+
+
 func _caption_width(button: Button) -> float:
+    return _text_width(button, button.text)
+
+
+# One line of this text on the button, with the room its widest style takes.
+func _text_width(button: Button, text: String) -> float:
     var font := button.get_theme_font("font")
     var font_size := button.get_theme_font_size("font_size")
-    return font.get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x \
-        + button.get_theme_stylebox("normal").get_minimum_size().x
+    var margins := 0.0
+    for state in ["normal", "hover", "pressed", "disabled"]:
+        margins = maxf(margins, button.get_theme_stylebox(state).get_minimum_size().x)
+    return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + margins
 
 
 func _button_height(button: Button, width: float) -> float:

@@ -495,12 +495,16 @@ func _keep_whole(label: Label) -> void:
 # A narrow wrapped column is at least as wide as its longest word, so a word
 # such as the French "Modificateur" or the aside "(lb)" never breaks inside.
 func _keep_whole_words(label: Label) -> void:
+    label.custom_minimum_size.x = _longest_word(label)
+
+
+func _longest_word(label: Label) -> float:
     var font := label.get_theme_font("font")
     var font_size := label.get_theme_font_size("font_size")
     var widest := 0.0
     for word in label.text.split(" ", false):
         widest = maxf(widest, font.get_string_size(word, LEFT, -1, font_size).x)
-    label.custom_minimum_size.x = ceilf(widest)
+    return ceilf(widest)
 
 
 # A new wrapped label is first measured with no width, many lines tall. Its
@@ -574,14 +578,39 @@ func _reflow() -> void:
     var font_size := get_theme_font_size("font_size", LEVEL)
     _compact = _enlarged_text()
     %Tables.vertical = _compact
-    var field_width := maxf(190.0, font_size * 7.0)
-    _score_header.get_child(3).custom_minimum_size.x = field_width
+    # Large text leaves the score fields less, so the columns beside them can
+    # hold their words whole.
+    var field_width := maxf(190.0, font_size * (3.0 if _compact else 7.0))
+    var field_header: Label = _score_header.get_child(3)
+    field_header.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if _compact else TextServer.AUTOWRAP_OFF
+    field_width = maxf(field_width, _longest_word(field_header))
+    field_header.custom_minimum_size.x = field_width
     for row in _rows:
         row.get_child(3).custom_minimum_size.x = field_width
+    _keep_columns_whole()
     for label in _whole_words:
         if is_instance_valid(label):
             _keep_whole_words(label)
     _fit_area.call_deferred()
+
+
+# Each column of the scores table is as wide as its longest word, the same in
+# the heading and every row, so they stay in line. Where they do not all fit,
+# the abilities' names give up the difference.
+func _keep_columns_whole() -> void:
+    for column in 3:
+        var cells: Array[Control] = [_score_header.get_child(column)]
+        for row in _rows:
+            cells.append(row.get_child(column))
+        var widest := 0.0
+        for index in cells.size():
+            var label: Label = _names[index - 1] if column == 0 and index > 0 else cells[index]
+            widest = maxf(widest, _longest_word(label))
+        for cell in cells:
+            cell.custom_minimum_size.x = widest
+    var overflow := maxf(0, (get_node("Main") as Control).get_combined_minimum_size().x - size.x)
+    for line: HBoxContainer in [_score_header] + _rows:
+        (line.get_child(0) as Control).custom_minimum_size.x -= overflow
 
 
 func present(data: Dictionary) -> void:

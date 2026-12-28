@@ -270,6 +270,23 @@ func drag(from: Vector2, to: Vector2) -> void:
     up.position = to; up.global_position = to
     root.push_input(up, true); await settle(3)
 
+# The rolled dice and the scores they go to: at any text size a score box is as
+# large a target as its die, and neither is taller than a line of text needs.
+func rolled_boxes() -> void:
+    var steps: ScrollContainer = current_scene.get_node("StepList")
+    var step: Control = steps._steps.get_child(steps._current)
+    if not steps.get_global_rect().grow(1).encloses(step.get_global_rect()):
+        findings.append("%dx%d/%s: the step list hides the current step" % [root.size.x, root.size.y, locale])
+    for i in range(6):
+        var die: RichTextLabel = current_scene.get_node("Dice%d" % i)
+        var score: Button = current_scene.get_node("Score%d" % i)
+        var line := die.get_theme_font("normal_font").get_height(die.get_theme_font_size("normal_font_size"))
+        var where := "%dx%d/%s: " % [root.size.x, root.size.y, locale]
+        if score.size.x < die.size.x or score.size.y < die.size.y - 1:
+            findings.append(where + "score box %d is smaller than its die: %s, %s" % [i, score.size, die.size])
+        if die.size.y > line * 1.8:
+            findings.append(where + "die box %d is %d px tall for one %d px line" % [i, die.size.y, line])
+
 # Each page of character creation, taking the first choice where one is needed.
 func creation_pages() -> void:
     var seen := {}
@@ -293,11 +310,14 @@ func creation_pages() -> void:
         var roll: Button = current_scene.get_node("Roll")
         if roll.is_visible_in_tree() and current_scene.get_node("Next").disabled:
             roll.pressed.emit(); await settle()
+            await audit("creation-rolled")
+            await rolled_boxes()
             for i in range(6):
                 var die: Control = current_scene.get_node("Dice%d" % i)
                 current_scene.get_node("LargeTextForm").reveal(die); await settle(2)
                 await drag(die.get_global_rect().get_center(),
                     current_scene.get_node("Score%d" % i).get_global_rect().get_center())
+            await audit("creation-assigned")
         var choices: ItemList = current_scene.get_node("Choices")
         if choices.is_visible_in_tree() and choices.item_count and not choices.is_anything_selected():
             choices.select(0); choices.item_selected.emit(0); await settle()

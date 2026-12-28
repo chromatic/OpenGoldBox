@@ -14,6 +14,7 @@ extends ScrollContainer
 @onready var _steps := VBoxContainer.new()
 @onready var _content := VBoxContainer.new()
 var _current := -1
+var _count := 0
 
 
 func _ready() -> void:
@@ -40,6 +41,25 @@ func content_height() -> float:
     return _content.get_combined_minimum_size().y
 
 
+# The width that keeps each word of the game, its rules and the steps whole.
+func narrowest_width() -> float:
+    var needed := 0.0
+    for label: Label in [_title, _rules, _identity]:
+        needed = maxf(needed, _widest_word(label))
+    for row: MarginContainer in _steps.get_children():
+        needed = maxf(needed, _widest_word(row.get_child(0))
+            + row.get_theme_constant("margin_left") + row.get_theme_constant("margin_right"))
+    return ceilf(needed + get_v_scroll_bar().get_combined_minimum_size().x)
+
+
+func _widest_word(label: Label) -> float:
+    var widest := 0.0
+    for word in label.text.split(" ", false):
+        widest = maxf(widest, label.get_theme_font("font").get_string_size(word,
+            HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x)
+    return widest
+
+
 func show_steps(title: String, rules: String, steps: String, name := "",
         identity := "") -> void:
     _title.text = title
@@ -51,6 +71,7 @@ func show_steps(title: String, rules: String, steps: String, name := "",
         _steps.remove_child(child)
         child.queue_free()
     var lines := steps.split("\n", false)
+    var shown := _current
     for i in lines.size():
         var line := lines[i].strip_edges()
         var current := line.begins_with(">")
@@ -60,12 +81,16 @@ func show_steps(title: String, rules: String, steps: String, name := "",
         var row := _step(number, line.substr(dot + 2) if dot > 0 else line, current,
             i == 0, i == lines.size() - 1)
         _steps.add_child(row)
-        if current and i != _current:
+        if current:
             _current = i
-            _show_current.call_deferred()
+    if _current != shown or lines.size() != _count:
+        _count = lines.size()
+        _show_current.call_deferred()
 
 
 func _show_current() -> void:
+    # The new rows take their places first.
+    await get_tree().process_frame
     if is_inside_tree() and _current >= 0 and _current < _steps.get_child_count():
         ensure_control_visible(_steps.get_child(_current))
 

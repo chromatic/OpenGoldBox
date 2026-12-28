@@ -189,6 +189,10 @@ func _layout() -> void:
                 var label_width := font.get_multiline_string_size(control.text, HORIZONTAL_ALIGNMENT_LEFT,
                     -1, control.get_theme_font_size("font_size")).x + 4
                 preferred = maxf(preferred, label_width)
+                if control.has_meta("form_fits_text"):
+                    preferred = label_width
+            var one_line := _one_line(control)
+            preferred = maxf(preferred, one_line.x)
             var field_width := width if names.size() == 1 else minf(width, maxf(least.x, preferred))
             if x > 0 and x + field_width > width:
                 y += line_height + gap
@@ -201,6 +205,8 @@ func _layout() -> void:
             if control is RichTextLabel and control.get_meta("form_full_height", false):
                 # The page scrolls, so this text shows every line.
                 height = maxf(height, control.get_content_height() + 8)
+            elif one_line != Vector2.ZERO:
+                height = maxf(height, one_line.y)
             elif control is RichTextLabel:
                 height = maxf(height, minf(extent.y * 0.55,
                     maxf(control.get_content_height() + 8, control.get_theme_font("normal_font").get_height(
@@ -229,6 +235,21 @@ func _layout() -> void:
     _scroll.visible = y + margin > extent.y
     _show_page(_scroll.value)
     _placing = false
+
+
+# The room for one line of the widest text a box will hold (its
+# form_widest_text), so an empty box is as large as a full one; zero for a
+# field without it.
+func _one_line(control: Control) -> Vector2:
+    var widest: String = control.get_meta("form_widest_text", "")
+    if widest.is_empty():
+        return Vector2.ZERO
+    var rich := control is RichTextLabel
+    var font := control.get_theme_font("normal_font" if rich else "font")
+    var font_size := control.get_theme_font_size("normal_font_size" if rich else "font_size")
+    const PADDING := Vector2(16, 0)
+    return (font.get_string_size(widest, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
+        + control.get_theme_stylebox("normal").get_minimum_size() + PADDING).ceil()
 
 
 func _show_page(offset: float) -> void:
