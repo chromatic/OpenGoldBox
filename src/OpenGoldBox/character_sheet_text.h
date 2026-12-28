@@ -46,16 +46,17 @@ struct PartyGear
                                               const opengold::PartyMember &member);
 
 // A party member's sheet in the town's two parts: the name, hit points and
-// attributes beside the portrait, then the rest of the sheet below it.
+// attributes beside the portrait, then the rest of the sheet below it. In a
+// fight, `combatant` is the member there: its state and effects are the fight's.
 struct SheetSections
 {
     godot::String beside_portrait;
     godot::String below_portrait;
 };
 
-[[nodiscard]] SheetSections sheet_sections(const settings::Settings &settings,
-                                           const opengold::CampaignParty &party,
-                                           const opengold::PartyMember &member,
-                                           bool show_inventory = true);
+[[nodiscard]] SheetSections
+sheet_sections(const settings::Settings &settings, const opengold::CampaignParty &party,
+               const opengold::PartyMember &member, bool show_inventory = true,
+               const opengold::rules::CombatantView *combatant = nullptr);
 } // namespace presentation
 #endif

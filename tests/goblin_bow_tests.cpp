@@ -303,6 +303,16 @@ void write_fixtures(const std::filesystem::path &folder, const std::filesystem::
         write_campaign_file(
             to / name, encode_campaign(*visit.party, &visit.town, campaign_asset_identity(folder)));
     }
+    // The same guards a blow from falling, for the record opened in a fight.
+    const auto visit = stand_before(folder, before_the_sword_leader);
+    auto wounded = visit.party->checkpoint();
+    for (auto &member : wounded.roster)
+    {
+        member.vitals.hit_points = 1;
+    }
+    visit.party->restore(std::move(wounded));
+    write_campaign_file(to / "wounded.ogs", encode_campaign(*visit.party, &visit.town,
+                                                            campaign_asset_identity(folder)));
 }
 } // namespace
 

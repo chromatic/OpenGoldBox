@@ -1,7 +1,8 @@
 extends MarginContainer
 
 # A character's sheet under the original rules (issue 862): identity and the
-# numbers at a glance with advancement, the ability scores with saving
+# numbers at a glance with advancement, the effects at work on the character,
+# if any, the ability scores with saving
 # throws, combat over the full width, the inventory, then thief skills with
 # spells. While the sections pair up, the inventory is a strip pinned under
 # the scrolling sheet, with a scroll of its own; stacked, it follows combat.
@@ -259,6 +260,7 @@ func _clear() -> void:
 func _build(wide: bool) -> void:
     _clear()
     _identity(wide)
+    _status_effects()
     var abilities := _section("Abilities", wide)
     var saves := _section("SavingThrows", wide, _row_of(abilities))
     _saving_throws(saves)
@@ -598,8 +600,63 @@ func _names(block: Control) -> void:
             line.add_child(dot)
         line.add_child(_label(identity[at]))
     line.sort_children.connect(_hide_stray_dots.bind(line))
-    for condition in _data.conditions:
-        _say(_add(block, _wrapping(_label(condition), 4.0)), condition)
+
+
+# --- Status effects --------------------------------------------------------
+
+# The colors of a line's name, by its tone (character_sheet_data.cpp).
+const TONES := {"helps": "effect_helps", "harms": "effect_harms",
+    "unconscious": "status_unconscious", "dead": "status_dead"}
+# Between an effect's name, its source and the time left.
+const EFFECT_GAP := 15.0
+
+
+# The effects at work on the character, up to three groups side by side, each
+# a table of name, source and time left. A character with none has no section.
+func _status_effects() -> void:
+    var lines: Array = _data.status
+    if lines.is_empty():
+        return
+    var content := _section("StatusEffects")
+    _heading(content, tr("Status effects"))
+    content.add_child(_rule())
+    var forms: Array[Callable] = []
+    for groups in range(mini(3, lines.size()), 0, -1):
+        forms.append(_effect_groups.bind(content, groups, false))
+    forms.append(_effect_groups.bind(content, 1, true))
+    _first_fitting(forms)
+
+
+# The lines go across the groups, then down, as they are read.
+func _effect_groups(parent: Control, groups: int, wraps: bool) -> Control:
+    var row := _add(parent, _box(false, EFFECT_GAP))
+    for group in groups:
+        if group > 0:
+            row.add_child(_rule(true))
+        var lines: Array = range(group, _data.status.size(), groups).map(
+            func(at: int) -> Dictionary: return _data.status[at])
+        var parts := ["name", "source", "time"].filter(func(part: String) -> bool:
+            return lines.any(func(line: Dictionary) -> bool: return not line[part].is_empty()))
+        var table := GridContainer.new()
+        table.columns = parts.size()
+        table.size_flags_horizontal = SIZE_EXPAND_FILL
+        table.add_theme_constant_override("h_separation", _px(EFFECT_GAP))
+        table.add_theme_constant_override("v_separation", _px(10))
+        for line: Dictionary in lines:
+            for part: String in parts:
+                table.add_child(_effect_cell(line, part, wraps))
+        row.add_child(table)
+    return row
+
+
+func _effect_cell(line: Dictionary, part: String, wraps: bool) -> Label:
+    var stands_out: bool = part == "name" and line.tone in ["unconscious", "dead"]
+    var cell := _label(line[part], HEADER if stands_out else BODY)
+    if part == "name":
+        _say(cell, _joined([line.name, line.source, line.time]))
+        if TONES.has(line.tone):
+            _colour(cell, TONES[line.tone])
+    return _breaking(cell) if wraps else cell
 
 
 # A dot separates two facts on one line; it does not end or start a line.

@@ -88,12 +88,90 @@ func check_cards(context: String) -> void:
         require(hover.count(effect) == 1, "%s: hovering the line tells %s once: %s" % [context, effect, hover])
 
 
+func sheet() -> Control:
+    return current_scene.get_node("TownSheet/Sheet")
+
+
+func effects_section() -> Control:
+    return sheet().get_node("%Body").get_node_or_null("StatusEffects")
+
+
+# The texts of the section's lines, one an effect.
+func told_effects() -> PackedStringArray:
+    var lines: PackedStringArray = []
+    sheet()._collect(effects_section(), lines)
+    return lines.slice(1)
+
+
+func open_sheet(slot: int) -> void:
+    member(slot).emit_signal("opened")
+    await settle()
+    require(sheet().is_visible_in_tree(), "The member's record opens")
+
+
+func close_sheet() -> void:
+    await press("TownSheet/Close")
+
+
+func cell(words: String) -> Label:
+    for label: Label in effects_section().find_children("*", "Label", true, false):
+        if label.text == words:
+            return label
+    require(false, "The section shows " + words)
+    return null
+
+
+# Mira's six effects under the summary, in groups that fit the page, three at
+# most (#1259).
+func check_effects(context: String, most_groups: int) -> void:
+    await open_sheet(0)
+    require(told_effects() == PackedStringArray(["Bless 6 minutes left", "Invisible", "Protection from Evil 30 minutes left",
+            "Mirror Image 1 round left", "Resist Fire 2 hours left", "Blinded"]) or most_groups < 3,
+        "%s: the effects and their time left: %s" % [context, told_effects()])
+    require(told_effects().size() == MIRA.size(), context + ": every effect shows once")
+    var section := effects_section()
+    var tables := section.find_children("*", "GridContainer", true, false)
+    require(tables.size() >= 1 and tables.size() <= most_groups, "%s: groups side by side: %d" % [context, tables.size()])
+    require(section.get_global_rect().position.y >= sheet().find_child("Identity", true, false).get_global_rect().end.y,
+        context + ": the effects are under the summary")
+    for label: Label in section.find_children("*", "Label", true, false):
+        require(section.get_global_rect().encloses(label.get_global_rect()), "%s: %s stays in its section" % [context, label.text])
+        require(label.get_visible_line_count() >= label.get_line_count(), "%s: %s is whole" % [context, label.text])
+    require(cell("Bless").get_theme_color("font_color") != cell("Blinded").get_theme_color("font_color"),
+        context + ": a help and a harm differ in color")
+    await shoot("sheet_" + context)
+    await close_sheet()
+
+
+func check_readiness() -> void:
+    await open_sheet(1)
+    require(told_effects() == PackedStringArray(["UNCONSCIOUS", "Blinded"]), "The downed member: %s" % [told_effects()])
+    require(cell("UNCONSCIOUS").theme_type_variation == &"AttributeColumn"
+        and cell("UNCONSCIOUS").get_theme_font_size("font_size") == cell("Blinded").get_theme_font_size("font_size"),
+        "Unconscious is bold, in the effects' own size")
+    await shoot("sheet_unconscious")
+    await close_sheet()
+    await open_sheet(2)
+    require(told_effects() == PackedStringArray(["DEAD"]), "The dead member: %s" % [told_effects()])
+    await close_sheet()
+    await open_sheet(3)
+    require(effects_section() == null, "A member with nothing at work on it has no section")
+    await close_sheet()
+
+
 func run_checks() -> void:
     await load_party()
     for dimensions: Vector2i in [Vector2i(1920, 1080), Vector2i(1600, 1000), Vector2i(1120, 800)]:
         await resize(dimensions.x, dimensions.y)
         check_cards(str(dimensions))
         await shoot("cards_%d" % dimensions.x)
+    await resize(1920, 1080)
+    await check_effects("1920", 3)
+    await check_readiness()
+    await resize(1120, 800)
+    await check_effects("1120", 3)
+    await resize(1120, 800, 200)
+    await check_effects("1120_200", 2)
     await resize(1920, 1080)
     restore_files()
     print("Sheet view passed: effects")

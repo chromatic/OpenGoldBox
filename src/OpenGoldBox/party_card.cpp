@@ -131,9 +131,9 @@ String vitals_text(const Vitals &vitals)
 
 namespace presentation
 {
-String member_vitals(const CampaignParty &party, MemberId id)
+String member_vitals(const CampaignParty &party, MemberId id, const rules::CombatantView *combatant)
 {
-    return vitals_text(vitals_of(party, party.member(id), nullptr));
+    return vitals_text(vitals_of(party, party.member(id), combatant));
 }
 
 Dictionary party_card(const CampaignParty &party, MemberId id, const Ref<Texture2D> &portrait,

@@ -579,6 +579,16 @@ if(OPENGOLD_BUILD_TESTS)
         -P "${PROJECT_SOURCE_DIR}/tests/goblin_bow.cmake")
     set_tests_properties(opengold_godot_goblin_bow PROPERTIES FIXTURES_REQUIRED godot_project
         TIMEOUT 320 LABELS godot SKIP_REGULAR_EXPRESSION "Skipped: ")
+    # A member's record opened while it fights (issue 1259).
+    add_test(NAME opengold_godot_fight_record COMMAND "${CMAKE_COMMAND}"
+        "-DGODOT=${OPENGOLDBOX_CHECK_GODOT}" "-DPROJECT=${game_project}"
+        "-DFIXTURE_WRITER=$<TARGET_FILE:opengold_goblin_bow_tests>"
+        "-DWORK=${CMAKE_BINARY_DIR}/fight-record"
+        -DSCRIPT=fight_record_view_tests "-DEXPECTED=Fight record passed"
+        "-DGAME_FINDER=$<TARGET_FILE:opengold_census>"
+        -P "${PROJECT_SOURCE_DIR}/tests/goblin_bow.cmake")
+    set_tests_properties(opengold_godot_fight_record PROPERTIES FIXTURES_REQUIRED godot_project
+        TIMEOUT 320 LABELS godot SKIP_REGULAR_EXPRESSION "Skipped: ")
     # A member's character sheet under the original rules (issue 862).
     add_test(NAME opengold_godot_town_sheet COMMAND "${CMAKE_COMMAND}"
         "-DGODOT=${OPENGOLDBOX_CHECK_GODOT}" "-DPROJECT=${game_project}"

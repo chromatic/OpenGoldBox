@@ -580,24 +580,25 @@ func check_sparse_sheet() -> void:
 	var original: Dictionary = page()._data
 	var data := original.duplicate(true)
 	data.portrait = null
-	data.conditions = ["Poisoned", "Haste"]
+	data.status = [{"name": "Poisoned", "tone": "harms", "source": "Giant Spider", "time": "6 rounds left"},
+		{"name": "Haste", "tone": "helps", "source": "", "time": ""}]
 	data.spells[0].levels = []
 	page().present(data)
 	await settle()
-	require(in_view("Poisoned") and in_view("Haste"), "Condition and active effect appear under the name")
+	require(in_view("Poisoned") and in_view("Haste"), "Condition and active effect appear under the summary")
 	require(section("Identity").find_child("Portrait", true, false) == null and in_view("Mira Nightfall"),
 		"Missing art leaves the identity readable without a stale portrait")
 	require(shows_label("Magic-user spells") and not shows_label("Magic Missile") and not shows_label("Sleep"),
 		"The caster with no levels keeps the heading and no stale spells")
-	data.conditions = ["Dead"]
+	data.status = [{"name": "DEAD", "tone": "dead", "source": "", "time": ""}]
 	data.hit_points.value = "0 / 24"
 	page().present(data)
 	await settle()
-	require(in_view("Dead") and in_view("0 / 24") and not shows_label("Haste") and not shows_label("Poisoned"),
+	require(in_view("DEAD") and in_view("0 / 24") and not shows_label("Haste") and not shows_label("Poisoned"),
 		"The dead member shows zero hit points and no previous conditions")
 	page().present(original)
 	await settle()
-	require(not shows_label("Dead") and shows_label("Magic Missile"), "The original member replaces the sparse sheet")
+	require(not shows_label("DEAD") and shows_label("Magic Missile"), "The original member replaces the sparse sheet")
 
 func mouse_button_at(point: Vector2, button: MouseButton, down: bool) -> void:
 	var event := InputEventMouseButton.new()

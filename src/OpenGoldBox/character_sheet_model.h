@@ -25,6 +25,13 @@ using creation_sheet::Effect;
 using creation_sheet::Fact;
 using opengold::rules::Message;
 
+enum class Readiness
+{
+    able,
+    unconscious,
+    dead
+};
+
 struct HitPoints
 {
     int current{}, maximum{};
@@ -148,8 +155,11 @@ struct CharacterSheet
     std::string name;
     // Race, sex, age and alignment, in that order.
     std::vector<Message> identity;
-    // Death and the conditions the member is under.
+    // Whether the member can act, what else its state tells of it, such as
+    // dying, and the effects at work on it.
+    Readiness readiness{Readiness::able};
     std::vector<Message> conditions;
+    std::vector<opengold::rules::StatusEffectView> effects;
     HitPoints hit_points;
     // After the Hit Points: Armor Class, THAC0 and movement, then the money.
     std::vector<Fact> glance;
@@ -178,9 +188,11 @@ vital_conditions(const opengold::rules::VitalState &vitals);
 
 // A party member's sheet: its readied gear, live Hit Points and conditions,
 // the party's funds, its experience and the spells it has left to cast.
-// Comparing the weapons it carries readies nothing.
-[[nodiscard]] CharacterSheet member_sheet(const opengold::CampaignParty &party,
-                                          const opengold::PartyMember &member);
+// Comparing the weapons it carries readies nothing. In a fight, `combatant` is
+// the member there: its Hit Points and effects are the fight's.
+[[nodiscard]] CharacterSheet
+member_sheet(const opengold::CampaignParty &party, const opengold::PartyMember &member,
+             const opengold::rules::CombatantView *combatant = nullptr);
 
 // What a party member's sheet names as its armor, the first part of its
 // defense: the readied item its Armor Class counts as armor, its body armor

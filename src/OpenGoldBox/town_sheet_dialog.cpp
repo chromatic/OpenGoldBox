@@ -686,9 +686,14 @@ void TownSheetDialog::show_sheet(const presentation::ItemNotice &notice)
     {
         layout.call("fit", Vector2i(view_size_));
     }
+    // In a fight the member's state is the fight's, until it ends.
+    const auto *combat =
+        Object::cast_to<CombatView>(get_parent()->get_node_or_null("CampaignCombat"));
+    const auto fighting = combat ? combat->inventory_state(member_) : std::nullopt;
+    const auto *combatant = fighting ? &*fighting : nullptr;
     if (character_sheet)
     {
-        auto contents = presentation::character_sheet::member_sheet(campaign, m);
+        auto contents = presentation::character_sheet::member_sheet(campaign, m, combatant);
         if (read_only_)
         {
             // Nothing on this sheet changes, so no item says why it cannot.
@@ -700,7 +705,7 @@ void TownSheetDialog::show_sheet(const presentation::ItemNotice &notice)
         }
         auto data =
             presentation::character_sheet_data(contents, portrait, combat_icon_(m, combat_pose_));
-        data["vitals"] = presentation::member_vitals(campaign, m.id);
+        data["vitals"] = presentation::member_vitals(campaign, m.id, combatant);
         const bool can_edit_icon = !read_only_ && combat_art_() && !native;
         data["combat_icon_action"] =
             can_edit_icon
@@ -725,9 +730,9 @@ void TownSheetDialog::show_sheet(const presentation::ItemNotice &notice)
     else
     {
         const auto sections = presentation::sheet_sections(application_settings(*this), campaign, m,
-                                                           !inventory_dialog);
+                                                           !inventory_dialog, combatant);
         text.call("render_with_portrait", portrait, sections.beside_portrait,
-                  sections.below_portrait, presentation::member_vitals(campaign, m.id));
+                  sections.below_portrait, presentation::member_vitals(campaign, m.id, combatant));
     }
     auto &make_leader = required_node<Button>(*this, "MakeLeader");
     make_leader.set_visible(!read_only_);

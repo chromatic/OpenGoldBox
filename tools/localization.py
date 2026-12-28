@@ -117,7 +117,7 @@ def extract():
     # The original rules' effects, by their numbers.
     names = ROOT / "src/OpenGold.Rules.Original/src/effect_views.cpp"
     content = names.read_text(encoding="utf-8")
-    for match in re.finditer(rf'EffectName\{{\d+,\s*({LITERAL})\}}', content):
+    for match in re.finditer(rf'EffectName\{{\d+,\s*({LITERAL})(?:,\s*harms)?\}}', content):
         add(ast.literal_eval(match[1]), names, content.count("\n", 0, match.start()) + 1)
     # Status effects' names and descriptions, by EffectKind.
     labels = ROOT / "src/OpenGold.Rules.Srd5/src/effect_labels.h"

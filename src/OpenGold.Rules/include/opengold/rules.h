@@ -388,6 +388,14 @@ enum class EffectEnd
     untimed    // it lasts while its cause does, such as Prone or Burning
 };
 
+// Whether an effect is good or bad for the one it is on, where the rules say.
+enum class EffectNature
+{
+    unstated,
+    helps,
+    harms
+};
+
 // A status effect on a creature, worded by the rules for display; mechanics
 // stay in the module.
 struct StatusEffectView
@@ -397,6 +405,7 @@ struct StatusEffectView
     EffectEnd end{EffectEnd::timed};
     std::chrono::milliseconds remaining{};
     std::chrono::milliseconds round{std::chrono::seconds{6}}; // a combat round's length
+    EffectNature nature{EffectNature::unstated};
 };
 
 // Module-owned continuation, separate from encounter turn budgets.

@@ -93,7 +93,7 @@ func themed(source: String) -> String:
         result = result.replace("[theme_font=" + name + "]",
             "[font_size=" + str(get_theme_constant(metric, "OpenGoldMetrics")) + "]")
     result = result.replace("[/theme_font]", "[/font_size]")
-    for name in ["score_positive", "score_negative", "hp_full"]:
+    for name in ["score_positive", "score_negative", "hp_full", "status_unconscious", "status_dead"]:
         result = result.replace("[theme_color=" + name + "]",
             "[color=#" + get_theme_color(name, "OpenGoldPalette").to_html(false) + "]")
     result = result.replace("[/theme_color]", "[/color]")

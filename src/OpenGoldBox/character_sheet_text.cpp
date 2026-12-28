@@ -467,7 +467,8 @@ std::string identity_and_attributes(const Character &character, const PartyMembe
 // `rules` with nothing readied, as the party will count it.
 std::string details(const settings::Settings &settings, const rules::RulesModule &rules,
                     const Character &character, const PartyMember *member,
-                    const CampaignParty *party, bool roster = false, bool show_inventory = true)
+                    const CampaignParty *party, bool roster = false, bool show_inventory = true,
+                    const rules::CombatantView *combatant = nullptr)
 {
     const auto &s = character.sheet();
     if (const auto record = buck_rogers_record(character, member, party))
@@ -493,8 +494,17 @@ std::string details(const settings::Settings &settings, const rules::RulesModule
     if (member)
     {
         text += "\n\n[theme_title]" + i18n::utf8("Status Effects") + "[/theme_title]";
-        const auto effects = party->status_effects(member->id);
-        if (effects.empty())
+        const auto effects =
+            combatant ? combatant->status_effects : party->status_effects(member->id);
+        const auto &vitals = member->vitals;
+        if (vitals.dead || vitals.hit_points <= 0)
+        {
+            const auto word = i18n::text(vitals.dead ? N_("Dead") : N_("Unconscious")).to_upper();
+            const std::string color = vitals.dead ? "status_dead" : "status_unconscious";
+            text += "\n[theme_color=" + color + "][theme_emphasis]" + word.utf8().get_data() +
+                    "[/theme_emphasis][/theme_color]";
+        }
+        else if (effects.empty())
         {
             text += "\n" + i18n::utf8("None");
         }
@@ -668,10 +678,17 @@ String roster_sheet_text(const settings::Settings &settings, const CampaignParty
 }
 
 SheetSections sheet_sections(const settings::Settings &settings, const CampaignParty &party,
-                             const PartyMember &member, bool show_inventory)
+                             const PartyMember &member, bool show_inventory,
+                             const rules::CombatantView *combatant)
 {
-    return {gs(identity_and_attributes(member.character, &member, &party)),
-            gs(details(settings, party.rule_module(), member.character, &member, &party, false,
-                       show_inventory))};
+    auto shown = member;
+    if (combatant)
+    {
+        shown.vitals = {combatant->hit_points, combatant->dead, combatant->persistent.resources,
+                        combatant->persistent.description};
+    }
+    return {gs(identity_and_attributes(shown.character, &shown, &party)),
+            gs(details(settings, party.rule_module(), shown.character, &shown, &party, false,
+                       show_inventory, combatant))};
 }
 } // namespace presentation

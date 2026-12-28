@@ -623,8 +623,7 @@ void other_states()
     blow.damage_bonus = 200;
     (void)party->hazard_attack(id, blow);
     const auto dead = member_sheet(*party, party->member(id));
-    check(dead.hit_points.dead && !dead.conditions.empty() &&
-              english(dead.conditions.front()) == "Dead",
+    check(dead.hit_points.dead && dead.readiness == Readiness::dead,
           "A dead member's sheet says so");
 }
 
@@ -1412,6 +1411,54 @@ void bracers_as_armor()
               english(sheet.defense.parts.at(0).label));
 }
 
+// The effects a sheet lists are the fight's while one is on and the party's
+// after it, each once, with the time left; a member with none lists none.
+void status_effects_in_and_after_a_fight()
+{
+    constexpr int bless = 1, blinded = 33;
+    auto party = pool_party();
+    const auto id =
+        party->add_pc(test::sheet_character(*party, fighter(original::Race::human, 3, 4'001)));
+    const auto rested = member_sheet(*party, party->member(id));
+    check(rested.effects.empty() && rested.conditions.empty() &&
+              rested.readiness == Readiness::able,
+          "A member with nothing at work on it lists nothing");
+
+    rules::CombatantView struck;
+    struck.hit_points = 3;
+    struck.max_hit_points = 10;
+    struck.status_effects = {{.name = {.source = "Bless"},
+                              .source = "Ilsa",
+                              .end = rules::EffectEnd::timed,
+                              .remaining = std::chrono::minutes{3},
+                              .nature = rules::EffectNature::helps}};
+    const auto fighting = member_sheet(*party, party->member(id), &struck);
+    check(fighting.effects.size() == 1 && fighting.effects[0].source == "Ilsa" &&
+              fighting.hit_points.current == 3 && fighting.readiness == Readiness::able,
+          "In a fight the sheet has the fight's Hit Points and effects");
+    struck.hit_points = 0;
+    struck.persistent.description = original::dying_description;
+    const auto dying = member_sheet(*party, party->member(id), &struck);
+    check(dying.readiness == Readiness::unconscious && dying.conditions.size() == 1 &&
+              english(dying.conditions[0]) == "Dying",
+          "The dying are unconscious");
+    struck.dead = true;
+    struck.persistent.description.clear();
+    check(member_sheet(*party, party->member(id), &struck).readiness == Readiness::dead,
+          "The dead are dead");
+
+    auto state = party->checkpoint();
+    state.roster.at(0).vitals = with_conditions({{bless, 6, 0, false}, {blinded, 0, 0, false}});
+    party->restore(std::move(state));
+    const auto after = member_sheet(*party, party->member(id));
+    check(after.effects.size() == 2 && after.effects[0].name.source == "Bless" &&
+              after.effects[0].nature == rules::EffectNature::helps &&
+              after.effects[0].remaining == std::chrono::minutes{6} &&
+              after.effects[1].name.source == "Blinded" &&
+              after.effects[1].nature == rules::EffectNature::harms,
+          "What outlasts the fight is still listed, a help and a harm");
+}
+
 // A save for the view checks and captures (OPENGOLD_SHEET_FIXTURES names
 // the folder): Mira, hurt for 4, leading a human fighter with a shield, a
 // long bow and a long name, with 42 gold in the party's purse.
@@ -1533,6 +1580,7 @@ int main()
         strength_only_where_the_weapon_takes_it();
         a_deity_in_the_thac0();
         bracers_as_armor();
+        status_effects_in_and_after_a_fight();
         compact_roster_armor_names();
     }
     catch (const std::exception &error)

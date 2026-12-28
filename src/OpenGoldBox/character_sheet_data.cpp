@@ -1,6 +1,7 @@
 #include "character_sheet_data.h"
 #include "hp_presentation.h"
 #include "localization.h"
+#include "status_effect_text.h"
 #include "opengold/buck_rogers_characters.h"
 #include <algorithm>
 
@@ -54,6 +55,45 @@ String holdings(const std::vector<Message> &held)
         list += (list.is_empty() ? String() : String(", ")) + shown(kind);
     }
     return list;
+}
+
+Dictionary status_line(const String &name, const char *tone, const String &source = {},
+                       const String &time = {})
+{
+    Dictionary line;
+    line["name"] = name;
+    line["tone"] = tone;
+    line["source"] = source;
+    line["time"] = time;
+    return line;
+}
+
+// The lines under Status effects: whether the member can act, first, then what
+// else is at work on it. A tone names its color (character_sheet.gd).
+Array status_lines(const CharacterSheet &sheet)
+{
+    using opengold::rules::EffectNature;
+    Array lines;
+    if (sheet.readiness != Readiness::able)
+    {
+        const bool dead = sheet.readiness == Readiness::dead;
+        lines.push_back(status_line(i18n::text(dead ? N_("Dead") : N_("Unconscious")).to_upper(),
+                                    dead ? "dead" : "unconscious"));
+    }
+    for (const auto &condition : sheet.conditions)
+    {
+        lines.push_back(status_line(shown(condition), "harms"));
+    }
+    for (const auto &effect : sheet.effects)
+    {
+        lines.push_back(status_line(i18n::render(effect.name),
+                                    effect.nature == EffectNature::helps   ? "helps"
+                                    : effect.nature == EffectNature::harms ? "harms"
+                                                                           : "",
+                                    String::utf8(effect.source.c_str()),
+                                    presentation::effect_time_left(effect)));
+    }
+    return lines;
 }
 
 Dictionary hit_points(const HitPoints &points)
@@ -292,7 +332,7 @@ Dictionary character_sheet_data(const CharacterSheet &sheet, const Ref<Texture2D
     Dictionary data;
     data["name"] = String::utf8(sheet.name.c_str());
     data["identity"] = shown(sheet.identity);
-    data["conditions"] = shown(sheet.conditions);
+    data["status"] = status_lines(sheet);
     data["hit_points"] = hit_points(sheet.hit_points);
     Array glance = rows(sheet.glance);
     for (const auto &line : sheet.money)

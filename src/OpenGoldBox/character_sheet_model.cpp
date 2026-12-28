@@ -816,8 +816,13 @@ std::vector<Message> vital_conditions(const rules::VitalState &vitals)
     return conditions;
 }
 
-CharacterSheet member_sheet(const CampaignParty &party, const PartyMember &member)
+CharacterSheet member_sheet(const CampaignParty &party, const PartyMember &member,
+                            const rules::CombatantView *combatant)
 {
+    const auto vitals = combatant ? rules::VitalState{combatant->hit_points, combatant->dead,
+                                                      combatant->persistent.resources,
+                                                      combatant->persistent.description}
+                                  : member.vitals;
     const auto &rules = party.rule_module();
     const auto &sheet = member.character.sheet();
     const auto game = original::game_of(sheet.identity);
@@ -827,7 +832,7 @@ CharacterSheet member_sheet(const CampaignParty &party, const PartyMember &membe
                     party.sheet_as_worn(member),
                     party.readied_gear(member.id),
                     {},
-                    member.vitals,
+                    vitals,
                     member.experience,
                     party.memorized_spells(member.id),
                     {}};
@@ -863,13 +868,20 @@ CharacterSheet member_sheet(const CampaignParty &party, const PartyMember &membe
         result.inventory.lines.push_back({item.id, translated(item.name), item.quantity, readied,
                                           refusal ? translated(*refusal) : Message{}});
     }
-    result.hit_points = {member.vitals.hit_points, party.hit_point_maximum(member.id),
-                         member.vitals.dead};
-    result.conditions = vital_conditions(member.vitals);
-    for (const auto &effect : party.status_effects(member.id))
+    result.hit_points = {vitals.hit_points,
+                         combatant ? combatant->max_hit_points : party.hit_point_maximum(member.id),
+                         vitals.dead};
+    // The stoned are no longer flesh to be unconscious.
+    result.readiness =
+        vitals.dead ? Readiness::dead
+        : vitals.hit_points <= 0 && vitals.description != original::stoned_description
+            ? Readiness::unconscious
+            : Readiness::able;
+    if (!vitals.description.empty())
     {
-        result.conditions.push_back(effect.name);
+        result.conditions.push_back(translated(vitals.description));
     }
+    result.effects = combatant ? combatant->status_effects : party.status_effects(member.id);
     result.money.push_back(
         {text(N_("Party funds")), holdings_of(party.state().wealth, party.coin_rates(), game)});
     if (party.uses_personal_wealth())
