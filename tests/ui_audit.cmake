@@ -23,12 +23,11 @@ foreach(variable HOME APPDATA XDG_DATA_HOME)
 endforeach()
 set(ENV{OPENGOLD_SETTINGS_FILE} "${WORK}/home/settings.cfg")
 set(ENV{OPENGOLD_LANG} en)
-# The screens the part must have audited. At 200% the walk through character
-# creation ends on its third page, the abilities, as it did in the whole
-# audit, where the other parts' later pages hid that.
+# The screens the part must have audited; the 200% pass alone audits the
+# game picker by keyboard and the fight's conditions.
 set(screens "creation-4.*party.*town.*story.*campaign-combat.*campaign-combat-quick")
 if(PART STREQUAL "large-text")
-    set(screens "creation-3.*party.*town.*story.*campaign-combat.*campaign-combat-quick.*keyboard-game-picker.*combat-conditions")
+    string(APPEND screens ".*keyboard-game-picker.*combat-conditions")
 endif()
 execute_process(
     COMMAND "${CMAKE_COMMAND}" "-DGODOT=${GODOT}" "-DPROJECT=${PROJECT}"

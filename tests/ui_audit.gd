@@ -288,12 +288,16 @@ func creation_pages() -> void:
         var name_edit: LineEdit = current_scene.get_node("Name")
         if name_edit.is_visible_in_tree() and name_edit.text.is_empty():
             name_edit.text = "Audit"; name_edit.text_changed.emit(name_edit.text); await settle()
-        # The ability page: roll, then drag each die onto its ability.
+        # The ability page: roll, then drag each die onto its ability. In a
+        # narrow window or at large text the page is a column that scrolls,
+        # so each row is brought into view first, as a player scrolls to it.
         var roll: Button = current_scene.get_node("Roll")
         if roll.is_visible_in_tree() and current_scene.get_node("Next").disabled:
             roll.pressed.emit(); await settle()
             for i in range(6):
-                await drag(current_scene.get_node("Dice%d" % i).get_global_rect().get_center(),
+                var die: Control = current_scene.get_node("Dice%d" % i)
+                current_scene.get_node("LargeTextForm").reveal(die); await settle(2)
+                await drag(die.get_global_rect().get_center(),
                     current_scene.get_node("Score%d" % i).get_global_rect().get_center())
         var choices: ItemList = current_scene.get_node("Choices")
         if choices.is_visible_in_tree() and choices.item_count and not choices.is_anything_selected():
