@@ -1458,6 +1458,39 @@ void write_view_fixture(const std::filesystem::path &folder)
         folder / "sheet.ogs",
         encode_campaign(*party, nullptr, campaign_asset_identity(pool_files.original_game)));
 }
+
+// A save for the status line's and the sheet's checks: Mira under six
+// effects, a downed member who is also blinded, a dead one, and one with
+// nothing on him.
+void write_effects_fixture(const std::filesystem::path &folder)
+{
+    constexpr int bless = 1, protection_from_evil = 8, resist_fire = 20, invisible = 25,
+                  mirror_image = 28, blinded = 33;
+    auto party = pool_party();
+    const auto types = pool_items();
+    (void)test::add_mira(*party, types);
+    for (const auto *name : {"Downed Dora", "Dead Dan", "Plain Pete"})
+    {
+        auto wanted = fighter(original::Race::human, 3, 4'001);
+        wanted.name = name;
+        (void)party->add_pc(test::sheet_character(*party, wanted));
+    }
+    auto state = party->checkpoint();
+    state.roster.at(0).vitals.resources =
+        original::rested_state(std::vector<original::Effect>{{bless, 6, 0, false},
+                                                             {protection_from_evil, 30, 0, false},
+                                                             {resist_fire, 90, 0, false},
+                                                             {invisible, 0, 0, false},
+                                                             {mirror_image, 1, 0, false},
+                                                             {blinded, 0, 0, false}});
+    state.roster.at(1).vitals = with_conditions({{blinded, 0, 0, false}});
+    state.roster.at(1).vitals.hit_points = 0;
+    state.roster.at(2).vitals = {.hit_points = 0, .dead = true, .resources = {}, .description = {}};
+    party->restore(std::move(state));
+    write_campaign_file(
+        folder / "effects.ogs",
+        encode_campaign(*party, nullptr, campaign_asset_identity(pool_files.original_game)));
+}
 } // namespace
 
 int main()
@@ -1472,6 +1505,7 @@ int main()
         if (const char *fixtures = std::getenv("OPENGOLD_SHEET_FIXTURES"))
         {
             write_view_fixture(fixtures);
+            write_effects_fixture(fixtures);
             std::cout << "Character sheet fixtures written\n";
             return 0;
         }

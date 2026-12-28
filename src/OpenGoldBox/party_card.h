@@ -14,7 +14,8 @@ namespace presentation
 
 // What a member's card shows (party_member_row.gd), the same while exploring
 // and in a fight: the name, Armor Class, hit points, race and classes, the
-// weapon and armor in use, and the text of its tooltip. In a fight the
+// weapon and armor in use, the names on its status line, and the text of its
+// tooltip. In a fight the
 // combatant's live numbers replace the member's. The screens add only what
 // they alone know: who is selected, leads or acts.
 [[nodiscard]] godot::Dictionary

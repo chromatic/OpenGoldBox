@@ -3,7 +3,8 @@ extends Button
 # A party member's card, the only one: the exploration list and the combat
 # sidebar (combat_party_rows.gd) both show it, filled by party_card.cpp. The
 # portrait keeps one size on every card of a list, with the health bar at its
-# right and the text beside them; the Armor Class stands in the corner.
+# right and the text beside them; the Armor Class stands in the corner. The
+# last line is for readiness and effects, and stays blank without any.
 signal opened
 signal inventory_requested
 signal member_reordered(source: int, destination: int)
@@ -16,6 +17,9 @@ const HEALTH_WIDTH := 8.0
 # Beside the portrait the text needs this many times its font size; in less,
 # as in the combat sidebar at large text sizes, it goes under the portrait.
 const NARROWEST_TEXT := 5.0
+# The lines stand closer than the font's own spacing, so that eight cards of
+# five lines fit the combat sidebar.
+const LINE_PITCH := 0.9
 
 # Whether Enter and Space on the selected member open its sheet. In a fight
 # they select the member, and V opens the sheet.
@@ -27,6 +31,7 @@ var _drop_source := -1
 var _name_label: Label
 var _armor_class: Label
 var _text: Label
+var _status: Label
 
 
 func _ready() -> void:
@@ -35,7 +40,8 @@ func _ready() -> void:
     _armor_class = _add_label("ArmorClass")
     _text = _add_label("Detail")
     _text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    _text.add_theme_constant_override("line_spacing", 0)
+    _status = _add_label("Status")
+    _status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
     resized.connect(_layout_card)
     theme_changed.connect(_format_card, CONNECT_DEFERRED)
 
@@ -80,15 +86,19 @@ func _title() -> String:
 func _format_card() -> void:
     if not is_instance_valid(_text) or _card.is_empty():
         return
-    var font := get_theme_font("font")
     var font_size := get_theme_font_size("font_size")
-    for label: Label in [_name_label, _armor_class, _text]:
+    var font := FontVariation.new()
+    font.base_font = get_theme_font("font")
+    font.spacing_bottom = roundi(line_height() - font.base_font.get_height(font_size))
+    for label: Label in [_name_label, _armor_class, _text, _status]:
         label.add_theme_font_override("font", font)
         label.add_theme_font_size_override("font_size", font_size)
+        label.add_theme_constant_override("line_spacing", 0)
     _name_label.add_theme_color_override("font_color", _name_color())
     _name_label.text = _title()
     _armor_class.text = _card.get("armor_class", "")
-    _text.add_theme_color_override("font_color", get_theme_color("combat_detail", "OpenGoldPalette"))
+    for label: Label in [_text, _status]:
+        label.add_theme_color_override("font_color", get_theme_color("combat_detail", "OpenGoldPalette"))
     _layout_card()
 
 
@@ -112,19 +122,32 @@ func _lines(under_portrait: bool) -> String:
     return "\n".join(lines)
 
 
+# As many whole names as fit, then an ellipsis for the rest. A first name too
+# long for the line keeps its start.
+func _status_line(width: float) -> String:
+    var names: PackedStringArray = _card.get("status", PackedStringArray())
+    var font := _status.get_theme_font("font")
+    var font_size := _status.get_theme_font_size("font_size")
+    for count in range(names.size(), 0, -1):
+        var line := ", ".join(names.slice(0, count)) + ("" if count == names.size() else ", …")
+        if count == 1 or font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x <= width:
+            return line
+    return ""
+
+
 func line_height() -> float:
-    return get_theme_font("font").get_height(get_theme_font_size("font_size"))
+    return roundf(get_theme_font("font").get_height(get_theme_font_size("font_size")) * LINE_PITCH)
 
 
-# The height of the name and three lines of text. A list that asks for less
+# The height of the name and four lines of text. A list that asks for less
 # narrows the portrait, which leaves the text more width.
 func compact_height() -> float:
-    return ceilf(line_height() * 4 + get_theme_stylebox("normal").get_minimum_size().y)
+    return ceilf(line_height() * 5 + get_theme_stylebox("normal").get_minimum_size().y)
 
 
 # The least height that still narrows the portrait.
 func narrowest_height() -> float:
-    return compact_height() - line_height()
+    return compact_height() - 2 * line_height()
 
 
 func _preferred_portrait_side() -> float:
@@ -209,7 +232,10 @@ func _layout_card() -> void:
     _text.position = Vector2(left, top + heading_height)
     _text.size.x = maxf(1, right - left)
     _text.size.y = _text.get_minimum_size().y
-    var bottom := maxf(portrait.end.y, _text.get_rect().end.y)
+    _status.position = Vector2(left, _text.get_rect().end.y)
+    _status.size = Vector2(_text.size.x, _status.get_minimum_size().y)
+    _status.text = _status_line(_status.size.x)
+    var bottom := maxf(portrait.end.y, _status.get_rect().end.y)
     custom_minimum_size.y = maxf(_preferred_height, ceilf(bottom + style.get_margin(SIDE_BOTTOM)))
     queue_redraw()
 

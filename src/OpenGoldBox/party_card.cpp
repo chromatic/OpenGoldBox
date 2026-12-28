@@ -23,30 +23,79 @@ struct Vitals
     std::vector<rules::StatusEffectView> effects;
 };
 
+// How a member fares, in its rules' words. The SRD rules' also count the uses
+// of its features, which are no condition; how it fares is the last line, at
+// 0 hit points only.
+std::vector<rules::Message> conditions_of(const CampaignParty &party, rules::VitalState state)
+{
+    if (!party.rule_module().plays_original_records())
+    {
+        state.description = state.hit_points > 0
+                                ? std::string{}
+                                : state.description.substr(state.description.rfind('\n') + 1);
+    }
+    return presentation::character_sheet::vital_conditions(state);
+}
+
 Vitals vitals_of(const CampaignParty &party, const PartyMember &member,
                  const rules::CombatantView *combatant)
 {
-    using presentation::character_sheet::vital_conditions;
     if (!combatant)
     {
         return {member.vitals.hit_points,
                 party.hit_point_maximum(member.id),
                 party.profile(member.id).armor_class,
                 {},
-                vital_conditions(member.vitals),
+                conditions_of(party, member.vitals),
                 party.status_effects(member.id)};
     }
-    auto conditions = vital_conditions({.hit_points = combatant->hit_points,
-                                        .dead = combatant->dead,
-                                        .resources = {},
-                                        .description = combatant->persistent.description});
-    conditions.insert(conditions.end(), combatant->conditions.begin(), combatant->conditions.end());
-    return {combatant->hit_points,   combatant->max_hit_points, combatant->armor_class,
-            combatant->temporary_hp, std::move(conditions),     combatant->status_effects};
+    // The status effects name everything the combatant's own conditions list.
+    return {combatant->hit_points,
+            combatant->max_hit_points,
+            combatant->armor_class,
+            combatant->temporary_hp,
+            conditions_of(party, {.hit_points = combatant->hit_points,
+                                  .dead = combatant->dead,
+                                  .resources = {},
+                                  .description = combatant->persistent.description}),
+            combatant->status_effects};
 }
 
-// The tooltip: exact hit points, then each condition and effect once. A fight can list an effect
-// among the conditions too; the effect's own line also tells its source and the time left.
+// The status line: Dead or Downed first, then the name of each condition and effect once. A
+// member who can act has no word for it.
+PackedStringArray status_names(const Vitals &vitals, bool dead)
+{
+    PackedStringArray names;
+    const bool downed = !dead && vitals.hit_points <= 0;
+    if (dead || downed)
+    {
+        names.push_back(i18n::text(dead ? N_("Dead") : N_("Downed")));
+    }
+    // Downed says it, and the tooltip tells the rest: "Unconscious; death saves ...".
+    const auto unconscious = i18n::text("Unconscious");
+    const auto add = [&](const rules::Message &message)
+    {
+        // Some conditions are worded as sentences ("Turned to stone.").
+        const auto name = i18n::render(message).trim_suffix(".");
+        const bool told = downed && name.containsn(unconscious);
+        if (!name.is_empty() && !told && !names.has(name))
+        {
+            names.push_back(name);
+        }
+    };
+    for (const auto &condition : vitals.conditions)
+    {
+        add(condition);
+    }
+    for (const auto &effect : vitals.effects)
+    {
+        add(effect.name);
+    }
+    return names;
+}
+
+// The tooltip: exact hit points, then each condition and effect once, an effect with its source
+// and the time left.
 String vitals_text(const Vitals &vitals)
 {
     PackedStringArray lines{i18n::format(
@@ -105,6 +154,7 @@ Dictionary party_card(const CampaignParty &party, MemberId id, const Ref<Texture
     card["identity"] = i18n::text(sheet.race) + "   " + i18n::class_summary(sheet, true);
     card["gear"] =
         weapon + String("\n") + i18n::format(N_("Armor: {armor}"), {{"armor", gear.armor}});
+    card["status"] = status_names(vitals, combatant ? combatant->dead : member.vitals.dead);
     card["vitals"] = vitals_text(vitals);
     return card;
 }

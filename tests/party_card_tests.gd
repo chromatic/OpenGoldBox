@@ -8,6 +8,8 @@ const CARD := preload("res://scenes/party_member_row.gd")
 const MEMBER_TOOLTIP := preload("res://scenes/member_tooltip.gd")
 # A buff and an ailment, which all but Durin have.
 const EFFECTS := "Poisoned\nBless (3 rounds left)"
+# More than one line of the sidebar holds.
+const MANY := ["Bless", "Protection from Evil", "Mirror Image", "Resist Fire", "Invisible", "Blinded", "Slow Poison"]
 const PARTY := [
     ["Gimli", "Dwarf   Fighter", 0, 13], ["Robert", "Half-Elf   Cleric/Fighter/Magic-User", 7, 7],
     ["Jane the Bold", "Human   Fighter", -8, 12], ["Cestus", "Elf   Magic-User", 3, 6],
@@ -40,7 +42,7 @@ func party_rows(count: int, portrait: Texture2D) -> Array:
             var member: Array = PARTY[slot]
             rows[slot] = {"name": member[0], "identity": member[1], "hp": member[2], "maximum": member[3],
                 "armor_class": "AC %d" % (slot - 2), "gear": "Weapon: Long Sword\nArmor: Studded Leather, Shield",
-                "vitals": vitals_of(member),
+                "vitals": vitals_of(member), "status": status_of(member),
                 "portrait": portrait, "rank_order": slot}
     return rows
 
@@ -113,13 +115,48 @@ func check_cards(sidebar: ScrollContainer) -> bool:
             if not require(hover == vitals_of(member),
                     "%s: the whole card tells hit points and conditions: %s" % [member[0], hover]):
                 return false
-        if not check_tooltip(card, member):
+        if not check_status(card, member) or not check_tooltip(card, member):
             return false
     return true
 
 
 func vitals_of(member: Array) -> String:
     return "HP %d / %d\n%s" % [member[2], member[3], EFFECTS] if member[0] != "Durin" else "HP 5 / 7"
+
+
+# Durin has nothing on him, Gimli and Jane are out of the fight, and Cestus
+# has more effects than a line holds.
+func status_of(member: Array) -> PackedStringArray:
+    match member[0]:
+        "Durin":
+            return []
+        "Gimli":
+            return ["Downed", "Poisoned", "Bless"]
+        "Jane the Bold":
+            return ["Dead"]
+        "Cestus":
+            return MANY
+    return ["Poisoned", "Bless"]
+
+
+# The status line: one line under the rest, whole names only, and an ellipsis
+# in place of those that do not fit.
+func check_status(card: Button, member: Array) -> bool:
+    var line: Label = card.get_node("Status")
+    var detail: Label = card.get_node("Detail")
+    var names := status_of(member)
+    var width := line.get_theme_font("font").get_string_size(line.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+        line.get_theme_font_size("font_size")).x
+    if not require(line.get_line_count() == 1 and line.size.y >= card.line_height() and width <= line.size.x
+                and line.position.y >= detail.get_rect().end.y - 0.5
+                and Rect2(Vector2.ZERO, card.size).encloses(line.get_rect()),
+            "%s: the status has a line of its own: %s in %s" % [member[0], line.get_rect(), card.size]):
+        return false
+    if names != PackedStringArray(MANY):
+        return require(line.text == ", ".join(names), "%s: the status line: '%s'" % [member[0], line.text])
+    var told := line.text.trim_suffix(", …").split(", ")
+    return require(line.text.ends_with(", …") and told.size() < names.size() and told == names.slice(0, told.size()),
+        "%s: whole names, then an ellipsis: '%s'" % [member[0], line.text])
 
 
 # The card's tooltip: its words opaque on a background four fifths opaque.

@@ -865,7 +865,7 @@ msgstr ""
 msgid "A year is also added for every 360 days of the adventure."
 msgstr ""
 
-#: src/OpenGoldBox/combat_view.cpp:4568 src/OpenGoldBox/party_card.cpp:102
+#: src/OpenGoldBox/combat_view.cpp:4568 src/OpenGoldBox/party_card.cpp:151
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "AC {ac}"
 msgstr ""
@@ -1742,7 +1742,7 @@ msgstr ""
 msgid "Armor training"
 msgstr ""
 
-#: src/OpenGoldBox/party_card.cpp:107
+#: src/OpenGoldBox/party_card.cpp:156
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Armor: {armor}"
 msgstr ""
@@ -4778,7 +4778,7 @@ msgstr ""
 msgid "Dazed"
 msgstr ""
 
-#: src/OpenGoldBox/character_sheet_model.cpp:805 src/OpenGoldBox/character_sheet_text.cpp:137 src/OpenGoldBox/character_sheet_text.cpp:398 src/OpenGoldBox/ship_combat_view.cpp:75
+#: src/OpenGoldBox/character_sheet_model.cpp:805 src/OpenGoldBox/character_sheet_text.cpp:137 src/OpenGoldBox/character_sheet_text.cpp:398 src/OpenGoldBox/party_card.cpp:72 src/OpenGoldBox/ship_combat_view.cpp:75
 msgid "Dead"
 msgstr ""
 
@@ -5292,6 +5292,10 @@ msgstr ""
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Down"
+msgstr ""
+
+#: src/OpenGoldBox/party_card.cpp:72
+msgid "Downed"
 msgstr ""
 
 #: src/OpenGoldBox/godot/scenes/game_menu.tscn:302
@@ -7564,7 +7568,7 @@ msgstr ""
 msgid "HP restored:"
 msgstr ""
 
-#: src/OpenGoldBox/hp_presentation.h:73 src/OpenGoldBox/party_card.cpp:52
+#: src/OpenGoldBox/hp_presentation.h:73 src/OpenGoldBox/party_card.cpp:101
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "HP {current} / {maximum}"
 msgstr ""
@@ -16007,7 +16011,7 @@ msgstr ""
 msgid "Teleport takes the party away."
 msgstr ""
 
-#: src/OpenGoldBox/hp_presentation.h:82 src/OpenGoldBox/party_card.cpp:56
+#: src/OpenGoldBox/hp_presentation.h:82 src/OpenGoldBox/party_card.cpp:105
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Temp HP {amount}"
 msgstr ""
@@ -17682,7 +17686,7 @@ msgstr ""
 msgid "Uncanny Metabolism"
 msgstr ""
 
-#: src/OpenGoldBox/character_sheet_model.cpp:810 src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/ship_combat_view.cpp:77
+#: src/OpenGoldBox/character_sheet_model.cpp:810 src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/party_card.cpp:75 src/OpenGoldBox/ship_combat_view.cpp:77
 msgid "Unconscious"
 msgstr ""
 
@@ -18438,7 +18442,7 @@ msgstr ""
 msgid "Weapon training"
 msgstr ""
 
-#: src/OpenGoldBox/combat_view.cpp:4413 src/OpenGoldBox/party_card.cpp:97
+#: src/OpenGoldBox/combat_view.cpp:4413 src/OpenGoldBox/party_card.cpp:146
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Weapon: {weapon}"
 msgstr ""

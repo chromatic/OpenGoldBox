@@ -588,8 +588,9 @@ if(OPENGOLD_BUILD_TESTS)
         -P "${PROJECT_SOURCE_DIR}/tests/town_sheet_view.cmake")
     set_tests_properties(opengold_godot_town_sheet PROPERTIES FIXTURES_REQUIRED godot_project
         TIMEOUT 460 LABELS godot SKIP_REGULAR_EXPRESSION "Skipped: ")
-    # The same sheet on the party screen and in the character pool (issue 862).
-    foreach(host party pool)
+    # The same sheet on the party screen and in the character pool (issue 862),
+    # and what the card and the sheet tell of a member's effects (issues 1258, 1259).
+    foreach(host party pool effects)
         add_test(NAME opengold_godot_${host}_sheet COMMAND "${CMAKE_COMMAND}"
             "-DGODOT=${OPENGOLDBOX_CHECK_GODOT}" "-DPROJECT=${game_project}"
             "-DFIXTURE_WRITER=$<TARGET_FILE:opengold_character_sheet_tests>"

@@ -125,6 +125,10 @@ func check_leader() -> void:
         "A party row lists identity, AC, weapon and armor: " + detail.text)
     require(second.get_tooltip(detail.get_rect().get_center()) == second.get_tooltip(second.portrait_rect().get_center()),
         "A card's details and portrait share one tooltip")
+    # The SRD rules also count a feature's uses, which are no condition.
+    require(second.get_tooltip(Vector2.ONE).begins_with("HP ") and not second.get_tooltip(Vector2.ONE).contains("\n")
+        and second.get_node("Status").text.is_empty(),
+        "A healthy member's tooltip has its hit points alone, and its status line is blank: " + second.get_tooltip(Vector2.ONE))
     var sheet: Window = current_scene.get_node("TownSheet")
     # One click chooses the member services go to; a double click opens the sheet.
     second.pressed.emit(); await settle()
