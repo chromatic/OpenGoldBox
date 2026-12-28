@@ -1302,6 +1302,27 @@ rules::Missile Session::missile_kind(const Fighter &shooter) const
     return rules::Missile::none;
 }
 
+// One that carries a launcher shows it while in hand and its other weapon when
+// not; anything else keeps the look it was staged with.
+rules::WeaponSetShown Session::weapon_set_in_use(const Fighter &f,
+                                                 const std::vector<Held> &held) const
+{
+    if (missile_kind(f) != rules::Missile::none)
+    {
+        return rules::WeaponSetShown::ranged;
+    }
+    const bool carries_launcher =
+        std::ranges::any_of(held,
+                            [](const Held &item)
+                            {
+                                constexpr int weapon_slot = 0;
+                                const auto &type = item.carried.type;
+                                return !item.gone && type.worn_location == weapon_slot &&
+                                       type.has(por::item_property::fires_ammunition);
+                            });
+    return carries_launcher ? rules::WeaponSetShown::melee : rules::WeaponSetShown::staged;
+}
+
 // A missile attack spends a shot for each attack made (cbtacts.pas, MakeAttack).
 // Throwing the last weapon leaves the hand empty. A launcher falls back to
 // ordinary shots after it spends its enchanted stack.
@@ -9285,6 +9306,7 @@ rules::Snapshot Session::build_snapshot() const
                 view.weapon_in_hand_name = weapon->name;
             }
             view.shield_off = readied_in(shield_slot) == held.end();
+            view.weapon_set_shown = weapon_set_in_use(*f, held);
             std::vector<std::pair<int, std::uint64_t>> readied;
             for (const auto &item : held)
             {

@@ -1038,6 +1038,11 @@ resolution is not inferred. Raw original creature records remain unchanged in
 decoder; absent CPIC art falls back to a numbered token. Original dialogue or
 art is never included in the repository.
 
+Pool of Radiance draws its Goblin Leader with a long bow as the swordsman its
+other leader is. `bow_pose_art.cpp` draws the bow poses the original lacks over
+that icon: ready with an arrow nocked, and the shot with the arrow gone. They
+need no asset pack, and a leader shows them while the bow is in its hand.
+
 The actual fight result resumes the waiting COMBAT request and clears its
 documented scratch fields. With the current fixture and seed, victory leaves
 `4ACA=255`, `4ABB=1`, and `6DC8=4`. A second visit does not start another fight.

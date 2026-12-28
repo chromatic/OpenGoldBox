@@ -1,4 +1,5 @@
 #include "opengold/creature_art.h"
+#include "opengold/bow_pose_art.h"
 #include "opengold/campaign_party.h"
 #include "opengold/scroll_key.h"
 #include "opengold/formats.h"
@@ -85,6 +86,7 @@ std::optional<CombatArt> creature_art(const std::vector<std::uint8_t> &archive, 
         return std::nullopt;
     }
     CombatArt art{0, std::move(ready.image), {}, {}, {}, {}};
+    art.ranged = original_bow_art(art.image);
     if (icon < 128)
     {
         if (auto action = decode(icon + 128))
@@ -110,15 +112,16 @@ std::optional<CombatArt> creature_art(const std::vector<std::uint8_t> &archive, 
         return WeaponSetArt{set->ready, set->action, planted(*set)};
     };
     const auto attacks = attack_variants(*exported);
-    return CombatArt{0,
-                     variant->ready,
-                     variant->action,
-                     {},
-                     planted(*variant),
-                     OriginalArt{std::move(art.image), std::move(art.action)},
-                     weapon_set(attacks.melee),
-                     weapon_set(attacks.ranged),
-                     weapon_set(attacks.melee_without_shield)};
+    return CombatArt{
+        0,
+        variant->ready,
+        variant->action,
+        {},
+        planted(*variant),
+        OriginalArt{std::move(art.image), std::move(art.action), std::move(art.ranged)},
+        weapon_set(attacks.melee),
+        weapon_set(attacks.ranged),
+        weapon_set(attacks.melee_without_shield)};
 }
 
 std::vector<rules::CarriedEquipment>

@@ -1602,7 +1602,9 @@ CombatView::ArtSet CombatView::build_art(const settings::Settings &settings) con
                 source.original->action,
                 source.missing_combination,
                 {},
-                {}};
+                {},
+                {},
+                source.original->ranged};
     };
     const auto install_weapon_sets = [&](const CombatArt &source, bool large)
     {
@@ -1631,7 +1633,9 @@ CombatView::ArtSet CombatView::build_art(const settings::Settings &settings) con
     {
         if (original_art && source.original)
         {
-            install(original_of(source), false);
+            const auto original = original_of(source);
+            install(original, false);
+            install_weapon_sets(original, false);
             continue;
         }
         install(source, false);

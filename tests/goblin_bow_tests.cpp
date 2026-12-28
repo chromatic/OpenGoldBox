@@ -1,0 +1,337 @@
+// The bow poses of Pool of Radiance's Goblin Leader with a long bow (#1255):
+// the drawing itself and, where the player's own files are (installed_games.h),
+// the Slums' two Goblin Leaders in a fight under the original rules.
+#include "opengold/bow_pose_art.h"
+#include "opengold/campaign_party.h"
+#include "opengold/campaign_save.h"
+#include "opengold/campaign_session.h"
+#include "opengold/character_creator.h"
+#include "opengold/combat_demo.h"
+#include "opengold/original.h"
+#include "opengold/original_content.h"
+#include "opengold/original_rules.h"
+#include "opengold/pool_radiance.h"
+#include "installed_games.h"
+#include "original_creation_support.h"
+#include "repository_data.h"
+#include "test_support.h"
+#include "tour_access.h"
+
+#include <algorithm>
+#include <array>
+#include <cstdlib>
+#include <filesystem>
+#include <iostream>
+#include <map>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+namespace
+{
+using namespace opengold;
+using por::TourPhase;
+using test::check;
+using test::TourAccess;
+
+constexpr auto pool = GoldBoxGame::pool_of_radiance;
+constexpr unsigned slums = 20;
+constexpr std::uint8_t long_bow = 43; // ITEMS
+constexpr std::string_view bow_leader = "MON2CHA.DAX:3", sword_leader = "MON2CHA.DAX:12";
+
+using Pixel = std::array<std::uint8_t, 4>;
+constexpr Pixel clear{0, 0, 0, 0};
+
+Pixel pixel(const Image &image, std::size_t x, std::size_t y)
+{
+    const auto at = image.rgba.begin() + static_cast<std::ptrdiff_t>((y * image.width + x) * 4);
+    return {at[0], at[1], at[2], at[3]};
+}
+
+Pixel ega(std::uint8_t color)
+{
+    const auto rgb = ega_rgb(color);
+    return {rgb[0], rgb[1], rgb[2], 255};
+}
+
+Image filled(std::uint16_t size, const Pixel &color)
+{
+    std::vector<std::uint8_t> bytes;
+    for (int n = 0; n < size * size; ++n)
+    {
+        bytes.insert(bytes.end(), color.begin(), color.end());
+    }
+    return {size, size, 0, 0, std::move(bytes)};
+}
+
+// Arrow, sword and shield lie outside the body, whose pixels the poses keep.
+void the_bow_poses_are_drawn_over_the_swordsman()
+{
+    constexpr Pixel body{1, 2, 3, 255};
+    const auto poses = por::draw_goblin_bow(filled(24, body));
+    const auto arrow_shaft = ega(11), arrow_head = ega(15), bow = ega(6);
+    for (const auto *pose : {&poses.image, &poses.action})
+    {
+        check(pose->width == 24 && pose->height == 24 && consistent(*pose),
+              "A pose is the size of the original's icons");
+        check(pixel(*pose, 3, 5) == clear && pixel(*pose, 19, 13) == clear,
+              "The sword and the shield are gone");
+        check(pixel(*pose, 11, 13) == body, "The body is the swordsman's");
+        for (std::size_t x = 0; x < 24; ++x)
+        {
+            check(pixel(*pose, x, 22) == body && pixel(*pose, x, 23) == body,
+                  "The feet stay where the swordsman's stand");
+        }
+        check(pixel(*pose, 20, 8) == bow && pixel(*pose, 20, 14) == bow, "It holds a bow");
+    }
+    check(pixel(poses.image, 15, 11) == arrow_shaft && pixel(poses.image, 22, 11) == arrow_head,
+          "Ready, an arrow is nocked");
+    for (std::size_t y = 0; y < 24; ++y)
+    {
+        for (std::size_t x = 0; x < 24; ++x)
+        {
+            check(pixel(poses.action, x, y) != arrow_shaft, "The arrow has left the bow shot");
+        }
+    }
+}
+
+void other_icons_get_no_bow()
+{
+    check(!por::original_bow_art(filled(24, ega(4))) && !por::original_bow_art(filled(16, ega(4))),
+          "Only the goblin swordsman has bow poses");
+    bool refused = false;
+    try
+    {
+        (void)por::draw_goblin_bow(filled(16, ega(4)));
+    }
+    catch (const std::invalid_argument &)
+    {
+        refused = true;
+    }
+    check(refused, "The poses need an icon of their size");
+}
+
+std::shared_ptr<CampaignParty> new_party(const std::filesystem::path &folder)
+{
+    const std::shared_ptr<const rules::CharacterRules> creation =
+        original::character_rules(original::default_aging, pool);
+    auto party = std::make_shared<CampaignParty>(
+        original::rules_module(load_original_content(folder, pool)), creation);
+    for (unsigned n = 0; n < 6; ++n)
+    {
+        CharacterCreator creator(creation, 101 + n);
+        creator.select(rules::CreationField::race, "human");
+        creator.select(rules::CreationField::character_class, "fighter");
+        creator.name("Guard " + std::to_string(n + 1));
+        test::walk_original_creation(creator);
+        test::modify_to_the_highest(*party, party->add_pc(creator.create_character()));
+    }
+    return party;
+}
+
+// Plays each event the party meets, with its first choice, to its end or a fight.
+void play_on(por::RolfTourSession &session)
+{
+    for (int n = 0; n < 400 && !session.can_leave() && !session.pending_encounter(); ++n)
+    {
+        const auto phase = session.snapshot().phase;
+        const auto ticket = session.snapshot().continue_ticket;
+        if (phase == TourPhase::running)
+        {
+            session.advance(1.0);
+        }
+        else if (phase == TourPhase::combat)
+        {
+            check(session.start_encounter(), "The monsters' close-up ends");
+        }
+        else if (phase == TourPhase::treasure)
+        {
+            check(session.leave_treasure(ticket), "Leave the treasure");
+        }
+        else
+        {
+            check(session.choose(ticket, 0), "Go on: " + session.snapshot().diagnostic);
+        }
+    }
+}
+
+// A party in the Slums at `pose`, a step from a room with monsters.
+struct Visit
+{
+    std::shared_ptr<CampaignParty> party;
+    por::RolfTourSession town;
+};
+
+Visit stand_before(const std::filesystem::path &folder, const por::PartyPose &pose)
+{
+    Visit visit{new_party(folder), load_campaign(folder, pool, {&repository_encounters()})};
+    visit.town.campaign_party(visit.party);
+    play_on(visit.town);
+    TourAccess::enter_script(visit.town, slums, slums, {0, 0, por::MapDirection::north});
+    play_on(visit.town);
+    TourAccess::place(visit.town, pose);
+    return visit;
+}
+
+constexpr por::PartyPose before_the_bow_leaders{3, 11, por::MapDirection::north};
+constexpr por::PartyPose before_the_sword_leader{9, 1, por::MapDirection::north};
+
+CampaignEncounter fight_ahead(const std::filesystem::path &folder, const por::PartyPose &pose)
+{
+    auto visit = stand_before(folder, pose);
+    check(visit.town.explore(por::ExplorationCommand::forward), "Step into the room");
+    play_on(visit.town);
+    check(visit.town.pending_encounter().has_value(), "The room's monsters fight");
+    return *visit.town.pending_encounter();
+}
+
+// Of `from`, the first `count` creatures of `record`, added to `to`.
+void add_creatures(CampaignEncounter &to, const CampaignEncounter &from, std::string_view record,
+                   std::size_t count)
+{
+    for (std::size_t n = 0; n < from.enemies.size() && count > 0; ++n)
+    {
+        if (from.enemies[n].definition != record)
+        {
+            continue;
+        }
+        auto enemy = from.enemies[n];
+        auto art = from.art[n];
+        art.entity = enemy.id = static_cast<rules::EntityId>(1000 + to.enemies.size());
+        to.enemies.push_back(std::move(enemy));
+        to.art.push_back(std::move(art));
+        --count;
+    }
+    check(count == 0, "The room has the creatures of " + std::string(record));
+}
+
+// What a fight showed of the bow leaders.
+struct BowUse
+{
+    unsigned shots{}, swords_drawn{};
+};
+
+// Both leaders are staged with the original's sword and shield. Only the one
+// whose record holds a bow is ever shown with one: while it is in hand, for
+// each of its shots, and no longer once it draws its sword.
+BowUse watch_leaders(CombatDemo &fight)
+{
+    BowUse use;
+    std::map<rules::EntityId, rules::WeaponSetShown> last_shown;
+    for (int turn = 0; turn < 400 && fight.combat().snapshot().outcome == rules::Outcome::ongoing;
+         ++turn)
+    {
+        const auto commands = fight.combat().legal_commands();
+        const auto quick = std::ranges::find(commands, std::string("quick"), &rules::Command::verb);
+        check(quick != commands.end() && fight.submit(*quick), "Everyone fights by the computer");
+        const auto state = fight.combat().snapshot();
+        for (const auto &creature : state.combatants)
+        {
+            if (creature.side == rules::Side::party)
+            {
+                continue;
+            }
+            const auto weapon = por::item_of_original_key(creature.weapon_in_hand);
+            const bool holds_bow = weapon && weapon->type == long_bow;
+            const bool archer = creature.definition == bow_leader;
+            const auto expected = !archer     ? rules::WeaponSetShown::staged
+                                  : holds_bow ? rules::WeaponSetShown::ranged
+                                              : rules::WeaponSetShown::melee;
+            check(creature.weapon_set_shown == expected && (archer || !holds_bow),
+                  creature.name + " shows what it holds: " + creature.weapon_in_hand);
+            const auto [shown, first] = last_shown.emplace(creature.id, expected);
+            if (!first && shown->second == rules::WeaponSetShown::ranged && !holds_bow)
+            {
+                ++use.swords_drawn;
+            }
+            shown->second = expected;
+        }
+        for (const auto &shot : fight.combat().projectile_cues())
+        {
+            const auto shooter =
+                std::ranges::find(state.combatants, shot.shooter, &rules::CombatantView::id);
+            if (shooter->side == rules::Side::opposition)
+            {
+                check(shooter->definition == bow_leader && shot.missile == rules::Missile::arrow,
+                      "Only the bow leaders shoot, and shoot arrows");
+                ++use.shots;
+            }
+        }
+    }
+    return use;
+}
+
+void each_leader_shows_the_weapon_it_holds(const std::filesystem::path &folder)
+{
+    const auto archers = fight_ahead(folder, before_the_bow_leaders);
+    auto both = archers;
+    both.enemies.clear();
+    both.art.clear();
+    add_creatures(both, archers, bow_leader, 6);
+    add_creatures(both, fight_ahead(folder, before_the_sword_leader), sword_leader, 1);
+    for (const auto &art : both.art)
+    {
+        check(art.image.rgba == both.art.front().image.rgba && art.action && art.ranged &&
+                  !art.original,
+              "Without an asset pack both leaders have the original's icon and its bow poses");
+    }
+
+    BowUse seen;
+    for (std::uint64_t seed = 1; seed <= 40 && (seen.shots == 0 || seen.swords_drawn == 0); ++seed)
+    {
+        CombatDemo fight(original::rules_module(load_original_content(folder, pool)));
+        fight.campaign_party(new_party(folder));
+        fight.encounter(both, seed);
+        const auto use = watch_leaders(fight);
+        seen.shots += use.shots;
+        seen.swords_drawn += use.swords_drawn;
+    }
+    check(seen.shots > 0, "The bow leaders shoot");
+    check(seen.swords_drawn > 0, "A bow leader puts its bow away for its sword");
+}
+
+// For the screen's check (goblin_bow.cmake): the party before each room.
+void write_fixtures(const std::filesystem::path &folder, const std::filesystem::path &to)
+{
+    std::filesystem::create_directories(to);
+    for (const auto &[name, pose] : {std::pair{"bow_leaders.ogs", before_the_bow_leaders},
+                                     std::pair{"sword_leader.ogs", before_the_sword_leader}})
+    {
+        const auto visit = stand_before(folder, pose);
+        write_campaign_file(
+            to / name, encode_campaign(*visit.party, &visit.town, campaign_asset_identity(folder)));
+    }
+}
+} // namespace
+
+int main()
+{
+    try
+    {
+        the_bow_poses_are_drawn_over_the_swordsman();
+        other_icons_get_no_bow();
+        const auto folder = test::installed_game_folder(pool);
+        if (folder.empty())
+        {
+            std::cout << "Pool of Radiance's files are not here; the Slums' Goblin Leaders are "
+                         "not checked.\n";
+        }
+        else if (const char *fixtures = std::getenv("OPENGOLD_GOBLIN_BOW_FIXTURES"))
+        {
+            write_fixtures(folder, fixtures);
+        }
+        else
+        {
+            each_leader_shows_the_weapon_it_holds(folder);
+        }
+        std::cout << "Goblin bow checks passed.\n";
+        return 0;
+    }
+    catch (const std::exception &e)
+    {
+        std::cerr << e.what() << '\n';
+        return 1;
+    }
+}

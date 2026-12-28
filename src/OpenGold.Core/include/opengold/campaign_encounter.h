@@ -25,18 +25,20 @@ struct PlantedArt
     unsigned ground{};
 };
 
-// A creature's original icon and its action pose.
-struct OriginalArt
-{
-    Image image;
-    std::optional<Image> action;
-};
-
-// One weapon set's new art, planted as the catalog previews it.
+// One weapon set's art, new art planted as the catalog previews it.
 struct WeaponSetArt
 {
     Image image, action;
     std::optional<PlantedArt> planted; // empty for art fitted to the square
+};
+
+// A creature's original icon and its action pose, and its poses with a bow
+// where the original lacks them (bow_pose_art.h).
+struct OriginalArt
+{
+    Image image;
+    std::optional<Image> action;
+    std::optional<WeaponSetArt> ranged;
 };
 
 struct CombatArt

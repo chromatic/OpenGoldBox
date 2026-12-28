@@ -235,7 +235,7 @@ add_library(opengold_core STATIC
     src/OpenGold.Core/src/minimap_landmarks.cpp
     src/OpenGold.Core/src/encounter_data.cpp
     src/OpenGold.Core/src/json_document.cpp
-    src/OpenGold.Core/src/creature_art.cpp src/OpenGold.Core/src/monster_bundle.cpp
+    src/OpenGold.Core/src/creature_art.cpp src/OpenGold.Core/src/bow_pose_art.cpp src/OpenGold.Core/src/monster_bundle.cpp
     src/OpenGold.Core/src/coin_purse.cpp
     src/OpenGold.Core/src/script_money.cpp
     src/OpenGold.Core/src/diagnostic_log.cpp
@@ -638,6 +638,10 @@ if(OPENGOLD_BUILD_TESTS)
     target_include_directories(opengold_dark_queen_tests PRIVATE src/OpenGold.Rules.Original/src)
     add_test(NAME opengold_dark_queen_tests COMMAND opengold_dark_queen_tests)
     # Curse's script commands as its own events use them (docs/PROJECT-REFERENCE.md).
+    add_executable(opengold_goblin_bow_tests tests/goblin_bow_tests.cpp)
+    target_compile_definitions(opengold_goblin_bow_tests PRIVATE OPENGOLD_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+    target_link_libraries(opengold_goblin_bow_tests PRIVATE opengold_core opengold_rules_original)
+    add_test(NAME opengold_goblin_bow_tests COMMAND opengold_goblin_bow_tests)
     add_executable(opengold_curse_script_tests tests/curse_script_tests.cpp)
     target_link_libraries(opengold_curse_script_tests PRIVATE opengold_core opengold_rules_original)
     add_test(NAME opengold_curse_script_tests COMMAND opengold_curse_script_tests)

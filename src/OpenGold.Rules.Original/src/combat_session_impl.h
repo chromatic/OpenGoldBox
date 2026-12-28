@@ -1366,6 +1366,8 @@ class Session final : public rules::CombatSession
                                                          const Fighter &target) const;
     [[nodiscard]] bool enemy_next_to(const Fighter &f) const;
     [[nodiscard]] rules::Missile missile_kind(const Fighter &shooter) const;
+    [[nodiscard]] rules::WeaponSetShown weapon_set_in_use(const Fighter &f,
+                                                          const std::vector<Held> &held) const;
     void shoot(Fighter &attacker, Fighter &target);
     bool sweep(Fighter &attacker, Fighter &defender);
     void step_to(Fighter &mover, Cell next);
