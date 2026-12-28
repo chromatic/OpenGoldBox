@@ -55,15 +55,16 @@ func can_move_to_orc(combat: Node) -> bool:
     return has_overlay(combat, "move_only") or has_overlay(combat, "move_attack")
 
 
-func check_cue(combat: Node, lethal: bool, block: bool) -> void:
+func check_cue(combat: Node, lethal: bool, block: bool, last_enemy := false) -> void:
     var preferences := ConfigFile.new()
     var path := OS.get_environment("OPENGOLD_SETTINGS_FILE")
     preferences.load(path)
     preferences.set_value("combat", "combat_zoom", 100)
     preferences.set_value("combat", "downed_monsters_block", "on" if block else "off")
     require(preferences.save(path) == OK, "Write isolated graphics settings")
-    var name := "orc_lethal.save" if lethal else "orc_dying.save"
-    require(combat.load_original_check(fixtures.path_join(name), 0), "Load " + name)
+    var name := ("orc_lethal" if lethal else "orc_dying") + ("_final.save" if last_enemy else ".save")
+    require(combat.load_original_check(fixtures.path_join(name), 0, true), "Load " + name)
+    var question: Window = combat.get_node("ContinueBattle")
     combat.set_process(false)
     await settle()
     var canvas: Control = combat.get_node("BattlefieldScroll/Canvas")
@@ -87,6 +88,9 @@ func check_cue(combat: Node, lethal: bool, block: bool) -> void:
         "The requested attack outcome occurred: " + log)
     # Dispatch assigns the sound stream even if audio has already finished.
     require(defeat_audio.stream != null, "The orc's fall dispatches the original sound")
+    require(not question.visible, "Continue Battle stays closed while the downing cue plays")
+    if last_enemy:
+        require(not combat.can_leave(), "Return to Party waits for the last downing cue")
     var expected_skull := lethal or not block
     require(orc_visual(combat).has("skull") == expected_skull,
         "A fallen orc has the skull cue whenever the body should clear")
@@ -105,6 +109,14 @@ func check_cue(combat: Node, lethal: bool, block: bool) -> void:
     await settle()
     require(not orc_visual(combat).has("skull") and not has_overlay(combat, "downed_monster"),
         "Both parts of the short cue expire")
+    if last_enemy:
+        require(question.visible, "The last fall opens Continue Battle without another command")
+        require(not combat.can_leave(), "Return to Party waits for the player's battle decision")
+        question.get_node("End").pressed.emit()
+        await settle()
+        require(not question.visible and combat.can_leave(), "End Battle accepts the victory")
+        return
+    require(not question.visible, "An active sentry keeps the battle going")
     if not block:
         require(orc_visual(combat).is_empty(), "The expired cue leaves the tile clear")
     require(can_move_to_orc(combat) == (lethal or not block),
@@ -204,6 +216,8 @@ func run_checks() -> void:
     for block in [false, true]:
         for lethal in [false, true]:
             await check_cue(current_scene, lethal, block)
+    for lethal in [false, true]:
+        await check_cue(current_scene, lethal, false, true)
     await check_melee_audio(current_scene)
     print("Original skull cue passed")
     quit(0)

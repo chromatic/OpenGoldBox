@@ -105,8 +105,7 @@ class CombatView : public godot::Control
 
     [[nodiscard]] bool can_leave() const
     {
-        return !defeated() && (!demo_ || !demo_->has_combat() ||
-                               visible_combat().outcome != opengold::rules::Outcome::ongoing);
+        return !demo_ || !demo_->has_combat() || (!defeated() && outcome_ready());
     }
 
     void campaign_encounter(opengold::CampaignEncounter encounter)
@@ -129,16 +128,8 @@ class CombatView : public godot::Control
 
     [[nodiscard]] std::optional<opengold::rules::Snapshot> completed_outcome() const
     {
-        if (!demo_ || !demo_->has_combat())
-        {
-            return {};
-        }
-        // The return to exploration follows the last arrow's impact.
-        const auto &s = visible_combat();
-        // A win the player may still fight on from is not over yet.
-        return s.outcome == opengold::rules::Outcome::ongoing || demo_->asking_to_continue()
-                   ? std::nullopt
-                   : std::optional{s};
+        return demo_ && demo_->has_combat() && outcome_ready() ? std::optional{visible_combat()}
+                                                               : std::nullopt;
     }
 
   protected:
@@ -409,6 +400,15 @@ class CombatView : public godot::Control
     void end_battle();
     void continue_battle_input(const godot::Ref<godot::InputEvent> &event);
     void show_continue_question();
+
+    [[nodiscard]] bool outcome_ready() const
+    {
+        // A win the player may fight on from, or whose last cue is still
+        // playing, has not returned control to the party yet.
+        return visible_combat().outcome != opengold::rules::Outcome::ongoing &&
+               !demo_->asking_to_continue() && !battle_feedback_pending();
+    }
+    [[nodiscard]] bool battle_feedback_pending() const;
     void begin_nick();
     void nick_selected(std::int64_t index);
     void confirm_nick();
@@ -425,7 +425,8 @@ class CombatView : public godot::Control
     void save_game();
     void load_game();
     void restore_original(std::string_view checkpoint, opengold::original::Content content);
-    [[nodiscard]] bool load_original_check(const godot::String &save_path, std::int64_t game);
+    [[nodiscard]] bool load_original_check(const godot::String &save_path, std::int64_t game,
+                                           bool ask_to_continue);
     std::filesystem::path local_path(const char *path) const;
 };
 #endif

@@ -4816,6 +4816,27 @@ void a_chosen_target_waits_for_the_spell()
     check(restored->save() == session.save(), "A saved fight keeps the chosen target");
 }
 
+void a_due_spell_can_end_the_battle()
+{
+    auto mage = caster(ClassSlot::magic_user, 5, {fireball_spell});
+    mage.initiative_bonus = 20;
+    auto fight = arrange({{"Mage", rules::Side::party, {1, 2}, mage},
+                          {"Follower", rules::Side::party, {1, 5}, creature(30)},
+                          {"Orc", rules::Side::opposition, distant_orc, creature(1)}},
+                         4);
+    auto &session = *fight.session;
+    session.offer_continue_immediately(true);
+    check(actor_name(session) == "Mage", "The Mage begins before the Follower");
+    const auto round = session.snapshot().round;
+    choose_the_fireballs_square(session, distant_orc);
+    const auto won = session.snapshot();
+    check(logged(session, "{name} casts {spell}.") == 1 && !session.spell_cues().empty(),
+          "The delayed spell resolves as initiative advances");
+    check(won.outcome == rules::Outcome::victory && won.battle_may_continue && won.actor == 0 &&
+              won.round == round,
+          "A due spell dropping the last enemy settles combat before the Follower's turn");
+}
+
 void a_blow_still_loses_a_spell_with_a_chosen_target()
 {
     constexpr std::string_view loses = "{name} loses a spell.";
@@ -14010,21 +14031,28 @@ void write_view_fixture()
         auto follower = creature(30);
         follower.initiative_bonus = 10;
         follower.movement = 12;
-        auto fallen = arrange({{"Striker", rules::Side::party, {2, 2}, striker},
-                               {"Follower", rules::Side::party, {3, 3}, follower},
-                               {"Orc", rules::Side::opposition, {3, 2}, creature(10)},
-                               {"Sentry", rules::Side::opposition, {7, 7}, creature(30)}},
-                              4);
-        check(actor_name(*fallen.session) == "Striker",
-              "The skull fixture starts before the attack");
-        auto restored = fallen.module->restore(fallen.session->save());
-        check(restored->submit(order(*restored, "melee", "Orc")), "The fixture's strike lands");
-        check(view_of(restored->snapshot(), "Orc").status == (lethal ? "dead" : "dying"),
-              "The fixtures distinguish dying and immediately lethal blows");
-        std::ofstream skull(folder / (lethal ? "orc_lethal.save" : "orc_dying.save"),
-                            std::ios::binary);
-        skull << fallen.session->save();
-        check(bool(skull), "Write the original skull effect fixture");
+        std::vector<Placed> formation{{"Striker", rules::Side::party, {2, 2}, striker},
+                                      {"Follower", rules::Side::party, {3, 3}, follower},
+                                      {"Orc", rules::Side::opposition, {3, 2}, creature(10)}};
+        const auto name = lethal ? "orc_lethal" : "orc_dying";
+        for (const bool final_enemy : {true, false})
+        {
+            if (!final_enemy)
+            {
+                formation.push_back({"Sentry", rules::Side::opposition, {7, 7}, creature(30)});
+            }
+            auto fallen = arrange(formation, 4);
+            check(actor_name(*fallen.session) == "Striker",
+                  "The skull fixture starts before the attack");
+            auto restored = fallen.module->restore(fallen.session->save());
+            check(restored->submit(order(*restored, "melee", "Orc")), "The fixture's strike lands");
+            check(view_of(restored->snapshot(), "Orc").status == (lethal ? "dead" : "dying"),
+                  "The fixtures distinguish dying and immediately lethal blows");
+            const auto suffix = final_enemy ? "_final.save" : ".save";
+            std::ofstream skull(folder / (std::string(name) + suffix), std::ios::binary);
+            skull << fallen.session->save();
+            check(bool(skull), "Write the original skull effect fixture");
+        }
     }
 
     auto striker = creature(30);
@@ -15593,6 +15621,7 @@ int main()
         fireball_burns_all_around();
         mage_returns_to_finish_its_spell();
         a_chosen_target_waits_for_the_spell();
+        a_due_spell_can_end_the_battle();
         a_blow_still_loses_a_spell_with_a_chosen_target();
         a_target_out_of_reach_is_chosen_again();
         a_target_can_be_left_for_later();

@@ -517,15 +517,31 @@ void Session::reorder_after_cast(Fighter &caster)
     turn_order_.insert(place, caster.id);
 }
 
+bool Session::opposition_stands() const
+{
+    return std::ranges::any_of(fighters_,
+                               [](const Fighter &fighter)
+                               {
+                                   return fighter.side == Side::opposition && fighter.able();
+                               });
+}
+
 // The highest initiative left acts next; a tie goes to the higher of fresh
 // d100 rolls (combat.pas, NextCreature). In Secret the next in the round's
 // order still able to act does. With none left the round ends.
-void Session::next_actor()
+void Session::next_actor(bool settle_after_last_enemy)
 {
     move_origin_.reset();
     actor_ = 0;
     while (outcome_ == rules::Outcome::ongoing)
     {
+        // A spell can drop the last enemy as its caster's initiative comes
+        // due. Settle before selecting another actor or bleeding out the dying.
+        if (settle_after_last_enemy && !opposition_stands())
+        {
+            settle_outcome();
+            return;
+        }
         Fighter *best = nullptr;
         int best_tiebreak = 0;
         while (ordered_rounds() && !best && !turn_order_.empty())
@@ -9852,16 +9868,7 @@ bool Session::submit(const rules::Command &command)
         continue_battle();
         return true;
     }
-    const auto opposition_stands = [this]
-    {
-        return std::ranges::any_of(fighters_,
-                                   [](const Fighter &fighter)
-                                   {
-                                       return fighter.side == Side::opposition && fighter.able();
-                                   });
-    };
-    const bool may_end_now = offers_continue_immediately() && !buck_rogers() &&
-                             !escape_ends_fight_ && opposition_stands();
+    const bool may_end_now = offers_continue_immediately() && opposition_stands();
     auto &actor = *find(actor_);
     // Choosing a target spends nothing, so the move can still be undone.
     const bool planning =
@@ -10109,7 +10116,11 @@ bool Session::submit(const rules::Command &command)
         (actor_ == 0 || actor.initiative == 0 || !actor.able() ||
          (actor.half_moves == 0 && actor.attacks() == 0 && !move_origin_)))
     {
-        next_actor();
+        next_actor(may_end_now);
+        if (outcome_ == rules::Outcome::ongoing && may_end_now && !opposition_stands())
+        {
+            settle_outcome();
+        }
     }
     return true;
 }

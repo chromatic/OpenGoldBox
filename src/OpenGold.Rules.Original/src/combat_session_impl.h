@@ -1343,7 +1343,8 @@ class Session final : public rules::CombatSession
                                                    const Fighter &defender) const;
     void equip_best(Fighter &f, std::optional<std::size_t> preferred = std::nullopt);
     [[nodiscard]] int weapon_priority(const Fighter &f, const Held &weapon, int other_hands) const;
-    void next_actor();
+    [[nodiscard]] bool opposition_stands() const;
+    void next_actor(bool settle_after_last_enemy = false);
     void end_round();
     void join_arrivals();
     [[nodiscard]] bool place_near(Fighter &f, Cell wanted);

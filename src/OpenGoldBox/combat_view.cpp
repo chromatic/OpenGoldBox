@@ -346,8 +346,8 @@ void CombatView::_bind_methods()
     ClassDB::bind_method(D_METHOD("attack_pose_active", "id"), &CombatView::attack_pose_active);
     ClassDB::bind_method(D_METHOD("sprite_facing_left", "id"), &CombatView::sprite_facing_left);
     ClassDB::bind_method(D_METHOD("battlefield_visuals"), &CombatView::battlefield_visuals);
-    ClassDB::bind_method(D_METHOD("load_original_check", "save_path", "game"),
-                         &CombatView::load_original_check);
+    ClassDB::bind_method(D_METHOD("load_original_check", "save_path", "game", "ask_to_continue"),
+                         &CombatView::load_original_check, DEFVAL(false));
     ClassDB::bind_method(D_METHOD("ally_controls"), &CombatView::ally_controls);
     ADD_SIGNAL(MethodInfo("sheet_requested", PropertyInfo(Variant::INT, "slot")));
     ADD_SIGNAL(MethodInfo("inventory_requested", PropertyInfo(Variant::INT, "slot")));
@@ -1832,7 +1832,8 @@ void CombatView::restore_original(std::string_view checkpoint, opengold::origina
 // Rogers ground fight, which the training Load opens under Pool of Radiance's.
 // It is played with the game's content (a Buck Rogers game's item names) when
 // the game's folder is known.
-bool CombatView::load_original_check(const String &save_path, std::int64_t game)
+bool CombatView::load_original_check(const String &save_path, std::int64_t game,
+                                     bool ask_to_continue)
 {
     bool loaded = false;
     presentation::run_guarded(
@@ -1851,6 +1852,7 @@ bool CombatView::load_original_check(const String &save_path, std::int64_t game)
                     opengold::load_original_content(presentation::path_from_godot(folder), played);
             }
             restore_original(bytes, std::move(content));
+            demo_.change().ask_to_continue(ask_to_continue);
             loaded = true;
         });
     return loaded;
@@ -3404,6 +3406,12 @@ void CombatView::continue_battle_input(const Ref<InputEvent> &event)
     }
 }
 
+bool CombatView::battle_feedback_pending() const
+{
+    return !missile_flights_.empty() || !spell_casts_.empty() || !skull_seconds_.empty() ||
+           !downed_seconds_.empty();
+}
+
 // Asks "Continue Battle" while the won fight waits for the answer.
 void CombatView::show_continue_question()
 {
@@ -3417,7 +3425,7 @@ void CombatView::show_continue_question()
         }
         return;
     }
-    if (!question.is_visible() && missile_flights_.empty() && spell_casts_.empty())
+    if (!question.is_visible() && !battle_feedback_pending())
     {
         question.popup_centered();
         required_node<Button>(question, "End").grab_focus();
