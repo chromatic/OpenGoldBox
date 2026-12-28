@@ -1732,7 +1732,7 @@ void RolfTourView::refresh_inventory()
     // As in the original, only a shop identifies items, and it takes any item.
     auto &identify = required_node<Button>(*this, "InventoryPanel/%Identify");
     identify.set_text(i18n::format(
-        "ID ({fee})", {{"fee", shop_amount(*campaign_, campaign_->identification_fee())}}));
+        "ID ({fee}) [I]", {{"fee", shop_amount(*campaign_, campaign_->identification_fee())}}));
     identify.set_visible(session_ && session_->snapshot().phase == TourPhase::shopping);
     identify.set_disabled(!items->get_item_count());
     // Any shop buys any item but a cursed one, and any item but a cursed one
@@ -2803,11 +2803,17 @@ void RolfTourView::respond_to_input(const Ref<InputEvent> &event)
     {
         return;
     }
+    const bool inventory_open = required_node<Control>(*this, "InventoryPanel").is_visible();
+    if (inventory_open &&
+        required_node<MenuButton>(*this, "InventoryPanel/%Trade").get_popup()->is_visible())
+    {
+        return;
+    }
     // Escape closes the inventory or the spell list first; with neither open
     // it goes on to the host, which opens the in-game menu.
     if (key->get_keycode() == Key::KEY_ESCAPE && !fight_waits_on_picture_)
     {
-        if (required_node<Control>(*this, "InventoryPanel").is_visible())
+        if (inventory_open)
         {
             inventory();
             get_viewport()->set_input_as_handled();
@@ -2850,8 +2856,48 @@ void RolfTourView::respond_to_input(const Ref<InputEvent> &event)
         get_viewport()->set_input_as_handled();
         return;
     }
-    if (required_node<Control>(*this, "InventoryPanel").is_visible() ||
-        required_node<Control>(*this, "CastPanel").is_visible())
+    if (inventory_open)
+    {
+        if (key->is_ctrl_pressed() || key->is_meta_pressed() || key->is_alt_pressed() ||
+            key->is_shift_pressed())
+        {
+            return;
+        }
+        static constexpr std::array bindings{
+            std::pair{Key::KEY_E, "InventoryPanel/%Equip"},
+            std::pair{Key::KEY_U, "InventoryPanel/%Unequip"},
+            std::pair{Key::KEY_I, "InventoryPanel/%Identify"},
+            std::pair{Key::KEY_S, "InventoryPanel/%Sell"},
+            std::pair{Key::KEY_Z, "InventoryPanel/%UndoSale"},
+            std::pair{Key::KEY_D, "InventoryPanel/%Drop"},
+            std::pair{Key::KEY_H, "InventoryPanel/%Halve"},
+            std::pair{Key::KEY_J, "InventoryPanel/%Join"},
+            std::pair{Key::KEY_T, "InventoryPanel/%Trade"},
+        };
+        const auto binding = std::ranges::find(bindings, key->get_keycode(),
+                                               [](const auto &entry)
+                                               {
+                                                   return entry.first;
+                                               });
+        if (binding != bindings.end())
+        {
+            auto &button = required_node<Button>(*this, binding->second);
+            if (button.is_visible_in_tree() && !button.is_disabled())
+            {
+                if (auto *trade = Object::cast_to<MenuButton>(&button))
+                {
+                    trade->show_popup();
+                }
+                else
+                {
+                    button.emit_signal("pressed");
+                }
+            }
+            get_viewport()->set_input_as_handled();
+        }
+        return;
+    }
+    if (required_node<Control>(*this, "CastPanel").is_visible())
     {
         return;
     }

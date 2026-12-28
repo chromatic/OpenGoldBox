@@ -828,6 +828,15 @@ func check_sell_and_drop() -> void:
 	var undo: Button = town().get_node("InventoryPanel/%UndoSale")
 	if not undo.visible or not undo.disabled:
 		bug("Undo Last Sale must be disabled until a sale succeeds", undo.tooltip_text)
+	for entry in [["Close", "Esc"], ["Equip", "E"], ["Unequip", "U"], ["Identify", "I"],
+			["Sell", "S"], ["UndoSale", "Z"], ["Drop", "D"], ["Halve", "H"], ["Join", "J"], ["Trade", "T"]]:
+		var key_button: Button = town().get_node("InventoryPanel/%" + entry[0])
+		if not key_button.text.ends_with("[" + entry[1] + "]"):
+			bug("the inventory button does not show its keyboard shortcut", key_button.text)
+	EXPLORATION_INPUT.tap(root, KEY_Z)
+	await settle()
+	if inventory_count() != count or party_gold() != gold:
+		bug("the undo shortcut fired while Undo Last Sale was disabled", inventory_status())
 	var prices: Array[int] = []
 	var names: Array[String] = []
 	for index in range(2):
@@ -839,7 +848,16 @@ func check_sell_and_drop() -> void:
 		var before := party_gold()
 		items.select(0)
 		items.item_selected.emit(0)
-		await press("CampaignTown/InventoryPanel/%Sell")
+		if index == 0:
+			await press("CampaignTown/InventoryPanel/%Sell")
+		else:
+			EXPLORATION_INPUT.tap(root, KEY_S)
+			var echo := InputEventKey.new()
+			echo.keycode = KEY_S
+			echo.pressed = true
+			echo.echo = true
+			root.push_input(echo)
+			await settle()
 		if inventory_count() != count - index - 1 or party_gold() != before + price:
 			bug("one click on Sell does not apply the listed price", inventory_status())
 		if undo.disabled or not undo.tooltip_text.contains(item[0]) \
@@ -852,13 +870,15 @@ func check_sell_and_drop() -> void:
 		if not undo.tooltip_text.contains(names[index]):
 			bug("sales are not offered for undo in reverse order", undo.tooltip_text)
 		var before := party_gold()
-		await press("CampaignTown/InventoryPanel/%UndoSale")
+		EXPLORATION_INPUT.tap(root, KEY_Z)
+		await settle()
 		var restored: bool = items.get("_rows").any(func(row: PackedStringArray) -> bool: return row[0] == names[index])
 		if inventory_count() != count - index or party_gold() != before - prices[index] or not restored:
 			bug("Undo Last Sale did not restore the stack or repay the exact sale price", inventory_status())
 	if not undo.disabled or party_gold() != gold:
 		bug("undoing both sales does not restore the purse and clear the available history", undo.tooltip_text)
-	await press("CampaignTown/InventoryPanel/%Drop")
+	EXPLORATION_INPUT.tap(root, KEY_D)
+	await settle()
 	if inventory_count() != count or not inventory_status().contains("gone for good"):
 		bug("Drop does not warn first", "'" + inventory_status() + "'")
 	await press("CampaignTown/InventoryPanel/%Drop")
