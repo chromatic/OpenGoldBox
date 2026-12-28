@@ -193,6 +193,16 @@ String combat_action_label(const Command &command, bool buck_rogers)
     return label;
 }
 
+bool aim_shot_target(const Snapshot &state, const Command &command)
+{
+    if (command.verb != "ranged" || !command.equipped_attack || command.actor != state.actor)
+    {
+        return false;
+    }
+    const auto target = std::ranges::find(state.combatants, command.target, &CombatantView::id);
+    return target != state.combatants.end() && target->side == rules::Side::opposition;
+}
+
 // The Buck Rogers commands aimed at a square of the field: a launch or
 // throw, and a landing from a jetpack's flight.
 bool aims_square(std::string_view verb)
@@ -986,6 +996,8 @@ void CombatView::_ready()
             .connect("pressed",
                      presentation::guarded(this, &CombatView::select_mode).bind(String(verb)));
     }
+    required_node<Button>(*this, "%AimShot")
+        .connect("pressed", presentation::guarded(this, &CombatView::select_mode).bind("aim_shot"));
     required_node<Button>(*this, "%Cast")
         .connect("pressed", presentation::guarded(this, &CombatView::open_cast));
     required_node<Window>(*this, "CombatChoices")
@@ -3680,7 +3692,7 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
             return;
         }
         if (key->get_keycode() == Key::KEY_ESCAPE &&
-            (inventory_target_ || mode_ == "stabilize" || mode_ == "throw" ||
+            (inventory_target_ || mode_ == "stabilize" || mode_ == "throw" || mode_ == "aim_shot" ||
              (mode_.starts_with("light_") || mode_.starts_with("nick_"))))
         {
             mode_ = "move";
@@ -3898,7 +3910,9 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
                  std::ranges::any_of(demo_.legal_commands(),
                                      [&](const auto &c)
                                      {
-                                         return c.verb == mode_ && (c.aims_area || c.target);
+                                         return mode_ == "aim_shot"
+                                                    ? aim_shot_target(s, c)
+                                                    : c.verb == mode_ && (c.aims_area || c.target);
                                      }))
         {
             select_mode("move");
@@ -3928,7 +3942,8 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
         std::any_of(offered_here.begin(), offered_here.end(),
                     [&](const auto &c)
                     {
-                        if (c.verb != mode_ || !c.target)
+                        if ((mode_ == "aim_shot" ? !aim_shot_target(s, c) : c.verb != mode_) ||
+                            !c.target)
                         {
                             return false;
                         }
@@ -4004,7 +4019,7 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
     }
     for (const auto &c : offered_here)
     {
-        if (c.verb == mode_ && matches_item(c))
+        if ((mode_ == "aim_shot" ? aim_shot_target(s, c) : c.verb == mode_) && matches_item(c))
         {
             if ((c.verb == "move" || c.verb == "effect_push" || aims_square(c.verb) ||
                  (c.verb == "aim" && !c.target)) &&
@@ -4513,6 +4528,29 @@ void CombatView::refresh()
         button.set_visible(available);
         button.set_disabled(!available);
     }
+    auto &aim_shot = required_node<Button>(*this, "%AimShot");
+    const bool has_launcher =
+        active != s.combatants.end() &&
+        (active->ranged_missile == Missile::arrow || active->ranged_missile == Missile::stone) &&
+        (s.identity.module == original::identity().module || active->ranged_attack_available);
+    const bool show_aim_shot =
+        player && has_launcher && s.outcome == Outcome::ongoing && !flee_mode_ && !demo_->waiting();
+    const bool can_aim_shot = show_aim_shot && std::ranges::any_of(offered,
+                                                                   [&](const auto &c)
+                                                                   {
+                                                                       return aim_shot_target(s, c);
+                                                                   });
+    aim_shot.set_visible(show_aim_shot);
+    aim_shot.set_disabled(!can_aim_shot);
+    aim_shot.set_tooltip_text(i18n::text(
+        can_aim_shot ? N_("Highlight enemies you can shoot with the equipped weapon.")
+        : show_aim_shot && !active->action ? N_("This character has already used their action.")
+                                           : N_("No enemy is in range with a clear shot.")));
+    if (mode_ == "aim_shot" && !can_aim_shot)
+    {
+        mode_ = "move";
+    }
+
     auto *thrown = &required_node<OptionButton>(*this, "%ThrownWeapon");
     presentation::SignalsBlocked thrown_quiet(*thrown);
     thrown->clear();
@@ -4710,6 +4748,10 @@ void CombatView::refresh()
     // (Action Surge).
     const auto selected_prompt = [&](const std::vector<Command> &commands, const String &name)
     {
+        if (mode_ == "aim_shot")
+        {
+            return i18n::text(N_("Choose an enemy to shoot. Escape cancels."));
+        }
         if (mode_ == "move")
         {
             if (!show_moves_)
@@ -5157,7 +5199,7 @@ Dictionary CombatView::battlefield_visuals()
                                        });
     if (selected != s.combatants.end() && !selected->dead)
     {
-        if (show_moves_ && selected_ == s.actor && !aims_square(mode_))
+        if (show_moves_ && selected_ == s.actor && !aims_square(mode_) && mode_ != "aim_shot")
         {
             for (const auto &move : demo_.move_previews())
             {
@@ -5178,8 +5220,8 @@ Dictionary CombatView::battlefield_visuals()
     {
         for (const auto &command : demo_.legal_commands())
         {
-            if (command.verb == mode_ && matches_item(command) && command.target &&
-                !s.effect_targeting)
+            if ((mode_ == "aim_shot" ? aim_shot_target(s, command) : command.verb == mode_) &&
+                matches_item(command) && command.target && !s.effect_targeting)
             {
                 const auto target = std::find_if(s.combatants.begin(), s.combatants.end(),
                                                  [&](const auto &a)

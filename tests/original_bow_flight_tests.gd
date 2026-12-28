@@ -46,7 +46,22 @@ func check_flight() -> void:
     combat.get_node("CombatLayout").call("center_on", Vector2i(TARGET), 1.0)
     await settle(4)
     var tile: float = combat.cell_pixels()
-    combat.get_node("Ranged").pressed.emit()
+    var aim: Button = combat.get_node("%AimShot")
+    require(aim.visible and not aim.disabled,
+        "An acting archer can open Aim Shot (visible %s, disabled %s): %s\n%s" % [
+            aim.visible, aim.disabled, aim.tooltip_text, combat.get_node("%LogHeader").text])
+    aim.pressed.emit()
+    var overlays: Array = combat.battlefield_visuals()["overlays"]
+    require(overlays.any(func(entry): return entry.kind == "target" and entry.cell == Vector2i(TARGET)),
+        "Aim Shot highlights the legal enemy")
+    var escape := InputEventKey.new()
+    escape.keycode = KEY_ESCAPE
+    escape.pressed = true
+    root.push_input(escape, true)
+    require(not combat.get_node("%LogHeader").text.contains("Choose an enemy to shoot"),
+        "Escape returns from Aim Shot to movement")
+    require(not aim.disabled, "Cancelling Aim Shot preserves the shot")
+    aim.pressed.emit()
     for pressed in [true, false]:
         var mouse := InputEventMouseButton.new()
         mouse.button_index = MOUSE_BUTTON_LEFT
