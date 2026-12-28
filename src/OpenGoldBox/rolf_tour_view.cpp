@@ -4404,7 +4404,8 @@ Dictionary RolfTourView::tour_visuals()
             const int left = in_view ? source.x_offset : (view_width - source.width) / 2;
             data["sprite"] = sprites_[frame];
             data["sprite_frame"] = frame;
-            data["sprite_rect"] = Rect2(left, source.y_offset, source.width, source.height);
+            data["sprite_rect"] =
+                Rect2(static_cast<real_t>(left), source.y_offset, source.width, source.height);
         }
     }
     if (on_solar_map())
