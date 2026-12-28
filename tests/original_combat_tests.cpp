@@ -13879,6 +13879,65 @@ void write_planned_cast_fixtures(const std::filesystem::path &folder)
     write("planned_cure.save", fight_before_a_cure(cure_seed()));
 }
 
+// The enemy archer's four outcomes against a member of 10 Hit Points, each
+// fight waiting for the archer's turn: every arrow is told of, hit or miss,
+// with what the member had left at its contact (#1254).
+void write_enemy_bow_fixtures(const std::filesystem::path &folder, original::Combatant archer,
+                              const std::vector<por::ItemTemplate> &bow_types)
+{
+    struct Outcome
+    {
+        std::string file;
+        int thac0, damage, arrows_per_two_rounds;
+        std::vector<int> hit_points_left;
+        std::string status;
+    };
+
+    const std::vector<Outcome> outcomes{{"enemy_bow_miss.save", 40, 4, 4, {10, 10}, "ready"},
+                                        {"enemy_bow_stands.save", 0, 4, 4, {6, 2}, "ready"},
+                                        {"enemy_bow_downs.save", 0, 15, 2, {-5}, "dying"},
+                                        {"enemy_bow_kills.save", 0, 31, 2, {}, "dead"}};
+    for (const auto &outcome : outcomes)
+    {
+        archer.thac0 = outcome.thac0;
+        archer.attacks[0] = {2, 1, 1, outcome.damage - 1};
+        archer.missile->rate_per_two_rounds = outcome.arrows_per_two_rounds;
+        const auto fight =
+            arrange({{"Goblin", rules::Side::opposition, {6, 2}, archer},
+                     {"Hero", rules::Side::party, {2, 2}, creature(10)},
+                     {"Friend", rules::Side::party, {0, 7}, creature(30)}},
+                    4, {}, 100, GoldBoxGame::pool_of_radiance, false, false, nullptr, bow_types);
+        check(actor_name(*fight.session) == "Goblin", "The enemy archer acts first");
+        const auto probe = fight.module->restore(fight.session->save());
+        std::vector<rules::ProjectileCue> shots;
+        for (int step = 0; step < 10 && shots.empty(); ++step)
+        {
+            check(probe->submit(order(*probe, "quick")), "The enemy archer acts");
+            shots.assign(probe->projectile_cues().begin(), probe->projectile_cues().end());
+        }
+        const auto hero = view_of(probe->snapshot(), "Hero");
+        const auto goblin = view_of(probe->snapshot(), "Goblin");
+        check(std::cmp_equal(shots.size(), outcome.arrows_per_two_rounds / 2),
+              outcome.file + ": one event for each arrow of the enemy's volley");
+        for (std::size_t n = 0; n < shots.size(); ++n)
+        {
+            const auto &shot = shots[n];
+            check(shot.shooter == goblin.id && shot.target == hero.id &&
+                      shot.missile == rules::Missile::arrow && shot.from == goblin.cell &&
+                      shot.aim == hero.cell && shot.hit == (outcome.thac0 == 0),
+                  outcome.file + ": the arrow flies from its archer to the member shot at");
+            check(outcome.hit_points_left.empty() ||
+                      shot.target_hit_points == outcome.hit_points_left[n],
+                  outcome.file + ": the member's Hit Points at each contact");
+        }
+        check(hero.status == outcome.status || (outcome.status == "ready" && hero.conscious),
+              outcome.file + ": the member ends " + outcome.status + ", not " + hero.status);
+        std::ofstream fixture(folder / outcome.file, std::ios::binary);
+        fixture << fight.session->save();
+        check(bool(fixture), "Write the enemy archer's fixture " + outcome.file);
+    }
+}
+
 void write_view_fixture()
 {
     using original::ClassSlot;
@@ -14044,6 +14103,7 @@ void write_view_fixture()
     std::ofstream shot(folder / "bow_shot.save", std::ios::binary);
     shot << shooting.session->save();
     check(bool(shot), "Write the original bow shot fixture");
+    write_enemy_bow_fixtures(folder, archer, bow_types);
 }
 
 // One of the kit's own effects (docs/PROJECT-REFERENCE.md, Monsters' effects), at its

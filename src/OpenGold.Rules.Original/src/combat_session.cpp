@@ -940,8 +940,7 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
         ground_attack(attacker, defender);
         return;
     }
-    const auto missile =
-        ranged && attacker.side == Side::party ? missile_kind(attacker) : rules::Missile::none;
+    const auto missile = ranged ? missile_kind(attacker) : rules::Missile::none;
     const auto show_projectile = [&](bool hit)
     {
         if (missile != rules::Missile::none)

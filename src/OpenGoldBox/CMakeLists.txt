@@ -834,6 +834,11 @@ if(OPENGOLD_BUILD_TESTS)
         "-DARGS=--original-fixtures=${PROJECT_BINARY_DIR}/original-combat-fixtures")
     set_tests_properties(opengold_godot_original_bow_flight PROPERTIES
         FIXTURES_REQUIRED "godot_project;original_combat_fixtures" RESOURCE_LOCK godot_window)
+    opengold_original_check(original_enemy_bow "Enemy bow shots passed"
+        -DSCRIPT=original_enemy_bow_tests -DGRAPHICAL=ON "-DGODOT_ARGS=--fixed-fps\;60"
+        "-DARGS=--original-fixtures=${PROJECT_BINARY_DIR}/original-combat-fixtures")
+    set_tests_properties(opengold_godot_original_enemy_bow PROPERTIES
+        FIXTURES_REQUIRED "godot_project;original_combat_fixtures" RESOURCE_LOCK godot_window)
     opengold_original_check(combat_death_scene "Combat death presentation checks passed"
         -DSCRIPT=combat_death_scene_tests -DGRAPHICAL=ON "-DGODOT_ARGS=--fixed-fps\;60"
         -DARGS=--combat-demo)

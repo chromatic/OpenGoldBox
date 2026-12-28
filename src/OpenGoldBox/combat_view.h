@@ -230,6 +230,8 @@ class CombatView : public godot::Control
         double elapsed{}, seconds{};
 
         std::optional<opengold::rules::ProjectileCue> impact;
+        // One of the rules' own shots that has yet to leave the bow or sling.
+        bool awaits_release{};
         [[nodiscard]] bool reached_target() const;
     };
 
@@ -276,6 +278,8 @@ class CombatView : public godot::Control
     // and log from before the attack until the projectile reaches its target.
     std::optional<opengold::rules::Snapshot> before_arrow_impact_;
     void advance_arrows();
+    // Sounds each shot, and poses whoever fires it, as it leaves the bow.
+    void release_shots();
     std::vector<SpellCast> spell_casts_;
     std::unique_ptr<opengold::por::SoundPlayer> attack_sound_;
     std::unique_ptr<opengold::por::SoundPlayer> effect_sound_;

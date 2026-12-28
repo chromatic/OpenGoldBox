@@ -108,6 +108,14 @@ bool pool_of_radiance_downed_enemy(const Snapshot &state, const CombatantView &a
            original::game_of(state.identity) == GoldBoxGame::pool_of_radiance;
 }
 
+// A party member brought down under the original rules, alive or not: the
+// original flashes its skull over whoever falls (cbtmap.pas, CreatureDowned).
+bool original_downed_member(const Snapshot &state, const CombatantView &actor)
+{
+    return actor.side == rules::Side::party && !actor.conscious && actor.hit_points <= 0 &&
+           state.identity.module == original::identity().module;
+}
+
 constexpr std::array<std::pair<const char *, const char *>, 10> action_buttons{
     {{"Melee", "melee"},
      {"Ranged", "ranged"},
@@ -2907,6 +2915,10 @@ constexpr double missile_shortest_seconds = 0.3;
 constexpr double missile_tumble_seconds = 0.08;
 // How far a miss flies on beyond its target.
 constexpr float missile_miss_squares = 4.0F;
+// The original's sounds of a missile leaving and of a blow that lands
+// (cbtacts.pas, AnimateMissile and RollAttacks).
+constexpr unsigned release_sound = 6;
+constexpr unsigned hit_sound = 7;
 
 Missile missile_of(const std::string &verb, const CombatantView &shooter)
 {
@@ -2954,16 +2966,24 @@ const CombatantView *combatant_of(const Snapshot &snapshot, EntityId id)
     return found == snapshot.combatants.end() ? nullptr : &*found;
 }
 
+bool has_fallen(const Snapshot &before, const CombatantView &previous, const Snapshot &after,
+                const CombatantView &actor)
+{
+    if (pool_of_radiance_downed_enemy(after, actor))
+    {
+        return !pool_of_radiance_downed_enemy(before, previous);
+    }
+    return (actor.dead && !previous.dead) ||
+           (original_downed_member(after, actor) && !original_downed_member(before, previous));
+}
+
 bool fell_during(const Snapshot &before, const Snapshot &after)
 {
     return std::ranges::any_of(after.combatants,
                                [&](const CombatantView &actor)
                                {
                                    const auto *previous = combatant_of(before, actor.id);
-                                   return previous &&
-                                          (pool_of_radiance_downed_enemy(after, actor)
-                                               ? !pool_of_radiance_downed_enemy(before, *previous)
-                                               : actor.dead && !previous->dead);
+                                   return previous && has_fallen(before, *previous, after, actor);
                                });
 }
 
@@ -3435,12 +3455,12 @@ void CombatView::act(Command command)
                                                   });
                 sound = (previous != before.combatants.end() && current != after.combatants.end() &&
                          current->hit_points < previous->hit_points)
-                            ? 7
+                            ? hit_sound
                             : 9;
             }
             else if (command.verb == "shoot" || command.verb == "ranged" || command.verb == "throw")
             {
-                sound = 6;
+                sound = release_sound;
             }
             else if (command.verb == "chill_touch" || command.verb == "shocking_grasp" ||
                      command.verb == "eldritch_blast" || command.verb == "ray_of_frost" ||
@@ -3496,7 +3516,7 @@ void CombatView::act(Command command)
             }
             if (!cast && (hit || missed))
             {
-                sound = hit ? 7 : 9;
+                sound = hit ? hit_sound : 9;
             }
             const auto flights_before = missile_flights_.size();
             if (!demo_->combat().projectile_cues().empty())
@@ -3517,10 +3537,20 @@ void CombatView::act(Command command)
                     queue_projectile(cue.shooter, cue.missile, center(cue.from, cue.shooter_size),
                                      center(cue.aim, cue.target_size), cue.hit,
                                      std::min(0.0, start));
-                    if (missile_flights_.size() != count && cue.missile == Missile::arrow)
+                    if (missile_flights_.size() == count)
+                    {
+                        continue;
+                    }
+                    missile_flights_.back().awaits_release = true;
+                    if (cue.missile == Missile::arrow)
                     {
                         missile_flights_.back().impact = cue;
                     }
+                }
+                // Each shot in the air sounds as it leaves the bow.
+                if (!cast)
+                {
+                    sound = missile_flights_.size() == flights_before ? release_sound : 0;
                 }
             }
             else
@@ -3536,6 +3566,7 @@ void CombatView::act(Command command)
                     play_effect(*attack_sound_, sound);
                 }
             }
+            release_shots();
             const bool moved =
                 std::ranges::any_of(after.combatants,
                                     [&](const CombatantView &actor)
@@ -4449,12 +4480,14 @@ void CombatView::refresh()
         for (const auto &actor : s.combatants)
         {
             const bool hidden = hide_downed_monster(s, actor);
-            const auto [downed, new_actor] = known_downed_.emplace(actor.id, hidden);
-            if (!new_actor && hidden && !downed->second)
+            const bool down = hidden || original_downed_member(s, actor);
+            const auto [downed, new_actor] = known_downed_.emplace(actor.id, down);
+            if (!new_actor && down && !downed->second)
             {
-                downed_seconds_[actor.id] = 0.3;
+                auto &cue_seconds = hidden ? downed_seconds_ : skull_seconds_;
+                cue_seconds[actor.id] = hidden ? 0.3 : 1.0;
             }
-            downed->second = hidden;
+            downed->second = down;
             const auto [entry, first_seen] = known_dead_.emplace(actor.id, actor.dead);
             if (!first_seen && actor.dead && !entry->second && !hidden)
             {
@@ -5562,9 +5595,11 @@ Dictionary CombatView::battlefield_visuals()
         entry["party"] = actor.side == rules::Side::party;
         entry["conscious"] = actor.conscious;
         entry["hit_points"] = actor.hit_points;
-        if (downed_cue || actor.dead)
+        entry["acting"] = action_seconds_.contains(actor.id);
+        const bool skull_cue = downed_cue || skull_seconds_.contains(actor.id);
+        if (downed_cue || actor.dead || (skull_cue && skull_art_.is_valid()))
         {
-            if (skull_art_.is_valid() && (downed_cue || skull_seconds_.contains(actor.id)))
+            if (skull_art_.is_valid() && skull_cue)
             {
                 entry["skull"] = skull_art_;
             }
@@ -5572,7 +5607,7 @@ Dictionary CombatView::battlefield_visuals()
         else if (const auto *found = combatant_art(actor))
         {
             const bool left = actor.facing_left;
-            const bool acting = action_seconds_.contains(actor.id) && found->action.is_valid();
+            const bool acting = entry["acting"] && found->action.is_valid();
             const bool unconscious = actor.prone || !actor.conscious;
             entry["texture"] = unconscious ? found->unconscious
                                : left      ? (acting ? found->left_action : found->left_texture)
@@ -5632,11 +5667,38 @@ Dictionary CombatView::battlefield_visuals()
     return data;
 }
 
+void CombatView::release_shots()
+{
+    for (auto &flight : missile_flights_)
+    {
+        if (!flight.awaits_release || flight.elapsed < 0)
+        {
+            continue;
+        }
+        flight.awaits_release = false;
+        action_seconds_[flight.actor] = 1.0;
+        if (attack_sound_)
+        {
+            play_effect(*attack_sound_, release_sound);
+        }
+    }
+}
+
 void CombatView::advance_arrows()
 {
     if (!before_arrow_impact_)
     {
         return;
+    }
+    // Its own player: the next arrow of a volley leaves the bow as this one hits.
+    if (effect_sound_ && std::ranges::any_of(missile_flights_,
+                                             [](const MissileFlight &flight)
+                                             {
+                                                 return flight.impact && flight.impact->hit &&
+                                                        flight.reached_target();
+                                             }))
+    {
+        play_effect(*effect_sound_, hit_sound);
     }
     const auto &resolved = demo_.snapshot();
     const bool last_arrived = std::ranges::none_of(missile_flights_,
@@ -5670,13 +5732,11 @@ void CombatView::advance_arrows()
         const auto target = std::ranges::find(visible.combatants, hit.target, &CombatantView::id);
         if (target != visible.combatants.end())
         {
-            const bool was_dead = target->dead;
-            const bool was_down = pool_of_radiance_downed_enemy(visible, *target);
+            const auto previous = *target;
             target->hit_points = hit.target_hit_points;
             target->conscious = hit.target_conscious;
             target->dead = hit.target_dead;
-            defeated |= pool_of_radiance_downed_enemy(visible, *target) ? !was_down
-                                                                        : target->dead && !was_dead;
+            defeated |= has_fallen(visible, previous, visible, *target);
         }
         if (hit.log_end > visible.log_entries.size() && hit.log_end <= resolved.log_entries.size())
         {
@@ -5741,6 +5801,7 @@ void CombatView::_process(double delta)
         {
             flight.elapsed += delta;
         }
+        release_shots();
         advance_arrows();
         if (!missile_flights_.empty())
         {
