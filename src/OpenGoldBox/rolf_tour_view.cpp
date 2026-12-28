@@ -508,6 +508,10 @@ void RolfTourView::respond_to_notification(int what)
         layout();
         required_node<Control>(*this, "TourVisuals").queue_redraw();
     }
+    else if (what == NOTIFICATION_EXIT_TREE && !dialogue_save_.empty())
+    {
+        persist_dialogue_history();
+    }
 }
 
 void RolfTourView::_ready()
@@ -811,6 +815,8 @@ void RolfTourView::restart()
             campaign_->add_coins(Coin::gold, 9999);
         }
         campaign_->gifts_raise_npc_morale(settings::gifts_to_npcs(settings.chosen_game()));
+        persist_dialogue_history();
+        dialogue_save_.clear();
         required_node<RichTextLabel>(*this, "%Dialogue").call("reset_history");
         if (session_)
         {

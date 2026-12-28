@@ -762,6 +762,11 @@ if(OPENGOLD_BUILD_TESTS)
         "-DARGS=--clock-fixture=${CMAKE_BINARY_DIR}/expedition-fixtures/original-hall.ogs")
     set_tests_properties(opengold_godot_adventure_clock PROPERTIES
         FIXTURES_REQUIRED "godot_project;expedition_fixtures")
+    opengold_original_check(dialogue_history "Exploration dialogue history passed"
+        -DSCRIPT=exploration_dialogue_history_tests
+        "-DARGS=--dialogue-fixture=${CMAKE_BINARY_DIR}/expedition-fixtures/original-hall.ogs")
+    set_tests_properties(opengold_godot_dialogue_history PROPERTIES
+        FIXTURES_REQUIRED "godot_project;expedition_fixtures")
     # The combat demo's heroes and Kobolds use art decoded from the original
     # files. These read rendered pixels, so they need a real window.
     opengold_original_check(combat_demo_scene "Combat demo checks passed"
