@@ -73,6 +73,7 @@
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/core/object.hpp>
 #include <godot_cpp/variant/callable_method_pointer.hpp>
+#include <godot_cpp/variant/packed_color_array.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 #include <algorithm>
 #include <utility>
@@ -1661,6 +1662,7 @@ void RolfTourView::refresh_inventory()
     // In a shop every line says what the shop pays for it (SELL-1).
     const bool shopping = session_ && session_->snapshot().phase == TourPhase::shopping;
     Array rows;
+    PackedColorArray colors;
     for (const auto &item : m.character.inventory().items())
     {
         // Detect Magic marks magic items, as the original's item lists did.
@@ -1675,12 +1677,23 @@ void RolfTourView::refresh_inventory()
         auto accessible = (equipped ? i18n::text("Equipped / ") : String()) + name;
         if (shopping)
         {
+            auto style = Color(0, 0, 0, 0);
+            if (!campaign_->rule_module().can_use_item(m.character.sheet(),
+                                                       opengold::rules_definition(m, item)))
+            {
+                style = get_theme_color("shop_item_unusable", "OpenGoldPalette");
+            }
+            else if (campaign_->adds_no_armor_class(m.id, item))
+            {
+                style = get_theme_color("shop_item_no_gain", "OpenGoldPalette");
+            }
+            colors.push_back(style);
             accessible = i18n::format(N_("{item} / sells for {offer}"),
                                       {{"item", accessible}, {"offer", price}});
         }
         items->add_item(accessible);
     }
-    items->call("present", rows, shopping);
+    items->call("present", rows, shopping, colors);
     if (items->get_item_count())
     {
         items->select(0);

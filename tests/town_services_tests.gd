@@ -800,6 +800,12 @@ func check_sell_and_drop() -> void:
 	check_party_summary(count)
 	# In a shop, each visual row has a separate price and equipment status.
 	var columns: Array = items.get("_rows")
+	var colors: PackedColorArray = items.get("_item_colors")
+	var unusable := items.get_theme_color("shop_item_unusable", "OpenGoldPalette")
+	var no_gain := items.get_theme_color("shop_item_no_gain", "OpenGoldPalette")
+	if colors.size() != count or Array(colors).any(func(color: Color) -> bool:
+			return color.a > 0.0 and not (color.is_equal_approx(unusable) or color.is_equal_approx(no_gain))):
+		bug("shop inventory does not use the stock usability and armor colors", str(colors))
 	for index in range(count):
 		var price := sale_line_pattern.search(items.get_item_text(index))
 		var row: PackedStringArray = columns[index]
