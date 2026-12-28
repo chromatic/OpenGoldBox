@@ -798,8 +798,9 @@ holding the Godot project that every Godot check waits on.
 The three Krynn earned endings share a party through their winner
 saves. Their files in `tests/fight-records` store the starting seed,
 chosen try and score for each fight. Each test still plays every
-chosen fight and checks the result. A changed seed or score triggers
-a new search in the build directory. Dark Queen uses the registered
+chosen fight and checks the result. A fight that no longer replays as
+recorded fails its test until the record is renewed (the project
+reference, Fight records). Dark Queen uses the registered
 Easy setting. Other difficulty overrides bypass replay.
 
 The Slums event saves have their own setup, `opengold_slums_event_fixtures`,

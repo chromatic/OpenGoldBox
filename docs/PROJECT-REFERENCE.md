@@ -4983,33 +4983,45 @@ also include the [Godot integration checks](PROJECT-REFERENCE.md#docs-testing-th
 
 #### Fight records
 
-Story route tests can search many combat attempts for the best outcome. CTest
-starts with the winning tries in `tests/fight-records/` when the build has no
-record or its record predates the committed one, and tries the other file's
-winner before it searches. Updates are written atomically
-into the current build's `fight-records/` directory. The committed files
-contain, for each fight, its first dice seed, the winning attempt, its score,
-and a fingerprint of how the fight played out (the outcome, the round, and
-where each combatant stands with what hit points and status). To update a
-committed seed, review the build's record and copy it into
-`tests/fight-records/` explicitly. A change to how fights play can leave the
-committed records stale: the tests still pass, but every fresh build searches
-again (48 minutes for the Dark Queen's ending). `out of date` in a route's
-output says so; renew the record in the same change.
+Story route tests can search many combat attempts for the best outcome, which
+can take most of an hour, so a route's winning tries are committed in
+`tests/fight-records/` and CTest replays them and nothing else. The committed
+files contain, for each fight, its first dice seed, the winning attempt, its
+score, and a fingerprint of how the fight played out (the outcome, the round,
+and where each combatant stands with what hit points and status).
 
-A replay whose score or fingerprint changes triggers a search for that fight,
-because two attempts can score the same and leave the party differently. A
-record made before fingerprints is replayed, kept where its score still holds,
-and written with its fingerprint. A rules change can leave both intact even when another attempt would now do
-better. To search a whole route from scratch, run its test
-executable with `OPENGOLD_FIGHT_RECORD` pointing to a fresh writable path
-and leave `OPENGOLD_FIGHT_RECORD_SEED` unset. To return a CTest route to the
-committed seed, remove its build-local record. Diagnostic overrides such as
-`OPENGOLD_FIGHT_TRIES`, `OPENGOLD_FIGHT_TACTIC` and `OPENGOLD_FIGHT_KEEP`
-bypass record reads and writes. `opengold_fight_record` runs a short route
-through a fresh search, a replay, a record with a stale score, one whose
-fingerprint no longer matches, one made before fingerprints (replayed, or
-searched again where its score is stale), and forced attempts that must leave the record as it was.
+A change to how fights play can leave a committed record stale. The route then
+stops at the first fight that does not replay as recorded and its test fails,
+naming the fight: it does not search. Renew the record in the same change:
+
+```sh
+OPENGOLD_FIGHT_RECORD_RENEW=1 ctest --test-dir build/macos-universal -R '^opengold_dark_queen_earned_ending$'
+cp build/macos-universal/fight-records/opengold_dark_queen_earned_ending.fights tests/fight-records/
+```
+
+A renewing run searches each fight the records do not settle and writes the
+result atomically into the build's `fight-records/` directory, never into the
+checkout. It starts with the committed winners when the build has no record or
+its record predates the committed one, and tries the other file's winner
+before it searches, so a run that was stopped goes on where it left off.
+Review the build's record before copying it over the committed one, then run
+the test again without the variable: it passes only from the committed file.
+
+In a renewing run, a replay whose score or fingerprint changes triggers a
+search for that fight, because two attempts can score the same and leave the
+party differently. A record made before fingerprints is replayed, kept where
+its score still holds, and written with its fingerprint. A rules change can
+leave both intact even when another attempt would now do better. To search a
+whole route from scratch, run its test executable with `OPENGOLD_FIGHT_RECORD`
+pointing to a fresh writable path and leave `OPENGOLD_FIGHT_RECORD_SEED`
+unset; a route with no committed record searches the same way. Diagnostic
+overrides such as `OPENGOLD_FIGHT_TRIES`, `OPENGOLD_FIGHT_TACTIC` and
+`OPENGOLD_FIGHT_KEEP` bypass record reads and writes. `opengold_fight_record`
+runs a short route through a fresh search, a replay, a record with a stale
+score, a stale committed record (which stops the route, and is searched again
+when renewing), a record whose fingerprint no longer matches, one made before
+fingerprints (replayed, or searched again where its score is stale), and
+forced attempts that must leave the record as it was.
 
 
 <a id="docs-testing-sanitizer-fuzzing"></a>
