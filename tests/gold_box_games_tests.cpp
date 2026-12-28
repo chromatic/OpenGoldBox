@@ -21110,18 +21110,20 @@ bool CensusWalk::run(GoldBoxGame game) const
         {
             return;
         }
-        const auto assets = opengold::campaign_asset_identity(folder);
+        // `files` is the identity of the game's files, read once above: this runs
+        // at every step of play, and reading them here took nine tenths of the
+        // Dark Queen ending's time.
         const auto bank = winner_capture.observe(
             session.snapshot().game_won,
             session.can_leave() && session.snapshot().tour_finished && !party->in_combat(),
             party->state(),
             {[&]
              {
-                 return opengold::encode_campaign(*party, nullptr, assets, game);
+                 return opengold::encode_campaign(*party, nullptr, files, game);
              },
              [&]
              {
-                 return opengold::encode_campaign(*party, &session, assets, game);
+                 return opengold::encode_campaign(*party, &session, files, game);
              }});
         if (bank)
         {
