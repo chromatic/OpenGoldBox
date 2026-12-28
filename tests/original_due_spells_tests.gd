@@ -113,10 +113,16 @@ func wait_for(ending: String, caster: String) -> void:
     require(false, "The log never says: %s\n%s\n%s" % [ending, heading(), log_text()])
 
 func watch_the_spell() -> void:
+    var audio: AudioStreamPlayer = current_scene.get_node("AttackAudio")
     for frame in range(180):
-        for spell in current_scene.spell_effects_in_play():
-            if spell not in seen: seen.append(spell)
-        heard = heard or current_scene.get_node("AttackAudio").stream != null
+        var playing: PackedStringArray = current_scene.spell_effects_in_play()
+        if not playing.is_empty():
+            require(not ordinary_turn(), "A spell's animation plays before another turn opens: " + heading())
+        var effects: Array = current_scene.battlefield_visuals()["spell_effects"]
+        if effects.any(func(effect): return effect["time"] >= 0.0):
+            for spell in playing:
+                if spell not in seen: seen.append(spell)
+            heard = heard or audio.playing
         await process_frame
 
 func check_goes_off(fixture: String, caster: String, spell: String, target: Vector2i, look: String, result: String) -> void:
@@ -132,6 +138,9 @@ func check_goes_off(fixture: String, caster: String, spell: String, target: Vect
         "It goes off once, with its result: " + log_text())
     require(seen == PackedStringArray([look]), "Its look is shown: " + str(seen))
     require(heard or not listens, "Its sound is played")
+    if spell == "Cure Light Wounds":
+        require(heading().contains("Rear Guard turn") and ordinary_turn(),
+            "The next character gets their turn when the spell is finished: " + heading())
 
 func check_lost_to_a_blow() -> void:
     seen.clear()

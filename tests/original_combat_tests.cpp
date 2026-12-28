@@ -4842,6 +4842,7 @@ Fight fight_before_a_cure(std::uint64_t seed)
     auto fight = arrange(
         {{"Cleric", rules::Side::party, {1, 2}, caster(ClassSlot::cleric, 5, {cure_light_wounds})},
          {"Friend", rules::Side::party, {2, 2}, wounded},
+         {"Rear Guard", rules::Side::party, {1, 5}, creature(100)},
          {"Orc", rules::Side::opposition, {7, 7}, creature(100, 0)}},
         seed);
     until_turn_of(*fight.session, "Cleric");
@@ -4855,7 +4856,7 @@ void begin_the_cure(rules::CombatSession &session)
           "The Cleric begins Cure Light Wounds on its Friend");
 }
 
-// The seed of a fight in which the Friend acts before its cure goes off.
+// Leave a manual turn on each side of the Cleric's spell completion.
 std::uint64_t cure_seed()
 {
     for (std::uint64_t seed = 1; seed < 400; ++seed)
@@ -4871,13 +4872,13 @@ std::uint64_t cure_seed()
                  {
                      return logged(session, "{name} casts {spell}.") > 0;
                  });
-        if (friend_first && logged(session, "{name} casts {spell}.") == 1 &&
-            session.snapshot().round == round)
+        if (friend_first && actor_name(session) == "Rear Guard" &&
+            logged(session, "{name} casts {spell}.") == 1 && session.snapshot().round == round)
         {
             return seed;
         }
     }
-    check(false, "In some fight the Friend acts before the cure");
+    check(false, "The Friend acts before the cure and the Rear Guard acts after it");
     return 0;
 }
 

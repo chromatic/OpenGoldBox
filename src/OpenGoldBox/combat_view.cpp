@@ -2378,7 +2378,7 @@ void CombatView::open_inventory(bool acting)
             }
         }
     }
-    if (state.actor == member && !quick_turn(state))
+    if (state.actor == member && !quick_turn(state) && !showing_spell_resolution())
     {
         std::set<std::tuple<std::string, unsigned, std::uint64_t>> seen;
         for (const auto &command : demo_.legal_commands())
@@ -3176,7 +3176,7 @@ void CombatView::start_spell_effect(const presentation::SpellEffect &effect, Vec
     spell_casts_.push_back(std::move(cast));
 }
 
-void CombatView::launch_spell_cues(EntityId acting, double delay)
+void CombatView::launch_spell_cues(double delay)
 {
     for (const auto &cue : demo_->combat().spell_cues())
     {
@@ -3211,16 +3211,22 @@ void CombatView::launch_spell_cues(EntityId acting, double delay)
         {
             continue;
         }
-        if (cue.caster != acting)
-        {
-            spell_casts_[first].caster = cue.caster;
-            spell_casts_[first].sound = spell_sound(cue.spell);
-        }
+        spell_casts_[first].sound = spell_sound(cue.spell);
         for (auto cast = first; cast < spell_casts_.size(); ++cast)
         {
+            spell_casts_[cast].caster = cue.caster;
             delay = std::max(delay, spell_casts_[cast].seconds - spell_casts_[cast].elapsed);
         }
     }
+}
+
+bool CombatView::showing_spell_resolution() const
+{
+    return std::ranges::any_of(spell_casts_,
+                               [](const auto &cast)
+                               {
+                                   return cast.caster != 0;
+                               });
 }
 
 // Starts what a cast spell looks like, once it has really been cast: choosing its
@@ -3420,7 +3426,7 @@ void CombatView::show_continue_question()
 
 void CombatView::act(Command command)
 {
-    if (before_arrow_impact_)
+    if (before_arrow_impact_ || showing_spell_resolution())
     {
         return;
     }
@@ -3514,7 +3520,8 @@ void CombatView::act(Command command)
             {
                 if (cue.caster == command.actor)
                 {
-                    sound = spell_sound(cue.spell);
+                    // Original spells sound when their queued animation begins.
+                    sound = 0;
                     cast = true;
                 }
             }
@@ -3580,7 +3587,7 @@ void CombatView::act(Command command)
                                     });
             // A spell begun earlier follows what this command did.
             constexpr double pause_before_due_spell = 0.4;
-            launch_spell_cues(command.actor, sound || moved ? pause_before_due_spell : 0.0);
+            launch_spell_cues(sound || moved ? pause_before_due_spell : 0.0);
             const auto first_arrow =
                 std::find_if(missile_flights_.begin() + static_cast<std::ptrdiff_t>(flights_before),
                              missile_flights_.end(),
@@ -3729,8 +3736,8 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
             return;
         }
     }
-    // Inspection and roster selection remain available during flight.
-    if (before_arrow_impact_)
+    // Inspection and roster selection remain available during combat effects.
+    if (before_arrow_impact_ || showing_spell_resolution())
     {
         if (key.is_valid())
         {
@@ -4469,8 +4476,10 @@ void CombatView::refresh()
     const bool loaded = demo_ && demo_->has_combat();
     static const Snapshot none;
     const auto &s = loaded ? visible_combat() : none;
+    const bool resolving_spell = showing_spell_resolution();
     static const std::vector<Command> no_commands;
-    const auto &offered = loaded && !before_arrow_impact_ ? demo_.legal_commands() : no_commands;
+    const auto &offered =
+        loaded && !before_arrow_impact_ && !resolving_spell ? demo_.legal_commands() : no_commands;
     const auto aimed_spell =
         std::ranges::find_if(offered,
                              [](const Command &command)
@@ -4506,11 +4515,15 @@ void CombatView::refresh()
     }
     bool player = false;
     // A Quick member's turn is the computer's: none of its controls show.
-    const bool computer = loaded && quick_turn(s);
+    const bool computer = loaded && !resolving_spell && quick_turn(s);
     String turn = !demo_                    ? i18n::text(N_("Unable to load rules"))
                   : demo_->status().empty() ? String()
                                             : i18n::text(demo_->status());
-    if (loaded && s.outcome == Outcome::ongoing)
+    if (resolving_spell)
+    {
+        turn = i18n::format(N_("Round {round} / Resolving spell"), {{"round", s.round}});
+    }
+    else if (loaded && s.outcome == Outcome::ongoing)
     {
         for (const auto &a : s.combatants)
         {
@@ -4529,7 +4542,7 @@ void CombatView::refresh()
             }
         }
     }
-    if (loaded && s.outcome != Outcome::ongoing)
+    if (loaded && !resolving_spell && s.outcome != Outcome::ongoing)
     {
         turn = i18n::text(s.outcome == Outcome::victory ? N_("Victory")
                           : s.outcome == Outcome::fled  ? N_("Your party flees the battle.")
@@ -4553,7 +4566,7 @@ void CombatView::refresh()
     {
         selected_ = s.actor;
     }
-    if (loaded)
+    if (loaded && !resolving_spell)
     {
         last_actor_ = s.actor;
     }
@@ -5375,7 +5388,8 @@ void CombatView::draw_view()
                                                                                     : &*found);
                 entry["selected"] = id == selected_;
                 entry["rank_order"] = starting_rank_order_[slot];
-                if (id == snapshot.actor && snapshot.outcome == Outcome::ongoing)
+                if (id == snapshot.actor && snapshot.outcome == Outcome::ongoing &&
+                    !showing_spell_resolution())
                 {
                     entry["acting"] =
                         i18n::text(snapshot.reaction_pending ? N_("Reaction") : N_("Acting"));
@@ -5452,8 +5466,8 @@ Dictionary CombatView::battlefield_visuals()
                                        });
     if (selected != s.combatants.end() && !selected->dead)
     {
-        if (!before_arrow_impact_ && show_moves_ && selected_ == s.actor && !aims_square(mode_) &&
-            mode_ != "aim_shot")
+        if (!before_arrow_impact_ && !showing_spell_resolution() && show_moves_ &&
+            selected_ == s.actor && !aims_square(mode_) && mode_ != "aim_shot")
         {
             for (const auto &move : demo_.move_previews())
             {
@@ -5820,6 +5834,7 @@ void CombatView::_process(double delta)
         {
             return;
         }
+        const bool was_resolving_spell = showing_spell_resolution();
         for (auto &cast : spell_casts_)
         {
             cast.elapsed += delta;
@@ -5841,6 +5856,14 @@ void CombatView::_process(double delta)
                               return cast.elapsed >= cast.seconds;
                           });
             required_node<Control>(*this, "BattlefieldScroll/Canvas").queue_redraw();
+        }
+        if (was_resolving_spell)
+        {
+            if (showing_spell_resolution())
+            {
+                return;
+            }
+            refresh();
         }
         if ((checking_ || expedition_check_) && !error_.empty())
         {
