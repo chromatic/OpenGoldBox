@@ -266,7 +266,7 @@ class Session final : public CombatSession
         }
     }
 
-    Snapshot snapshot() const override;
+    Snapshot build_snapshot() const override;
     std::vector<Command> legal_commands() const override;
     [[nodiscard]] std::optional<Command>
     quick_weapon_choice(const std::vector<Command> &offered) const override;
