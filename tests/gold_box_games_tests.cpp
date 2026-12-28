@@ -18233,6 +18233,21 @@ bool CensusWalk::run(GoldBoxGame game) const
         }
         return std::nullopt;
     };
+    // These routes use the original automatic weapon tactics in their
+    // scripted fights. Player Quick can choose weapons by hit chance; its
+    // decisions are covered by the focused Quick tests.
+    const auto native_quick =
+        [](const opengold::rules::CombatSession &battle, bool magic, opengold::Searching searching)
+    {
+        const auto offered = battle.legal_commands();
+        const std::string_view verb = magic ? "quick_magic" : "quick";
+        if (const auto command = std::ranges::find(offered, verb, &opengold::rules::Command::verb);
+            command != offered.end())
+        {
+            return *command;
+        }
+        return opengold::choose_quick_command(battle, magic, searching);
+    };
     // Whether the command begins a spell a player would not cast at iron
     // golems: fire (Fireball, Flame Strike, Meteor Swarm and the like) while
     // one stands on the other side, for fire heals it (EffIronGolem); and,
@@ -19516,19 +19531,19 @@ bool CensusWalk::run(GoldBoxGame game) const
                                      });
             if (sparing)
             {
-                held = opengold::choose_quick_command(battle, false, opengold::Searching::everyone);
+                held = native_quick(battle, false, opengold::Searching::everyone);
             }
-            auto chosen = held ? *held
-                          : member
-                              ? opengold::choose_quick_command(
-                                    battle,
-                                    (native_finale ? false
-                                     : earned_dark_queen
-                                         ? actor->name.starts_with("magic_user")
-                                         : tactic != 1 || actor->name.starts_with("magic_user")),
-                                    opengold::Searching::everyone)
-                              : opengold::choose_demo_command(battle, opengold::Searching::everyone,
-                                                              opengold::default_difficulty);
+            auto chosen =
+                held ? *held
+                : member
+                    ? native_quick(battle,
+                                   (native_finale ? false
+                                    : earned_dark_queen
+                                        ? actor->name.starts_with("magic_user")
+                                        : tactic != 1 || actor->name.starts_with("magic_user")),
+                                   opengold::Searching::everyone)
+                    : opengold::choose_demo_command(battle, opengold::Searching::everyone,
+                                                    opengold::default_difficulty);
             // A Secret or Pools of Darkness player casts no spell on iron golems that
             // heals them or does nothing to them (wasted_on_golems), as the
             // Quick computer would, whatever its tactic: the member fights
@@ -19538,8 +19553,7 @@ bool CensusWalk::run(GoldBoxGame game) const
                                      earned_death_knights;
             if (member && iron_golems && wasted_on_golems(state, chosen))
             {
-                chosen =
-                    opengold::choose_quick_command(battle, false, opengold::Searching::everyone);
+                chosen = native_quick(battle, false, opengold::Searching::everyone);
                 // Lightning slows an iron golem (EffIronGolem): a member with
                 // Lightning Bolt casts it at one instead.
                 if (const auto bolt = lightning_at_golems(battle))
@@ -19706,8 +19720,7 @@ bool CensusWalk::run(GoldBoxGame game) const
                 const auto next =
                     chosen ? *chosen
                     : member
-                        ? opengold::choose_quick_command(fighting, true,
-                                                         opengold::Searching::everyone)
+                        ? native_quick(fighting, true, opengold::Searching::everyone)
                         : opengold::choose_demo_command(fighting, opengold::Searching::everyone,
                                                         opengold::default_difficulty);
                 if (!combat.submit(next))
@@ -19769,8 +19782,7 @@ bool CensusWalk::run(GoldBoxGame game) const
                 const auto next =
                     chosen ? *chosen
                     : member
-                        ? opengold::choose_quick_command(fighting, true,
-                                                         opengold::Searching::everyone)
+                        ? native_quick(fighting, true, opengold::Searching::everyone)
                         : opengold::choose_demo_command(fighting, opengold::Searching::everyone,
                                                         opengold::default_difficulty);
                 if (font_retreat && std::getenv("OPENGOLD_FIGHT_CELLS"))

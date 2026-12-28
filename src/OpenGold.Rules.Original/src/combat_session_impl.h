@@ -1291,7 +1291,13 @@ class Session final : public rules::CombatSession
     void toggle_readied(Fighter &f, std::size_t index);
     void conjure_hammer(Fighter &caster);
     void settle_hammers();
-    void equip_best(Fighter &f);
+    bool equip_for_quick(Fighter &f);
+    [[nodiscard]] int attack_armor(const Fighter &attacker, const Fighter &defender,
+                                   bool from_behind, bool backstab) const;
+    [[nodiscard]] bool can_backstab(const Fighter &attacker, const Fighter &defender) const;
+    [[nodiscard]] AttackModifiers weapon_modifiers(const Fighter &attacker,
+                                                   const Fighter &defender) const;
+    void equip_best(Fighter &f, std::optional<std::size_t> preferred = std::nullopt);
     [[nodiscard]] int weapon_priority(const Fighter &f, const Held &weapon, int other_hands) const;
     void next_actor();
     void end_round();
@@ -1631,7 +1637,7 @@ class Session final : public rules::CombatSession
     void end_fight_by_escape(const Fighter &escaped);
     // The original's AI (combatai.pas).
     // A party member on Quick casts only with Quick magic on (`magic`).
-    void ai_turn(Fighter &f, bool magic);
+    void ai_turn(Fighter &f, bool magic, bool accurate_weapons);
     bool ai_use_item(Fighter &f);
     bool ai_cast(Fighter &f, bool magic);
     // The best aims found so far for area spells a party-side caster weighs
@@ -1663,7 +1669,7 @@ class Session final : public rules::CombatSession
     bool acquire_target(Fighter &f, int range, TargetChoice choice, TargetLock held);
     [[nodiscard]] std::vector<EntityId> enemies_within(const Fighter &f, int range,
                                                        bool sight) const;
-    bool ai_move_attack(Fighter &f);
+    bool ai_move_attack(Fighter &f, bool accurate_weapons);
     bool ai_step(Fighter &f, int &last_direction, int &stuck);
     bool take_ai_step(Fighter &f, int direction, int &last_direction);
     bool can_step(const Fighter &f, int direction, bool &edge) const;

@@ -13480,6 +13480,83 @@ void a_blast_waits()
           "It goes off on its square when its rounds are up");
 }
 
+void quick_ranks_original_weapons_by_accuracy()
+{
+    namespace bit = por::item_property;
+    constexpr int sword_slot = 18, bow_slot = 44;
+    auto record = kobold_record();
+    record.race = 6;
+    record.item_limit = 255;
+    record.base_thac0 = 19;
+    record.current.hit_points_raw = record.max_hit_points = 100;
+    std::vector<por::ItemTemplate> types(45);
+    auto &sword_type = types[sword_slot];
+    sword_type.hands = 1;
+    sword_type.class_restrictions = 255;
+    sword_type.properties = bit::strength_bonus;
+    sword_type.small_medium_damage = sword_type.large_damage = {2, 12, 0};
+    auto &bow_type = types[bow_slot];
+    bow_type.hands = 2;
+    bow_type.class_restrictions = 255;
+    bow_type.range = 8;
+    bow_type.rate_of_fire = 2;
+    bow_type.properties = bit::fires_arrows | bit::fires_ammunition | bit::dexterity_missile;
+    bow_type.small_medium_damage = bow_type.large_damage = {1, 4, 0};
+    for (const auto &[more_accurate, adjacent, cursed] :
+         {std::array{true, false, false}, std::array{false, false, false},
+          std::array{true, true, false}, std::array{true, false, true}})
+    {
+        por::ItemRecord sword;
+        sword.type = sword_slot;
+        sword.readied_raw = 1;
+        sword.cursed_raw = cursed ? 1 : 0;
+        sword.magic_bonus = more_accurate ? 0 : 3;
+        por::ItemRecord bow;
+        bow.type = bow_slot;
+        bow.magic_bonus = more_accurate ? 3 : 0;
+        sword.stack_size = bow.stack_size = 1;
+        sword.write_item_fields();
+        bow.write_item_fields();
+        const std::array<original::CarriedItem, 2> gear{{{sword, sword_type}, {bow, bow_type}}};
+        auto archer = original::combatant_from_record(record, gear);
+        archer.initiative_bonus = 20;
+        const auto enemy = adjacent ? rules::Cell{3, 2} : rules::Cell{5, 2};
+        auto armored = creature(100);
+        armored.armor_class = armored.rear_armor_class = -5;
+        auto exposed = creature(100);
+        exposed.armor_class = exposed.rear_armor_class = 10;
+        auto encounter = arrange(
+            {{"Fighter", rules::Side::party, {2, 2}, archer},
+             {"Armored", rules::Side::opposition, enemy, armored},
+             {"Exposed", rules::Side::opposition, {6, 3}, exposed}},
+            4, {}, 100, GoldBoxGame::pool_of_radiance, false, false,
+            [&](rules::Encounter &battle)
+            {
+                auto &member = battle.participants.front();
+                member.character_record = original::encode_fight_record(record);
+                member.inventory = {{7, por::original_item_key(sword), 1, 0, "Sword"},
+                                    {8, por::original_item_key(bow), 1, -1, "Bow"}};
+            },
+            types);
+        until_turn_of(*encounter.session, "Fighter");
+        const auto exposed_id = view_of(encounter.session->snapshot(), "Exposed").id;
+        check(encounter.session->submit(choose_quick_command(*encounter.session, false)),
+              "The Original Quick turn is legal");
+        const bool shot = !encounter.session->projectile_cues().empty();
+        check(shot == (more_accurate && !adjacent && !cursed),
+              "Original Quick weighs hit chance, adjacent melee, and a cursed readied weapon "
+              "(more accurate bow " +
+                  std::to_string(more_accurate) + ", adjacent hostile " + std::to_string(adjacent) +
+                  ", cursed sword " + std::to_string(cursed) + ", fired " + std::to_string(shot) +
+                  ")");
+        if (shot)
+        {
+            check(encounter.session->projectile_cues().front().target == exposed_id,
+                  "Original Quick shoots at the target it has the best chance of hitting");
+        }
+    }
+}
+
 // The fight the original rules' combat view check plays (tests/
 // original_combat_view_tests.gd): a magic-user's Fire Shield coming due,
 // its flames to choose, and a Delayed Blast Fireball to cast.
@@ -15117,6 +15194,7 @@ int main()
         a_giant_bane_weapon_bites_giants();
         a_blast_waits();
         write_view_fixture();
+        quick_ranks_original_weapons_by_accuracy();
         sleep_takes_the_weak();
         sleep_follows_the_native_budget_and_target_order();
         charm_person_turns_a_foe();

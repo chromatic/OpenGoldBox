@@ -3841,6 +3841,7 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
             for (const auto &command : demo_.legal_commands())
             {
                 if (command.verb != "end" && command.verb != "weapon_select" &&
+                    !command.verb.starts_with("quick_accurate") &&
                     std::find(actions.begin(), actions.end(), command.verb) == actions.end())
                 {
                     actions.push_back(command.verb);

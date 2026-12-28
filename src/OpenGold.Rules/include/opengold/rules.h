@@ -1491,6 +1491,14 @@ class CombatSession
         return {};
     }
 
+    // An optional weapon policy for player characters on Quick. Native
+    // computer turns and modules without a separate policy keep their own AI.
+    [[nodiscard]] virtual std::optional<Command>
+    quick_weapon_choice(const std::vector<Command> &) const
+    {
+        return std::nullopt;
+    }
+
     virtual bool submit(const Command &command) = 0;
     // A member under the player's command attacks its own side, as the
     // original allowed once asked: `turning` (the party's companions and the
