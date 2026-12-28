@@ -7742,6 +7742,78 @@ void write_strong_fixture(const std::filesystem::path &save, const std::filesyst
                         encode_campaign(party, &trip.town, campaign_asset_identity(directory)));
 }
 
+void write_rank_loot_fixture(const std::filesystem::path &folder,
+                             const std::filesystem::path &directory)
+{
+    auto [party, town] = load_expedition(folder / "orcs-light-loot.ogs", directory);
+    const auto original_spoils = town.plan_treasure_pickup(false)(nullptr);
+    check(town.collect_treasure(town.snapshot().continue_ticket, original_spoils) > 0 &&
+              town.treasure_pile().empty(),
+          "Start the rank fixture at the open post-combat dialog with an empty pile");
+    auto state = party->checkpoint();
+    for (auto &member : state.roster)
+    {
+        member.character.replace_inventory({});
+        member.equipped.clear();
+        member.item_sources.clear();
+    }
+    party->restore(std::move(state));
+    party->remove(party->state().slots[5]);
+    const auto wizard = party->add_pc(knock_wizard());
+    check(party->state().slots[5] == wizard, "The party's only wizard is in the rear rank");
+
+    // Leave space for one dagger in front and two per rear member. The wizard
+    // also has room for the scroll.
+    constexpr unsigned dagger_weight = 10; // Coins of weight, one pound.
+    static constexpr std::array spare{
+        dagger_weight, 0U, 0U, 2 * dagger_weight, 2 * dagger_weight, 2 * dagger_weight + 5U};
+    por::Equipment dagger;
+    dagger.stored.type = 8;
+    dagger.base = town.resources()->item_templates.at(dagger.stored.type);
+    dagger.stored.magic_bonus = 1;
+    dagger.stored.stored_name = "Valuable dagger";
+    dagger.stored.weight = dagger_weight;
+    dagger.stored.value = 100;
+    dagger.stored.write_item_fields();
+    por::Equipment supplies;
+    supplies.stored.type = 250;
+    supplies.stored.stored_name = "Expedition supplies";
+    for (unsigned slot = 0; slot < spare.size(); ++slot)
+    {
+        const auto member = party->state().slots[slot];
+        supplies.stored.weight =
+            static_cast<std::uint16_t>(party->carrying_capacity(member) * 10U - spare[slot]);
+        supplies.stored.write_item_fields();
+        party->take_item(member, supplies);
+    }
+    auto cheap = dagger;
+    cheap.stored.magic_bonus = 0;
+    cheap.stored.stored_name = "Plain dagger";
+    cheap.stored.value = 2;
+    cheap.stored.write_item_fields();
+    check(party->appraise_loot(cheap, {}).value < party->appraise_loot(dagger, {}).value &&
+              !party->appraise_loot(dagger, {}).restricted,
+          "Any member can carry a valuable dagger, worth more than the plain dagger");
+    por::Equipment scroll;
+    scroll.stored.type = 61;
+    scroll.stored.stored_name = "Fireball scroll";
+    scroll.stored.effect_codes = {47, 0, 0};
+    scroll.stored.value = 1000;
+    scroll.stored.weight = 1;
+    scroll.stored.write_item_fields();
+    check(party->appraise_loot(scroll, {}).eligible == std::vector<MemberId>{wizard},
+          "Only the rear-rank wizard can use the Fireball scroll");
+    // Put the plain dagger first so a roster-order fill would leave better loot.
+    opengold::test::TourAccess::add_pile_item(town, cheap);
+    for (unsigned index = 0; index < 7; ++index)
+    {
+        opengold::test::TourAccess::add_pile_item(town, dagger);
+    }
+    opengold::test::TourAccess::add_pile_item(town, scroll);
+    write_campaign_file(folder / "orcs-rank-loot.ogs",
+                        encode_campaign(*party, &town, campaign_asset_identity(directory)));
+}
+
 void write_loot_fixture(const std::filesystem::path &folder, const std::filesystem::path &directory)
 {
     auto [party, town] = load_expedition(folder / "orcs-strong.ogs", directory);
@@ -7831,6 +7903,7 @@ void write_loot_fixture(const std::filesystem::path &folder, const std::filesyst
     opengold::test::TourAccess::add_pile_item(town, std::move(scroll));
     write_campaign_file(folder / "orcs-mixed-loot.ogs",
                         encode_campaign(*party, &town, campaign_asset_identity(directory)));
+    write_rank_loot_fixture(folder, directory);
 }
 
 // Saves for tests/playtest_slums.gd: the party in the Slums beside the

@@ -4,6 +4,7 @@ const BEFORE = "Before taking loot"
 const AFTER = "After taking loot"
 const MIXED = "Mixed loot fixture"
 const LIGHT = "Light loot fixture"
+const RANKS = "Both ranks loot fixture"
 const WITH_DIALOGUE = "Saved exploration dialogue"
 const SAVED_PASSAGE = "The watchman points toward the gate."
 
@@ -133,13 +134,41 @@ func reload_loot(label: String) -> void:
     if not town().visible:
         await press("PartyPanel/ActionRow2/Explore")
 
+func check_take_all_both_ranks(strict: bool) -> void:
+    await reload_loot(RANKS)
+    var loot: Tree = town().get_node("%LootItems")
+    require(loot.call("item_count") == 9, "The value and rank fixture has nine items")
+    town().get_node("%LootEligibleOnly").button_pressed = strict
+    await press("CampaignTown/%TakeAll")
+    await complete_take_all()
+    require(loot.call("item_count") == 1 and count_rows(loot, "Plain dagger") == 1,
+            "Take All collects the most valuable items and leaves the plain dagger")
+    var rows := town().get_node("%PartyList/Rows")
+    var panel := town().get_node("InventoryPanel")
+    var items: ItemList = panel.get_node("%Items")
+    var expected := [1, 0, 0, 2, 2, 2]
+    for slot in range(expected.size()):
+        var member := rows.get_node("Member%d" % slot)
+        require(member.is_visible_in_tree(), "Both ranks have three party members")
+        member.emit_signal("inventory_requested")
+        await settle()
+        require(panel.is_visible_in_tree(), "Open the assigned carrier's inventory")
+        var daggers := 0
+        var scrolls := 0
+        for row: PackedStringArray in items.get("_rows"):
+            daggers += int(row[0] == "Valuable dagger x1")
+            scrolls += int(row[0].begins_with("Fireball scroll x1"))
+        require(daggers == expected[slot] and scrolls == int(slot == 5),
+                "Member %d received %d daggers and %d scrolls" % [slot + 1, daggers, scrolls])
+        await press("CampaignTown/InventoryPanel/%Close")
+
 func run_checks() -> void:
     require(not fixture.is_empty(), "--slums-fixture required")
     var mixed := mixed_loot_fixture()
     require(FileAccess.file_exists(mixed), "--mixed-loot-fixture required")
     var path := slot_path(SLOT)
     DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-    for slot in [SLOT, BEFORE, AFTER, MIXED, LIGHT, WITH_DIALOGUE, "Quick save"]:
+    for slot in [SLOT, BEFORE, AFTER, MIXED, LIGHT, RANKS, WITH_DIALOGUE, "Quick save"]:
         for suffix in ["", ".bak"]:
             var saved: String = slot_path(slot) + suffix
             originals[saved] = FileAccess.get_file_as_bytes(saved) if FileAccess.file_exists(saved) else null
@@ -156,6 +185,9 @@ func run_checks() -> void:
     file = FileAccess.open(slot_path(LIGHT), FileAccess.WRITE)
     file.store_buffer(FileAccess.get_file_as_bytes(light))
     file.close()
+    var ranks := mixed.get_base_dir().path_join("orcs-rank-loot.ogs")
+    require(DirAccess.copy_absolute(ranks, slot_path(RANKS)) == OK,
+            "Load the fixture where the rear rank has carrying capacity")
     var dialogue_fixture := fixture.get_base_dir().path_join("orcs-with-dialogue.ogs")
     require(FileAccess.file_exists(dialogue_fixture), "The saved-dialogue fixture is required")
     file = FileAccess.open(slot_path(WITH_DIALOGUE), FileAccess.WRITE)
@@ -256,6 +288,8 @@ func run_checks() -> void:
     await check_take_all(false, total)
     await reload_loot(MIXED)
     await check_take_all(true, total)
+    await check_take_all_both_ranks(false)
+    await check_take_all_both_ranks(true)
     restore_files()
     print("Loot save UI passed")
     quit(0)
