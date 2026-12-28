@@ -1052,11 +1052,13 @@ func asks_to_stay() -> bool:
 func inn_dialog() -> Window:
 	return town().get_node("InnRestDialog")
 
-func check_inn_controls() -> void:
+func check_inn_controls(change_options: bool) -> void:
 	var window := inn_dialog()
 	if not window.visible or not window.exclusive or town().get_node("RestDialog").visible:
 		bug("lodging does not open its own modal rest dialog", dialogue())
 		return
+	if window.gui_get_focus_owner() != window.get_node("Content/Actions/Confirm"):
+		bug("the Rest button does not have initial keyboard focus", str(window.gui_get_focus_owner()))
 	# The only choices the inn presents apply to the party as a whole.
 	for control in ["Members", "Cast", "Use"]:
 		if window.find_child(control, true, false):
@@ -1072,6 +1074,8 @@ func check_inn_controls() -> void:
 	var minutes: SpinBox = window.get_node("Content/WakeTime/Minute")
 	if not wake.button_pressed or hours.disabled or hours.get_selected_id() != 8 or minutes.value != 0.0 or not window.get_node("Content/Opening").text.contains("no shop schedule"):
 		bug("the inn does not enable the labeled New Phlan wake time", window.get_node("Content/Opening").text)
+	if not change_options:
+		return
 	hours.select(3)
 	hours.item_selected.emit(3)
 	await settle()
@@ -1112,8 +1116,17 @@ func check_inn(x: int, y: int, party: String) -> void:
 		bug("the inn cannot be entered again after declining", "at " + town().get_node("%Coordinates").text + " '" + dialogue() + "'")
 		return
 	await choose("YES")
-	await check_inn_controls()
-	await press("CampaignTown/InnRestDialog/Content/Actions/Confirm")
+	await check_inn_controls(false)
+	var window := inn_dialog()
+	for down in [true, false]:
+		var enter := InputEventKey.new()
+		enter.keycode = KEY_ENTER
+		enter.pressed = down
+		window.push_input(enter)
+	await settle()
+	if window.visible:
+		bug("one press of Return does not begin rest with the defaults", dialogue())
+		return
 	await answer_until_street()
 	check_outward_exit("finishing an inn rest", door_side)
 	if not seen_text.contains("The party is fully healed."):
@@ -1141,7 +1154,7 @@ func check_inn(x: int, y: int, party: String) -> void:
 		bug("the inn cannot be entered again after a night", "at " + town().get_node("%Coordinates").text + " '" + dialogue() + "'")
 		return
 	await choose("YES")
-	await check_inn_controls()
+	await check_inn_controls(true)
 	await press("CampaignTown/InnRestDialog/Content/Actions/Confirm")
 	await answer_until_street()
 	check_outward_exit("finishing a second inn rest", door_side)

@@ -159,7 +159,7 @@ void RolfTourView::show_inn_rest()
                                {{"time", String(time.c_str())}}));
     update_inn_rest();
     window.popup_centered();
-    mode.grab_focus();
+    required_node<Button>(content, "Actions/Confirm").grab_focus();
 }
 
 opengold::InnRestRequest RolfTourView::inn_rest_request() const
