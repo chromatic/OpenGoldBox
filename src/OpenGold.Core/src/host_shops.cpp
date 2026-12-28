@@ -312,6 +312,14 @@ bool RolfTourSession::appraise_at_shop(std::uint64_t ticket)
     return true;
 }
 
+void RolfTourSession::trade_item(MemberId donor, std::uint64_t item, MemberId recipient)
+{
+    const auto before = auto_equip_ ? held_items() : HeldItems{};
+    campaign_->trade_item(donor, item, recipient);
+    snapshot_.gear_changes.clear();
+    equip_gained(before);
+}
+
 TownServiceHost::HeldItems RolfTourSession::held_items() const
 {
     HeldItems held;

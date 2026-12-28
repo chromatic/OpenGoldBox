@@ -141,6 +141,7 @@ class RolfTourSession final : private TourHost
     // spending anything.
     void teleport(opengold::MemberId caster, const std::string &action, unsigned map);
     void join_scrolls(MemberId reader, std::uint64_t item);
+    void trade_item(MemberId donor, std::uint64_t item, MemberId recipient);
     CampCasting read_scroll_outside_combat(opengold::MemberId reader, std::uint64_t item,
                                            opengold::MemberId patient, std::string_view action);
     // A spell cast outside combat while exploring, `action` its camp action,
@@ -163,7 +164,7 @@ class RolfTourSession final : private TourHost
 
     // Auto-equip (EQUIP-1), from the game's settings: nothing for off, or
     // whether an unidentified magic item is put on. It applies to the items
-    // bought and found from then on.
+    // bought, found and received in trades from then on.
     void set_auto_equip(std::optional<opengold::UnidentifiedMagic> auto_equip) noexcept;
     // Secret of the Silver Blades' mines after the mayor's thanks, from the
     // game's settings (Secret's mines): false lets them turn dangerous again,

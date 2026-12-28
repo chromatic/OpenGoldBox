@@ -4,12 +4,14 @@ const SLOT := "Original inventory control test"
 var fixture_dir := ""
 var game := ""
 var scribe := false
+var shop_trade := false
 var ua_design := ""
 
 func _initialize() -> void:
     for arg in OS.get_cmdline_user_args():
         if arg.begins_with("--inventory-fixtures="): fixture_dir = arg.trim_prefix("--inventory-fixtures=")
         if arg == "--scribe": scribe = true
+        if arg == "--shop-trade": shop_trade = true
         if arg.begins_with("--ua-design="): ua_design = arg.trim_prefix("--ua-design=")
         if arg.begins_with("--game="): game = arg.trim_prefix("--game=")
     call_deferred("run_checks")
@@ -24,7 +26,7 @@ func press(button: Button) -> void:
     await settle()
 
 func run_checks() -> void:
-    var source := fixture_dir.path_join(game + ".ogs")
+    var source := fixture_dir.path_join(game + ("-shop-trade" if shop_trade else "") + ".ogs")
     if not FileAccess.file_exists(source):
         print("Original inventory controls skipped: ", game, " is not installed")
         quit(0)
@@ -57,6 +59,12 @@ func run_checks() -> void:
     await press(current_scene.get_node("PartyPanel/ActionRow2/Explore"))
     var town := current_scene.get_node("CampaignTown")
     var rows: Node = town.get_node("%PartyList/Rows")
+    if shop_trade:
+        await check_shop_trade(town, rows)
+        restore_files()
+        print("Original shop trade passed")
+        quit(0)
+        return
     var selected := rows.get_children().filter(func(row: Node) -> bool:
         return row is Button and row.visible and row.theme_type_variation == &"SelectedMemberRow")
     require(selected.size() == 1, "The saved party reopens with its selected member")
@@ -121,6 +129,74 @@ func run_checks() -> void:
     restore_files()
     print("Original inventory controls passed: ", game)
     quit(0)
+
+func check_shop_trade(town: Node, rows: Node) -> void:
+    await press(town.get_node("%Forward"))
+    for step in range(20):
+        if town.get_node("%LeaveShop").is_visible_in_tree(): break
+        var choices: ItemList = town.get_node("%Choices")
+        if choices.is_visible_in_tree() and choices.item_count:
+            choices.select(0)
+            choices.item_selected.emit(0)
+        var advance: Button = town.get_node("%Continue")
+        if advance.is_visible_in_tree() and not advance.disabled:
+            await press(advance)
+        else:
+            await settle()
+    require(town.get_node("%LeaveShop").is_visible_in_tree(), "Enter the shop before trading")
+    var menu := current_scene.get_node("GameMenu")
+    var auto_equip: OptionButton = menu.get_node("Options/Gameplay/Scroll/Page/Choices/AutoEquip")
+    var panel: Control = town.get_node("InventoryPanel")
+    var items: ItemList = panel.get_node("%Items")
+    var mage: Button = rows.get_node("Member2")
+    var unarmored_ac := int(mage.get_node("ArmorClass").text.trim_prefix("AC "))
+    for enabled in [false, true]:
+        var option := 0 if enabled else 1
+        auto_equip.select(option)
+        auto_equip.item_selected.emit(option)
+        menu.emit_signal("closed")
+        rows.get_node("Member0").emit_signal("inventory_requested")
+        await settle()
+        require(panel.get_node("%Sell").is_visible_in_tree(), "Trade from the shop inventory")
+        var bracers := bracers_row(items)
+        require(bracers >= 0, "The giver carries the identified Bracers AC 6")
+        if not enabled:
+            await trade_bracers(panel, items, bracers, 1)
+            require(bracers_row(items) >= 0 and panel.get_node("%Status").text.contains("Inventory is full"),
+                "A refused trade explains the full pack and keeps the bracers")
+        await trade_bracers(panel, items, bracers, 2)
+        require(bracers_row(items) == -1, "The bracers leave the giver after a successful trade")
+        await press(panel.get_node("%Close"))
+        mage.emit_signal("inventory_requested")
+        await settle()
+        bracers = bracers_row(items)
+        require(bracers >= 0 and items.item_count == 1, "The recipient gets the same bracers once")
+        var shown: PackedStringArray = items.get("_rows")[bracers]
+        require(shown[2] == ("Equipped" if enabled else "Not equipped"),
+            "Trade respects the game's Auto-Equip setting: " + shown[2])
+        var armor: String = mage.get_node("ArmorClass").text
+        require(int(armor.trim_prefix("AC ")) == unarmored_ac - (4 if enabled else 0),
+            "Readied Bracers AC 6 improve the unarmored magic-user's Armor Class: %d to %s" % [unarmored_ac, armor])
+        if not enabled:
+            await trade_bracers(panel, items, bracers, 0)
+        await press(panel.get_node("%Close"))
+
+func bracers_row(items: ItemList) -> int:
+    var rows: Array = items.get("_rows")
+    return rows.find_custom(func(row: PackedStringArray) -> bool: return row[0] == "Bracers AC 6 x1")
+
+func trade_bracers(panel: Control, items: ItemList, row: int, recipient_slot: int) -> void:
+    items.select(row)
+    items.item_selected.emit(row)
+    var trade: MenuButton = panel.get_node("%Trade")
+    require(not trade.disabled, "Trade is available for carried bracers")
+    trade.show_popup()
+    await settle()
+    var menu := trade.get_popup()
+    require(menu.get_item_index(recipient_slot) >= 0, "The recipient is offered in the Trade menu")
+    menu.id_pressed.emit(recipient_slot)
+    menu.hide()
+    await settle()
 
 func choice_for(actions: OptionButton, entry: String) -> int:
     for index in range(actions.item_count):

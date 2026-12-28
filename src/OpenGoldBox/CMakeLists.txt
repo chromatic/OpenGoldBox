@@ -1194,6 +1194,12 @@ if(OPENGOLD_BUILD_TESTS)
             FIXTURES_REQUIRED "godot_project;original_inventory_controls"
             SKIP_REGULAR_EXPRESSION "Skipped: |Original inventory controls skipped")
     endforeach()
+    opengold_settings_check(original_shop_trade original_inventory_controls_tests
+        "Original shop trade passed"
+        "-DARGS=--game=POOLRAD\;--rules=original\;--shop-trade\;--inventory-fixtures=${CMAKE_BINARY_DIR}/original-inventory-fixtures")
+    set_tests_properties(opengold_godot_original_shop_trade PROPERTIES
+        FIXTURES_REQUIRED "godot_project;original_inventory_controls"
+        SKIP_REGULAR_EXPRESSION "Skipped: |Original inventory controls skipped")
     add_test(NAME opengold_scribe_control_fixtures COMMAND opengold_original_creation_tests
         --write-scribe-fixtures "${CMAKE_BINARY_DIR}/original-scribe-fixtures" "${OPENGOLD_UA_DESIGN_FIXTURE}")
     set_tests_properties(opengold_scribe_control_fixtures PROPERTIES

@@ -636,6 +636,65 @@ void write_control_fixture(GoldBoxGame game, const std::filesystem::path &folder
     check(out.good(), "The Godot inventory fixture is written");
 }
 
+void write_shop_trade_fixture(const std::filesystem::path &folder,
+                              const std::filesystem::path &fixture_folder,
+                              por::RolfTourSession &world, CampaignParty &party,
+                              const std::shared_ptr<const rules::CharacterRules> &creation,
+                              MemberId donor)
+{
+    CharacterCreator mage(creation, 25);
+    mage.select(rules::CreationField::race, "human");
+    mage.select(rules::CreationField::character_class, "magic_user");
+    mage.name("Recipient");
+    test::walk_original_creation(mage);
+    const auto recipient = party.add_pc(mage.create_character());
+    check(party.member(recipient).equipped.empty(), "The magic-user starts without armor");
+
+    por::Equipment bracers;
+    bracers.stored.type = 77; // Pool's Bracers, separate from its gauntlets.
+    bracers.stored.magic_bonus = 4;
+    bracers.stored.weight = 1;
+    bracers.stored.value = 100;
+    bracers.decoded_name = "Bracers AC 6";
+    bracers.stored.write_item_fields();
+    bracers.base = world.resources()->item_templates.at(bracers.stored.type);
+    party.take_item(donor, bracers);
+    const auto full_pack = party.state().slots[1];
+    por::Equipment filler;
+    filler.stored.type = 36;
+    filler.stored.weight = 1;
+    filler.stored.stored_name = "Pack filler";
+    filler.stored.write_item_fields();
+    filler.base = world.resources()->item_templates.at(filler.stored.type);
+    for (unsigned index = 0; index < 16; ++index)
+    {
+        party.take_item(full_pack, filler);
+    }
+
+    // Start on the street square outside Ashforge Arms (13, 8).
+    for (const auto facing : {por::MapDirection::north, por::MapDirection::east,
+                              por::MapDirection::south, por::MapDirection::west})
+    {
+        const auto x = static_cast<unsigned>(13 - por::step_x(facing));
+        const auto y = static_cast<unsigned>(8 - por::step_y(facing));
+        const auto &street = world.map().at(x, y);
+        const auto side = por::index(facing);
+        if (street.event_number() != 0 || street.doors[side] > 1 ||
+            (street.walls[side] && !street.doors[side]))
+        {
+            continue;
+        }
+        test::TourAccess::place(world, {x, y, facing});
+        const auto saved = encode_campaign(party, &world, campaign_asset_identity(folder),
+                                           GoldBoxGame::pool_of_radiance);
+        std::ofstream out(fixture_folder / "POOLRAD-shop-trade.ogs", std::ios::binary);
+        out << saved;
+        check(out.good(), "The shop trade fixture is written");
+        return;
+    }
+    check(false, "The shop trade fixture has a street entrance");
+}
+
 void appraisal(GoldBoxGame game, const std::filesystem::path &fixture_folder)
 {
     const auto folder = test::installed_game_folder(game);
@@ -662,6 +721,10 @@ void appraisal(GoldBoxGame game, const std::filesystem::path &fixture_folder)
     {
         party->add_pc(creator.create_character());
         write_control_fixture(game, folder, fixture_folder, world, party, buyer);
+        if (game == GoldBoxGame::pool_of_radiance)
+        {
+            write_shop_trade_fixture(folder, fixture_folder, world, *party, creation, buyer);
+        }
         return;
     }
     acquisitions_respect_the_native_record_cap(game, world, party, buyer);

@@ -1945,7 +1945,7 @@ void RolfTourView::trade_item_to(std::int64_t slot)
                     "This scroll is marked for scribing. Choose the recipient again to trade it.")));
             return;
         }
-        campaign_->trade_item(donor, item, recipient);
+        dax_session().trade_item(donor, item, recipient);
         refresh_inventory();
         refresh();
     }
