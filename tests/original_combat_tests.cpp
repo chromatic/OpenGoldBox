@@ -4679,6 +4679,258 @@ void mage_returns_to_finish_its_spell()
           "Only completing the cast spends the memorized Fireball and ends its turn");
 }
 
+using original::ClassSlot;
+constexpr int fireball_spell = 47, cure_light_wounds = 3;
+
+// A spell with a casting time, its target chosen before it begins (#1251).
+std::optional<rules::Command> planned_cast(const rules::CombatSession &session, int spell)
+{
+    const auto commands = session.legal_commands();
+    const auto cast = std::ranges::find_if(commands,
+                                           [spell](const rules::Command &command)
+                                           {
+                                               return command.verb == "cast_at" &&
+                                                      command.item == static_cast<unsigned>(spell);
+                                           });
+    return cast == commands.end() ? std::nullopt : std::optional{*cast};
+}
+
+// The monsters fight and the party only waits, until the round or the fight is
+// over or the condition holds.
+void wait_out(rules::CombatSession &session, const std::function<bool()> &done)
+{
+    const auto round = session.snapshot().round;
+    play_until(
+        session,
+        [&](const std::string &)
+        {
+            const auto state = session.snapshot();
+            const auto acting =
+                std::ranges::find(state.combatants, state.actor, &rules::CombatantView::id);
+            return order(session, acting->side == rules::Side::opposition ? "quick" : "end");
+        },
+        [&]
+        {
+            return done() || session.snapshot().round != round;
+        });
+}
+
+// A Mage whose turn it is, about to cast its Fireball at the Orc's square.
+Fight fight_before_a_fireball(rules::Cell orc, std::uint64_t seed)
+{
+    auto fight =
+        arrange({{"Mage", rules::Side::party, {1, 2}, caster(ClassSlot::magic_user, 5, {47})},
+                 {"Vanguard", rules::Side::party, {1, 5}, creature(100)},
+                 {"Orc", rules::Side::opposition, orc, creature(100)}},
+                seed);
+    until_turn_of(*fight.session, "Mage");
+    return fight;
+}
+
+constexpr rules::Cell distant_orc{6, 2}, orc_beside_the_mage{2, 2};
+
+void choose_the_fireballs_square(rules::CombatSession &session, rules::Cell square)
+{
+    check(session.submit(*planned_cast(session, fireball_spell)), "The target is chosen first");
+    check(session.submit(*aim_at_cell(session, square)), "The Mage aims Fireball and begins it");
+}
+
+// The seed of a fight in which the Fireball goes off, or is lost to a blow.
+std::uint64_t fireball_seed(rules::Cell orc, std::string_view outcome)
+{
+    for (std::uint64_t seed = 1; seed < 400; ++seed)
+    {
+        auto fight = fight_before_a_fireball(orc, seed);
+        auto &session = *fight.session;
+        const auto round = session.snapshot().round;
+        choose_the_fireballs_square(session, orc);
+        bool vanguard_waited = false;
+        wait_out(session,
+                 [&]
+                 {
+                     const bool over = logged(session, outcome) > 0;
+                     vanguard_waited |= !over && actor_name(session) == "Vanguard";
+                     return over;
+                 });
+        if (logged(session, outcome) == 1 && session.snapshot().round == round && vanguard_waited)
+        {
+            return seed;
+        }
+    }
+    check(false, "Some fight ends so: " + std::string(outcome));
+    return 0;
+}
+
+// Its target chosen as it begins, a delayed spell goes off by itself when its
+// caster's initiative comes up again: no second turn and no second choice.
+void a_chosen_target_waits_for_the_spell()
+{
+    constexpr std::string_view casts = "{name} casts {spell}.";
+    auto fight = fight_before_a_fireball(distant_orc, fireball_seed(distant_orc, casts));
+    auto &session = *fight.session;
+    const auto turn = session.snapshot();
+    check(session.submit(*planned_cast(session, fireball_spell)) && aim_at_cell(session, {6, 2}) &&
+              !offered(session, "guard") && !offered(session, "delay") && !offered(session, "end"),
+          "Before it begins, only its target is asked for");
+    check(fight.module->restore(session.save())->save() == session.save(),
+          "A fight saves while the target is being chosen");
+    check(session.submit(order(session, "cast_cancel")) && offered(session, "guard") &&
+              session.snapshot().actor == turn.actor &&
+              left_by_fight(session, "Mage").spells == std::vector{fireball_spell},
+          "Not casting gives the turn back, nothing spent");
+
+    choose_the_fireballs_square(session, distant_orc);
+    check(actor_name(session) != "Mage" && logged(session, casts) == 0 &&
+              logged(session, "{name} begins casting {spell}.") == 1 &&
+              view_of(session.snapshot(), "Orc").hit_points == 100,
+          "The Mage begins casting and others act");
+    const auto restored = fight.module->restore(session.save());
+    for (auto *played : {&session, restored.get()})
+    {
+        bool mage_asked = false;
+        bool cued = false;
+        wait_out(*played,
+                 [&]
+                 {
+                     mage_asked |= actor_name(*played) == "Mage";
+                     const auto cues = played->spell_cues();
+                     cued |= cues.size() == 1 && cues[0].spell == "Fireball" &&
+                             cues[0].caster == view_of(played->snapshot(), "Mage").id &&
+                             cues[0].aim == distant_orc && !cues[0].area.empty();
+                     return logged(*played, casts) > 0;
+                 });
+        check(!mage_asked && cued && logged(*played, casts) == 1 &&
+                  view_of(played->snapshot(), "Orc").hit_points < 100 &&
+                  left_by_fight(*played, "Mage").spells.empty() &&
+                  played->snapshot().round == turn.round,
+              "Fireball goes off once in the same round, asking nothing more");
+        wait_out(*played,
+                 [&]
+                 {
+                     mage_asked |= actor_name(*played) == "Mage";
+                     return false;
+                 });
+        check(!mage_asked || played->snapshot().round != turn.round,
+              "The Mage has no other turn that round");
+    }
+    check(restored->save() == session.save(), "A saved fight keeps the chosen target");
+}
+
+void a_blow_still_loses_a_spell_with_a_chosen_target()
+{
+    constexpr std::string_view loses = "{name} loses a spell.";
+    auto fight =
+        fight_before_a_fireball(orc_beside_the_mage, fireball_seed(orc_beside_the_mage, loses));
+    auto &session = *fight.session;
+    choose_the_fireballs_square(session, orc_beside_the_mage);
+    wait_out(session,
+             []
+             {
+                 return false;
+             });
+    check(logged(session, loses) == 1 && logged(session, "{name} casts {spell}.") == 0 &&
+              left_by_fight(session, "Mage").spells.empty() &&
+              view_of(session.snapshot(), "Orc").hit_points == 100,
+          "A blow before its initiative loses the spell and its memorized copy");
+}
+
+// A Cleric whose turn it is, about to cure the wounded Friend beside it.
+Fight fight_before_a_cure(std::uint64_t seed)
+{
+    auto wounded = creature(100);
+    wounded.hit_points = 40;
+    auto fight = arrange(
+        {{"Cleric", rules::Side::party, {1, 2}, caster(ClassSlot::cleric, 5, {cure_light_wounds})},
+         {"Friend", rules::Side::party, {2, 2}, wounded},
+         {"Orc", rules::Side::opposition, {7, 7}, creature(100, 0)}},
+        seed);
+    until_turn_of(*fight.session, "Cleric");
+    return fight;
+}
+
+void begin_the_cure(rules::CombatSession &session)
+{
+    check(session.submit(*planned_cast(session, cure_light_wounds)) &&
+              session.submit(order(session, "aim", "Friend")),
+          "The Cleric begins Cure Light Wounds on its Friend");
+}
+
+// The seed of a fight in which the Friend acts before its cure goes off.
+std::uint64_t cure_seed()
+{
+    for (std::uint64_t seed = 1; seed < 400; ++seed)
+    {
+        auto fight = fight_before_a_cure(seed);
+        auto &session = *fight.session;
+        const auto round = session.snapshot().round;
+        begin_the_cure(session);
+        const bool friend_first =
+            actor_name(session) == "Friend" && logged(session, "{name} casts {spell}.") == 0;
+        wait_out(session,
+                 [&]
+                 {
+                     return logged(session, "{name} casts {spell}.") > 0;
+                 });
+        if (friend_first && logged(session, "{name} casts {spell}.") == 1 &&
+            session.snapshot().round == round)
+        {
+            return seed;
+        }
+    }
+    check(false, "In some fight the Friend acts before the cure");
+    return 0;
+}
+
+// A chosen target that has gone out of reach is asked for again as the spell
+// goes off, as the original asks for every one.
+void a_target_out_of_reach_is_chosen_again()
+{
+    auto fight = fight_before_a_cure(cure_seed());
+    auto &played = *fight.session;
+    begin_the_cure(played);
+    check(played.submit(order(played, "move", {}, rules::Cell{4, 2})) &&
+              played.submit(order(played, "end")),
+          "The Friend walks out of the Cleric's reach");
+    wait_out(played,
+             [&]
+             {
+                 return actor_name(played) == "Cleric";
+             });
+    check(actor_name(played) == "Cleric" && offered(played, "aim", "Cleric") &&
+              !offered(played, "aim", "Friend") && offered(played, "abort") &&
+              !offered(played, "guard") && !offered(played, "end"),
+          "The cure asks for another target and offers no ordinary turn");
+    check(played.submit(order(played, "aim", "Cleric")) &&
+              logged(played, "{name} casts {spell}.") == 1,
+          "It goes off at the new one");
+}
+
+void a_target_can_be_left_for_later()
+{
+    auto fight =
+        fight_before_a_fireball(distant_orc, fireball_seed(distant_orc, "{name} casts {spell}."));
+    auto &session = *fight.session;
+    check(session.submit(*planned_cast(session, fireball_spell)) &&
+              session.submit(order(session, "cast_later")),
+          "The Mage begins Fireball without a target");
+    wait_out(session,
+             [&]
+             {
+                 return actor_name(session) == "Mage";
+             });
+    check(aim_at_cell(session, distant_orc) && offered(session, "abort"),
+          "It is aimed as it goes off, as in the original");
+    constexpr int magic_missile = 15;
+    auto instant = arrange(
+        {{"Mage", rules::Side::party, {1, 1}, caster(ClassSlot::magic_user, 5, {magic_missile})},
+         {"Orc", rules::Side::opposition, {5, 1}, creature(100)}},
+        3);
+    until_turn_of(*instant.session, "Mage");
+    check(cast_command(*instant.session, magic_missile) &&
+              !planned_cast(*instant.session, magic_missile),
+          "An instant spell already goes off as its target is chosen");
+}
+
 void original_cast_completion_with_no_target_input()
 {
     using original::ClassSlot;
@@ -13608,6 +13860,25 @@ void quick_ranks_original_weapons_by_accuracy()
 // The fight the original rules' combat view check plays (tests/
 // original_combat_view_tests.gd): a magic-user's Fire Shield coming due,
 // its flames to choose, and a Delayed Blast Fireball to cast.
+// The turns the view's checks cast delayed spells on: a Fireball that goes
+// off, one lost to a blow, and a cleric's cure of a wounded ally.
+void write_planned_cast_fixtures(const std::filesystem::path &folder)
+{
+    const auto write = [&](std::string_view name, const Fight &fight)
+    {
+        std::ofstream out(folder / name, std::ios::binary);
+        out << fight.session->save();
+        check(bool(out), "A planned cast's fixture is written");
+    };
+    write(
+        "planned_fireball.save",
+        fight_before_a_fireball(distant_orc, fireball_seed(distant_orc, "{name} casts {spell}.")));
+    write("lost_fireball.save",
+          fight_before_a_fireball(orc_beside_the_mage,
+                                  fireball_seed(orc_beside_the_mage, "{name} loses a spell.")));
+    write("planned_cure.save", fight_before_a_cure(cure_seed()));
+}
+
 void write_view_fixture()
 {
     using original::ClassSlot;
@@ -13658,6 +13929,7 @@ void write_view_fixture()
     std::ofstream fireball_fixture(folder / "finish_fireball.save", std::ios::binary);
     fireball_fixture << fireball.session->save();
     check(bool(fireball_fixture), "Write the view's pending Fireball fixture");
+    write_planned_cast_fixtures(folder);
 
     auto moving = arrange({{"Walker", rules::Side::party, {4, 2}, creature(50)},
                            {"Kobold", rules::Side::opposition, {7, 7}, creature(50)}},
@@ -15259,6 +15531,10 @@ int main()
         treasures_creatures_join_late();
         fireball_burns_all_around();
         mage_returns_to_finish_its_spell();
+        a_chosen_target_waits_for_the_spell();
+        a_blow_still_loses_a_spell_with_a_chosen_target();
+        a_target_out_of_reach_is_chosen_again();
+        a_target_can_be_left_for_later();
         original_cast_completion_with_no_target_input();
         gateway_water_stops_missiles_and_fireballs();
         haste_doubles_attacks();

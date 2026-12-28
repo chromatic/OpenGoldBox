@@ -335,6 +335,8 @@ if(OPENGOLD_BUILD_TESTS)
     set_tests_properties(opengold_godot_bless PROPERTIES FIXTURES_REQUIRED "godot_project;bless_fixtures")
     opengold_godot_test(original_combat original_combat_view_tests "Original combat view checks passed" "--original-fixtures=${PROJECT_BINARY_DIR}/original-combat-fixtures")
     set_tests_properties(opengold_godot_original_combat PROPERTIES FIXTURES_REQUIRED "godot_project;original_combat_fixtures")
+    opengold_godot_test(original_due_spells original_due_spells_tests "Due spells passed" "--original-fixtures=${PROJECT_BINARY_DIR}/original-combat-fixtures")
+    set_tests_properties(opengold_godot_original_due_spells PROPERTIES FIXTURES_REQUIRED "godot_project;original_combat_fixtures")
     # The Buck Rogers ship combat screen, clicked through seeded fights of the
     # Countdown walk's team; skipped without Countdown's files.
     add_test(NAME opengold_godot_ship_combat COMMAND "${CMAKE_COMMAND}"
@@ -821,6 +823,11 @@ if(OPENGOLD_BUILD_TESTS)
         -DSCRIPT=original_skull_view_tests -DGRAPHICAL=ON "-DGODOT_ARGS=--fixed-fps\;60"
         "-DARGS=--original-fixtures=${PROJECT_BINARY_DIR}/original-combat-fixtures")
     set_tests_properties(opengold_godot_original_skull PROPERTIES
+        FIXTURES_REQUIRED "godot_project;original_combat_fixtures" RESOURCE_LOCK godot_window)
+    opengold_original_check(original_due_spell_sounds "Due spells passed"
+        -DSCRIPT=original_due_spells_tests -DGRAPHICAL=ON "-DGODOT_ARGS=--fixed-fps\;60"
+        "-DARGS=--original-fixtures=${PROJECT_BINARY_DIR}/original-combat-fixtures\\;--sounds")
+    set_tests_properties(opengold_godot_original_due_spell_sounds PROPERTIES
         FIXTURES_REQUIRED "godot_project;original_combat_fixtures" RESOURCE_LOCK godot_window)
     opengold_original_check(original_bow_flight "Original bow flight passed"
         -DSCRIPT=original_bow_flight_tests -DGRAPHICAL=ON "-DGODOT_ARGS=--fixed-fps\;60"

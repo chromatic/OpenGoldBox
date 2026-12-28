@@ -1551,7 +1551,11 @@ reach, the character stays put. Click a highlighted creature to target a
 spell, or hover over a square to preview an area and left-click to cast.
 For Fire Storm, click each cube and finish with Cast spell or Enter.
 Right-click the battlefield to cancel reversible targeting. Under Original
-rules, use **Abort the spell** explicitly to give up a spell already being
+rules, a spell with a casting time asks for its target first and then goes off
+by itself when its caster's initiative comes up again. Choose **Choose the
+target when the spell goes off** in Spell options to aim it then, as the
+original does. If the chosen target is gone by then, the game asks for another.
+Use **Abort the spell** explicitly to give up a spell already being
 cast. Press Space for an action without a target.
 **Options > Interface > Show available moves** starts on. White-bordered dots
 mark legal destinations. Green means a weapon attack against an enemy is

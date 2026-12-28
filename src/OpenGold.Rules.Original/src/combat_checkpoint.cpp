@@ -10,12 +10,82 @@ namespace
 {
 constexpr std::string_view linked_scroll_checkpoint_format = "OGORIGINALCOMBAT 40";
 constexpr std::string_view buck_terrain_checkpoint_format = "OGORIGINALCOMBAT 34";
+// Around any other layout: the targets chosen for spells yet to go off.
+constexpr std::string_view chosen_aim_checkpoint_format = "OGORIGINALCOMBAT 41";
 // Older builds read log arguments by name, so an extra argument they do not
 // reference preserves the dice text without changing the checkpoint layout.
 constexpr std::string_view log_detail_argument = "@detail";
 } // namespace
 
 std::string Session::save() const
+{
+    auto checkpoint = save_without_chosen_aims();
+    const auto planned = [](const Fighter &f)
+    {
+        return f.planning_cast || (f.pending_spell && f.chosen_aim);
+    };
+    const auto count = std::ranges::count_if(fighters_, planned);
+    if (count == 0)
+    {
+        return checkpoint;
+    }
+    Writer out;
+    out(std::string(chosen_aim_checkpoint_format), checkpoint, count);
+    for (const auto &f : fighters_)
+    {
+        if (!planned(f))
+        {
+            continue;
+        }
+        const auto aim = f.planning_cast ? SpellAim{} : *f.chosen_aim;
+        out(f.id, f.planning_cast, aim.cell.x, aim.cell.y, aim.blast_delay, aim.targets.size());
+        for (const auto id : aim.targets)
+        {
+            out(id);
+        }
+    }
+    return out.text();
+}
+
+void Session::restore_chosen_aims(Reader &in)
+{
+    const auto count = in.as<std::size_t>();
+    if (!count || count > fighters_.size())
+    {
+        invalid_checkpoint();
+    }
+    for (std::size_t i = 0; i < count; ++i)
+    {
+        auto *caster = find(in.as<EntityId>());
+        const bool planning = in.as<bool>();
+        SpellAim aim{{in.as<int>(), in.as<int>()}, {}, in.as<int>()};
+        const auto targets = in.as<std::size_t>();
+        if (!caster || targets > 8 || (planning ? !caster->aiming : !caster->pending_spell) ||
+            (!planning && !board_.contains(aim.cell)))
+        {
+            invalid_checkpoint();
+        }
+        for (std::size_t n = 0; n < targets; ++n)
+        {
+            aim.targets.push_back(in.as<EntityId>());
+            if (!find(aim.targets.back()))
+            {
+                invalid_checkpoint();
+            }
+        }
+        caster->planning_cast = planning;
+        if (!planning)
+        {
+            caster->chosen_aim = std::move(aim);
+        }
+    }
+    if (!in.finished())
+    {
+        invalid_checkpoint();
+    }
+}
+
+std::string Session::save_without_chosen_aims() const
 {
     Writer out;
     const bool dark_queen = game_ == GoldBoxGame::dark_queen_of_krynn;
@@ -289,6 +359,17 @@ std::unique_ptr<Session> Session::restored(rules::Identity identity, std::string
 {
     Reader in(checkpoint);
     auto format = in.text();
+    if (format == chosen_aim_checkpoint_format)
+    {
+        const auto base = in.text();
+        if (Reader(base).text() == chosen_aim_checkpoint_format)
+        {
+            invalid_checkpoint();
+        }
+        auto session = restored(identity, base, content);
+        session->restore_chosen_aims(in);
+        return session;
+    }
     if (format == linked_scroll_checkpoint_format)
     {
         const auto game = game_of(identity);

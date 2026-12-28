@@ -134,7 +134,14 @@ bool is_inventory_action(const Command &command)
 bool spell_follow_up(const Command &command)
 {
     return command.verb == "flames" || command.verb == "blast_delay" ||
-           command.verb == "aim_done" || command.verb == "abort";
+           command.verb == "aim_done" || command.verb == "abort" || command.verb == "cast_later" ||
+           command.verb == "cast_cancel";
+}
+
+// A spell's sound as it goes off (magic.pas, CastSpell).
+unsigned spell_sound(std::string_view name)
+{
+    return name == "Fireball" ? 11 : name == "Lightning Bolt" ? 8 : 2;
 }
 
 String original_action_label(const Command &command)
@@ -159,7 +166,10 @@ String original_action_label(const Command &command)
                         : command.verb == "bandage"  ? N_("Bandage")
                         : command.verb == "aim_done" ? N_("Done aiming")
                         : command.verb == "abort"    ? N_("Abort the spell")
-                                                     : nullptr;
+                        : command.verb == "cast_later"
+                            ? N_("Choose the target when the spell goes off")
+                        : command.verb == "cast_cancel" ? N_("Do not cast")
+                                                        : nullptr;
     return label ? i18n::text(label) : String();
 }
 
@@ -181,7 +191,8 @@ String buck_rogers_action_label(const Command &command)
 
 String combat_action_label(const Command &command, bool buck_rogers)
 {
-    if (is_inventory_action(command) || spell_follow_up(command) || command.verb == "cast")
+    if (is_inventory_action(command) || spell_follow_up(command) || command.verb == "cast" ||
+        command.verb == "cast_at")
     {
         return {};
     }
@@ -2050,7 +2061,14 @@ void CombatView::open_cast()
         {
             if (command.verb == "cast" && spells.insert(command.item).second)
             {
-                append(i18n::text(command.label), command);
+                // A spell with a casting time takes its target now, if one can be chosen.
+                const auto aimed = std::ranges::find_if(offered,
+                                                        [&](const Command &other)
+                                                        {
+                                                            return other.verb == "cast_at" &&
+                                                                   other.item == command.item;
+                                                        });
+                append(i18n::text(command.label), aimed == offered.end() ? command : *aimed);
             }
         }
         if (const auto numbers = original::Combatant::decode(active->persistent.resources, game))
@@ -2134,7 +2152,7 @@ void CombatView::confirm_combat_choice(std::int64_t index)
                                                          command.target &&
                                                          command.target != command.actor;
                                               });
-    if (choice->verb != "cast" && !choice->aims_area && targeted)
+    if (choice->verb != "cast" && choice->verb != "cast_at" && !choice->aims_area && targeted)
     {
         enter_command_mode(choice->verb);
     }
@@ -2909,12 +2927,21 @@ Missile missile_of(const std::string &verb, const CombatantView &shooter)
                : Missile::none;
 }
 
+Vector2 footprint_center(Cell cell, Footprint footprint)
+{
+    return Vector2(static_cast<real_t>(cell.x), static_cast<real_t>(cell.y)) +
+           Vector2(static_cast<real_t>(footprint.width), static_cast<real_t>(footprint.height)) *
+               0.5F;
+}
+
+Vector2 square_center(Cell cell)
+{
+    return footprint_center(cell, {1, 1});
+}
+
 Vector2 combatant_center(const CombatantView &combatant)
 {
-    return Vector2(static_cast<real_t>(combatant.cell.x), static_cast<real_t>(combatant.cell.y)) +
-           Vector2(static_cast<real_t>(combatant.footprint.width),
-                   static_cast<real_t>(combatant.footprint.height)) *
-               0.5F;
+    return footprint_center(combatant.cell, combatant.footprint);
 }
 
 const CombatantView *combatant_of(const Snapshot &snapshot, EntityId id)
@@ -3084,16 +3111,14 @@ Color effect_color(std::uint32_t rgb)
 }
 
 // The squares of an aimed area, spreading out from where it starts.
-PackedVector3Array area_arrivals(const AreaTargeting &area, Vector2 origin, float &size)
+PackedVector3Array area_arrivals(std::span<const Cell> cells, Vector2 origin, float &size)
 {
-    const std::size_t stride = (area.cells.size() + spell_most_arrivals - 1) / spell_most_arrivals;
+    const std::size_t stride = (cells.size() + spell_most_arrivals - 1) / spell_most_arrivals;
     size = std::sqrt(static_cast<float>(std::max<std::size_t>(stride, 1)));
     PackedVector3Array arrivals;
-    for (std::size_t index = 0; index < area.cells.size();
-         index += std::max<std::size_t>(stride, 1))
+    for (std::size_t index = 0; index < cells.size(); index += std::max<std::size_t>(stride, 1))
     {
-        const Vector2 square(static_cast<float>(area.cells[index].x) + 0.5F,
-                             static_cast<float>(area.cells[index].y) + 0.5F);
+        const Vector2 square = square_center(cells[index]);
         const auto delay = std::min(static_cast<double>(square.distance_to(origin)) *
                                         spell_spread_seconds_per_square,
                                     spell_longest_spread_seconds);
@@ -3102,6 +3127,77 @@ PackedVector3Array area_arrivals(const AreaTargeting &area, Vector2 origin, floa
     return arrivals;
 }
 } // namespace
+
+void CombatView::start_spell_effect(const presentation::SpellEffect &effect, Vector2 from,
+                                    Vector2 to, PackedVector3Array arrivals, double delay,
+                                    bool missed)
+{
+    SpellCast cast{&effect, from, to, std::move(arrivals), missed, -delay};
+    if (!effect.travel.empty())
+    {
+        cast.travel_seconds =
+            std::max(spell_shortest_travel_seconds,
+                     static_cast<double>(from.distance_to(to)) / spell_squares_per_second);
+    }
+    cast.seconds = cast.travel_seconds;
+    if (!missed)
+    {
+        double latest = 0.0;
+        for (const auto &arrival : cast.arrivals)
+        {
+            latest = std::max(latest, static_cast<double>(arrival.z));
+        }
+        cast.seconds += latest + static_cast<double>(effect.seconds);
+    }
+    spell_casts_.push_back(std::move(cast));
+}
+
+void CombatView::launch_spell_cues(EntityId acting, double delay)
+{
+    for (const auto &cue : demo_->combat().spell_cues())
+    {
+        const auto *effect = presentation::original_spell_effect(cue.spell);
+        if (!effect)
+        {
+            continue;
+        }
+        const auto first = spell_casts_.size();
+        const auto from = footprint_center(cue.from, cue.caster_size);
+        if (!cue.area.empty())
+        {
+            float size = 1.0F;
+            const auto to = square_center(cue.aim);
+            start_spell_effect(*effect, from, to, area_arrivals(cue.area, to, size), delay, false);
+            spell_casts_.back().size_scale = size;
+        }
+        double wait = delay;
+        for (const auto &target : cue.targets)
+        {
+            if (!cue.area.empty())
+            {
+                break;
+            }
+            const auto to = footprint_center(target.cell, target.footprint);
+            PackedVector3Array arrivals;
+            arrivals.push_back(Vector3(to.x, to.y, 0.0F));
+            start_spell_effect(*effect, from, to, std::move(arrivals), wait, false);
+            wait += spell_target_delay_seconds;
+        }
+        if (first == spell_casts_.size())
+        {
+            continue;
+        }
+        if (cue.caster != acting)
+        {
+            spell_casts_[first].caster = cue.caster;
+            spell_casts_[first].sound = spell_sound(cue.spell);
+        }
+        for (auto cast = first; cast < spell_casts_.size(); ++cast)
+        {
+            delay = std::max(delay, spell_casts_[cast].seconds - spell_casts_[cast].elapsed);
+        }
+    }
+}
 
 // Starts what a cast spell looks like, once it has really been cast: choosing its
 // creatures or aiming its area shows nothing yet.
@@ -3136,34 +3232,12 @@ void CombatView::launch_spell_effects(const Command &command, const Snapshot &be
         return;
     }
     const auto from = combatant_center(*caster);
-    const auto start = [&](Vector2 to, PackedVector3Array arrivals, double delay, bool missed)
-    {
-        SpellCast cast{effect, from, to, std::move(arrivals), missed, -delay};
-        if (!effect->travel.empty())
-        {
-            cast.travel_seconds =
-                std::max(spell_shortest_travel_seconds,
-                         static_cast<double>(from.distance_to(to)) / spell_squares_per_second);
-        }
-        cast.seconds = cast.travel_seconds;
-        if (!missed)
-        {
-            double latest = 0.0;
-            for (const auto &arrival : cast.arrivals)
-            {
-                latest = std::max(latest, static_cast<double>(arrival.z));
-            }
-            cast.seconds += latest + static_cast<double>(effect->seconds);
-        }
-        spell_casts_.push_back(std::move(cast));
-    };
     if (area)
     {
-        const Vector2 center(static_cast<float>(area->center.x) + 0.5F,
-                             static_cast<float>(area->center.y) + 0.5F);
+        const auto center = square_center(area->center);
         float size = 1.0F;
-        auto arrivals = area_arrivals(*area, area->spell.from_caster ? from : center, size);
-        start(center, std::move(arrivals), 0.0, false);
+        auto arrivals = area_arrivals(area->cells, area->spell.from_caster ? from : center, size);
+        start_spell_effect(*effect, from, center, std::move(arrivals), 0.0, false);
         spell_casts_.back().size_scale = size;
         return;
     }
@@ -3182,8 +3256,8 @@ void CombatView::launch_spell_effects(const Command &command, const Snapshot &be
         const auto line = to - from;
         PackedVector3Array arrivals;
         arrivals.push_back(Vector3(to.x, to.y, 0.0F));
-        start(missed ? to + line.normalized() * spell_miss_squares : to, std::move(arrivals), delay,
-              missed);
+        start_spell_effect(*effect, from, missed ? to + line.normalized() * spell_miss_squares : to,
+                           std::move(arrivals), delay, missed);
         delay += spell_target_delay_seconds;
     }
 }
@@ -3386,6 +3460,7 @@ void CombatView::act(Command command)
             const auto last_log = after.log_entries_discarded + after.log_entries.size();
             const auto acting_id = std::to_string(command.actor);
             bool missed = false, hit = false, cast = false;
+            const auto spell_cues = demo_->combat().spell_cues();
             for (auto n = first_log; n < last_log; ++n)
             {
                 const auto *entry = &after.log_entries[n - after.log_entries_discarded];
@@ -3399,8 +3474,8 @@ void CombatView::act(Command command)
                     missed |= entry->message.source == "{attacker} misses {name}.";
                     hit |= entry->message.source == "{attacker} hits {name} for {damage}.";
                 }
-                // A spell sounds as it goes off (magic.pas, CastSpell).
-                if (entry->message.source != "{name} casts {spell}.")
+                // The rules' cues tell whose spell went off.
+                if (!spell_cues.empty() || entry->message.source != "{name} casts {spell}.")
                 {
                     continue;
                 }
@@ -3408,8 +3483,16 @@ void CombatView::act(Command command)
                                                      &MessageArgument::name);
                 const std::string name =
                     spell == entry->message.arguments.end() ? "" : spell->value;
-                sound = name == "Fireball" ? 11 : name == "Lightning Bolt" ? 8 : 2;
+                sound = spell_sound(name);
                 cast = true;
+            }
+            for (const auto &cue : spell_cues)
+            {
+                if (cue.caster == command.actor)
+                {
+                    sound = spell_sound(cue.spell);
+                    cast = true;
+                }
             }
             if (!cast && (hit || missed))
             {
@@ -3460,6 +3543,9 @@ void CombatView::act(Command command)
                                         const auto *previous = combatant_of(before, actor.id);
                                         return previous && actor.cell != previous->cell;
                                     });
+            // A spell begun earlier follows what this command did.
+            constexpr double pause_before_due_spell = 0.4;
+            launch_spell_cues(command.actor, sound || moved ? pause_before_due_spell : 0.0);
             const auto first_arrow =
                 std::find_if(missile_flights_.begin() + static_cast<std::ptrdiff_t>(flights_before),
                              missile_flights_.end(),
@@ -3852,7 +3938,13 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
         const auto &commands = demo_.legal_commands();
         if (mode_ == "aim" && std::ranges::any_of(commands, spell_follow_up))
         {
-            if (key->get_keycode() == Key::KEY_ESCAPE)
+            const bool may_cancel = std::ranges::find(commands, std::string_view("cast_cancel"),
+                                                      &Command::verb) != commands.end();
+            if (key->get_keycode() == Key::KEY_ESCAPE && may_cancel)
+            {
+                immediate("cast_cancel");
+            }
+            else if (key->get_keycode() == Key::KEY_ESCAPE)
             {
                 open_cast();
             }
@@ -4067,6 +4159,12 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
         if (targeting && (aiming || s.spell_targeting))
         {
             immediate("spell_cancel");
+        }
+        else if (targeting && mode_ == "aim" &&
+                 std::ranges::find(demo_.legal_commands(), std::string_view("cast_cancel"),
+                                   &Command::verb) != demo_.legal_commands().end())
+        {
+            immediate("cast_cancel");
         }
         else if (targeting && mode_ != "move" && mode_ != "aim" && mode_ != "land" &&
                  std::ranges::any_of(demo_.legal_commands(),
@@ -4338,9 +4436,14 @@ void CombatView::refresh()
     const auto &s = loaded ? visible_combat() : none;
     static const std::vector<Command> no_commands;
     const auto &offered = loaded && !before_arrow_impact_ ? demo_.legal_commands() : no_commands;
-    const auto finishing_spell =
-        std::ranges::find(offered, std::string_view("abort"), &Command::verb);
-    const bool finishing_cast = finishing_spell != offered.end();
+    const auto aimed_spell =
+        std::ranges::find_if(offered,
+                             [](const Command &command)
+                             {
+                                 return command.verb == "abort" || command.verb == "cast_cancel";
+                             });
+    const bool aiming_spell = aimed_spell != offered.end();
+    const bool finishing_cast = aiming_spell && aimed_spell->verb == "abort";
     if (loaded)
     {
         for (const auto &actor : s.combatants)
@@ -4381,7 +4484,7 @@ void CombatView::refresh()
                            ? i18n::format(N_("Round {round} / {name} finishes casting {spell}"),
                                           {{"round", s.round},
                                            {"name", gs(a.name)},
-                                           {"spell", i18n::text(finishing_spell->label)}})
+                                           {"spell", i18n::text(aimed_spell->label)}})
                            : turn_heading(s, a);
                 turn += "\n" + (a.status_messages.empty()
                                     ? i18n::text(a.status)
@@ -4598,8 +4701,9 @@ void CombatView::refresh()
         mode_ = s.area_targeting->verb;
     }
     // Original Rules gives a due cast only its spell selection, never a
-    // second turn. The offered Abort command names the spell until it resolves.
-    if (finishing_cast)
+    // second turn. The offered Abort command names the spell until it resolves;
+    // Do not cast names one whose target is chosen before it begins.
+    if (aiming_spell)
     {
         mode_ = "aim";
     }
@@ -4809,9 +4913,9 @@ void CombatView::refresh()
             loaded && s.outcome == Outcome::ongoing && s.reaction_pending && player;
         required_node<Button>(*this, "%Cast").set_visible(party_turn && !reaction && !flee_mode_);
         required_node<Button>(*this, "%Cast")
-            .set_text(finishing_cast ? i18n::text(N_("Spell options (C)"))
-                                     : i18n::text(N_("Cast (C)")));
-        const bool normal_turn = party_turn && !reaction && !flee_mode_ && !finishing_cast;
+            .set_text(aiming_spell ? i18n::text(N_("Spell options (C)"))
+                                   : i18n::text(N_("Cast (C)")));
+        const bool normal_turn = party_turn && !reaction && !flee_mode_ && !aiming_spell;
         required_node<Button>(*this, "%End").set_visible(normal_turn);
         required_node<Button>(*this, "%Quick").set_visible(normal_turn);
         required_node<Button>(*this, "%QuickAll").set_visible(normal_turn);
@@ -4891,11 +4995,18 @@ void CombatView::refresh()
                 "Selected: {action}. Hover to preview, left-click to target, right-click to cancel.",
                 {{"action", name}});
         }
-        if (finishing_cast)
+        if (aiming_spell)
         {
-            const auto &spell = finishing_spell->label;
+            const auto &spell = aimed_spell->label;
             const bool can_target = std::ranges::find(commands, std::string_view("aim"),
                                                       &Command::verb) != commands.end();
+            if (!finishing_cast)
+            {
+                return i18n::format(
+                    can_target ? N_("Cast {spell}. Click a highlighted target. Escape cancels.")
+                               : N_("Cast {spell}. Open Spell options (C). Escape cancels."),
+                    {{"spell", i18n::text(spell)}});
+            }
             return i18n::format(
                 can_target
                     ? N_("Finish casting {spell}. Click a highlighted target, or open Spell options (C).")
@@ -5647,6 +5758,15 @@ void CombatView::_process(double delta)
         for (auto &cast : spell_casts_)
         {
             cast.elapsed += delta;
+            if (cast.sound && cast.elapsed >= 0)
+            {
+                action_seconds_[cast.caster] = 1.0;
+                const auto sound = std::exchange(cast.sound, 0U);
+                if (attack_sound_)
+                {
+                    play_effect(*attack_sound_, sound);
+                }
+            }
         }
         if (!spell_casts_.empty())
         {

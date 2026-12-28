@@ -456,6 +456,15 @@ struct GroundFighter
     }
 };
 
+// Where a spell is to strike: the square, or the creatures in the order
+// picked, and a Delayed Blast Fireball's wait.
+struct SpellAim
+{
+    Cell cell;
+    std::vector<EntityId> targets;
+    int blast_delay{-1};
+};
+
 struct Fighter
 {
     EntityId id{};
@@ -528,6 +537,11 @@ struct Fighter
     // off, -1 before the caster has chosen (Secret's SpellDelayedBlastFireball).
     int blast_delay{-1};
     std::vector<EntityId> picked;
+    // Its player is choosing the target of a spell it has yet to begin, the
+    // one it aims.
+    bool planning_cast{};
+    // What its player chose for the spell it has begun, kept until that goes off.
+    std::optional<SpellAim> chosen_aim;
     // Its side before a charm took it over.
     Side own_side{Side::party};
     // The round it joins the fight as it ends, kept off the field (fled)
@@ -882,6 +896,11 @@ class Session final : public rules::CombatSession
         return projectile_cues_;
     }
 
+    [[nodiscard]] std::span<const rules::SpellCue> spell_cues() const noexcept override
+    {
+        return spell_cues_;
+    }
+
     [[nodiscard]] rules::Snapshot build_snapshot() const override;
     [[nodiscard]] std::vector<rules::Command> legal_commands() const override;
     [[nodiscard]] std::vector<rules::GearRefusal> gear_refusals() const override;
@@ -889,10 +908,14 @@ class Session final : public rules::CombatSession
     [[nodiscard]] std::vector<rules::MovePreview> move_previews() const override;
     [[nodiscard]] std::optional<std::vector<rules::Cell>>
     preview_area(const rules::Command &command, rules::Cell center) const override;
+    // The squares a burst at a square covers.
+    [[nodiscard]] std::vector<Cell> burst_squares(Cell center, int radius) const;
     bool submit(const rules::Command &command) override;
     void turn_against_party(const std::vector<EntityId> &turning) override;
     [[nodiscard]] bool sting_victory() override;
     [[nodiscard]] std::string save() const override;
+    [[nodiscard]] std::string save_without_chosen_aims() const;
+    void restore_chosen_aims(Reader &in);
     [[nodiscard]] std::optional<rules::AreaOutlook> area_outlook(EntityId caster, unsigned spell,
                                                                  Cell aim) const override;
     [[nodiscard]] std::vector<rules::JudgedAim> area_judgements(EntityId caster,
@@ -917,6 +940,7 @@ class Session final : public rules::CombatSession
     // adds one while a snapshot still holds them (rules::SharedLog).
     std::shared_ptr<rules::SharedLog::Lines> log_ = std::make_shared<rules::SharedLog::Lines>();
     std::vector<rules::ProjectileCue> projectile_cues_;
+    std::vector<rules::SpellCue> spell_cues_;
     // The encounter's morale, 0 to 100, which the opposition's whole strength
     // is weighed against (the script's MORALE_THRESHOLD).
     unsigned morale_threshold_{100};
@@ -1397,12 +1421,26 @@ class Session final : public rules::CombatSession
     [[nodiscard]] Fighter *strongest_undead(const Fighter &turner, int highest_level);
     void darkness_turn_undead(Fighter &cleric);
     void begin_cast(Fighter &caster, int spell_number);
+    // Whether the caster can choose now whom or where a spell it has yet to
+    // begin will strike.
+    [[nodiscard]] bool may_plan_cast(const Fighter &caster, int spell_number) const;
+    void plan_cast(Fighter &caster, int spell_number);
+    // Leaves the spell unbegun and gives its number.
+    int cancel_plan(Fighter &caster) const;
+    void begin_planned_cast(Fighter &caster, SpellAim aim);
+    // The spell begun goes off, at the target chosen for it if that still stands.
+    void finish_cast(Fighter &caster);
+    void picks_made(Fighter &caster);
+    [[nodiscard]] bool any_in_reach(const Fighter &caster, int spell_number) const;
     void abort_cast(Fighter &caster);
     void start_aiming(Fighter &caster, int spell_number);
     void miscast(Fighter &caster);
     void leave_holds(Fighter &held);
     void jump(Fighter &jumper, Cell to);
     void empower(Fighter &drinker);
+    // Cues what the screen shows of a spell as it goes off.
+    void show_spell(const Fighter &caster, const Spell &known, const std::vector<EntityId> &targets,
+                    Cell aim);
     void resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell aim,
                        Flames flames = Flames::random);
     void lose_spell(Fighter &caster);

@@ -253,7 +253,18 @@ class CombatView : public godot::Control
         bool missed{};
         double elapsed{}, travel_seconds{}, seconds{};
         float size_scale{1.0F};
+        // Whoever casts it and its sound, when they wait for it to start.
+        opengold::rules::EntityId caster{};
+        unsigned sound{};
     };
+
+    void start_spell_effect(const presentation::SpellEffect &effect, godot::Vector2 from,
+                            godot::Vector2 to, godot::PackedVector3Array arrivals, double delay,
+                            bool missed);
+    // Shows the spells that went off by the rules' own account, one after
+    // another from `delay` on. One that is not the acting creature's, begun
+    // earlier in the round, sounds as it starts.
+    void launch_spell_cues(opengold::rules::EntityId acting, double delay);
 
     void launch_spell_effects(const opengold::rules::Command &command,
                               const opengold::rules::Snapshot &before,

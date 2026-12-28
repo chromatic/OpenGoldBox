@@ -1512,6 +1512,25 @@ struct ProjectileCue
     std::size_t log_end{};
 };
 
+// A spell as it went off, whoever's command brought it about: one with a
+// casting time goes off as its caster's turn comes up again.
+struct SpellCue
+{
+    struct Target
+    {
+        Cell cell;
+        Footprint footprint;
+    };
+
+    EntityId caster{};
+    std::string spell; // Its name, untranslated.
+    Cell from, aim;
+    Footprint caster_size;
+    std::vector<Target> targets;
+    // The squares it covers, of a spell aimed at a square.
+    std::vector<Cell> area;
+};
+
 class CombatSession
 {
   public:
@@ -1564,6 +1583,12 @@ class CombatSession
     // A successful command replaces the last command's cues. They are
     // transient and never part of a saved encounter.
     [[nodiscard]] virtual std::span<const ProjectileCue> projectile_cues() const noexcept
+    {
+        return {};
+    }
+
+    // The last command's spells, in the order they went off, transient too.
+    [[nodiscard]] virtual std::span<const SpellCue> spell_cues() const noexcept
     {
         return {};
     }

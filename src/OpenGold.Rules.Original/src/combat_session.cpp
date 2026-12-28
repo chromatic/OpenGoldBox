@@ -614,12 +614,11 @@ void Session::next_actor()
                 log({"{name} is coughing.", {{"name", best->name}}});
             }
             // A spell begun earlier in the round goes off now (combat.pas,
-            // ManualControl): its targets are chosen as it does.
+            // ManualControl): its targets are chosen as it does, unless its
+            // player chose them as it began.
             if (best->pending_spell)
             {
-                const int pending = best->pending_spell;
-                best->pending_spell = 0;
-                start_aiming(*best, pending);
+                finish_cast(*best);
                 if (best->initiative <= 0)
                 {
                     continue;
@@ -2514,12 +2513,110 @@ void Session::begin_cast(Fighter &caster, int spell_number)
     log({"{name} begins casting {spell}.",
          {{"name", caster.name}, {"spell", std::string(known.name), true}}});
     caster.pending_spell = spell_number;
+    caster.chosen_aim.reset();
     caster.initiative = std::max(caster.initiative - delay, 1);
     if (ordered_rounds())
     {
         reorder_after_cast(caster);
     }
     actor_ = 0;
+}
+
+// Choosing a delayed spell's target as it begins, which the original leaves
+// until it goes off: the player then need not come back to it (#1251). Fire
+// Shield's flames are still chosen as it goes off.
+bool Session::may_plan_cast(const Fighter &caster, int spell_number) const
+{
+    const auto &known = *game_spell(spell_number);
+    const int area = known.area & 0x0F;
+    if (known.casting_time / 3 == 0 || area == 0 || spell_number == fire_shield)
+    {
+        return false;
+    }
+    return (area >= 8 && area <= 14) || any_in_reach(caster, spell_number);
+}
+
+bool Session::any_in_reach(const Fighter &caster, int spell_number) const
+{
+    return std::ranges::any_of(fighters_,
+                               [&](const Fighter &target)
+                               {
+                                   return reachable_by_spell(caster, target, spell_number);
+                               });
+}
+
+void Session::plan_cast(Fighter &caster, int spell_number)
+{
+    const int area = game_spell(spell_number)->area & 0x0F;
+    caster.planning_cast = true;
+    caster.aiming = spell_number;
+    caster.picked.clear();
+    caster.blast_delay = -1;
+    caster.picks_left = area <= 7 ? (area & 3) + 1 : 1;
+}
+
+int Session::cancel_plan(Fighter &caster) const
+{
+    caster.planning_cast = false;
+    caster.picks_left = 0;
+    caster.picked.clear();
+    caster.blast_delay = -1;
+    return std::exchange(caster.aiming, 0);
+}
+
+void Session::begin_planned_cast(Fighter &caster, SpellAim aim)
+{
+    move_origin_.reset();
+    begin_cast(caster, cancel_plan(caster));
+    caster.chosen_aim = std::move(aim);
+}
+
+void Session::finish_cast(Fighter &caster)
+{
+    const auto chosen = std::exchange(caster.chosen_aim, std::nullopt);
+    start_aiming(caster, std::exchange(caster.pending_spell, 0));
+    if (!chosen || !caster.aiming)
+    {
+        return;
+    }
+    const auto &known = *game_spell(caster.aiming);
+    caster.blast_delay = chosen->blast_delay;
+    if (chosen->targets.empty())
+    {
+        const int range = spell_range(known, caster_level(caster, known, game_));
+        if (can_aim_at_ground(board_, caster.cell, chosen->cell, range))
+        {
+            resolve_spell(caster, within(chosen->cell, known.area & 7), chosen->cell);
+        }
+        return;
+    }
+    // Those still within reach stay picked; the player picks again for the rest.
+    for (const auto id : chosen->targets)
+    {
+        if (reachable_by_spell(caster, *find(id), caster.aiming))
+        {
+            caster.picked.push_back(id);
+        }
+    }
+    caster.picks_left = static_cast<int>(chosen->targets.size() - caster.picked.size());
+    if (caster.picks_left == 0 || !any_in_reach(caster, caster.aiming))
+    {
+        picks_made(caster);
+    }
+}
+
+// The creatures are picked: the spell goes off at them, or begins.
+void Session::picks_made(Fighter &caster)
+{
+    const auto last = find(caster.picked.back())->cell;
+    if (caster.planning_cast)
+    {
+        begin_planned_cast(caster, {last, caster.picked});
+    }
+    else
+    {
+        resolve_spell(caster, caster.picked, last);
+    }
 }
 
 // Curse's ring of spell failure (its effect 74) spoils half its bearer's
@@ -2763,7 +2860,15 @@ std::vector<rules::Command> Session::aiming_commands(const Fighter &caster) cons
             commands.push_back(command("aim_done"));
         }
     }
-    commands.push_back(command("abort"));
+    if (caster.planning_cast)
+    {
+        commands.push_back(command("cast_later"));
+        commands.push_back(command("cast_cancel"));
+    }
+    else
+    {
+        commands.push_back(command("abort"));
+    }
     // The AI aims a spell that comes due on its turn (combat.pas, ManualControl),
     // but never jumps.
     if (caster.aiming != treasures_jump)
@@ -2908,6 +3013,26 @@ std::optional<int> feeblemind_save_change(const Fighter &target, GoldBoxGame gam
 }
 } // namespace
 
+void Session::show_spell(const Fighter &caster, const Spell &known,
+                         const std::vector<EntityId> &targets, Cell aim)
+{
+    rules::SpellCue cue{.caster = caster.id,
+                        .spell = std::string(known.name),
+                        .from = caster.cell,
+                        .aim = aim,
+                        .caster_size = caster.footprint};
+    for (const auto id : targets)
+    {
+        const auto &target = *find(id);
+        cue.targets.push_back({target.cell, target.footprint});
+    }
+    if (const int area = known.area & 0x0F; area >= 8 && area <= 14)
+    {
+        cue.area = burst_squares(aim, area & 7);
+    }
+    spell_cues_.push_back(std::move(cue));
+}
+
 // The spell goes off at its targets (magic.pas, CastSpell): the caster turns
 // to its aim and shows itself, the memorized copy is spent, and its actions end.
 void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell aim, Flames flames)
@@ -2955,6 +3080,7 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
         end_actions(caster);
         return;
     }
+    show_spell(caster, known, targets, aim);
     const auto roll_dice = [this](int count, int sides)
     {
         damage_dice_ = count;
@@ -9349,6 +9475,11 @@ std::vector<rules::Command> Session::legal_commands() const
                 cast.item = static_cast<unsigned>(number);
                 cast.label = std::string(known->name);
                 commands.push_back(cast);
+                if (may_plan_cast(*actor, number))
+                {
+                    cast.verb = "cast_at";
+                    commands.push_back(cast);
+                }
             }
         }
     }
@@ -9560,7 +9691,11 @@ std::optional<std::vector<Cell>> Session::preview_area(const rules::Command &com
     {
         return std::nullopt;
     }
-    const int radius = game_spell(caster->aiming)->area & 7;
+    return burst_squares(center, game_spell(caster->aiming)->area & 7);
+}
+
+std::vector<Cell> Session::burst_squares(Cell center, int radius) const
+{
     std::vector<Cell> cells;
     for (int y = 0; y < board_.height; ++y)
     {
@@ -9689,6 +9824,7 @@ bool Session::submit(const rules::Command &command)
     }
     forget_snapshot();
     projectile_cues_.clear();
+    spell_cues_.clear();
     if (command.verb == "continue_battle")
     {
         ++revision_;
@@ -9706,7 +9842,10 @@ bool Session::submit(const rules::Command &command)
     const bool may_end_now = offers_continue_immediately() && !buck_rogers() &&
                              !escape_ends_fight_ && opposition_stands();
     auto &actor = *find(actor_);
-    if (command.verb != "move" && command.verb != "undo_move")
+    // Choosing a target spends nothing, so the move can still be undone.
+    const bool planning =
+        command.verb == "cast_at" || (actor.planning_cast && !command.verb.starts_with("quick"));
+    if (command.verb != "move" && command.verb != "undo_move" && !planning)
     {
         move_origin_.reset();
     }
@@ -9834,6 +9973,10 @@ bool Session::submit(const rules::Command &command)
         {
             jump(actor, command.destination);
         }
+        else if (area >= 8 && area <= 14 && actor.planning_cast)
+        {
+            begin_planned_cast(actor, {command.destination, {}, actor.blast_delay});
+        }
         else if (area >= 8 && area <= 14)
         {
             const int radius = area & 7;
@@ -9844,7 +9987,7 @@ bool Session::submit(const rules::Command &command)
             actor.picked.push_back(command.target);
             if (--actor.picks_left <= 0)
             {
-                resolve_spell(actor, actor.picked, find(command.target)->cell);
+                picks_made(actor);
             }
         }
     }
@@ -9858,7 +10001,20 @@ bool Session::submit(const rules::Command &command)
     }
     else if (command.verb == "aim_done")
     {
-        resolve_spell(actor, actor.picked, find(actor.picked.back())->cell);
+        picks_made(actor);
+    }
+    else if (command.verb == "cast_at")
+    {
+        plan_cast(actor, static_cast<int>(command.item));
+    }
+    else if (command.verb == "cast_later")
+    {
+        move_origin_.reset();
+        begin_cast(actor, cancel_plan(actor));
+    }
+    else if (command.verb == "cast_cancel")
+    {
+        cancel_plan(actor);
     }
     else if (command.verb == "abort")
     {

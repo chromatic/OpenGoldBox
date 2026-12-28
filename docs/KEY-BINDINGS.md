@@ -108,6 +108,7 @@ the selected member, or on whoever is acting.
 | Stabilize, Throw, Light or Nick | Left / Right selects the previous / next target. Space uses the action. Esc returns to movement. |
 | Area spell | Space or Enter starts aiming. Move the aim point with the tactical movement keys, then press Space or Enter to cast. Esc cancels. |
 | Spell with multiple creature targets | Space casts with the current selection. Esc cancels. |
+| Spell with a casting time (Original rules) | Click its target before it begins. Esc or a right-click cancels, nothing cast. |
 | Optional effect with a target | Left or Up selects the previous target. Right or Down selects the next. Space or Enter applies the effect. Esc skips it. |
 | Buck Rogers launch or jetpack landing | Choose a square with the tactical movement keys. Space or Enter confirms. Esc cancels. |
 | Combat prompts | Esc keeps the current initiative order, skips an optional effect, cancels a Nick attack, spares an ally at the attack confirmation, or ends a won fight at **Continue battle**. |

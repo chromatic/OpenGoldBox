@@ -16,6 +16,10 @@ namespace opengold::original::detail
 void Session::ai_turn(Fighter &f, bool magic, bool accurate_weapons)
 {
     f.fought = false;
+    if (f.planning_cast)
+    {
+        cancel_plan(f);
+    }
     // Native's final Aurak form its frenzy's timer made (raw 213: the blazing
     // shape without the slain form's zap) ends its turn at once (aiturn.c).
     if (game_ == GoldBoxGame::dark_queen_of_krynn && f.has(effect::aurak_invulnerable) &&

@@ -1,0 +1,154 @@
+extends SceneTree
+# Delayed spells of the original rules on the combat screen (#1251): their
+# target is chosen as they begin, others act, and they go off by themselves
+# with their result, look and sound. The fights are original_combat_tests's.
+# Run with --original-fixtures=<folder of planned_fireball.save>; --sounds
+# also listens, where a game's own sounds are found.
+const TURN_BUTTONS := ["%Guard", "%Delay", "%End", "%Quick"]
+
+var fixtures := ""
+var listens := false
+# The spells seen on screen and whether each was heard, in the order they went off.
+var seen: PackedStringArray = []
+var heard := false
+
+func _initialize() -> void:
+    for arg in OS.get_cmdline_user_args():
+        if arg.begins_with("--original-fixtures="): fixtures = arg.trim_prefix("--original-fixtures=")
+        if arg == "--sounds": listens = true
+    call_deferred("run_checks")
+
+func require(condition: bool, message: String) -> void:
+    if not condition:
+        push_error(message)
+        quit(1)
+        assert(condition, message)
+
+func settle(frames := 4) -> void:
+    for frame in range(frames): await process_frame
+
+func log_text() -> String:
+    return current_scene.get_node("%Log").get_parsed_text()
+
+func heading() -> String:
+    return current_scene.get_node("%LogHeader").text
+
+func round_shown() -> String:
+    return heading().get_slice("Round ", 1).get_slice(" /", 0)
+
+func ordinary_turn() -> bool:
+    return TURN_BUTTONS.any(func(button): return current_scene.get_node(button).visible)
+
+func click_square(cell: Vector2i, button := MOUSE_BUTTON_LEFT) -> void:
+    var combat := current_scene
+    combat.get_node("CombatLayout").call("center_on", cell, combat.battlefield_visuals()["zoom"])
+    await settle()
+    var canvas: Control = combat.get_node("BattlefieldScroll/Canvas")
+    for down in [true, false]:
+        var click := InputEventMouseButton.new()
+        click.button_index = button
+        click.pressed = down
+        click.position = canvas.get_global_transform_with_canvas() * (
+            (Vector2(cell) + Vector2(0.5, 0.5)) * combat.cell_pixels())
+        root.push_input(click, true)
+    await settle()
+
+func choose_spell(spell: String) -> void:
+    current_scene.get_node("%Cast").pressed.emit()
+    var choices: ItemList = current_scene.get_node("CombatChoices").get_node("%Choices")
+    for index in range(choices.item_count):
+        if choices.get_item_text(index) == spell:
+            choices.select(index)
+            choices.item_activated.emit(index)
+            await settle()
+            return
+    require(false, spell + " is in the Cast dialog")
+
+func load_turn(fixture: String, caster: String) -> void:
+    require(current_scene.load_original_check(fixtures.path_join(fixture), 0), "Load " + fixture)
+    await settle()
+    require(heading().contains(caster + " turn") and ordinary_turn(), caster + " has a turn: " + heading())
+
+# Chooses the spell and its target, first showing that it can still be left.
+func begin(caster: String, spell: String, target: Vector2i) -> void:
+    for cancel in [KEY_ESCAPE, MOUSE_BUTTON_RIGHT]:
+        await choose_spell(spell)
+        require(heading().contains("Cast %s. Click a highlighted target." % spell) and not ordinary_turn(),
+            "The target is asked for first, without the turn's controls: " + heading())
+        require(current_scene.battlefield_visuals()["overlays"].has({"cell": target, "kind": "target"}),
+            "The target is highlighted")
+        if cancel is int and cancel == KEY_ESCAPE:
+            for down in [true, false]:
+                var key := InputEventKey.new()
+                key.keycode = KEY_ESCAPE
+                key.pressed = down
+                root.push_input(key)
+            await settle()
+        else:
+            await click_square(target, MOUSE_BUTTON_RIGHT)
+        require(ordinary_turn() and heading().contains(caster + " turn") and not log_text().contains("begins casting"),
+            "Escape and a right-click give the turn back, nothing cast: " + heading())
+    await choose_spell(spell)
+    await click_square(target)
+    require(log_text().contains("%s begins casting %s." % [caster, spell]) and
+        not log_text().contains("%s casts" % caster), "One click on the target begins the spell: " + log_text())
+
+# The others act, the party members ending their turns, until the log says so.
+func wait_for(ending: String, caster: String) -> void:
+    var others := 0
+    for frame in range(1800):
+        for spell in current_scene.spell_effects_in_play():
+            if spell not in seen: seen.append(spell)
+        if log_text().contains(ending):
+            require(others > 0, "Someone else acts while the spell is being cast")
+            return
+        require(not heading().contains("Finish casting"), "The target is not asked for again: " + heading())
+        if ordinary_turn():
+            require(not heading().contains(caster + " turn"), caster + " gets no second turn: " + heading())
+            others += 1
+            current_scene.get_node("AttackAudio").stream = null
+            # The training scene hides End turn; a campaign's fight shows it.
+            current_scene.get_node("%End").pressed.emit()
+        await process_frame
+    require(false, "The log never says: %s\n%s\n%s" % [ending, heading(), log_text()])
+
+func watch_the_spell() -> void:
+    for frame in range(180):
+        for spell in current_scene.spell_effects_in_play():
+            if spell not in seen: seen.append(spell)
+        heard = heard or current_scene.get_node("AttackAudio").stream != null
+        await process_frame
+
+func check_goes_off(fixture: String, caster: String, spell: String, target: Vector2i, look: String, result: String) -> void:
+    seen.clear()
+    heard = false
+    await load_turn(fixture, caster)
+    var round_begun := round_shown()
+    await begin(caster, spell, target)
+    await wait_for("%s casts %s." % [caster, spell], caster)
+    require(round_shown() == round_begun, "It goes off in the round it was begun: " + heading())
+    await watch_the_spell()
+    require(log_text().count("%s casts %s." % [caster, spell]) == 1 and log_text().contains(result),
+        "It goes off once, with its result: " + log_text())
+    require(seen == PackedStringArray([look]), "Its look is shown: " + str(seen))
+    require(heard or not listens, "Its sound is played")
+
+func check_lost_to_a_blow() -> void:
+    seen.clear()
+    await load_turn("lost_fireball.save", "Mage")
+    await begin("Mage", "Fireball", Vector2i(2, 2))
+    await wait_for("Mage loses a spell.", "Mage")
+    await watch_the_spell()
+    require(not log_text().contains("Mage casts Fireball.") and seen.is_empty(),
+        "A spell lost to a blow never goes off nor shows: %s %s" % [seen, log_text()])
+
+func run_checks() -> void:
+    require(not fixtures.is_empty(), "--original-fixtures required")
+    root.size = Vector2i(1600, 1000)
+    change_scene_to_file("res://scenes/combat_demo.tscn")
+    await settle()
+    await check_goes_off("planned_fireball.save", "Mage", "Fireball", Vector2i(6, 2), "fireball", "Orc")
+    await check_goes_off("planned_cure.save", "Cleric", "Cure Light Wounds", Vector2i(2, 2), "cure_wounds", "Friend is healed.")
+    await check_lost_to_a_blow()
+    print("Due spells passed: a chosen target waits, the spell goes off once with its look and sound, and a blow still loses it.")
+    quit(0)

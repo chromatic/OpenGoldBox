@@ -3190,8 +3190,11 @@ gear.
      spells (`original_spells.h` holds the original's spell table). Cast
      offers each memorized spell; one with a casting time takes casting
      time / 3 off the caster's initiative and goes off at its next turn in
-     the same round, aimed then, and damage before then loses it with its
-     memorized copy. Targets: the caster, separate creatures in range and
+     the same round, and damage before then loses it with its memorized copy.
+     The original aims it then. Since 2026-12-28 the player chooses its target
+     as it begins (`cast_at`) and it goes off by itself; the player aims as it
+     goes off for Fire Shield's flames, for a target no longer in reach, or by
+     choice (`cast_later`). Targets: the caster, separate creatures in range and
      sight, or everyone within a radius of a square, allies too, found by
      lines from that square. Each target saves if the spell allows, a touch
      spell needs an attack roll, one damage roll is shared, and the effect

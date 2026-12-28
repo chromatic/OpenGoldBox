@@ -3,6 +3,7 @@
 
 #include <array>
 #include <cstdint>
+#include <string>
 #include <string_view>
 #include <utility>
 
@@ -298,6 +299,111 @@ inline constexpr std::array<std::pair<std::string_view, std::string_view>, 6> sp
         }
     }
     return found;
+}
+
+// The original rules' spells of another name than the one they look like.
+inline constexpr std::array<std::pair<std::string_view, std::string_view>, 70> original_spell_looks{
+    {
+        {"blast", "breath_weapon_cone"},
+        {"cause_blindness", "blindness"},
+        {"cause_critical_wounds", "inflict_wounds"},
+        {"cause_disease", "contagion"},
+        {"cause_light_wounds", "inflict_wounds"},
+        {"cause_serious_wounds", "inflict_wounds"},
+        {"charm_monsters", "charm_monster"},
+        {"cure_blindness", "lesser_restoration"},
+        {"cure_critical_wounds", "cure_wounds"},
+        {"cure_disease", "lesser_restoration"},
+        {"cure_light_wounds", "cure_wounds"},
+        {"cure_serious_wounds", "cure_wounds"},
+        {"curse", "bane"},
+        {"death_spell", "circle_of_death"},
+        {"destruction", "finger_of_death"},
+        {"detect_invisibility", "see_invisibility"},
+        {"detect_magic", "true_seeing"},
+        {"dispel_evil", "dispel_evil_and_good"},
+        {"elixir_of_youth", "greater_restoration"},
+        {"energy_drain", "vampiric_touch"},
+        {"enlarge", "enlarge_reduce"},
+        {"feeblemind", "befuddlement"},
+        {"find_traps", "true_seeing"},
+        {"fire_touch", "flame_blade"},
+        {"friends", "charm_person"},
+        {"fumble", "grease"},
+        {"healing", "cure_wounds"},
+        {"hold_animal", "hold_person"},
+        {"iron_skin", "stoneskin"},
+        {"javelin_of_lightning", "lightning_bolt"},
+        {"jump", "longstrider"},
+        {"keoghtums_ointment", "restorative_ointment"},
+        {"knock", "shatter"},
+        {"manual_of_bodily_health", "enhance_ability"},
+        {"mass_charm", "charm_monster"},
+        {"mass_invisibility", "invisibility"},
+        {"meteor_swarm", "fire_storm"},
+        {"minor_globe_of_invulnerability", "globe_of_invulnerability"},
+        {"monster_summoning", "conjure_animals"},
+        {"necklace_of_missiles", "fireball"},
+        {"neutralize_poison", "protection_from_poison"},
+        {"ottos_irresistible_dance", "irresistible_dance"},
+        {"poison", "poison_spray"},
+        {"power_strike", "divine_smite"},
+        {"power_word_blind", "blindness"},
+        {"power_word_kill", "finger_of_death"},
+        {"prayer", "beacon_of_hope"},
+        {"protection_from_dragon_breath", "scroll_of_protection_from_dragon_breath"},
+        {"protection_from_evil", "protection_from_evil_and_good"},
+        {"protection_from_fire", "protection_from_energy"},
+        {"protection_from_good", "protection_from_evil_and_good"},
+        {"raise_dead", "revivify"},
+        {"read_magic", "see_invisibility"},
+        {"reduce", "enlarge_reduce"},
+        {"resist_cold", "protection_from_energy"},
+        {"resist_fire", "protection_from_energy"},
+        {"resist_paralysis", "freedom_of_movement"},
+        {"restoration", "greater_restoration"},
+        {"resurrection", "revivify"},
+        {"slay_living", "harm"},
+        {"slow_poison", "protection_from_poison"},
+        {"spell_enhancing", "magic_weapon"},
+        {"spiritual_hammer", "spiritual_weapon"},
+        {"sticks_to_snakes", "conjure_animals"},
+        {"stone_gaze", "petrifying_gaze"},
+        {"stone_to_flesh", "greater_restoration"},
+        {"strength", "enhance_ability"},
+        {"wand_of_magic_missiles", "magic_missile"},
+        {"wand_of_paralyzation", "wand_of_paralysis"},
+        {"youth", "greater_restoration"},
+    }};
+
+// The effect of an original rules' spell, by its name in the spell table
+// ("Silence, 15' Radius"), or null when nothing is drawn for it.
+[[nodiscard]] inline const SpellEffect *original_spell_effect(std::string_view name)
+{
+    std::string id;
+    for (const char letter : name)
+    {
+        if (letter == ' ')
+        {
+            id += '_';
+        }
+        else if (letter >= 'A' && letter <= 'Z')
+        {
+            id += static_cast<char>(letter - 'A' + 'a');
+        }
+        else if ((letter >= 'a' && letter <= 'z') || (letter >= '0' && letter <= '9'))
+        {
+            id += letter;
+        }
+    }
+    for (const auto &[spell, look] : original_spell_looks)
+    {
+        if (id == spell || (id.starts_with(spell) && id[spell.size()] == '_'))
+        {
+            return spell_effect_for_verb(look);
+        }
+    }
+    return spell_effect_for_verb(id);
 }
 } // namespace presentation
 
