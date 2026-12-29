@@ -11355,10 +11355,6 @@ msgstr "Artefacto extraño"
 msgid "Off"
 msgstr "No"
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:460
-msgid "Off, as in the original: where an area keeps the party lost, such as the kobold caves, its coordinates and the area map are hidden. On: they always show."
-msgstr "Si desactivas esta opción, en las zonas donde el grupo pierde la orientación, como las cuevas de los kobolds, se ocultan las coordenadas y el mapa de la zona. Así funciona el juego original. Si la activas, ambos siguen visibles."
-
 #: src/OpenGoldBox/godot/scenes/game_menu.tscn:324
 msgid "Off: a monster's square flashes red when it goes down, then the square is free. On: its body blocks movement until it dies or gets up. Applies to new battles."
 msgstr "Desactivado: la casilla de un monstruo parpadea en rojo al caer y queda libre. Activado: su cuerpo impide el paso hasta que el monstruo muere o se levanta. Se aplica a los combates nuevos."
@@ -11414,6 +11410,10 @@ msgstr "Con un impacto, el objetivo tiene desventaja en su siguiente tirada de a
 #: src/OpenGoldBox/training_control.h:96
 msgid "On a hit, the target makes a Constitution save (DC 8 + the attack's ability modifier + proficiency bonus) or falls Prone."
 msgstr "Al recibir un impacto, el objetivo debe superar una salvación de Constitución o cae al suelo. La CD es 8 + el modificador de característica del ataque + el bonificador por competencia."
+
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:460
+msgid "On by default. Keeps the minimap and party coordinates visible in areas such as the Old Rope Guild. Off applies each area’s visibility restrictions."
+msgstr "Activado de forma predeterminada. Mantiene visibles el minimapa y las coordenadas del grupo en zonas como el Antiguo Gremio de Cuerdas. Al desactivarlo se aplican las restricciones de visibilidad de cada zona."
 
 #: src/OpenGoldBox/godot/scenes/game_menu.tscn:1013
 msgid "On from"

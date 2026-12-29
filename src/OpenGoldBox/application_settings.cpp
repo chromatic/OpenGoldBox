@@ -965,7 +965,7 @@ bool save_ai_movement_pause_ms(int delay)
 
 bool always_show_position()
 {
-    return read("exploration", "always_show_position").to_lower() == "on";
+    return read("exploration", "always_show_position").to_lower() != "off";
 }
 
 bool save_always_show_position(bool show)

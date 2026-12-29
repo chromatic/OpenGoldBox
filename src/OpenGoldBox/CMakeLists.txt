@@ -962,6 +962,13 @@ if(OPENGOLD_BUILD_TESTS)
         "-DRESTART_EXPECTED=AI movement passed at 80 ms")
     set_tests_properties(opengold_godot_ai_movement PROPERTIES
         FIXTURES_REQUIRED "godot_project;expedition_fixtures")
+    set(rope_guild_fixture "--load-save=${CMAKE_BINARY_DIR}/expedition-fixtures/rope-guild-door.ogs")
+    opengold_settings_check(rope_guild_minimap rope_guild_minimap_tests "Rope Guild minimap defaults on"
+        "-DARGS=--game=POOLRAD\;--rules=original\;--fixed-seed\;${rope_guild_fixture}"
+        "-DRESTART_ARGS=--game=POOLRAD\;--rules=original\;--fixed-seed\;${rope_guild_fixture}\;--position-off"
+        "-DRESTART_EXPECTED=Rope Guild minimap off preference restored")
+    set_tests_properties(opengold_godot_rope_guild_minimap PROPERTIES
+        FIXTURES_REQUIRED "godot_project;expedition_fixtures")
     opengold_settings_check(startup startup_tests "Startup check passed: OpenGoldBox's title")
     # The startup menu: Options, a button for each game and Exit to desktop.
     opengold_settings_check(startup_menu startup_menu_tests "Startup menu passed: Options")

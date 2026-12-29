@@ -11355,10 +11355,6 @@ msgstr "Étrange mécanisme"
 msgid "Off"
 msgstr "Désactivé"
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:460
-msgid "Off, as in the original: where an area keeps the party lost, such as the kobold caves, its coordinates and the area map are hidden. On: they always show."
-msgstr "Désactivé : comme dans le jeu d’origine, les coordonnées du groupe et la carte sont masquées dans les zones où le groupe se perd, telles que les grottes des kobolds. Activé : elles restent visibles partout."
-
 #: src/OpenGoldBox/godot/scenes/game_menu.tscn:324
 msgid "Off: a monster's square flashes red when it goes down, then the square is free. On: its body blocks movement until it dies or gets up. Applies to new battles."
 msgstr "Désactivé : la case d’un monstre clignote en rouge quand il tombe, puis se libère. Activé : son corps bloque le passage jusqu’à ce qu’il meure ou se relève. S’applique aux nouveaux combats."
@@ -11414,6 +11410,10 @@ msgstr "Quand l’attaque touche, la cible a le désavantage à son prochain jet
 #: src/OpenGoldBox/training_control.h:96
 msgid "On a hit, the target makes a Constitution save (DC 8 + the attack's ability modifier + proficiency bonus) or falls Prone."
 msgstr "Si l’attaque touche, la cible doit réussir un jet de sauvegarde de Constitution (DD 8 + modificateur de caractéristique de l’attaque + bonus de maîtrise) ou tomber à terre."
+
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:460
+msgid "On by default. Keeps the minimap and party coordinates visible in areas such as the Old Rope Guild. Off applies each area’s visibility restrictions."
+msgstr "Activé par défaut. La minicarte et les coordonnées du groupe restent visibles dans des zones comme l’ancienne guilde des cordiers. Désactivé, ce réglage applique les restrictions de visibilité de chaque zone."
 
 #: src/OpenGoldBox/godot/scenes/game_menu.tscn:1013
 msgid "On from"

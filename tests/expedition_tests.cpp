@@ -65,14 +65,15 @@ namespace
 {
 // A Godot check runs this binary only for the save fixtures its environment
 // names; once each is written, the rest of the expedition need not run.
-constexpr std::array<const char *, 14> fixture_variables{
+constexpr std::array<const char *, 15> fixture_variables{
     "OPENGOLD_SHOP_FIXTURE",          "OPENGOLD_HALL_FIXTURE",
     "OPENGOLD_ORIGINAL_HALL_FIXTURE", "OPENGOLD_REST_CHOICE_FIXTURE",
     "OPENGOLD_OHLO_FIXTURE",          "OPENGOLD_OHLO_ACCEPTED_FIXTURE",
     "OPENGOLD_SLUMS_FIXTURES",        "OPENGOLD_KUTO_WELL_FIXTURE",
     "OPENGOLD_KUTO_NORRIS_FIXTURE",   "OPENGOLD_GATE_FIXTURE",
     "OPENGOLD_WHOLE_MAP_FIXTURE",     "OPENGOLD_TOWN_SERVICE_FIXTURES",
-    "OPENGOLD_SLUMS_EVENT_FIXTURES",  "OPENGOLD_SLUMS_TREASURE_FIXTURE"};
+    "OPENGOLD_SLUMS_EVENT_FIXTURES",  "OPENGOLD_SLUMS_TREASURE_FIXTURE",
+    "OPENGOLD_ROPE_GUILD_FIXTURE"};
 std::set<std::string, std::less<>> written_fixtures;
 
 bool requested_fixtures_written()
@@ -11011,9 +11012,7 @@ void write_town_service_fixtures(const std::filesystem::path &directory,
     }
 }
 
-// Slums' north-west cache (ECL2:20 AB2F, ITEM2:41) before the party enters.
-void write_slums_treasure_fixture(const std::filesystem::path &directory,
-                                  const std::filesystem::path &fixture, const std::string &assets)
+Expedition original_party_in_slums(const std::filesystem::path &directory)
 {
     auto party = original_fighters(directory);
     auto town = por::RolfTourSession::load(directory, repository_encounters(), {}, game_monsters());
@@ -11021,6 +11020,15 @@ void write_slums_treasure_fixture(const std::filesystem::path &directory,
     settle(town, party);
     walk_to(town, party, 0, 4);
     step(town, party, 3);
+    check(town.snapshot().area_id == 20, "The Original Rules party reaches the Slums");
+    return {std::move(party), std::move(town)};
+}
+
+// Slums' north-west cache (ECL2:20 AB2F, ITEM2:41) before the party enters.
+void write_slums_treasure_fixture(const std::filesystem::path &directory,
+                                  const std::filesystem::path &fixture, const std::string &assets)
+{
+    auto [party, town] = original_party_in_slums(directory);
     check(town.snapshot().area_id == 20 && town.map().at(0, 0).event_number() == 12,
           "The party reaches the Slums map with its original cache");
     test::TourAccess::place(town, {1, 0, por::MapDirection::west});
@@ -11060,6 +11068,18 @@ void installed_first_expedition(const std::filesystem::path &executable,
         arrivals.start(std::filesystem::path(area_events) / "arrivals", assets);
     }
 
+    if (const auto *fixture = std::getenv("OPENGOLD_ROPE_GUILD_FIXTURE"))
+    {
+        auto [party, town] = original_party_in_slums(directory);
+        test::TourAccess::place(town, {6, 10, por::MapDirection::south});
+        check(!town.position_hidden(), "The Slums fixture is outside the Old Rope Guild");
+        write_campaign_file(fixture, encode_campaign(*party, &town, assets));
+        written_fixtures.insert("OPENGOLD_ROPE_GUILD_FIXTURE");
+        if (requested_fixtures_written())
+        {
+            return;
+        }
+    }
     if (const auto *fixture = std::getenv("OPENGOLD_SLUMS_TREASURE_FIXTURE"))
     {
         write_slums_treasure_fixture(directory, fixture, assets);

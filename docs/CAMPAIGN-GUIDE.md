@@ -1108,7 +1108,7 @@ encounter_challenge=33
 keep_quick="off"
 
 [exploration]
-always_show_position="off"
+always_show_position="on"
 
 [monsters]
 legendary="hard"
@@ -1356,11 +1356,11 @@ Enemies and party members on Quick move along their resolved routes one
 square at a time. The pause defaults to 150 ms and accepts 0 to 2000 ms.
 Set it to 0 for instant movement.
 
-`[exploration] always_show_position` is the Options screen's Always show the
-position. `off`, the default, also used for any other value, hides the party's
-coordinates and the area map where the area's script hides them, as the
-original does (DEVIATIONS.md, "The position where an area hides it"); `on`
-always shows them. It takes effect when the menu closes.
+`[exploration] always_show_position` controls **Always show the position** in
+Gameplay options. The default, `on`, keeps the minimap and party coordinates
+visible in places such as the Old Rope Guild. Choosing `off` applies the
+current area's visibility restrictions. The choice takes effect when the menu
+closes and is saved for the next launch.
 
 `[original_shops]` is the Options screen's Original shops, one key per game,
 named by its folder (`POOLRAD`). `on`, the default, also used for any value

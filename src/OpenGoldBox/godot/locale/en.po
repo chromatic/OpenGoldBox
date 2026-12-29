@@ -11355,10 +11355,6 @@ msgstr "Odd Contraption"
 msgid "Off"
 msgstr "Off"
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:460
-msgid "Off, as in the original: where an area keeps the party lost, such as the kobold caves, its coordinates and the area map are hidden. On: they always show."
-msgstr "Off, as in the original: where an area keeps the party lost, such as the kobold caves, its coordinates and the area map are hidden. On: they always show."
-
 #: src/OpenGoldBox/godot/scenes/game_menu.tscn:324
 msgid "Off: a monster's square flashes red when it goes down, then the square is free. On: its body blocks movement until it dies or gets up. Applies to new battles."
 msgstr "Off: a monster's square flashes red when it goes down, then the square is free. On: its body blocks movement until it dies or gets up. Applies to new battles."
@@ -11414,6 +11410,10 @@ msgstr "On a hit, the target has Disadvantage on its next attack roll before you
 #: src/OpenGoldBox/training_control.h:96
 msgid "On a hit, the target makes a Constitution save (DC 8 + the attack's ability modifier + proficiency bonus) or falls Prone."
 msgstr "On a hit, the target makes a Constitution save (DC 8 + the attack's ability modifier + proficiency bonus) or falls Prone."
+
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:460
+msgid "On by default. Keeps the minimap and party coordinates visible in areas such as the Old Rope Guild. Off applies each area’s visibility restrictions."
+msgstr "On by default. Keeps the minimap and party coordinates visible in areas such as the Old Rope Guild. Off applies each area’s visibility restrictions."
 
 #: src/OpenGoldBox/godot/scenes/game_menu.tscn:1013
 msgid "On from"

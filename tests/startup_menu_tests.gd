@@ -722,7 +722,7 @@ func check_dark_queen() -> void:
 	quit(0)
 
 # Combat speed, the original's game speed, goes from 0 to 9 and starts at its
-# 1; Always show the position starts Off, as the original hides it. Each
+# 1; Always show the position starts On. Each
 # choice is saved in the settings at once (docs/CAMPAIGN-GUIDE.md).
 func check_speed_and_position(gameplay: Control) -> void:
 	var speed: Range = gameplay.get_node("Choices/CombatSpeed")
@@ -730,19 +730,19 @@ func check_speed_and_position(gameplay: Control) -> void:
 		"Combat speed goes from 0 to 9 and starts at 1")
 	var shown: OptionButton = gameplay.get_node("Choices/AlwaysShowPosition")
 	require(shown.visible and shown.item_count == 2 and shown.get_item_text(0) == "On"
-		and shown.selected == 1, "Always show the position starts Off")
+		and shown.selected == 0, "Always show the position starts On")
 	speed.value = 0
-	shown.select(0)
-	shown.item_selected.emit(0)
+	shown.select(1)
+	shown.item_selected.emit(1)
 	await settle()
 	var config := ConfigFile.new()
 	config.load(OS.get_environment("OPENGOLD_SETTINGS_FILE"))
 	require(config.get_value("combat", "combat_speed", -1) == 0
-		and config.get_value("exploration", "always_show_position", "") == "on",
+		and config.get_value("exploration", "always_show_position", "") == "off",
 		"Combat speed and Always show the position are saved")
 	speed.value = 1
-	shown.select(1)
-	shown.item_selected.emit(1)
+	shown.select(0)
+	shown.item_selected.emit(0)
 	await settle()
 
 func check_downed_monster_option(gameplay: Control) -> void:

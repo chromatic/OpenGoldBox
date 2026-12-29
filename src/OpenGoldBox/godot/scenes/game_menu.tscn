@@ -457,7 +457,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 autowrap_mode = 3
 theme_type_variation = &"LabelMuted"
-text = "Off, as in the original: where an area keeps the party lost, such as the kobold caves, its coordinates and the area map are hidden. On: they always show."
+text = "On by default. Keeps the minimap and party coordinates visible in areas such as the Old Rope Guild. Off applies each area’s visibility restrictions."
 
 [node name="StepTimeLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
