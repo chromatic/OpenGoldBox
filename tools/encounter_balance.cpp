@@ -4,54 +4,24 @@
 // x1 in the Old Rope Guild), three or four leaders from strength 8 (14 for orcs)
 // and a bugbear above 18; the session then fits it to the party's SRD XP budget.
 // Both sides use the automated demo policy.
+#include "fight_context.h"
 #include "opengold/campaign_party.h"
 #include "opengold/character_creator.h"
-#include "../tests/png_size_only.h"
-#include "opengold/combat_demo.h"
-#include "opengold/creature_art.h"
 #include "opengold/dungeon_battlefield.h"
 #include "opengold/encounter_budget.h"
 #include "opengold/map_catalog.h"
-#include "opengold/srd5.h"
-#include "opengold/ecl_party_host.h"
 #include <algorithm>
-#include <fstream>
-#include <iterator>
 #include <cmath>
 #include <cstdio>
 #include <iostream>
 
 using namespace opengold;
+using namespace opengold::tools;
 using por::GeoMap;
 using por::MapCatalog;
 
 namespace
 {
-// What the fights read, built once in main: the content pack's text, and the
-// game's creature records and export, so the fights stage what the game's do.
-struct ToolContext
-{
-    std::string rules_content;
-    por::CreatureCatalog creatures;
-    por::MonsterBundle monsters;
-
-    // Each fight's demo owns a module parsed from the text.
-    [[nodiscard]] std::unique_ptr<rules::RulesModule> module() const
-    {
-        return srd5::parse_content(rules_content);
-    }
-};
-
-ToolContext tool_context(const std::filesystem::path &game_directory,
-                         const std::filesystem::path &content_pack)
-{
-    std::ifstream in(content_pack, std::ios::binary);
-    return {std::string{std::istreambuf_iterator<char>(in), {}},
-            por::CreatureCatalog::load(game_directory),
-            por::load_monster_bundle(std::filesystem::path(OPENGOLD_SOURCE_DIR) / "data/monsters",
-                                     {}, test::png_size_only)};
-}
-
 // Abilities from best roll to worst.
 using AbilityPriority = std::array<rules::Ability, 6>;
 
@@ -170,21 +140,6 @@ std::shared_ptr<CampaignParty> party_of(const ToolContext &context, bool mixed, 
     return party;
 }
 
-// A Slums (bank 2) creature, staged as the game stages it.
-rules::Participant game_fighter(const ToolContext &context, rules::EntityId id,
-                                std::string definition, unsigned record)
-{
-    const auto original = context.creatures.find({2, static_cast<std::uint8_t>(record)});
-    if (!original)
-    {
-        throw std::runtime_error("Missing original creature " + std::to_string(record));
-    }
-    auto name = definition + " " + std::to_string(id);
-    return por::staged_fighter(id, std::move(definition), std::move(name), rules::Side::opposition,
-                               original->get(), context.monsters.creature(2, record),
-                               default_difficulty, GoldBoxGame::pool_of_radiance);
-}
-
 struct Group
 {
     std::string definition;
@@ -263,6 +218,8 @@ struct Place
     unsigned x{}, y{};
 };
 
+constexpr unsigned slums_bank = 2;
+
 Tally play(const ToolContext &context, const PartyState &start, const std::vector<Group> &groups,
            const GeoMap &map, Place cell, unsigned seeds)
 {
@@ -280,26 +237,13 @@ Tally play(const ToolContext &context, const PartyState &start, const std::vecto
             for (unsigned n = 0; n < group.count; ++n, ++next)
             {
                 fight.enemies.push_back(
-                    game_fighter(context, next, group.definition, group.record));
+                    game_fighter(context, next, group.definition, slums_bank, group.record));
             }
         }
         CombatDemo combat(context.module());
         combat.campaign_party(party);
         combat.encounter(fight, seed);
-        // One snapshot a command: the outcome and the AI's choice both read it.
-        for (unsigned n = 0; n < 20000; ++n)
-        {
-            const auto state = combat.combat().snapshot();
-            if (state.outcome != rules::Outcome::ongoing)
-            {
-                break;
-            }
-            if (!combat.submit(
-                    choose_demo_command(state, combat.combat().legal_commands(), Searching::party)))
-            {
-                throw std::runtime_error("Combat refused the demo command");
-            }
-        }
+        play_fight(combat);
         const auto result = combat.combat().snapshot();
         ++tally.fights;
         tally.wins += result.outcome == rules::Outcome::victory;
@@ -331,9 +275,7 @@ int main(int argc, char **argv)
         }
         const unsigned seeds = argc > 2 ? static_cast<unsigned>(std::stoul(argv[2])) : 40;
         // The content pack to test; an alternative pack compares candidate conversions.
-        const auto content_pack = argc > 3 ? std::filesystem::path(argv[3])
-                                           : std::filesystem::path(OPENGOLD_SOURCE_DIR) /
-                                                 "data/rules/srd-5.2.1/combat.rules";
+        const auto content_pack = argc > 3 ? std::filesystem::path(argv[3]) : srd_content_pack();
         const auto context = tool_context(argv[1], content_pack);
         const auto maps = MapCatalog::load(argv[1]);
         const auto slums = maps.find({"GEO2.DAX", 20});

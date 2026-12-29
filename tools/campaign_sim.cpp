@@ -5,53 +5,25 @@
 // to four. Both sides use the automated demo policy. Each seed is one run;
 // results go to CSV.
 #include "opengold/authored_items.h"
+#include "fight_context.h"
 #include "opengold/campaign_party.h"
 #include "opengold/character_art.h"
 #include "opengold/character_pool.h"
-#include "../tests/png_size_only.h"
-#include "opengold/combat_demo.h"
-#include "opengold/creature_art.h"
 #include "opengold/dungeon_battlefield.h"
 #include "opengold/encounter_budget.h"
 #include "opengold/map_catalog.h"
-#include "opengold/srd5.h"
-#include "opengold/ecl_party_host.h"
 #include <algorithm>
 #include <array>
 #include <cstdio>
 #include <fstream>
-#include <iterator>
 #include <iostream>
 #include <map>
 
 using namespace opengold;
+using namespace opengold::tools;
 
 namespace
 {
-// What the fights read, built once in main: the rules text, and the game's
-// creature records and export, so the fights stage what the game's do.
-struct ToolContext
-{
-    std::string rules_content;
-    por::CreatureCatalog creatures;
-    por::MonsterBundle monsters;
-
-    // Each fight's demo owns a module parsed from the text.
-    [[nodiscard]] std::unique_ptr<rules::RulesModule> module() const
-    {
-        return srd5::parse_content(rules_content);
-    }
-};
-
-ToolContext tool_context(const std::filesystem::path &game_directory)
-{
-    const std::filesystem::path source = OPENGOLD_SOURCE_DIR;
-    std::ifstream in(source / "data/rules/srd-5.2.1/combat.rules", std::ios::binary);
-    return {std::string{std::istreambuf_iterator<char>(in), {}},
-            por::CreatureCatalog::load(game_directory),
-            por::load_monster_bundle(source / "data/monsters", {}, test::png_size_only)};
-}
-
 struct PartyPlan
 {
     std::string name;
@@ -711,22 +683,11 @@ std::shared_ptr<CampaignParty> level_four_party(const ToolContext &context, cons
     return party;
 }
 
-// A creature of the arc, staged as the game stages it: Kuto's Well's and Norris's
-// come from bank 8, the Slums' from bank 2.
-rules::Participant game_fighter(const ToolContext &context, rules::EntityId id,
-                                std::string definition, unsigned record)
+// A creature of the arc: Kuto's Well's and Norris's come from bank 8, the
+// Slums' from bank 2.
+unsigned creature_bank(unsigned record)
 {
-    const unsigned bank = record == 32 || record == 57 || record == 59 || record == 73 ? 8 : 2;
-    const auto original = context.creatures.find(
-        {static_cast<std::uint8_t>(bank), static_cast<std::uint8_t>(record)});
-    if (!original)
-    {
-        throw std::runtime_error("Missing original creature " + std::to_string(record));
-    }
-    auto name = definition + " " + std::to_string(id);
-    return por::staged_fighter(id, std::move(definition), std::move(name), rules::Side::opposition,
-                               original->get(), context.monsters.creature(bank, record),
-                               default_difficulty, GoldBoxGame::pool_of_radiance);
+    return record == 32 || record == 57 || record == 59 || record == 73 ? 8 : 2;
 }
 
 // Adds the fight's creatures, numbered from 1000 in group order, and its morale.
@@ -737,8 +698,9 @@ void add_enemies(const ToolContext &context, CampaignEncounter &encounter, const
     {
         for (unsigned c = 0; c < group.count; ++c, ++next)
         {
-            encounter.enemies.push_back(
-                game_fighter(context, next, group.kind.definition, group.kind.record));
+            encounter.enemies.push_back(game_fighter(context, next, group.kind.definition,
+                                                     creature_bank(group.kind.record),
+                                                     group.kind.record));
         }
     }
     encounter.morale = fight.morale;
@@ -844,20 +806,7 @@ bool arena_fight(const ToolContext &context, const PartyPlan &plan,
         add_enemies(context, room, fight);
         combat.encounter(std::move(room), seed);
     }
-    // One snapshot a command: the outcome and the AI's choice both read it.
-    for (unsigned commands = 0; commands < 20000; ++commands)
-    {
-        const auto state = combat.combat().snapshot();
-        if (state.outcome != rules::Outcome::ongoing)
-        {
-            break;
-        }
-        if (!combat.submit(
-                choose_demo_command(state, combat.combat().legal_commands(), Searching::party)))
-        {
-            throw std::runtime_error("Combat refused the demo command");
-        }
-    }
+    play_fight(combat);
     return combat.combat().snapshot().outcome == rules::Outcome::victory;
 }
 
@@ -1107,7 +1056,7 @@ int main(int argc, char **argv)
         const std::filesystem::path out = argc > 3 ? argv[3] : "user-data/campaign-sim";
         const std::string only = argc > 4 ? argv[4] : "";
         std::filesystem::create_directories(out);
-        const auto context = tool_context(game);
+        const auto context = tool_context(game, srd_content_pack());
         const auto catalog = por::MapCatalog::load(game);
         const auto slums = catalog.find({"GEO2.DAX", 20});
         const auto plaza = catalog.find({"GEO8.DAX", 29});

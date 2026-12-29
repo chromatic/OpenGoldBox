@@ -31,6 +31,15 @@ void print_cells(const std::vector<std::optional<opengold::rules::Cell>> &cells)
     std::cout << ']';
 }
 
+// The numbers of `values` with commas between, each as `shown` gives it.
+template <typename Values, typename Shown> void print_list(const Values &values, const Shown &shown)
+{
+    for (std::size_t n = 0; n < values.size(); ++n)
+    {
+        std::cout << (n ? "," : "") << shown(values[n]);
+    }
+}
+
 unsigned number(std::string_view text)
 {
     unsigned n{};
@@ -82,17 +91,43 @@ std::filesystem::path start_exe(const std::filesystem::path &directory)
     throw std::runtime_error("START.EXE not found");
 }
 
-// Where a wilderness fight's two sides start on a field of the original's
-// combat tiles (50 by 25 bytes, row by row, as read from the running game),
-// every square side open, as OpenGoldBox places them.
-int wild_formation(const std::filesystem::path &directory, char **argv)
+opengold::por::OverlandWorld overland_world(const std::filesystem::path &directory)
 {
-    const auto world = opengold::por::read_overland_world(
+    auto world = opengold::por::read_overland_world(
         opengold::por::unpack_sound_executable(read_file(start_exe(directory))));
     if (!world)
     {
         throw std::runtime_error("START.EXE has no wilderness");
     }
+    return *std::move(world);
+}
+
+// Prints where a fight's two sides start, from the arguments FACING DISTANCE
+// PARTY ENEMIES.
+int print_formation(const opengold::por::DungeonBattlefield &field, char **arguments)
+{
+    const auto facing = number(arguments[0]);
+    if (facing > 3)
+    {
+        throw std::runtime_error("Facing exceeds 3");
+    }
+    const auto starts = opengold::por::encounter_formation(
+        field, static_cast<opengold::por::MapDirection>(facing), number(arguments[1]),
+        number(arguments[2]), enemy_footprints(arguments[3]));
+    std::cout << "{\"party\":";
+    print_cells(starts.party);
+    std::cout << ",\"enemies\":";
+    print_cells(starts.enemies);
+    std::cout << "}\n";
+    return std::cout ? 0 : 1;
+}
+
+// Where a wilderness fight's two sides start on a field of the original's
+// combat tiles (50 by 25 bytes, row by row, as read from the running game),
+// every square side open, as OpenGoldBox places them.
+int wild_formation(const std::filesystem::path &directory, char **argv)
+{
+    const auto world = overland_world(directory);
     const auto grid = read_file(argv[3]);
     constexpr int columns = 50, rows = 25;
     if (grid.size() != static_cast<std::size_t>(columns * rows))
@@ -106,25 +141,12 @@ int wild_formation(const std::filesystem::path &directory, char **argv)
                                             std::vector<std::uint8_t>(grid.size())};
     for (std::size_t n = 0; n < grid.size(); ++n)
     {
-        const auto &tile = world->combat_tiles.at(grid[n]);
+        const auto &tile = world.combat_tiles.at(grid[n]);
         field.tiles[n] = tile.frame;
         field.geometry.terrain[n] =
             tile.cost == 255 ? opengold::rules::Terrain::obstacle : opengold::rules::Terrain::open;
     }
-    const auto facing = number(argv[4]);
-    if (facing > 3)
-    {
-        throw std::runtime_error("Facing exceeds 3");
-    }
-    const auto starts = opengold::por::encounter_formation(
-        field, static_cast<opengold::por::MapDirection>(facing), number(argv[5]), number(argv[6]),
-        enemy_footprints(argv[7]));
-    std::cout << "{\"party\":";
-    print_cells(starts.party);
-    std::cout << ",\"enemies\":";
-    print_cells(starts.enemies);
-    std::cout << "}\n";
-    return std::cout ? 0 : 1;
+    return print_formation(field, argv + 4);
 }
 
 // The field OpenGoldBox grows for a wilderness fight on overland tile `TILE`
@@ -134,12 +156,7 @@ int wild_formation(const std::filesystem::path &directory, char **argv)
 // with the original's field (dev_tools/dos_probe/experiments).
 int wild_field(const std::filesystem::path &directory, char **argv)
 {
-    const auto world = opengold::por::read_overland_world(
-        opengold::por::unpack_sound_executable(read_file(start_exe(directory))));
-    if (!world)
-    {
-        throw std::runtime_error("START.EXE has no wilderness");
-    }
+    const auto world = overland_world(directory);
     const auto tile = number(argv[3]);
     if (tile > 255)
     {
@@ -178,23 +195,25 @@ int wild_field(const std::filesystem::path &directory, char **argv)
         return dice[next++];
     };
     const auto field =
-        opengold::por::wilderness_battlefield(*world, static_cast<std::uint8_t>(tile), roll);
+        opengold::por::wilderness_battlefield(world, static_cast<std::uint8_t>(tile), roll);
     std::cout << "{\"frames\":[";
-    for (std::size_t n = 0; n < field.tiles.size(); ++n)
-    {
-        std::cout << (n ? "," : "") << int(field.tiles[n]);
-    }
+    print_list(field.tiles,
+               [&](auto value)
+               {
+                   return int(value);
+               });
     std::cout << "],\"blocked\":[";
-    for (std::size_t n = 0; n < field.geometry.terrain.size(); ++n)
-    {
-        std::cout << (n ? "," : "")
-                  << (field.geometry.terrain[n] == opengold::rules::Terrain::obstacle ? 1 : 0);
-    }
+    print_list(field.geometry.terrain,
+               [&](auto value)
+               {
+                   return (value == opengold::rules::Terrain::obstacle ? 1 : 0);
+               });
     std::cout << "],\"sides\":[";
-    for (std::size_t n = 0; n < sides.size(); ++n)
-    {
-        std::cout << (n ? "," : "") << sides[n];
-    }
+    print_list(sides,
+               [&](auto value)
+               {
+                   return value;
+               });
     std::cout << "]}\n";
     return std::cout ? 0 : 1;
 }
@@ -203,23 +222,20 @@ int wild_field(const std::filesystem::path &directory, char **argv)
 // original's combat tiles (50 by 25 bytes, as read from the running game).
 int wild_frames(const std::filesystem::path &directory, char **argv)
 {
-    const auto world = opengold::por::read_overland_world(
-        opengold::por::unpack_sound_executable(read_file(start_exe(directory))));
-    if (!world)
-    {
-        throw std::runtime_error("START.EXE has no wilderness");
-    }
+    const auto world = overland_world(directory);
     const auto grid = read_file(argv[3]);
     std::cout << "{\"frames\":[";
-    for (std::size_t n = 0; n < grid.size(); ++n)
-    {
-        std::cout << (n ? "," : "") << int(world->combat_tiles.at(grid[n]).frame);
-    }
+    print_list(grid,
+               [&](auto value)
+               {
+                   return int(world.combat_tiles.at(value).frame);
+               });
     std::cout << "],\"blocked\":[";
-    for (std::size_t n = 0; n < grid.size(); ++n)
-    {
-        std::cout << (n ? "," : "") << (world->combat_tiles.at(grid[n]).cost == 255 ? 1 : 0);
-    }
+    print_list(grid,
+               [&](auto value)
+               {
+                   return (world.combat_tiles.at(value).cost == 255 ? 1 : 0);
+               });
     std::cout << "]}\n";
     return std::cout ? 0 : 1;
 }
@@ -227,13 +243,8 @@ int wild_frames(const std::filesystem::path &directory, char **argv)
 // The overland tile under world square (X, Y).
 int wild_tile(const std::filesystem::path &directory, char **argv)
 {
-    const auto world = opengold::por::read_overland_world(
-        opengold::por::unpack_sound_executable(read_file(start_exe(directory))));
-    if (!world)
-    {
-        throw std::runtime_error("START.EXE has no wilderness");
-    }
-    std::cout << int(world->at(number(argv[3]), number(argv[4]))) << '\n';
+    const auto world = overland_world(directory);
+    std::cout << int(world.at(number(argv[3]), number(argv[4]))) << '\n';
     return std::cout ? 0 : 1;
 }
 } // namespace
@@ -300,39 +311,20 @@ int main(int argc, char **argv)
                 opengold::por::dungeon_battlefield(map->get(), number(argv[5]), number(argv[6]));
             if (formation)
             {
-                const auto facing = number(argv[7]);
-                if (facing > 3)
-                {
-                    throw std::runtime_error("Facing exceeds 3");
-                }
-                const auto starts = opengold::por::encounter_formation(
-                    field, static_cast<opengold::por::MapDirection>(facing), number(argv[8]),
-                    number(argv[9]), enemy_footprints(argv[10]));
-                std::cout << "{\"party\":";
-                print_cells(starts.party);
-                std::cout << ",\"enemies\":";
-                print_cells(starts.enemies);
-                std::cout << "}\n";
-                return std::cout ? 0 : 1;
+                return print_formation(field, argv + 7);
             }
             std::cout << "{\"width\":50,\"height\":25,\"tiles\":[";
-            for (std::size_t i = 0; i < field.tiles.size(); ++i)
-            {
-                if (i)
-                {
-                    std::cout << ',';
-                }
-                std::cout << static_cast<unsigned>(field.tiles[i]);
-            }
+            print_list(field.tiles,
+                       [](auto value)
+                       {
+                           return static_cast<unsigned>(value);
+                       });
             std::cout << "],\"terrain\":[";
-            for (std::size_t i = 0; i < field.geometry.terrain.size(); ++i)
-            {
-                if (i)
-                {
-                    std::cout << ',';
-                }
-                std::cout << static_cast<unsigned>(field.geometry.terrain[i]);
-            }
+            print_list(field.geometry.terrain,
+                       [](auto value)
+                       {
+                           return static_cast<unsigned>(value);
+                       });
             std::cout << "]}\n";
             return std::cout ? 0 : 1;
         }
@@ -357,23 +349,17 @@ int main(int argc, char **argv)
                 }
                 const auto &c = map.cells[i];
                 std::cout << "{\"walls\":[";
-                for (unsigned d = 0; d < 4; ++d)
-                {
-                    if (d)
-                    {
-                        std::cout << ',';
-                    }
-                    std::cout << static_cast<unsigned>(c.walls[d]);
-                }
+                print_list(c.walls,
+                           [](auto value)
+                           {
+                               return static_cast<unsigned>(value);
+                           });
                 std::cout << "],\"doors\":[";
-                for (unsigned d = 0; d < 4; ++d)
-                {
-                    if (d)
-                    {
-                        std::cout << ',';
-                    }
-                    std::cout << static_cast<unsigned>(c.doors[d]);
-                }
+                print_list(c.doors,
+                           [](auto value)
+                           {
+                               return static_cast<unsigned>(value);
+                           });
                 std::cout << "],\"event\":" << static_cast<unsigned>(c.event_raw) << '}';
             }
             std::cout << "]}";
