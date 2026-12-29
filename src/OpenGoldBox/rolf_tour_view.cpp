@@ -1637,25 +1637,12 @@ void RolfTourView::show_loot_items(bool retain_selection)
     {
         const auto &item = pile[i];
         const auto estimate = dax_session().appraise_treasure(i);
-        String users = i18n::text(N_("Any party member"));
-        if (!estimate.known)
-        {
-            users = i18n::text(N_("Unknown"));
-        }
-        else if (estimate.restricted)
-        {
-            PackedStringArray names;
-            for (const auto id : estimate.eligible)
-            {
-                names.push_back(member_name(id));
-            }
-            users = names.is_empty() ? i18n::text(N_("No party member")) : String(", ").join(names);
-        }
+        const String name = i18n::text(item.label());
         Array row;
         row.push_back((sensing && opengold::por::is_magic(item.stored) ? String("* ") : String()) +
-                      i18n::text(item.label()));
+                      name);
         row.push_back(shop_amount(*campaign_, estimate.value));
-        row.push_back(users);
+        row.push_back(name);
         entries.push_back(row);
     }
     required_node<Control>(*this, "%LootItems").call("show_items", entries, retain_selection);
@@ -4096,7 +4083,7 @@ void RolfTourView::refresh()
     required_node<Button>(*this, "%Search").set_pressed_no_signal(s.searching);
     required_node<Button>(*this, "%LeaveShop").set_visible(shopping);
     required_node<Control>(*this, "%LootItems").set_visible(combat_loot);
-    required_node<Control>(*this, "%LootOptions").set_visible(loot_available);
+    required_node<Button>(*this, "%LootEligibleOnly").set_visible(loot_available);
     auto &take_all = required_node<Button>(*this, "%TakeAll");
     take_all.set_visible(combat_loot);
     take_all.set_disabled(!loot_available || loot_search_);

@@ -8,7 +8,7 @@ extends MarginContainer
 const INSET := 14.0
 const CHOICE_MARGIN := 24.0
 const SHOP_ROWS := 6
-const LOOT_ROWS := 2
+const LOOT_ROWS := 5
 
 var _reading := false
 var _shopping := false
@@ -104,8 +104,8 @@ func _fit_service_stock() -> void:
             var wanted := ceilf(last_rect.end.y - first.position.y + title + frame)
             # At large text sizes even one wrapped row can grow much taller
             # than its pane. Scroll it and keep the actions in reach.
-            _loot.custom_minimum_size.y = minf(wanted, get_viewport_rect().size.y * 0.145) \
-                if enlarged else wanted
+            var limit := get_viewport_rect().size.y * (0.145 if enlarged else 0.20)
+            _loot.custom_minimum_size.y = minf(wanted, limit)
         else:
             _loot.custom_minimum_size.y = 88
         return

@@ -29,12 +29,17 @@ func save_at_loot(label: String) -> void:
     await press("SaveSlots/Action")
     require(FileAccess.file_exists(slot_path(label)), "Loot save was written: " + label)
 
-func count_rows(loot: Tree, item: String) -> int:
-    var count := 0
+func loot_names(loot: Tree) -> Array[String]:
+    var names: Array[String] = []
     for row in loot.get_root().get_children():
-        if row.get_text(0) == item:
-            count += 1
-    return count
+        for column in [0, 2]:
+            var item := row.get_text(column)
+            if not item.is_empty():
+                names.append(item)
+    return names
+
+func count_rows(loot: Tree, item: String) -> int:
+    return loot_names(loot).count(item)
 
 func check_loot_layout(loot: Tree) -> void:
     root.size = Vector2i(1920, 1080)
@@ -53,7 +58,22 @@ func check_loot_layout(loot: Tree) -> void:
         var rect := loot.get_item_area_rect(row, 0)
         if rect.position.y >= 0 and rect.end.y <= loot.size.y:
             complete_rows += 1
-    require(complete_rows == 2, "The table shows two fewer complete rows than before (%d)" % complete_rows)
+    require(complete_rows >= 4, "The table shows at least four complete rows (%d)" % complete_rows)
+    var restriction: CheckBox = town().get_node("%LootEligibleOnly")
+    var take: Button = town().get_node("%Continue")
+    require(restriction.get_parent() == take.get_parent() and
+            restriction.get_index() + 1 == take.get_index() and
+            restriction.get_global_rect().end.x <= take.get_global_rect().position.x and
+            restriction.get_global_rect().end.y > take.global_position.y and
+            restriction.global_position.y < take.get_global_rect().end.y,
+            "The checkbox is immediately left of Take")
+    require(not town().get_node("%DialogueBottom").has_node("LootOptions"),
+            "The inventory uses the space freed by the old checkbox and explanation")
+    var names := loot_names(loot)
+    var sorted := names.duplicate()
+    sorted.sort_custom(func(a: String, b: String) -> bool: return a.naturalnocasecmp_to(b) < 0)
+    require(names == sorted and names.size() == loot.call("item_count"),
+            "Read both item columns alphabetically from left to right, then down")
     for line in range(30):
         text.call("show_passage", "Loot message %d" % line)
     await settle()
@@ -68,7 +88,7 @@ func check_loot_layout(loot: Tree) -> void:
     require(display.set_text_size(200), "Enlarge the loot screen text")
     root.size = Vector2i(1120, 800)
     await settle(12)
-    for name in ["%LootItems", "%TakeAll", "%LeaveShop", "%Continue", "%ServiceLog"]:
+    for name in ["%LootItems", "%LootEligibleOnly", "%TakeAll", "%LeaveShop", "%Continue", "%ServiceLog"]:
         var control: Control = town().get_node(name)
         require(root.get_visible_rect().encloses(control.get_global_rect()),
                 "All loot controls remain reachable with large text: %s %s" % [name, control.get_global_rect()])
@@ -89,10 +109,7 @@ func check_take_all(strict: bool, total: int) -> void:
     var take_all: Button = town().get_node("%TakeAll")
     var restriction: CheckBox = town().get_node("%LootEligibleOnly")
     var leave: Button = town().get_node("%LeaveShop")
-    var expected := 0
-    for row in loot.get_root().get_children():
-        if row.get_text(0) == "Heavy ballast" or (strict and row.get_text(2) == "No party member"):
-            expected += 1
+    var expected := 16 if strict else 14
     restriction.button_pressed = strict
     # Keep publication paused while other controls process events. This works
     # even if the worker returns before the next frame on a fast machine.
@@ -102,9 +119,10 @@ func check_take_all(strict: bool, total: int) -> void:
             "Take All returns with the loot transaction still pending")
     take_all.pressed.emit()
     loot.call("select_row", total - 1)
+    var selected: int = loot.call("selected_index")
     await press("CampaignTown/%Menu")
     var menu: Control = current_scene.get_node("GameMenu")
-    require(menu.is_visible_in_tree() and loot.call("selected_index") == total - 1,
+    require(menu.is_visible_in_tree() and selected >= 0 and loot.call("selected_index") == selected,
             "Menu and item selection respond while the loot transaction is pending")
     await press("GameMenu/Menu/Resume")
     require(not menu.is_visible_in_tree() and loot.call("item_count") == total,
@@ -112,8 +130,8 @@ func check_take_all(strict: bool, total: int) -> void:
     town().set_process(true)
     await complete_take_all()
     require(leave.is_visible_in_tree() and loot.call("item_count") == expected,
-            "Exactly one valid batch is collected and the loot dialog remains open (%d/%d remaining)" %
-            [loot.call("item_count"), expected])
+            "Exactly one valid batch is collected (%d/%d remaining): %s" %
+            [loot.call("item_count"), expected, loot_names(loot)])
     require(count_rows(loot, "Heavy ballast") == 14 and
             count_rows(loot, "Fireball scroll") == (1 if strict else 0),
             "The result leaves the overweight items and respects the class restriction")
@@ -134,6 +152,31 @@ func reload_loot(label: String) -> void:
     await load_fixture_slot(label)
     if not town().visible:
         await press("PartyPanel/ActionRow2/Explore")
+
+func check_right_hand_pickup() -> void:
+    await reload_loot(RANKS)
+    var loot: Tree = town().get_node("%LootItems")
+    var row := loot.get_root().get_first_child()
+    require(row.get_text(0) == "Fireball scroll" and row.get_text(2) == "Plain dagger",
+            "Different items share the first row in alphabetical order")
+    var last := loot.get_root().get_child(loot.get_root().get_child_count() - 1)
+    require(last.get_text(2).is_empty() and not last.is_selectable(2) and not last.is_selectable(3),
+            "An odd pile leaves an empty and unselectable right pair")
+    var point := loot.get_global_transform_with_canvas() * loot.get_item_area_rect(row, 3).get_center()
+    for down in [true, false]:
+        var event := InputEventMouseButton.new()
+        event.position = point
+        event.global_position = point
+        event.button_index = MOUSE_BUTTON_LEFT
+        event.pressed = down
+        Input.parse_input_event(event)
+        await settle()
+    require(loot.get_selected() == row and loot.get_selected_column() == 3,
+            "Clicking a right-hand value selects the right-hand item")
+    await press("CampaignTown/%Continue")
+    require(loot.call("item_count") == 8 and count_rows(loot, "Plain dagger") == 0 and
+            count_rows(loot, "Fireball scroll") == 1,
+            "Take collects the selected right-hand dagger without collecting the left-hand scroll")
 
 func check_take_all_both_ranks(strict: bool) -> void:
     await reload_loot(RANKS)
@@ -271,8 +314,9 @@ func run_checks() -> void:
     require_no_rolf_history()
     var loot: Tree = town().get_node("%LootItems")
     require(loot.call("item_count") > 0, "The defeated orcs leave equipment")
-    require(loot.columns == 3 and loot.get_column_title(1) == "Estimated Sale Value" and
-            loot.get_column_title(2) == "Usable by", "The loot table has the approved columns")
+    require(loot.columns == 4 and loot.get_column_title(0) == "Item" and
+            loot.get_column_title(1) == "Value" and loot.get_column_title(2) == "Item" and
+            loot.get_column_title(3) == "Value", "The loot table has two Item and Value pairs")
     var strict: CheckBox = town().get_node("%LootEligibleOnly")
     require(not strict.button_pressed and leave.text == "Finish Looting", "The class restriction starts unchecked")
     await save_at_loot(BEFORE)
@@ -313,6 +357,7 @@ func run_checks() -> void:
     await check_take_all(false, total)
     await reload_loot(MIXED)
     await check_take_all(true, total)
+    await check_right_hand_pickup()
     await check_take_all_both_ranks(false)
     await check_take_all_both_ranks(true)
     await check_rebalanced_wizard()
