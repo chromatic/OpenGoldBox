@@ -411,6 +411,7 @@ func check_shop(x: int, y: int, party: String) -> void:
 	if not checked_units and not stock.is_empty():
 		await check_shop_units()
 	await check_filter(stock)
+	await check_shop_inventory_shortcut()
 	if party == "poor":
 		await buy(0, stock[0], false)
 	else:
@@ -421,7 +422,6 @@ func check_shop(x: int, y: int, party: String) -> void:
 	if tested_sales:
 		sold_and_dropped = true
 		await check_sell_and_drop()
-	await check_shop_inventory_shortcut()
 	if not await press("CampaignTown/%LeaveShop"):
 		bug("Leave shop cannot be pressed", "")
 	await settle()
@@ -464,9 +464,30 @@ func check_shop_inventory_shortcut() -> void:
 	var previous: String = buyer()[0]
 	EXPLORATION_INPUT.tap(root, KEY_TAB)
 	await settle()
-	var selected: String = buyer()[0]
-	if selected.is_empty() or selected == previous:
-		bug("Tab did not select a different shopper for the inventory check", selected)
+	var tabbed: String = buyer()[0]
+	if tabbed.is_empty() or tabbed == previous:
+		bug("Tab did not select a different shopper for the inventory check", tabbed)
+		return
+	var rows: GridContainer = town().get_node("%PartyList/Rows")
+	var first: Button = rows.get_node("Member0")
+	EXPLORATION_INPUT.tap(root, KEY_1)
+	await settle()
+	if buyer()[0] != first.accessibility_name.trim_prefix("★ "):
+		bug("The number shortcut did not select the first shopper", buyer()[0])
+		return
+	first.grab_focus()
+	await settle()
+	var direction := SIDE_RIGHT if rows.columns == 2 else SIDE_BOTTOM
+	var next := first.find_valid_focus_neighbor(direction) as Button
+	if next == null or next.get_parent() != rows or next == first:
+		bug("The first shopper has no arrow-key roster neighbor", first.accessibility_name)
+		return
+	EXPLORATION_INPUT.tap(root, KEY_RIGHT if direction == SIDE_RIGHT else KEY_DOWN)
+	await settle()
+	var selected := next.accessibility_name.trim_prefix("★ ")
+	if (not next.has_focus() or next.theme_type_variation != &"SelectedMemberRow"
+			or first.theme_type_variation == &"SelectedMemberRow" or buyer()[0] != selected):
+		bug("A roster arrow key did not select the focused shopper", selected + " / " + buyer()[0])
 		return
 	EXPLORATION_INPUT.tap(root, KEY_I)
 	await settle()

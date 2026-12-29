@@ -382,6 +382,7 @@ class RolfTourView : public godot::Control
     void select_buyer(unsigned slot);
     [[nodiscard]] std::vector<unsigned> occupied_slots() const;
     void buyer_key(godot::Key keycode);
+    void shop_member_focused(unsigned slot);
     void sync_monster_picture();
     [[nodiscard]] int shown_sprite_frame() const;
     [[nodiscard]] bool approach_in_progress() const;

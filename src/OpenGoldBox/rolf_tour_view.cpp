@@ -574,6 +574,8 @@ void RolfTourView::prepare_view()
                                                          String::num_uint64(slot));
         member->connect("pressed",
                         presentation::guarded(this, &RolfTourView::party_selected).bind(slot));
+        member->connect("focus_entered",
+                        presentation::guarded(this, &RolfTourView::shop_member_focused).bind(slot));
         member->connect("opened",
                         presentation::guarded(this, &RolfTourView::open_member_sheet).bind(slot));
         member->connect(
@@ -2709,6 +2711,15 @@ void RolfTourView::make_sheet_leader()
     campaign_->make_leader(sheet_member_);
     required_node<Button>(*this, "MemberSheet/%MakeLeader").set_disabled(true);
     refresh();
+}
+
+void RolfTourView::shop_member_focused(unsigned slot)
+{
+    if (session_ && campaign_ && session_->snapshot().phase == TourPhase::shopping &&
+        campaign_->state().selected_slot.index != slot)
+    {
+        select_buyer(slot);
+    }
 }
 
 void RolfTourView::select_buyer(unsigned slot)
