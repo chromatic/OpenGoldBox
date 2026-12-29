@@ -834,6 +834,11 @@ if(OPENGOLD_BUILD_TESTS)
         "-DARGS=--slums-fixture=${CMAKE_BINARY_DIR}/expedition-fixtures/slums/orcs-strong.ogs")
     set_tests_properties(opengold_godot_combat_opening_frame PROPERTIES
         FIXTURES_REQUIRED "godot_project;expedition_fixtures")
+    opengold_original_check(combat_projectile_wall "Campaign projectile wall checks passed"
+        -DSCRIPT=combat_projectile_wall_tests
+        "-DARGS=--slums-fixture=${CMAKE_BINARY_DIR}/expedition-fixtures/slums/orcs.ogs\;--fixed-seed")
+    set_tests_properties(opengold_godot_combat_projectile_wall PROPERTIES
+        FIXTURES_REQUIRED "godot_project;expedition_fixtures")
     opengold_original_check(combat_loot_save "Loot save UI passed"
         -DSCRIPT=combat_loot_save_tests
         "-DARGS=--slums-fixture=${CMAKE_BINARY_DIR}/expedition-fixtures/slums/orcs-strong.ogs\;--mixed-loot-fixture=${CMAKE_BINARY_DIR}/expedition-fixtures/slums/orcs-mixed-loot.ogs")

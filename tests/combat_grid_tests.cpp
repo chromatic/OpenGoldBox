@@ -495,6 +495,24 @@ void boundaries_and_ties()
 }
 } // namespace
 
+void projectile_wall_contacts()
+{
+    Battlefield board{.width = 5, .height = 4, .terrain = std::vector<Terrain>(20)};
+    board.terrain[1 * board.width + 3] = Terrain::obstacle;
+    board.terrain[1 * board.width + 2] = Terrain::impassable_cover;
+    auto impact = first_wall(board, {0.5, 1.5}, {4.65, 1.5});
+    check(impact && impact->point.x == 3 && impact->point.y == 1.5 &&
+              impact->last_open == Cell{2, 1},
+          "Non-opaque cover does not stop a flight before the wall");
+    impact = first_wall(board, {1.5, 1.5}, {4.5, 4.5});
+    check(impact && impact->point.x == 4 && impact->point.y == 4,
+          "A ray ends where it reaches the battlefield boundary");
+    impact = first_wall(board, {2.5, 1.5}, {3.5, 2.5});
+    check(impact && impact->point.x == 3 && impact->point.y == 2 && impact->last_open == Cell{2, 1},
+          "The side of a corner still blocks a diagonal projectile");
+    check(!first_wall(board, {1, 0.5}, {2.5, 0.75}), "A clear shot reaches its aim");
+}
+
 int main()
 {
     try
@@ -509,6 +527,7 @@ int main()
         boundaries_and_ties();
         exhaustive_movement();
         exhaustive_sight();
+        projectile_wall_contacts();
         std::cout
             << "Combat grid: 9,686 exhaustive movement layouts and 41,472 sight cases passed.\n";
     }

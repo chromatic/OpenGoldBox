@@ -110,6 +110,34 @@ void Session::resolve_smite(Actor &a, std::string_view verb)
     }
 }
 
+std::optional<AreaProjectile>
+Session::area_projectile(const Actor &caster, const detail::SpellDef &spell, Cell aim) const
+{
+    if (spell.id != "fireball" && spell.id != "delayed_blast_fireball")
+    {
+        return std::nullopt;
+    }
+    const auto walls = walled(true) ? std::optional{walled_board(true)} : std::nullopt;
+    const auto &board = walls ? *walls : board_;
+    const auto origin = origin_toward(caster, aim);
+    const auto impact = [&](Cell from)
+    {
+        return first_wall(board, square_midpoint(from), square_midpoint(aim));
+    };
+    const auto wall = impact(origin);
+    if (wall)
+    {
+        for (const auto cell : squares_of(caster))
+        {
+            if (cell != origin && !impact(cell))
+            {
+                return AreaProjectile{cell, std::nullopt};
+            }
+        }
+    }
+    return AreaProjectile{origin, wall};
+}
+
 std::vector<Cell> Session::area_cells(const detail::SpellDef &spell, std::string_view verb,
                                       Cell origin, Cell center) const
 {
@@ -120,7 +148,9 @@ std::vector<Cell> Session::area_cells(const detail::SpellDef &spell, std::string
     std::erase_if(cells,
                   [&](Cell cell)
                   {
-                      return !line_of_sight(point, cell);
+                      return spell.id == "fireball" || spell.id == "delayed_blast_fireball"
+                                 ? !line_of_effect(point, cell)
+                                 : !line_of_sight(point, cell);
                   });
     return cells;
 }

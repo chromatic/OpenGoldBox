@@ -4716,13 +4716,25 @@ void wait_out(rules::CombatSession &session, const std::function<bool()> &done)
 }
 
 // A Mage whose turn it is, about to cast its Fireball at the Orc's square.
-Fight fight_before_a_fireball(rules::Cell orc, std::uint64_t seed)
+Fight fight_before_a_fireball(rules::Cell orc, std::uint64_t seed, bool with_wall = false)
 {
     auto fight =
         arrange({{"Mage", rules::Side::party, {1, 2}, caster(ClassSlot::magic_user, 5, {47})},
-                 {"Vanguard", rules::Side::party, {1, 5}, creature(100)},
+                 {"Vanguard", rules::Side::party, with_wall ? rules::Cell{3, 3} : rules::Cell{1, 5},
+                  creature(100)},
                  {"Orc", rules::Side::opposition, orc, creature(100)}},
-                seed);
+                seed, {}, 100, GoldBoxGame::pool_of_radiance, false, false,
+                [&](rules::Encounter &encounter)
+                {
+                    if (with_wall)
+                    {
+                        auto &field = encounter.battlefield;
+                        for (int y = 0; y < field.height; ++y)
+                        {
+                            field.terrain[y * field.width + 4] = rules::Terrain::obstacle;
+                        }
+                    }
+                });
     until_turn_of(*fight.session, "Mage");
     return fight;
 }
@@ -13982,6 +13994,9 @@ void write_planned_cast_fixtures(const std::filesystem::path &folder)
     write(
         "planned_fireball.save",
         fight_before_a_fireball(distant_orc, fireball_seed(distant_orc, "{name} casts {spell}.")));
+    write("fireball_wall.save",
+          fight_before_a_fireball(distant_orc, fireball_seed(distant_orc, "{name} casts {spell}."),
+                                  true));
     write("lost_fireball.save",
           fight_before_a_fireball(orc_beside_the_mage,
                                   fireball_seed(orc_beside_the_mage, "{name} loses a spell.")));

@@ -386,6 +386,8 @@ class Session final : public CombatSession
     };
 
     std::optional<PendingArea> area_;
+    [[nodiscard]] std::optional<rules::AreaProjectile>
+    area_projectile(const Actor &caster, const detail::SpellDef &spell, Cell aim) const;
     [[nodiscard]] std::vector<Command>
     area_target_commands(const PendingArea &aim, std::optional<Cell> only = std::nullopt) const;
     // A spell's lasting area, which lasts as long as its caster's Concentration

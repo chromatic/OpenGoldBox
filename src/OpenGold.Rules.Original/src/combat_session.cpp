@@ -78,13 +78,16 @@ int distance(const Fighter &a, const Fighter &b)
 
 // Whether a line runs from a square of one creature to a square of the other
 // that the ground does not block; creatures do not (pathing.pas, BuildTargetList).
-bool sees(const rules::Battlefield &board, const Fighter &a, const Fighter &b)
+bool sees(const rules::Battlefield &board, const Fighter &a, const Fighter &b, bool projectile)
 {
     for (const auto from : squares_of(a))
     {
         for (const auto to : squares_of(b))
         {
-            if (clear_line(board, from, to))
+            if (clear_line(board, from, to) &&
+                (!projectile ||
+                 !rules::first_wall(board, rules::square_midpoint(from), rules::square_midpoint(to),
+                                    rules::WallGeometry::original_heights)))
             {
                 return true;
             }
@@ -271,10 +274,21 @@ int spell_range(const Spell &spell, int level)
     return range == 0 && spell.area != 0 ? 1 : range;
 }
 
+bool fireball_projectile(int spell)
+{
+    return spell == 47 || spell == 64 || spell == delayed_blast_spell;
+}
+
+bool can_aim_at_ground(const rules::Battlefield &board, Cell caster, Cell aim, int range,
+                       bool fireball)
+{
+    return board.contains(aim) && doubled_distance(caster, aim) / 2 <= range &&
+           (fireball || (!rules::blocks_movement(board.at(aim)) && clear_line(board, caster, aim)));
+}
+
 bool can_aim_at_ground(const rules::Battlefield &board, Cell caster, Cell aim, int range)
 {
-    return board.contains(aim) && !rules::blocks_movement(board.at(aim)) &&
-           doubled_distance(caster, aim) / 2 <= range && clear_line(board, caster, aim);
+    return can_aim_at_ground(board, caster, aim, range, false);
 }
 
 // The original's doubled distance between two squares along a line: 2 a
@@ -1283,7 +1297,7 @@ std::optional<std::string> Session::attack_verb(const Fighter &attacker,
         return "melee";
     }
     if (underwater_ || gateway_underwater_ || distance(attacker, target) > missile->range ||
-        !sees(board_, attacker, target))
+        !sees(board_, attacker, target, true))
     {
         return std::nullopt;
     }
@@ -2620,7 +2634,8 @@ void Session::finish_cast(Fighter &caster)
     if (chosen->targets.empty())
     {
         const int range = spell_range(known, caster_level(caster, known, game_));
-        if (can_aim_at_ground(board_, caster.cell, chosen->cell, range))
+        if (can_aim_at_ground(board_, caster.cell, chosen->cell, range,
+                              fireball_projectile(caster.aiming)))
         {
             resolve_spell(caster, within(chosen->cell, known.area & 7), chosen->cell);
         }
@@ -2868,7 +2883,8 @@ std::vector<rules::Command> Session::aiming_commands(const Fighter &caster) cons
             for (int x = 0; x < board_.width; ++x)
             {
                 const Cell cell{x, y};
-                if (!can_aim_at_ground(board_, caster.cell, cell, range))
+                if (!can_aim_at_ground(board_, caster.cell, cell, range,
+                                       fireball_projectile(caster.aiming)))
                 {
                     continue;
                 }
@@ -3049,14 +3065,16 @@ std::optional<int> feeblemind_save_change(const Fighter &target, GoldBoxGame gam
 }
 } // namespace
 
-void Session::show_spell(const Fighter &caster, const Spell &known,
-                         const std::vector<EntityId> &targets, Cell aim)
+void Session::show_spell(const Fighter &caster, const Spell &known, int number,
+                         const std::vector<EntityId> &targets, Cell aim,
+                         std::optional<rules::GridPoint> impact)
 {
     rules::SpellCue cue{.caster = caster.id,
                         .spell = std::string(known.name),
                         .from = caster.cell,
                         .aim = aim,
-                        .caster_size = caster.footprint};
+                        .caster_size = caster.footprint,
+                        .projectile_impact = impact};
     for (const auto id : targets)
     {
         const auto &target = *find(id);
@@ -3064,7 +3082,8 @@ void Session::show_spell(const Fighter &caster, const Spell &known,
     }
     if (const int area = known.area & 0x0F; area >= 8 && area <= 14)
     {
-        cue.area = burst_squares(aim, area & 7);
+        const int radius = outdoors_ && (number == 47 || number == 64) ? 2 : area & 7;
+        cue.area = burst_squares(aim, radius);
     }
     spell_cues_.push_back(std::move(cue));
 }
@@ -3076,6 +3095,19 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
     const int number = caster.aiming;
     const auto &known = *game_spell(number);
 
+    std::optional<rules::GridPoint> impact;
+    if (fireball_projectile(number))
+    {
+        const auto wall =
+            rules::first_wall(board_, rules::square_midpoint(caster.cell),
+                              rules::square_midpoint(aim), rules::WallGeometry::original_heights);
+        if (wall)
+        {
+            impact = wall->point;
+            aim = wall->last_open;
+            targets = within(aim, known.area & 7);
+        }
+    }
     const Restore<const Spell *> spell_before{resolving_spell_};
     resolving_spell_ = &known;
     const int level = caster_level(caster, known, game_);
@@ -3116,7 +3148,7 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
         end_actions(caster);
         return;
     }
-    show_spell(caster, known, targets, aim);
+    show_spell(caster, known, number, targets, aim, impact);
     const auto roll_dice = [this](int count, int sides)
     {
         damage_dice_ = count;
@@ -9731,7 +9763,20 @@ std::optional<std::vector<Cell>> Session::preview_area(const rules::Command &com
     {
         return std::nullopt;
     }
-    return burst_squares(center, game_spell(caster->aiming)->area & 7);
+    if (fireball_projectile(caster->aiming))
+    {
+        const auto wall = rules::first_wall(board_, rules::square_midpoint(caster->cell),
+                                            rules::square_midpoint(center),
+                                            rules::WallGeometry::original_heights);
+        if (wall)
+        {
+            center = wall->last_open;
+        }
+    }
+    const int radius = outdoors_ && (caster->aiming == 47 || caster->aiming == 64)
+                           ? 2
+                           : game_spell(caster->aiming)->area & 7;
+    return burst_squares(center, radius);
 }
 
 std::vector<Cell> Session::burst_squares(Cell center, int radius) const

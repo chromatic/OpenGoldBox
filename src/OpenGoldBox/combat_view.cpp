@@ -3032,6 +3032,43 @@ Vector2 combatant_center(const CombatantView &combatant)
     return footprint_center(combatant.cell, combatant.footprint);
 }
 
+Vector2 grid_position(GridPoint point)
+{
+    return {static_cast<real_t>(point.x), static_cast<real_t>(point.y)};
+}
+
+std::optional<WallImpact> projectile_wall(const Snapshot &state, Vector2 from, Vector2 to)
+{
+    const auto geometry = state.identity.module == original::identity().module
+                              ? WallGeometry::original_heights
+                              : WallGeometry::opaque_terrain;
+    return first_wall(state.battlefield, {from.x, from.y}, {to.x, to.y}, geometry);
+}
+
+// Aim at an exposed square of a large creature if a wall hides its center.
+std::pair<Vector2, Vector2> projectile_line(const Snapshot &state, Cell from, Footprint from_size,
+                                            Cell target, Footprint target_size)
+{
+    const auto start = footprint_center(from, from_size);
+    const auto aim = footprint_center(target, target_size);
+    if (projectile_wall(state, start, aim))
+    {
+        for (int i = 0; i < from_size.width * from_size.height; ++i)
+        {
+            const Cell a{from.x + i % from_size.width, from.y + i / from_size.width};
+            for (int j = 0; j < target_size.width * target_size.height; ++j)
+            {
+                const Cell b{target.x + j % target_size.width, target.y + j / target_size.width};
+                if (!projectile_wall(state, square_center(a), square_center(b)))
+                {
+                    return {square_center(a), square_center(b)};
+                }
+            }
+        }
+    }
+    return {start, aim};
+}
+
 const CombatantView *combatant_of(const Snapshot &snapshot, EntityId id)
 {
     const auto found = std::find_if(snapshot.combatants.begin(), snapshot.combatants.end(),
@@ -3100,7 +3137,8 @@ void CombatView::launch_missile(const Command &command, const Snapshot &before,
     {
         return;
     }
-    const auto from = combatant_center(*shooter), aim = combatant_center(*target);
+    const auto [from, aim] =
+        projectile_line(before, shooter->cell, shooter->footprint, target->cell, target->footprint);
     const auto line = aim - from;
     if (line.length() <= 0.0F)
     {
@@ -3132,9 +3170,18 @@ void CombatView::queue_projectile(EntityId actor, Missile missile, Vector2 from,
     {
         return;
     }
-    const auto to = hit ? aim : aim + line.normalized() * missile_miss_squares;
+    auto to = hit ? aim : aim + line.normalized() * missile_miss_squares;
+    if (const auto wall = projectile_wall(demo_.snapshot(), from, to))
+    {
+        to = grid_position(wall->point);
+    }
+    if (to == from)
+    {
+        return;
+    }
+    const auto contact = from.distance_squared_to(to) < from.distance_squared_to(aim) ? to : aim;
     missile_flights_.push_back(
-        {actor, missile, from, to, aim, start_seconds,
+        {actor, missile, from, to, contact, start_seconds,
          std::max(missile_shortest_seconds,
                   static_cast<double>(from.distance_to(to)) / missile_squares_per_second)});
 }
@@ -3207,13 +3254,22 @@ Color effect_color(std::uint32_t rgb)
 }
 
 // The squares of an aimed area, spreading out from where it starts.
-PackedVector3Array area_arrivals(std::span<const Cell> cells, Vector2 origin, float &size)
+PackedVector3Array area_arrivals(std::span<const Cell> cells, Vector2 origin, float &size,
+                                 std::optional<Cell> impact_square = std::nullopt)
 {
     const std::size_t stride = (cells.size() + spell_most_arrivals - 1) / spell_most_arrivals;
     size = std::sqrt(static_cast<float>(std::max<std::size_t>(stride, 1)));
     PackedVector3Array arrivals;
+    if (impact_square)
+    {
+        arrivals.push_back(Vector3(origin.x, origin.y, 0.0F));
+    }
     for (std::size_t index = 0; index < cells.size(); index += std::max<std::size_t>(stride, 1))
     {
+        if (cells[index] == impact_square)
+        {
+            continue;
+        }
         const Vector2 square = square_center(cells[index]);
         const auto delay = std::min(static_cast<double>(square.distance_to(origin)) *
                                         spell_spread_seconds_per_square,
@@ -3258,12 +3314,17 @@ void CombatView::launch_spell_cues(double delay)
             continue;
         }
         const auto first = spell_casts_.size();
-        const auto from = footprint_center(cue.from, cue.caster_size);
+        const auto &state = demo_.snapshot();
+        const auto from = cue.projectile_impact ? square_center(cue.from)
+                                                : footprint_center(cue.from, cue.caster_size);
         if (!cue.area.empty())
         {
             float size = 1.0F;
-            const auto to = square_center(cue.aim);
-            start_spell_effect(*effect, from, to, area_arrivals(cue.area, to, size), delay, false);
+            const auto to = cue.projectile_impact ? grid_position(*cue.projectile_impact)
+                                                  : square_center(cue.aim);
+            const auto impact = cue.projectile_impact ? std::optional{cue.aim} : std::nullopt;
+            start_spell_effect(*effect, from, to, area_arrivals(cue.area, to, size, impact), delay,
+                               false);
             spell_casts_.back().size_scale = size;
         }
         double wait = delay;
@@ -3273,10 +3334,14 @@ void CombatView::launch_spell_cues(double delay)
             {
                 break;
             }
-            const auto to = footprint_center(target.cell, target.footprint);
+            const auto [start, to] =
+                effect->travel.empty()
+                    ? std::pair{from, footprint_center(target.cell, target.footprint)}
+                    : projectile_line(state, cue.from, cue.caster_size, target.cell,
+                                      target.footprint);
             PackedVector3Array arrivals;
             arrivals.push_back(Vector3(to.x, to.y, 0.0F));
-            start_spell_effect(*effect, from, to, std::move(arrivals), wait, false);
+            start_spell_effect(*effect, start, to, std::move(arrivals), wait, false);
             wait += spell_target_delay_seconds;
         }
         if (first == spell_casts_.size())
@@ -3333,14 +3398,23 @@ void CombatView::launch_spell_effects(const Command &command, const Snapshot &be
     {
         return;
     }
-    const auto from = combatant_center(*caster);
     if (area)
     {
-        const auto center = square_center(area->center);
+        const auto from =
+            area->projectile ? square_center(area->projectile->origin) : combatant_center(*caster);
+        const auto *wall =
+            area->projectile && area->projectile->wall ? &*area->projectile->wall : nullptr;
+        const auto center = wall ? grid_position(wall->point) : square_center(area->center);
         float size = 1.0F;
-        auto arrivals = area_arrivals(area->cells, area->spell.from_caster ? from : center, size);
+        auto arrivals = area_arrivals(area->cells, area->spell.from_caster ? from : center, size,
+                                      wall ? std::optional{wall->last_open} : std::nullopt);
         start_spell_effect(*effect, from, center, std::move(arrivals), 0.0, false);
         spell_casts_.back().size_scale = size;
+        if (area->projectile)
+        {
+            spell_casts_.back().caster = command.actor;
+            spell_casts_.back().sound = spell_sound("Fireball");
+        }
         return;
     }
     double delay = 0.0;
@@ -3350,7 +3424,11 @@ void CombatView::launch_spell_effects(const Command &command, const Snapshot &be
         const auto *target_before = combatant_of(before, target);
         const auto *target_after = combatant_of(after, target);
         const auto &aimed_at = target_before ? *target_before : *caster;
-        const auto to = combatant_center(aimed_at);
+        const auto [from, to] =
+            effect->travel.empty()
+                ? std::pair{combatant_center(*caster), combatant_center(aimed_at)}
+                : projectile_line(before, caster->cell, caster->footprint, aimed_at.cell,
+                                  aimed_at.footprint);
         const bool struck = after.reaction_pending || !target_before || !target_after ||
                             target_after->hit_points + target_after->temporary_hp.amount <
                                 target_before->hit_points + target_before->temporary_hp.amount;
@@ -3358,8 +3436,15 @@ void CombatView::launch_spell_effects(const Command &command, const Snapshot &be
         const auto line = to - from;
         PackedVector3Array arrivals;
         arrivals.push_back(Vector3(to.x, to.y, 0.0F));
-        start_spell_effect(*effect, from, missed ? to + line.normalized() * spell_miss_squares : to,
-                           std::move(arrivals), delay, missed);
+        auto flight_end = missed ? to + line.normalized() * spell_miss_squares : to;
+        if (missed)
+        {
+            if (const auto wall = projectile_wall(before, from, flight_end))
+            {
+                flight_end = grid_position(wall->point);
+            }
+        }
+        start_spell_effect(*effect, from, flight_end, std::move(arrivals), delay, missed);
         delay += spell_target_delay_seconds;
     }
 }
@@ -3610,12 +3695,6 @@ void CombatView::act(Command command)
             const auto flights_before = missile_flights_.size();
             if (!demo_->combat().projectile_cues().empty())
             {
-                const auto center = [](Cell cell, Footprint size)
-                {
-                    return Vector2(
-                        static_cast<real_t>(cell.x) + static_cast<real_t>(size.width) / 2,
-                        static_cast<real_t>(cell.y) + static_cast<real_t>(size.height) / 2);
-                };
                 for (const auto &cue : demo_->combat().projectile_cues())
                 {
                     const double start =
@@ -3623,8 +3702,9 @@ void CombatView::act(Command command)
                             ? 0.0
                             : missile_flights_.back().elapsed - missile_flights_.back().seconds;
                     const auto count = missile_flights_.size();
-                    queue_projectile(cue.shooter, cue.missile, center(cue.from, cue.shooter_size),
-                                     center(cue.aim, cue.target_size), cue.hit,
+                    const auto [from, aim] = projectile_line(before, cue.from, cue.shooter_size,
+                                                             cue.aim, cue.target_size);
+                    queue_projectile(cue.shooter, cue.missile, from, aim, cue.hit,
                                      std::min(0.0, start));
                     if (missile_flights_.size() == count)
                     {
@@ -3646,7 +3726,12 @@ void CombatView::act(Command command)
             {
                 launch_missile(command, before, after);
             }
+            const auto spells_before = spell_casts_.size();
             launch_spell_effects(command, before, after);
+            if (spell_casts_.size() > spells_before && spell_casts_.back().sound)
+            {
+                sound = 0;
+            }
             if (sound)
             {
                 action_seconds_[command.actor] = 1.0;
@@ -5947,7 +6032,9 @@ void CombatView::_process(double delta)
         for (auto &cast : spell_casts_)
         {
             cast.elapsed += delta;
-            if (cast.sound && cast.elapsed >= 0)
+            const bool explosive_projectile =
+                cast.effect->spell == "fireball" || cast.effect->spell == "delayed_blast_fireball";
+            if (cast.sound && cast.elapsed >= (explosive_projectile ? cast.travel_seconds : 0.0))
             {
                 action_seconds_[cast.caster] = 1.0;
                 const auto sound = std::exchange(cast.sound, 0U);

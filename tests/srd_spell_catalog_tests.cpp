@@ -562,13 +562,17 @@ constexpr int field_width = 24, field_height = 12;
 
 // A fight on an open field, on combatant 1's turn.
 Fight fight(std::vector<Participant> participants, std::uint64_t seed = 1,
-            Cell field = {field_width, field_height})
+            Cell field = {field_width, field_height}, std::span<const Cell> walls = {})
 {
     Encounter encounter;
     const auto squares = static_cast<std::size_t>(field.x) * static_cast<std::size_t>(field.y);
     encounter.battlefield.width = field.x;
     encounter.battlefield.height = field.y;
     encounter.battlefield.terrain = std::vector<Terrain>(squares);
+    for (const auto wall : walls)
+    {
+        encounter.battlefield.terrain[wall.y * field.x + wall.x] = Terrain::obstacle;
+    }
     encounter.battlefield.plants = std::vector<bool>(squares, true);
     encounter.participants = std::move(participants);
     auto c = test_rules().create(encounter, seed);
@@ -632,6 +636,31 @@ void cast_at(CombatSession &c, const std::string &verb, Cell cell)
 {
     check(submit(c, verb) && submit_cell(c, "area_move", cell) && submit(c, "area_cast"),
           "Cast " + verb + " at a square");
+}
+
+void fireball_stops_at_wall()
+{
+    std::array<Cell, field_height> wall;
+    for (int y = 0; y < field_height; ++y)
+    {
+        wall[y] = {9, y};
+    }
+    const auto c =
+        fight({creature(caster, "mage", {2, 5}, Side::party),
+               creature(ally, "friend", {8, 6}, Side::party), creature(target, "inept_1", {10, 5})},
+              1, {field_width, field_height}, wall);
+    check(submit(*c, "fireball_innate") && submit_cell(*c, "area_move", {10, 5}),
+          "The caster can send Fireball toward the wall");
+    const auto aiming = c->snapshot().area_targeting;
+    check(aiming && aiming->projectile && aiming->projectile->wall &&
+              aiming->projectile->wall->point.x == 9.0 &&
+              aiming->projectile->wall->point.y == 5.5 &&
+              std::ranges::find(aiming->cells, Cell{8, 6}) != aiming->cells.end() &&
+              std::ranges::find(aiming->cells, Cell{10, 5}) == aiming->cells.end(),
+          "Fireball's displayed impact and blast stop on the near side of the wall");
+    check(submit(*c, "area_cast") && unit(*c, ally).hit_points < 1000 &&
+              unit(*c, target).hit_points == 1000,
+          "Fireball damages the near-side creature but never the target behind the wall");
 }
 
 // Whether the game shows the creature a condition whose name starts so.
@@ -7060,6 +7089,7 @@ int main()
         report.attempt("Empowered Evocation", empowered_evocations);
         report.attempt("Elemental Affinity", elemental_affinity);
         report.attempt("Pushed straight away", pushed_straight_away);
+        report.attempt("Fireball at a wall", fireball_stops_at_wall);
         check_own_effects(report);
         report.check_complete();
         return report.finish();

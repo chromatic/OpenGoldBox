@@ -2612,9 +2612,17 @@ bool Session::snakes_to_charm(const Actor &a) const
 
 void Session::cast_area()
 {
-    const auto aimed = std::move(*area_);
+    auto aimed = std::move(*area_);
     area_.reset();
     auto &a = actor(aimed.caster);
+    if (const auto *spell = detail::find_spell(aimed.verb))
+    {
+        const auto projectile = area_projectile(a, *spell, aimed.center);
+        if (projectile && projectile->wall)
+        {
+            aimed.center = projectile->wall->last_open;
+        }
+    }
     if (aimed.verb == "lands_aid")
     {
         lands_aid(a, aimed.center);

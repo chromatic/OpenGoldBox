@@ -642,7 +642,8 @@ struct Fighter
 [[nodiscard]] bool adjacent(const Fighter &a, const Fighter &b);
 [[nodiscard]] std::vector<Cell> squares_of(const Fighter &f);
 [[nodiscard]] int distance(const Fighter &a, const Fighter &b);
-[[nodiscard]] bool sees(const rules::Battlefield &board, const Fighter &a, const Fighter &b);
+[[nodiscard]] bool sees(const rules::Battlefield &board, const Fighter &a, const Fighter &b,
+                        bool projectile = false);
 
 struct AttackModifiers
 {
@@ -1442,8 +1443,9 @@ class Session final : public rules::CombatSession
     void jump(Fighter &jumper, Cell to);
     void empower(Fighter &drinker);
     // Cues what the screen shows of a spell as it goes off.
-    void show_spell(const Fighter &caster, const Spell &known, const std::vector<EntityId> &targets,
-                    Cell aim);
+    void show_spell(const Fighter &caster, const Spell &known, int number,
+                    const std::vector<EntityId> &targets, Cell aim,
+                    std::optional<rules::GridPoint> impact);
     void resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell aim,
                        Flames flames = Flames::random);
     void lose_spell(Fighter &caster);

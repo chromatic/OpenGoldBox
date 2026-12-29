@@ -709,6 +709,36 @@ struct Battlefield
     }
 };
 
+// Positions are in battlefield squares, with a half-unit offset to the center.
+struct GridPoint
+{
+    double x{}, y{};
+};
+
+[[nodiscard]] GridPoint square_midpoint(Cell cell);
+
+struct WallImpact
+{
+    GridPoint point;
+    Cell last_open;
+};
+
+enum class WallGeometry
+{
+    opaque_terrain,
+    original_heights,
+};
+
+[[nodiscard]] std::optional<WallImpact>
+first_wall(const Battlefield &board, GridPoint from, GridPoint to,
+           WallGeometry geometry = WallGeometry::opaque_terrain);
+
+struct AreaProjectile
+{
+    Cell origin;
+    std::optional<WallImpact> wall;
+};
+
 // Endpoints are cell centers. Touching either wall at a diagonal corner blocks
 // sight. Callers supply a validated battlefield; creatures do not obstruct sight.
 [[nodiscard]] bool has_line_of_sight(const Battlefield &board, Cell from, Cell to);
@@ -1200,6 +1230,7 @@ struct AreaTargeting
     std::vector<Cell> cells;
     int step{1}; // squares an arrow key moves the aim: 2 for Fire Storm's 10-foot cubes
     SpellFacts spell;
+    std::optional<AreaProjectile> projectile;
 };
 
 struct FreeMovement
@@ -1538,6 +1569,7 @@ struct SpellCue
     std::vector<Target> targets;
     // The squares it covers, of a spell aimed at a square.
     std::vector<Cell> area;
+    std::optional<GridPoint> projectile_impact;
 };
 
 class CombatSession

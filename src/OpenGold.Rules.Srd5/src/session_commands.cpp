@@ -302,6 +302,7 @@ std::vector<Command> Session::area_target_commands(const PendingArea &aim,
     // Dimension Door needs only a free square, seen or not.
     const bool door = spell.rider == detail::Rider::dimension_door;
     const bool centered = !spell.cone && !spell.line && !spell.cube && !door;
+    const bool bursts_on_wall = spell.id == "fireball" || spell.id == "delayed_blast_fireball";
     const auto aimable = [&](Cell cell)
     {
         const bool free = room_for(&caster, placed, cell);
@@ -309,7 +310,7 @@ std::vector<Command> Session::area_target_commands(const PendingArea &aim,
         const bool within =
             spell.rider != detail::Rider::telekinesis || distance(actor(aim.companion), cell) <= 30;
         return (!open_square || teleport_open(caster, cell, placed)) && (!door || free) && within &&
-               (!centered || line_of_sight(caster, cell));
+               (!centered || bursts_on_wall || line_of_sight(caster, cell));
     };
     // Call Lightning's later bolts strike under its cloud, wherever the
     // caster has gone.
@@ -401,7 +402,13 @@ std::optional<std::vector<Cell>> Session::preview_area(const Command &command, C
         }
         return storm_cells({{center.x - center.x % 2, center.y - center.y % 2}});
     }
-    return area_cells(*spell, verb, origin_toward(actor(command.actor), center), center);
+    const auto &caster = actor(command.actor);
+    const auto projectile = area_projectile(caster, *spell, center);
+    if (projectile && projectile->wall)
+    {
+        center = projectile->wall->last_open;
+    }
+    return area_cells(*spell, verb, origin_toward(caster, center), center);
 }
 
 std::vector<Command> Session::offered_commands() const

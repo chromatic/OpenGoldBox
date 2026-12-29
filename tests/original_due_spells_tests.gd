@@ -151,6 +151,26 @@ func check_lost_to_a_blow() -> void:
     require(not log_text().contains("Mage casts Fireball.") and seen.is_empty(),
         "A spell lost to a blow never goes off nor shows: %s %s" % [seen, log_text()])
 
+func check_wall_impact() -> void:
+    await load_turn("fireball_wall.save", "Mage")
+    await begin("Mage", "Fireball", Vector2i(6, 2))
+    await wait_for("Mage casts Fireball.", "Mage")
+    var visuals: Dictionary = current_scene.battlefield_visuals()
+    var effects: Array = visuals["spell_effects"]
+    require(effects.size() == 1 and effects[0]["to"] == Vector2(4, 2.5),
+            "Fireball stops exactly at the first wall: " + str(effects))
+    var burst: Vector3 = effects[0]["arrivals"][0]
+    require(burst == Vector3(4, 2.5, 0), "The first explosion appears where the projectile hit")
+    for arrival: Vector3 in effects[0]["arrivals"]:
+        require(arrival.x <= 4.0, "No blast appears behind the wall")
+    var allies_hurt := false
+    for actor: Dictionary in visuals["actors"]:
+        if actor["party"] and actor["hit_points"] < 100:
+            allies_hurt = allies_hurt or actor["cell"] == Vector2i(3, 3)
+        elif not actor["party"]:
+            require(actor["hit_points"] == 100, "The wall shelters the orc from the blast")
+    require(allies_hurt, "The blast deals damage to the near side of the wall")
+
 func run_checks() -> void:
     require(not fixtures.is_empty(), "--original-fixtures required")
     root.size = Vector2i(1600, 1000)
@@ -159,5 +179,6 @@ func run_checks() -> void:
     await check_goes_off("planned_fireball.save", "Mage", "Fireball", Vector2i(6, 2), "fireball", "Orc")
     await check_goes_off("planned_cure.save", "Cleric", "Cure Light Wounds", Vector2i(2, 2), "cure_wounds", "Friend is healed.")
     await check_lost_to_a_blow()
+    await check_wall_impact()
     print("Due spells passed: a chosen target waits, the spell goes off once with its look and sound, and a blow still loses it.")
     quit(0)

@@ -5396,7 +5396,9 @@ const std::vector<RouteBeat> &darkness_route()
         auto eggs = step_beat(84, 3, 6, D::west, {"DESTROY"});
         eggs.ward_each_with = "haste";
         eggs.ward_members = {"paladin 1"};
-        eggs.reloads_until_won = 240;
+        // The spy's ambush follows immediately. Search longer for a
+        // winning approach when the first battle leaves a member behind.
+        eggs.reloads_until_won = 2400;
         eggs.expect_cell = script_cell(0x208, 1);
         route.push_back(eggs);
         // Out with the ring: east through the lower level to the stairs up
@@ -17701,12 +17703,40 @@ bool CensusWalk::run(GoldBoxGame game) const
                 }
                 return close;
             };
+            // When the walls block a shot, move to a square from which a
+            // vulnerable target is visible. Backing up alone can leave the
+            // archer facing the same wall for the whole turn.
+            const auto shot_distance = [&](opengold::rules::Cell cell)
+            {
+                int distance = 100;
+                if (magic_barred)
+                {
+                    for (const auto &unit : state.combatants)
+                    {
+                        if (unit.side != actor->side && unit.conscious &&
+                            unit.name.starts_with("MINION OF BANE") &&
+                            !opengold::rules::first_wall(
+                                state.battlefield, opengold::rules::square_midpoint(cell),
+                                opengold::rules::square_midpoint(unit.cell),
+                                opengold::rules::WallGeometry::original_heights))
+                        {
+                            distance = std::min(distance, std::max(std::abs(cell.x - unit.cell.x),
+                                                                   std::abs(cell.y - unit.cell.y)));
+                        }
+                    }
+                }
+                return distance;
+            };
+            const auto rank_square = [&](opengold::rules::Cell cell)
+            {
+                return std::pair{-shot_distance(cell), nearest(cell)};
+            };
             const opengold::rules::Command *clear = nullptr;
             for (const auto &command : commands)
             {
                 if (command.verb == "move" && nearest(command.destination) > 1 &&
-                    nearest(command.destination) > nearest(actor->cell) &&
-                    (!clear || nearest(command.destination) > nearest(clear->destination)))
+                    rank_square(command.destination) > rank_square(actor->cell) &&
+                    (!clear || rank_square(command.destination) > rank_square(clear->destination)))
                 {
                     clear = &command;
                 }
@@ -20234,6 +20264,16 @@ bool CensusWalk::run(GoldBoxGame game) const
                 });
         };
         const bool curse_temple = sewers && session.snapshot().area_id == 67;
+        const auto before_spy_ambush = [&](const opengold::rules::Snapshot &fight)
+        {
+            return darkness_route_party && session.snapshot().area_id == 84 &&
+                   std::ranges::any_of(fight.combatants,
+                                       [](const opengold::rules::CombatantView &unit)
+                                       {
+                                           return unit.side == opengold::rules::Side::opposition &&
+                                                  unit.name.starts_with("KALISTES");
+                                       });
+        };
         const auto score = [&](const opengold::rules::Snapshot &result)
         {
             // A healthy retreat from an optional road band is preferable
@@ -20258,6 +20298,7 @@ bool CensusWalk::run(GoldBoxGame game) const
                                         return enemy.side == opengold::rules::Side::opposition &&
                                                enemy.name.starts_with("BEHOLDER");
                                     });
+            const bool kalistes = before_spy_ambush(result);
             for (const auto &unit : result.combatants)
             {
                 const bool original_member =
@@ -20287,6 +20328,7 @@ bool CensusWalk::run(GoldBoxGame game) const
                     // No recovery is offered between the Royal Mages' waves.
                     const bool royal_fallen =
                         native_royal_chain && original_member && unit.hit_points <= 0;
+                    const bool needs_reviving = kalistes && unit.hit_points <= 0;
                     const auto original =
                         std::ranges::find_if(before.roster,
                                              [&](const opengold::PartyMember &member)
@@ -20298,7 +20340,7 @@ bool CensusWalk::run(GoldBoxGame game) const
                         original != before.roster.end() &&
                         unit.max_hit_points < original->character.sheet().hit_points;
                     lost += (unit.dead || unit.status == "stoned" || left_behind || healer_fallen ||
-                                     royal_fallen || drained
+                                     royal_fallen || needs_reviving || drained
                                  ? 1000
                                  : 0) +
                             unit.max_hit_points - std::max(unit.hit_points, 0);
@@ -20477,7 +20519,8 @@ bool CensusWalk::run(GoldBoxGame game) const
                                             ? std::max(240U, reloads_until_won)
                                             : 0;
         const bool cannot_raise_between =
-            game == GoldBoxGame::pools_of_darkness && keeps_preparation;
+            (game == GoldBoxGame::pools_of_darkness && keeps_preparation) ||
+            before_spy_ambush(result);
         const int costly_score = test_winning || cannot_raise_between || sewers ||
                                          game == GoldBoxGame::secret_of_the_silver_blades ||
                                          earned_treasure || earned_champions ||

@@ -587,16 +587,19 @@ Snapshot Session::build_snapshot() const
     {
         s.actor = area_->caster;
         const auto &spell = *detail::find_spell(area_->verb);
+        const auto &caster = actor(area_->caster);
+        const auto projectile = area_projectile(caster, spell, area_->center);
+        const Cell center =
+            projectile && projectile->wall ? projectile->wall->last_open : area_->center;
         s.area_targeting = AreaTargeting{
             area_->caster,
             area_->verb,
             area_->center,
-            spell.storm
-                ? storm_cells(area_->cubes)
-                : area_cells(spell, area_->verb, origin_toward(actor(area_->caster), area_->center),
-                             area_->center),
+            spell.storm ? storm_cells(area_->cubes)
+                        : area_cells(spell, area_->verb, origin_toward(caster, center), center),
             spell.storm ? 2 : 1,
-            spell_facts(actor(area_->caster), spell)};
+            spell_facts(caster, spell),
+            projectile};
     }
     if (!champion_move_ && effect_waiting())
     {
