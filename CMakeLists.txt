@@ -397,6 +397,10 @@ if(OPENGOLD_BUILD_TESTS)
     add_executable(opengold_original_combat_tests tests/original_combat_tests.cpp)
     target_link_libraries(opengold_original_combat_tests PRIVATE opengold_rules_original opengold_core)
     target_compile_definitions(opengold_original_combat_tests PRIVATE OPENGOLD_BINARY_DIR="${PROJECT_BINARY_DIR}")
+    if(MSVC)
+        # The file has more sections than MSVC's default object format holds (C1128).
+        target_compile_options(opengold_original_combat_tests PRIVATE /bigobj)
+    endif()
     add_test(NAME opengold_original_combat_tests COMMAND opengold_original_combat_tests)
     # It writes the fight the original rules' combat view check loads.
     set_tests_properties(opengold_original_combat_tests PROPERTIES FIXTURES_SETUP original_combat_fixtures)
