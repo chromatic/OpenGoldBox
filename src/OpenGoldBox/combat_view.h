@@ -10,6 +10,7 @@
 #include <godot_cpp/classes/image_texture.hpp>
 #include <godot_cpp/classes/texture2d.hpp>
 #include <array>
+#include <chrono>
 #include <exception>
 #include <map>
 #include <optional>
@@ -323,6 +324,8 @@ class CombatView : public godot::Control
     unsigned center_frames_{};
     bool opening_frame_{};
     [[nodiscard]] godot::Dictionary battlefield_visuals();
+    opengold::rules::EntityId hovered_combatant_{};
+    std::chrono::steady_clock::time_point hover_deadline_{};
     void update_hover(const godot::Vector2 &pointer);
     void center_on(opengold::rules::Cell cell);
     void center_on_current();

@@ -963,6 +963,7 @@ void CombatView::respond_to_notification(int what)
     }
     if (what == NOTIFICATION_MOUSE_EXIT && ready_)
     {
+        hovered_combatant_ = {};
         required_node<PanelContainer>(*this, "HoverInfo").hide();
     }
 }
@@ -1243,6 +1244,7 @@ void CombatView::refresh_encounter()
     combat_log_history_.clear();
     seen_combat_log_entries_ = 0;
     inventory_target_.reset();
+    hovered_combatant_ = {};
     layout();
     refresh();
     frame_encounter();
@@ -4437,6 +4439,7 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
 void CombatView::update_hover(const Vector2 &pointer)
 {
     auto *panel = &required_node<PanelContainer>(*this, "HoverInfo");
+    const auto previous = std::exchange(hovered_combatant_, EntityId{});
     panel->hide();
     if (!demo_ || !demo_->has_combat() || panning_)
     {
@@ -4469,6 +4472,16 @@ void CombatView::update_hover(const Vector2 &pointer)
                                         rules::covers(actor.cell, actor.footprint, cell);
                              });
     if (found == state.combatants.end())
+    {
+        return;
+    }
+    hovered_combatant_ = found->id;
+    const auto now = std::chrono::steady_clock::now();
+    if (hovered_combatant_ != previous)
+    {
+        hover_deadline_ = now + std::chrono::seconds(4);
+    }
+    if (now >= hover_deadline_)
     {
         return;
     }
@@ -5857,6 +5870,12 @@ void CombatView::_process(double delta)
     }
     try
     {
+        if (hover_deadline_ != std::chrono::steady_clock::time_point{} &&
+            std::chrono::steady_clock::now() >= hover_deadline_)
+        {
+            hover_deadline_ = {};
+            required_node<PanelContainer>(*this, "HoverInfo").hide();
+        }
         for (auto it = action_seconds_.begin(); it != action_seconds_.end();)
         {
             it->second -= delta;

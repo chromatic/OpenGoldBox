@@ -43,6 +43,37 @@ func keep_initiative(combat: Node) -> void:
         for frame in range(4):
             await process_frame
 
+func check_expiry(canvas: Control, tile: float, cell: Vector2,
+        tooltip: PanelContainer) -> bool:
+    await hover_cell(canvas, tile, Vector2(1, 1))
+    await hover_cell(canvas, tile, cell)
+    if not tooltip.visible:
+        push_error("A fresh combatant hover must show its tooltip")
+        return false
+    # The window runs with fixed FPS, but hover expiry uses wall-clock time.
+    var started := Time.get_ticks_msec()
+    while Time.get_ticks_msec() - started < 3100:
+        await process_frame
+    if not tooltip.visible:
+        push_error("The combatant tooltip expired before four seconds")
+        return false
+    await hover_cell(canvas, tile, cell)
+    while Time.get_ticks_msec() - started < 4400:
+        await process_frame
+    if tooltip.visible:
+        push_error("The combatant tooltip stayed open after four seconds")
+        return false
+    await hover_cell(canvas, tile, cell)
+    if tooltip.visible:
+        push_error("The same hovered combatant reopened an expired tooltip")
+        return false
+    await hover_cell(canvas, tile, Vector2(1, 1))
+    await hover_cell(canvas, tile, cell)
+    if not tooltip.visible:
+        push_error("Returning to the combatant did not reopen the tooltip")
+        return false
+    return true
+
 func check() -> void:
     keep_settings()
     root.size = Vector2i(1920, 1080)
@@ -109,5 +140,9 @@ func check() -> void:
         push_error("Hover mapping did not follow battlefield zoom")
         finish(1)
         return
+    for cell in [Vector2(6, 4), Vector2(7, 5)]:
+        if not await check_expiry(canvas, tile, cell, tooltip):
+            finish(1)
+            return
     print("Combat hover checks passed: ", path)
     finish(0)
