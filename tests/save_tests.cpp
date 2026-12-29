@@ -574,6 +574,22 @@ void roundtrip(const std::filesystem::path &directory)
     auto mage = party->add_pc(wizard);
     auto reserve = party->add_pc(character("bard"));
     party->remove(reserve);
+
+    // Version 68 changed the world payload only. This party-only record uses
+    // the same serialized roster and reserve fields as version 67.
+    const auto older_save = with_save_version(encode_campaign(*party, nullptr, "reserve"), 67);
+    auto legacy =
+        decode_campaign(older_save, *srd5::character_rules(), *module(), "reserve", nullptr);
+    CampaignParty old_party(module(), GoldBoxGame::pool_of_radiance);
+    old_party.restore(std::move(legacy.party));
+    check(std::ranges::find(old_party.state().slots, reserve) == old_party.state().slots.end() &&
+              old_party.member(reserve).character.sheet().name ==
+                  party->member(reserve).character.sheet().name,
+          "A version 67 save still restores its reserve member");
+    old_party.rejoin(reserve);
+    check(std::ranges::find(old_party.state().slots, reserve) != old_party.state().slots.end(),
+          "The reserve member can rejoin after migration");
+
     party->set_wealth({0, 0, 0, 500, 0, 0, 2});
     por::Equipment sword;
     sword.stored.type = 36;

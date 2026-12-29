@@ -93,9 +93,11 @@ travel, automatic combat, original tactical geometry and persistent rewards.
    live HP, gold, combat AC, resources and inventory. **Modifiers** opens the
    detailed modifier modal for that member. Selecting an active member also selects
    that character for exploration/shop interactions.
-4. **Remove member** places a member in reserve. **Rejoin party** restores the
-   same member without resetting their possessions or live state.
-   The roster lists the party in its order, then the reserve. Drag a player
+4. Use **Member → Export character** to copy the selected character to the
+   Character Pool for use in a compatible campaign on this machine. The
+   character keeps their current party position. For older saves, the roster
+   lists reserve members after the active party. **Rejoin party** restores a
+   reserve member with their possessions and live state. Drag a player
    character up or down to change the order; a gold line shows where it will
    stand. A fight stands the party in this order, the first half (rounded up)
    in the front rank ([PLACE-1](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-place-1-2026-10-10-starting-positions-as-the-original-game-had-them)):

@@ -109,13 +109,6 @@ theme_type_variation = &"ButtonText14"
 text = "Create character"
 metadata/button_key = "C"
 
-[node name="Remove" type="Button" parent="ActionRow1"]
-custom_minimum_size = Vector2(0, 40)
-visible = false
-theme_type_variation = &"ButtonText14"
-text = "Remove member"
-metadata/button_key = "R"
-
 [node name="Rejoin" type="Button" parent="ActionRow1"]
 custom_minimum_size = Vector2(0, 40)
 visible = false

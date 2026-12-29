@@ -3,7 +3,7 @@ extends Control
 const MARGIN := 24.0
 const GAP := 8.0
 const TOOLBAR_GAP := 16.0
-const MEMBER_ACTIONS := ["ActionRow1/Rejoin", "MakeLeader", "ActionRow1/Remove", "ExportPool"]
+const MEMBER_ACTIONS := ["ActionRow1/Rejoin", "MakeLeader", "ExportPool"]
 const MEMBER_TOOLS := ["InventoryAction", "Spells", "MakeLeader", "ActionRow2/Modifiers", "ActionRow2/SavingThrows",
     "MemberMenu", "LevelUp", "ActionRow1/Modify"]
 const FILE_TOOLS := ["Save", "Load", "Pool", "FromPool"]
@@ -43,8 +43,10 @@ func _populate_member_menu() -> void:
     popup.clear()
     for index in MEMBER_ACTIONS.size():
         var button: Button = get_node(MEMBER_ACTIONS[index])
+        if button.name == &"Rejoin" and button.disabled:
+            continue
         popup.add_item(tr(button.text), index)
-        popup.set_item_disabled(index, button.disabled)
+        popup.set_item_disabled(popup.item_count - 1, button.disabled)
 
 
 func _member_action(index: int) -> void:

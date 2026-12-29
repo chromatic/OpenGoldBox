@@ -101,23 +101,25 @@ func check_toolbar(creation: Control) -> void:
         root.push_input(key, true)
     await settle()
     require(popup.visible, "Enter opens the focused Member menu")
-    require(popup.item_count == 4 and popup.get_item_text(2) == "Remove member"
-        and popup.get_item_text(3) == "Export character",
-        "The Member menu keeps Remove and offers export to the character pool")
-    popup.id_pressed.emit(popup.get_item_id(2))
+    require(popup.item_count == 2 and popup.get_item_text(0) == "Make leader"
+        and popup.get_item_text(1) == "Export character",
+        "An active member offers its leadership and export actions")
     popup.hide()
     await settle()
-    require(roster.get_item_text(roster.get_selected_items()[0]).contains("(Reserve)"),
-        "Remove member acts on the highlighted roster member")
-    menu.show_popup()
-    popup.id_pressed.emit(popup.get_item_id(0))
-    popup.hide()
+    var active_before := roster.get_item_text(roster.get_selected_items()[0])
+    roster.grab_focus()
+    for down in [true, false]:
+        var key := InputEventKey.new()
+        key.keycode = KEY_R
+        key.pressed = down
+        root.push_input(key, true)
     await settle()
-    require(not roster.get_item_text(roster.get_selected_items()[0]).contains("(Reserve)"),
-        "Rejoin party restores the highlighted roster member")
+    require(roster.get_item_text(roster.get_selected_items()[0]) == active_before
+        and not active_before.contains("(Reserve)") and not creation.has_node("PartyPanel/ActionRow1/Remove"),
+        "The former shortcut leaves the selected member active")
     TranslationServer.set_locale("fr")
     menu.show_popup()
-    require(popup.get_item_text(2) == "Retirer un membre", "Member commands follow the active language")
+    require(popup.get_item_text(1) == "Exporter le personnage", "Export follows the active language")
     popup.hide()
     TranslationServer.set_locale("en")
 

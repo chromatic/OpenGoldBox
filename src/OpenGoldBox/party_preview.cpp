@@ -120,7 +120,6 @@ void CharacterCreationView::setup_party()
             presentation::guarded(this, &CharacterCreationView::open_sheet_spells).bind(false));
     connect_party_button("ReturnParty", PartyAction::return_to_party);
     connect_party_button("PartyPanel/ActionRow1/Create", PartyAction::create);
-    connect_party_button("PartyPanel/ActionRow1/Remove", PartyAction::remove);
     connect_party_button("PartyPanel/ActionRow1/Rejoin", PartyAction::rejoin);
     connect_party_button("PartyPanel/ExportPool", PartyAction::export_to_pool);
     connect_party_button("PartyPanel/ActionRow2/Explore", PartyAction::explore);
@@ -774,7 +773,7 @@ void CharacterCreationView::refresh_party()
     list->call("show_members", members);
     bool character_sheet = false;
     std::string sheet = i18n::utf8(
-        "Create a character, finish its sheet, then Add to party.\n\nA party holds six characters, and up to two others may join it on the way. Removed members remain in the roster.");
+        "Create a character, finish its sheet, then Add to party.\n\nA party holds six characters, and up to two others may join it on the way.");
     if (!state.roster.empty())
     {
         roster_index_ = std::min(roster_index_, state.roster.size() - 1);
@@ -803,11 +802,10 @@ void CharacterCreationView::refresh_party()
     show_party_sheet(character_sheet, gs(sheet));
     required_node<Label>(*this, "PartyPanel/Status")
         .set_text(error_.is_empty() ? starting_funds_hint(*campaign_) : error_);
-    for (const char *name : {"Remove", "Rejoin"})
-    {
-        required_node<Button>(*this, gs(std::string("PartyPanel/ActionRow1/") + name))
-            .set_disabled(state.roster.empty());
-    }
+    const bool reserved =
+        !state.roster.empty() &&
+        std::ranges::find(state.slots, state.roster[roster_index_].id) == state.slots.end();
+    required_node<Button>(*this, "PartyPanel/ActionRow1/Rejoin").set_disabled(!reserved);
     for (const char *name : {"Explore", "Modifiers", "SavingThrows"})
     {
         required_node<Button>(*this, gs(std::string("PartyPanel/ActionRow2/") + name))
@@ -1626,10 +1624,6 @@ void CharacterCreationView::party_action(PartyAction action)
             }
             return;
         }
-        if (action == PartyAction::remove)
-        {
-            campaign_->remove(id);
-        }
         if (action == PartyAction::rejoin)
         {
             campaign_->rejoin(id);
@@ -1996,9 +1990,15 @@ void CharacterCreationView::party_check()
             throw std::runtime_error("The recruit must take an NPC position");
         }
         roster_index_ = campaign_->state().roster.size() - 1;
+        // Existing campaign saves may still have a member in reserve.
+        const auto guard = campaign_->state().slots[6];
+        campaign_->remove(guard);
         refresh_party();
-        press("PartyPanel/ActionRow1/Remove");
         press("PartyPanel/ActionRow1/Rejoin");
+        if (std::ranges::find(campaign_->state().slots, guard) == campaign_->state().slots.end())
+        {
+            throw std::runtime_error("The reserve member must be able to rejoin");
+        }
         party_selected(0);
         capture("party-roster.png");
         ++party_check_stage_;

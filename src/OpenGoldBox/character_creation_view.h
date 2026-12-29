@@ -391,7 +391,6 @@ class CharacterCreationView : public godot::Control
         save_created_to_pool,
         export_to_pool,
         create,
-        remove,
         rejoin,
         explore,
         return_to_party,
