@@ -891,6 +891,11 @@ if(OPENGOLD_BUILD_TESTS)
         "-DARGS=--original-fixtures=${PROJECT_BINARY_DIR}/original-combat-fixtures")
     set_tests_properties(opengold_godot_original_bow_flight PROPERTIES
         FIXTURES_REQUIRED "godot_project;original_combat_fixtures" RESOURCE_LOCK godot_window)
+    opengold_original_check(dart_flight "Dart flight checks passed"
+        -DSCRIPT=dart_flight_tests
+        "-DARGS=--original-fixtures=${PROJECT_BINARY_DIR}/original-combat-fixtures\\;--thrown-fixtures=${PROJECT_BINARY_DIR}/thrown-fixtures")
+    set_tests_properties(opengold_godot_dart_flight PROPERTIES
+        FIXTURES_REQUIRED "godot_project;original_combat_fixtures;thrown_fixtures")
     opengold_original_check(original_enemy_bow "Enemy bow shots passed"
         -DSCRIPT=original_enemy_bow_tests -DGRAPHICAL=ON "-DGODOT_ARGS=--fixed-fps\;60"
         "-DARGS=--original-fixtures=${PROJECT_BINARY_DIR}/original-combat-fixtures")

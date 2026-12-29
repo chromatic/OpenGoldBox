@@ -57,7 +57,7 @@ func shoot(outcome: String) -> Array[Dictionary]:
         var fall := heard("DeathAudio")
         var hero := actor_at(HERO)
         var now := {"hit_points": hero.get("hit_points"), "skull": hero.has("skull"), "log": log_text()}
-        if not arrows.is_empty() and not arrows[-1].has("after") and now["log"] != before["log"]:
+        if not arrows.is_empty() and not arrows[-1].has("after") and (not contact.is_empty() or now["log"] != before["log"]):
             arrows[-1].merge({"before": before, "after": now, "contact": contact, "fall": fall})
         else:
             require(contact.is_empty() and fall.is_empty() and (before.is_empty() or now == before or
@@ -96,13 +96,15 @@ func check_hits(outcome: String, hit_points: Array, release: PackedByteArray) ->
         require(arrow["before"]["hit_points"] == left and not arrow["before"]["skull"],
             "%s: nothing is lost before contact: %s" % [outcome, arrow["before"]])
         left = hit_points[index]
-        require(arrow["after"]["hit_points"] == left and arrow["after"]["log"].count("Goblin hits Hero") == index + 1,
-            "%s: contact takes the Hit Points and tells of the hit: %s" % [outcome, arrow["after"]])
+        var announced := index if falls else index + 1
+        require(arrow["after"]["hit_points"] == left and arrow["after"]["log"].count("Goblin hits Hero") == announced,
+            "%s: contact takes the Hit Points and waits for a defeat cue before the notice: %s" % [outcome, arrow["after"]])
         require(arrow["after"]["skull"] == falls and arrow["fall"].is_empty() != falls,
             "%s: the skull and the fall come with the contact that fells" % outcome)
     if falls:
         await settle(72)
-        require(not actor_at(HERO).has("skull"), outcome + ": the skull is a short flash")
+        require(not actor_at(HERO).has("skull") and log_text().count("Goblin hits Hero") == hit_points.size(),
+            outcome + ": the final hit is announced once the skull disappears")
 
 func run_checks() -> void:
     root.size = Vector2i(1600, 1000)

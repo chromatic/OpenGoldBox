@@ -211,22 +211,23 @@ func check_impact(combat: Control, lethal: bool) -> void:
     require(not combat.can_leave(), "A lethal shot keeps combat open until impact")
     combat.set_process(true)
     for frame in 90:
-        if log.get_parsed_text() != before:
+        if (lethal and target_sprite(combat).has("skull")) or (not lethal and log.get_parsed_text() != before):
             break
         await process_frame
     combat.set_process(false)
     var result := log.get_parsed_text()
     if lethal:
-        require(result.contains("Orc is killed.") and target_sprite(combat).has("skull") and
-            death_audio.stream != null and not combat.can_leave(),
-            "Lethal impact reveals the hit, skull and sound together while combat stays open")
+        require(result == before and target_sprite(combat).has("skull") and
+            combat.missiles_in_flight().is_empty() and death_audio.stream != null and not combat.can_leave(),
+            "Lethal contact removes the arrow and starts the defeat cue before reporting death")
         combat.set_process(true)
         for frame in 120:
             if combat.can_leave():
                 break
             await process_frame
-        require(combat.can_leave() and not target_sprite(combat).has("skull"),
-            "Combat ends automatically after the final downing cue")
+        require(combat.can_leave() and not target_sprite(combat).has("skull") and
+            log.get_parsed_text().contains("Orc is killed."),
+            "The death notice and combat exit follow the final downing cue")
         combat.set_process(false)
     else:
         var arrows: Array = combat.battlefield_visuals()["missiles"]

@@ -279,6 +279,11 @@ class Session final : public CombatSession
     {
         return movement_cues_;
     }
+
+    [[nodiscard]] std::span<const rules::ProjectileCue> projectile_cues() const noexcept override
+    {
+        return projectile_cues_;
+    }
     [[nodiscard]] std::vector<MovePreview> move_previews() const override;
     [[nodiscard]] std::optional<std::vector<Cell>> preview_area(const Command &command,
                                                                 Cell center) const override;
@@ -684,6 +689,8 @@ class Session final : public CombatSession
     [[nodiscard]] std::string weapon_in_hand(const Actor &) const;
     void take_up_weapon(Actor &, const Command &) const;
     [[nodiscard]] rules::Missile ranged_missile(const Actor &) const;
+    void record_projectile(const Actor &shooter, const Actor &target, rules::Missile missile,
+                           Cell aim, bool hit);
     // Whether taking off its shield would free a character to draw a carried
     // two-handed bow or crossbow.
     [[nodiscard]] bool shield_blocks_bow(const Actor &) const;
@@ -751,6 +758,7 @@ class Session final : public CombatSession
     std::size_t log_entries_discarded_{};
     std::vector<Cell> path_;
     std::vector<MovementCue> movement_cues_;
+    std::vector<rules::ProjectileCue> projectile_cues_;
     std::size_t path_index_{};
     std::vector<EntityId> reactors_;
     std::size_t reactor_index_{};

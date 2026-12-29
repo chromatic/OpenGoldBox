@@ -105,6 +105,10 @@ SpellSlots spell_slots(CharacterClass klass, unsigned level)
 
 rules::Missile weapon_missile(const detail::Weapon &weapon)
 {
+    if (weapon.key == "dart")
+    {
+        return rules::Missile::dart;
+    }
     if (weapon.key == "sling")
     {
         return rules::Missile::stone;

@@ -167,11 +167,11 @@ class CombatView : public godot::Control
         double ground{};
     };
 
-    // The original's missile art (COMSPR): an arrow for each of eight facings,
+    // The original's missile art (COMSPR): straight-flight art for each of eight facings,
     // clockwise from north, and the two frames of what tumbles as it flies.
     struct MissileArt
     {
-        std::array<godot::Ref<godot::ImageTexture>, 8> arrow;
+        std::array<godot::Ref<godot::ImageTexture>, 8> directional;
         std::map<opengold::rules::Missile, std::array<godot::Ref<godot::ImageTexture>, 2>> tumbling;
     };
 
@@ -222,18 +222,14 @@ class CombatView : public godot::Control
         double elapsed{}, seconds{};
 
         std::optional<opengold::rules::ProjectileCue> impact;
-        // One of the rules' own shots that has yet to leave the bow or sling.
+        // A projectile waiting for the previous flight in its volley.
         bool awaits_release{};
         [[nodiscard]] bool reached_target() const;
     };
 
     [[nodiscard]] const opengold::rules::Snapshot &visible_combat() const;
-    void launch_missile(const opengold::rules::Command &command,
-                        const opengold::rules::Snapshot &before,
-                        const opengold::rules::Snapshot &after);
-    void queue_projectile(opengold::rules::EntityId actor, opengold::rules::Missile missile,
-                          godot::Vector2 from, godot::Vector2 aim, bool hit,
-                          double start_seconds = 0.0);
+    void queue_projectile(const opengold::rules::ProjectileCue &cue,
+                          const opengold::rules::Snapshot &before);
     [[nodiscard]] godot::Ref<godot::ImageTexture>
     missile_texture(const MissileFlight &flight) const;
 
@@ -268,8 +264,9 @@ class CombatView : public godot::Control
     std::vector<MissileFlight> missile_flights_;
     // The rules have committed the result; the player still sees the field
     // and log from before the attack until the projectile reaches its target.
-    std::optional<opengold::rules::Snapshot> before_arrow_impact_;
-    void advance_arrows();
+    std::optional<opengold::rules::Snapshot> before_projectile_impact_;
+    bool projectile_defeat_pending_{};
+    void advance_projectiles();
 
     struct AiMovement
     {

@@ -1316,7 +1316,15 @@ bool Session::enemy_next_to(const Fighter &f) const
 rules::Missile Session::missile_kind(const Fighter &shooter) const
 {
     const auto type = static_cast<std::size_t>(shooter.numbers.weapon_type);
-    if (shooter.numbers.missile && !shooter.numbers.missile->thrown && type < item_types_.size())
+    if (shooter.numbers.missile && shooter.numbers.missile->thrown)
+    {
+        // The Original games use two item tables. Both include ordinary darts
+        // and some include the Dart of the Hornet's Nest.
+        const bool dart =
+            renumbers_item_types(game_) ? type == 5 || type == 66 : type == 9 || type == 100;
+        return dart ? rules::Missile::dart : rules::Missile::axe;
+    }
+    if (shooter.numbers.missile && type < item_types_.size())
     {
         namespace bit = por::item_property;
         const auto &launcher = item_types_[type];
@@ -1337,7 +1345,7 @@ rules::Missile Session::missile_kind(const Fighter &shooter) const
 rules::WeaponSetShown Session::weapon_set_in_use(const Fighter &f,
                                                  const std::vector<Held> &held) const
 {
-    if (missile_kind(f) != rules::Missile::none)
+    if (f.numbers.missile && !f.numbers.missile->thrown && missile_kind(f) != rules::Missile::none)
     {
         return rules::WeaponSetShown::ranged;
     }

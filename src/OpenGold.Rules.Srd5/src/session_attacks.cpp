@@ -1693,6 +1693,18 @@ int Session::keep_higher_savage_roll(Actor &a, int first, int second)
     return kept;
 }
 
+void Session::record_projectile(const Actor &shooter, const Actor &target, Missile missile,
+                                Cell aim, bool hit)
+{
+    if (missile != Missile::none)
+    {
+        projectile_cues_.push_back({shooter.source.id, target.source.id, missile,
+                                    shooter.source.cell, aim, footprint(shooter), footprint(target),
+                                    hit, target.life.hp, conscious(target), target.life.dead,
+                                    log_entries_discarded_ + log_.size()});
+    }
+}
+
 bool Session::attack(Actor &a, Actor &target, AttackRange range,
                      const std::optional<SpellAttack> &spell_attack)
 {
@@ -1710,6 +1722,8 @@ bool Session::attack(Actor &a, Actor &target, AttackRange range,
     }
     const bool ranged = range == AttackRange::ranged;
     const bool spell = spell_attack.has_value();
+    const auto missile = ranged && !spell ? ranged_missile(a) : Missile::none;
+    const auto aim = target.source.cell;
     if (target.source.cell.x != a.source.cell.x)
     {
         a.facing_left = target.source.cell.x < a.source.cell.x;
@@ -1912,6 +1926,7 @@ bool Session::attack(Actor &a, Actor &target, AttackRange range,
     }
     if (hit && strikes_duplicate(a, target))
     {
+        record_projectile(a, target, missile, aim, false);
         return false;
     }
     const bool sneak = hit && !spell && sneak_eligible(a, target, range, modifiers.mode());
@@ -2318,6 +2333,7 @@ bool Session::attack(Actor &a, Actor &target, AttackRange range,
     }
     // Hellish Rebuke and Storm's Thunder answer the damage once the attack is done.
     answer_damage();
+    record_projectile(a, target, missile, aim, hit);
     return hit;
 }
 

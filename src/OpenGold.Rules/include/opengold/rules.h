@@ -1010,7 +1010,8 @@ enum class Missile : std::uint8_t
     axe,
     flask,
     stone,
-    boulder
+    boulder,
+    dart
 };
 
 struct ThrownWeaponOption

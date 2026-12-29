@@ -934,33 +934,37 @@ void Session::throw_gear(Actor &a, Actor &target, const detail::ThrownGear &gear
     {
         extend_rage(a);
     }
-    if (saving_throw_succeeds(target, detail::Ability::dexterity, dc))
+    const bool hit = !saving_throw_succeeds(target, detail::Ability::dexterity, dc);
+    if (hit)
     {
-        return;
+        if (gear.effect == detail::ThrownGearEffect::oil)
+        {
+            target.oiled_until_round = static_cast<int>(round_) + 10;
+            log(target.source.name + " is covered in oil.",
+                {"{name} is covered in oil.", {{"name", target.source.name}}});
+        }
+        else
+        {
+            const bool acid = gear.effect == detail::ThrownGearEffect::acid;
+            const auto type = acid ? detail::DamageType::acid : detail::DamageType::fire;
+            const int amount =
+                resolved_damage(target, type, acid ? roll(6) + roll(6) : roll(4), !acid);
+            log(target.source.name + " takes " + std::to_string(amount) + " " +
+                    std::string(detail::damage_name(type)) + " damage.",
+                {"{name} takes {damage} {type} damage.",
+                 {{"name", target.source.name},
+                  {"damage", std::to_string(amount)},
+                  {"type", std::string(detail::damage_name(type)), true}}});
+            damage(target, amount, false);
+            if (!acid && !target.life.dead)
+            {
+                target.burning = true;
+                log(target.source.name + " starts burning.",
+                    {"{name} starts burning.", {{"name", target.source.name}}});
+            }
+        }
     }
-    if (gear.effect == detail::ThrownGearEffect::oil)
-    {
-        target.oiled_until_round = static_cast<int>(round_) + 10;
-        log(target.source.name + " is covered in oil.",
-            {"{name} is covered in oil.", {{"name", target.source.name}}});
-        return;
-    }
-    const bool acid = gear.effect == detail::ThrownGearEffect::acid;
-    const auto type = acid ? detail::DamageType::acid : detail::DamageType::fire;
-    const int amount = resolved_damage(target, type, acid ? roll(6) + roll(6) : roll(4), !acid);
-    log(target.source.name + " takes " + std::to_string(amount) + " " +
-            std::string(detail::damage_name(type)) + " damage.",
-        {"{name} takes {damage} {type} damage.",
-         {{"name", target.source.name},
-          {"damage", std::to_string(amount)},
-          {"type", std::string(detail::damage_name(type)), true}}});
-    damage(target, amount, false);
-    if (!acid && !target.life.dead)
-    {
-        target.burning = true;
-        log(target.source.name + " starts burning.",
-            {"{name} starts burning.", {{"name", target.source.name}}});
-    }
+    record_projectile(a, target, Missile::flask, target.source.cell, hit);
 }
 
 // Thrown weapons work like ammunition: the weapon stays where it was, held or

@@ -26,6 +26,7 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <tuple>
 #include <vector>
 
 // Map of this file, top to bottom; a test's name says the rule it checks:
@@ -14268,6 +14269,34 @@ void write_view_fixture()
     std::ofstream shot(folder / "bow_shot.save", std::ios::binary);
     shot << shooting.session->save();
     check(bool(shot), "Write the original bow shot fixture");
+    for (const auto &[name, item_type, lethal, miss] :
+         {std::tuple{"dart_hit", 9, true, false}, std::tuple{"dart_miss", 9, false, true},
+          std::tuple{"axe_hit", 2, false, false}})
+    {
+        auto thrower = creature(30);
+        thrower.initiative_bonus = 20;
+        thrower.thac0 = miss ? 40 : 0;
+        thrower.weapon_type = item_type;
+        thrower.attacks[0] = {2, 1, 1, lethal ? 30 : 0};
+        thrower.missile = original::Missile{
+            .range = 6, .thrown = true, .throwable = true, .loaded = true, .quantity = 1};
+        const std::vector<rules::Cell> back_wall =
+            miss ? std::vector<rules::Cell>{{7, 2}} : std::vector<rules::Cell>{};
+        auto battle = arrange({{"Thrower", rules::Side::party, {2, 2}, thrower},
+                               {"Orc", rules::Side::opposition, {5, 2}, creature(10)}},
+                              4, back_wall);
+        auto replay = battle.module->restore(battle.session->save());
+        check(replay->submit(order(*replay, "throw", "Orc")), "The throw fixture accepts a throw");
+        const auto flights = replay->projectile_cues();
+        check(flights.size() == 1 && flights.front().hit == !miss &&
+                  flights.front().target_dead == lethal &&
+                  flights.front().missile ==
+                      (item_type == 9 ? rules::Missile::dart : rules::Missile::axe),
+              "A throw reports its own projectile and resolved contact");
+        std::ofstream thrown(folder / (std::string(name) + ".save"), std::ios::binary);
+        thrown << battle.session->save();
+        check(bool(thrown), "Write the throw fixture");
+    }
     write_enemy_bow_fixtures(folder, archer, bow_types);
 }
 
