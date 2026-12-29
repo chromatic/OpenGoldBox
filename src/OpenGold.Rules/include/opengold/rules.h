@@ -1536,6 +1536,14 @@ struct AreaCreatureTerms
 [[nodiscard]] bool better_area_aim(const AreaSpellJudgement &first,
                                    const AreaSpellJudgement &second) noexcept;
 
+// One square traversed by the mover, with its facing on arrival.
+struct MovementCue
+{
+    EntityId actor{};
+    Cell from, to;
+    bool facing_left{};
+};
+
 // The visible facts of an individual shot, including shots that happened
 // within a single command for a whole computer-controlled turn.
 struct ProjectileCue
@@ -1619,6 +1627,13 @@ class CombatSession
     [[nodiscard]] virtual std::optional<std::vector<Cell>> preview_area(const Command &, Cell) const
     {
         return std::nullopt;
+    }
+
+    // Transient, in the order the last successful command traversed the
+    // squares. Reactions may have stopped the mover before its destination.
+    [[nodiscard]] virtual std::span<const MovementCue> movement_cues() const noexcept
+    {
+        return {};
     }
 
     // A successful command replaces the last command's cues. They are

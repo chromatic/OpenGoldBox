@@ -79,6 +79,7 @@ class GameMenuView : public godot::Control
     void keep_quick_selected(std::int64_t index);
     void downed_monsters_block_selected(std::int64_t index);
     void combat_speed_changed(double value);
+    void ai_movement_pause_changed(double value);
     void always_show_position_selected(std::int64_t index);
     // How long this game's steps take, and its steps in Search mode
     // (settings::step_time_choices, search_step_time_choices).

@@ -270,6 +270,19 @@ class CombatView : public godot::Control
     // and log from before the attack until the projectile reaches its target.
     std::optional<opengold::rules::Snapshot> before_arrow_impact_;
     void advance_arrows();
+
+    struct AiMovement
+    {
+        opengold::rules::Command command;
+        opengold::rules::Snapshot before, visible;
+        std::vector<opengold::rules::MovementCue> steps;
+        std::size_t next{};
+        double interval{}, remaining{};
+    };
+
+    std::optional<AiMovement> ai_movement_;
+    void advance_ai_movement(double delta);
+    [[nodiscard]] bool presenting_action() const;
     // Sounds each shot, and poses whoever fires it, as it leaves the bow.
     void release_shots();
     std::vector<SpellCast> spell_casts_;
@@ -290,7 +303,7 @@ class CombatView : public godot::Control
     std::vector<opengold::rules::Message> combat_log_history_;
     std::size_t seen_combat_log_entries_{};
     opengold::rules::EntityId aid_target_{};
-    double ai_delay_{};
+    double ai_delay_{}, ai_movement_interval_{};
     // How long the computer's creatures wait between actions (the Options
     // screen's Combat speed), read as the fight opens.
     double ai_pause_seconds_{};
@@ -339,6 +352,9 @@ class CombatView : public godot::Control
     // By value: the command often comes from the cached legal commands, which
     // acting drops (Effective Modern C++ Item 41).
     void act(opengold::rules::Command command);
+    void present_action(const opengold::rules::Command &command,
+                        const opengold::rules::Snapshot &before,
+                        const opengold::rules::Snapshot *after_walk = nullptr);
     void select_mode(const godot::String &verb);
     void immediate(const godot::String &verb);
     // Area spells (CLASS-5): whether `verb` starts aiming one, and moving the preview.

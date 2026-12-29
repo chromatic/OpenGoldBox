@@ -903,6 +903,28 @@ bool save_combat_speed(int speed)
     return save("combat", "combat_speed", std::clamp(speed, 0, slowest_combat_speed));
 }
 
+int ai_movement_pause_ms()
+{
+    Ref<ConfigFile> config;
+    config.instantiate();
+    if (config->load(path()) == OK)
+    {
+        const Variant value =
+            config->get_value("combat", "ai_movement_pause_ms", default_ai_movement_pause_ms);
+        if (value.get_type() == Variant::INT)
+        {
+            return static_cast<int>(std::clamp<std::int64_t>(static_cast<std::int64_t>(value), 0,
+                                                             max_ai_movement_pause_ms));
+        }
+    }
+    return default_ai_movement_pause_ms;
+}
+
+bool save_ai_movement_pause_ms(int delay)
+{
+    return save("combat", "ai_movement_pause_ms", std::clamp(delay, 0, max_ai_movement_pause_ms));
+}
+
 bool always_show_position()
 {
     return read("exploration", "always_show_position").to_lower() == "on";

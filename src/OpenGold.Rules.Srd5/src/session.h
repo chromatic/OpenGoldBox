@@ -35,6 +35,7 @@ using rules::Encounter;
 using rules::HeldItemView;
 using rules::LogEntry;
 using rules::MessageArgument;
+using rules::MovementCue;
 using rules::MovePreview;
 using rules::OptionalEffectChoice;
 using rules::Outcome;
@@ -273,6 +274,11 @@ class Session final : public CombatSession
     quick_weapon_choice(const std::vector<Command> &offered) const override;
     [[nodiscard]] std::vector<Command> offered_commands() const;
     std::vector<Cell> movement_reach(EntityId actor) const override;
+
+    [[nodiscard]] std::span<const MovementCue> movement_cues() const noexcept override
+    {
+        return movement_cues_;
+    }
     [[nodiscard]] std::vector<MovePreview> move_previews() const override;
     [[nodiscard]] std::optional<std::vector<Cell>> preview_area(const Command &command,
                                                                 Cell center) const override;
@@ -744,6 +750,7 @@ class Session final : public CombatSession
     std::vector<LogEntry> log_;
     std::size_t log_entries_discarded_{};
     std::vector<Cell> path_;
+    std::vector<MovementCue> movement_cues_;
     std::size_t path_index_{};
     std::vector<EntityId> reactors_;
     std::size_t reactor_index_{};

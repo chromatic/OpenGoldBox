@@ -1630,6 +1630,7 @@ void Session::step_to(Fighter &mover, Cell next)
         mover.half_moves -= price->charge;
         mover.direction = direction_toward(mover.cell, next);
         mover.facing_left = next.x < mover.cell.x || (next.x == mover.cell.x && mover.facing_left);
+        movement_cues_.push_back({mover.id, mover.cell, next, mover.facing_left});
         mover.cell = next;
         mover.flank_count = mover.flank_spread = 0;
         ground_after_step(mover);
@@ -1650,6 +1651,7 @@ void Session::step_to(Fighter &mover, Cell next)
     mover.half_moves -= price->charge;
     mover.direction = direction_toward(mover.cell, next);
     mover.facing_left = next.x < mover.cell.x || (next.x == mover.cell.x && mover.facing_left);
+    movement_cues_.push_back({mover.id, mover.cell, next, mover.facing_left});
     mover.cell = next;
     mover.flank_count = mover.flank_spread = 0;
     breathe_cloud(mover);
@@ -9908,6 +9910,7 @@ bool Session::submit(const rules::Command &command)
         return false;
     }
     forget_snapshot();
+    movement_cues_.clear();
     projectile_cues_.clear();
     spell_cues_.clear();
     if (command.verb == "continue_battle")

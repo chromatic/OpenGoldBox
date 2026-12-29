@@ -1344,10 +1344,15 @@ starts.
 
 `combat_speed` is the Options screen's Combat speed, the original's game
 speed: 0 to 9, 0 fastest. A fight waits that many times 0.65 seconds after
-each action of a monster, an ally or a character on Quick, and 0 waits only
-for shots and spells to land. `1`, the default and the original's, also used
+each action of a monster, an ally or a character on Quick. At 0 there is no
+extra delay between actions. `1`, the default and the original's, also used
 for any value that is not a number; a number outside 0 to 9 is taken as the
 nearest end. The combat screen reads it when a fight opens.
+
+`ai_movement_pause_ms` is the Gameplay option **AI movement pause (ms)**.
+Enemies and party members on Quick move along their resolved routes one
+square at a time. The pause defaults to 150 ms and accepts 0 to 2000 ms.
+Set it to 0 for instant movement.
 
 `[exploration] always_show_position` is the Options screen's Always show the
 position. `off`, the default, also used for any other value, hides the party's

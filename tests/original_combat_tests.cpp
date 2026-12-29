@@ -1061,13 +1061,18 @@ void a_native_move_can_be_undone()
                              61);
         auto &session = *fight.session;
         session.submit(order(session, "guard"));
-        session.submit(order(session, "move", {}, rules::Cell{3, 3}));
+        const auto destination = hp == 1 ? rules::Cell{4, 1} : rules::Cell{3, 3};
+        session.submit(order(session, "move", {}, destination));
         const auto after = view_of(session.snapshot(), "Walker");
         check(after.hit_points < hp &&
                   logged(session, "{attacker} strikes from guard.", "Guard") == 1,
               "The guard really deals damage during movement");
         if (hp == 1)
         {
+            const auto route = session.movement_cues();
+            check(route.size() == 1 && route.front().from == rules::Cell{4, 4} &&
+                      route.front().to == after.cell && after.cell != destination,
+                  "The interrupted route stops on the square the walker actually reached");
             check(!offered(session, "undo_move"), "An incapacitated mover cannot undo the hit");
             continue;
         }
@@ -8992,6 +8997,30 @@ void the_ai_never_shares_a_square()
           "The kobold behind waits its turn");
 }
 
+// Playback must use the route actually taken, including its detours.
+bool check_walk_cues(const rules::CombatSession &session, const std::string &name)
+{
+    const auto state = session.snapshot();
+    const auto &mover = view_of(state, name);
+    const auto steps = session.movement_cues();
+    if (steps.empty())
+    {
+        return false;
+    }
+    auto at = steps.front().from;
+    for (const auto &step : steps)
+    {
+        check(step.actor == mover.id && step.from == at, "The walking cues join in order");
+        const auto dx = std::abs(step.to.x - at.x), dy = std::abs(step.to.y - at.y);
+        check(std::max(dx, dy) == 1 && !blocks_movement(state.battlefield.at(step.to)),
+              "A walking cue advances a square without crossing a wall");
+        at = step.to;
+    }
+    check(at == mover.cell && steps.back().facing_left == mover.facing_left,
+          "The last walking cue agrees with the resolved square and facing");
+    return steps.size() > 1;
+}
+
 // A monster whose turn leaves it stuck with no way to fight takes the
 // shortest way round walls (a departure from the original,
 // docs/PROJECT-REFERENCE.md): a kobold in a cup that opens away from the fighter
@@ -9013,6 +9042,7 @@ void the_ai_walks_around_walls()
         const auto cell = view_of(state, "Kobold").cell;
         return std::max(std::abs(cell.x - fighter.x), std::abs(cell.y - fighter.y)) <= 1;
     };
+    bool showed_route = false;
     play_until(
         session,
         [&](const std::string &)
@@ -9022,9 +9052,11 @@ void the_ai_walks_around_walls()
         },
         [&]
         {
+            showed_route |= check_walk_cues(session, "Kobold");
             return beside() || session.snapshot().round > 8;
         },
         2000);
+    check(showed_route, "The enemy reports its intermediate squares");
     check(beside(), "The kobold walks out of the cup to the fighter");
 }
 
@@ -9060,7 +9092,7 @@ void a_quick_fighter_hunts_kobolds_around_a_wall()
                 return logged(session, "{attacker} hits {name} for {damage}.", "Fighter") ||
                        logged(session, "{attacker} misses {name}.", "Fighter");
             };
-            bool rounded_wall = false;
+            bool rounded_wall = false, showed_route = false;
             play_until(
                 session,
                 [&](const std::string &actor)
@@ -9071,9 +9103,11 @@ void a_quick_fighter_hunts_kobolds_around_a_wall()
                 },
                 [&]
                 {
+                    showed_route |= check_walk_cues(session, "Fighter");
                     return attacks() || session.snapshot().round > 12;
                 },
                 250);
+            check(enclosed || showed_route, "Quick reports the intermediate squares");
             check(enclosed ? !attacks() && !rounded_wall : rounded_wall && attacks(),
                   "Quick reaches and attacks the kobold only if there is a route around the wall");
         }

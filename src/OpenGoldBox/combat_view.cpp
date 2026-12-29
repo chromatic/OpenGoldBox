@@ -978,6 +978,7 @@ void CombatView::_ready()
     show_moves_ = settings::show_available_moves();
     combat_zoom_ = settings::combat_zoom_percent() / 100.0;
     ai_pause_seconds_ = settings::combat_speed() * settings::seconds_per_combat_speed_step;
+    ai_movement_interval_ = settings::ai_movement_pause_ms() / 1000.0;
     i18n::prepare_ui(*this);
     presentation::setup_nick(*this, presentation::guarded(this, &CombatView::begin_nick),
                              presentation::guarded(this, &CombatView::nick_selected),
@@ -1412,6 +1413,7 @@ void CombatView::show_note(const String &note)
 
 void CombatView::refresh_display_settings()
 {
+    ai_movement_interval_ = settings::ai_movement_pause_ms() / 1000.0;
     const bool show = settings::show_available_moves();
     const int zoom = settings::combat_zoom_percent();
     const bool markers_changed = std::exchange(show_moves_, show) != show;
@@ -1472,6 +1474,7 @@ void CombatView::sync_art(const settings::Settings &settings, bool preserve_effe
         downed_seconds_.clear();
         action_seconds_.clear();
         missile_flights_.clear();
+        ai_movement_.reset();
         before_arrow_impact_.reset();
         spell_casts_.clear();
     }
@@ -1967,7 +1970,7 @@ std::optional<rules::CombatantView> CombatView::inventory_state(rules::EntityId 
 
 std::vector<Command> CombatView::inventory_commands(rules::EntityId member) const
 {
-    if (before_arrow_impact_ || !demo_ || !demo_->has_combat() ||
+    if (ai_movement_ || before_arrow_impact_ || !demo_ || !demo_->has_combat() ||
         member != demo_.snapshot().actor || quick_turn(demo_.snapshot()))
     {
         return {};
@@ -2023,7 +2026,7 @@ String CombatView::gear_refusal(rules::EntityId member, std::uint64_t inventory_
     {
         return i18n::text(N_("Take control of the party to change equipment."));
     }
-    if (before_arrow_impact_ || state.reaction_pending || state.free_movement ||
+    if (ai_movement_ || before_arrow_impact_ || state.reaction_pending || state.free_movement ||
         state.area_targeting || state.spell_targeting || state.effect_targeting)
     {
         return i18n::text(N_("Finish the action under way before changing equipment."));
@@ -3193,6 +3196,10 @@ bool CombatView::MissileFlight::reached_target() const
 
 const Snapshot &CombatView::visible_combat() const
 {
+    if (ai_movement_)
+    {
+        return ai_movement_->visible;
+    }
     return before_arrow_impact_ ? *before_arrow_impact_ : demo_.snapshot();
 }
 
@@ -3561,10 +3568,15 @@ void CombatView::continue_battle_input(const Ref<InputEvent> &event)
     }
 }
 
+bool CombatView::presenting_action() const
+{
+    return ai_movement_ || before_arrow_impact_ || showing_spell_resolution();
+}
+
 bool CombatView::battle_feedback_pending() const
 {
-    return !missile_flights_.empty() || !spell_casts_.empty() || !skull_seconds_.empty() ||
-           !downed_seconds_.empty();
+    return ai_movement_ || !missile_flights_.empty() || !spell_casts_.empty() ||
+           !skull_seconds_.empty() || !downed_seconds_.empty();
 }
 
 // Asks "Continue Battle" while the won fight waits for the answer.
@@ -3589,7 +3601,7 @@ void CombatView::show_continue_question()
 
 void CombatView::act(Command command)
 {
-    if (before_arrow_impact_ || showing_spell_resolution())
+    if (presenting_action())
     {
         return;
     }
@@ -3608,196 +3620,250 @@ void CombatView::act(Command command)
     }
     try
     {
-        const auto before = demo_.snapshot();
+        auto before = demo_.snapshot();
         if (demo_.change().submit(command))
         {
-            const auto after = demo_.snapshot();
-            unsigned sound = 0;
-            if (command.verb == "melee" || command.verb == "opportunity")
-            {
-                const auto previous =
-                    std::find_if(before.combatants.begin(), before.combatants.end(),
-                                 [&](const auto &actor)
-                                 {
-                                     return actor.id == command.target;
-                                 });
-                const auto current = std::find_if(after.combatants.begin(), after.combatants.end(),
-                                                  [&](const auto &actor)
-                                                  {
-                                                      return actor.id == command.target;
-                                                  });
-                sound = (previous != before.combatants.end() && current != after.combatants.end() &&
-                         current->hit_points < previous->hit_points)
-                            ? hit_sound
-                            : 9;
-            }
-            else if (command.verb == "shoot" || command.verb == "ranged" || command.verb == "throw")
-            {
-                sound = release_sound;
-            }
-            else if (command.verb == "chill_touch" || command.verb == "shocking_grasp" ||
-                     command.verb == "eldritch_blast" || command.verb == "ray_of_frost" ||
-                     command.verb == "fire_bolt" || command.verb == "poison_spray" ||
-                     command.verb == "sacred_flame" || command.verb == "magic_missile" ||
-                     command.verb == "magic_missile_2" || command.verb == "scorching_ray" ||
-                     command.verb == "blindness" || command.verb == "inflict_wounds" ||
-                     command.verb == "inflict_wounds_2")
-            {
-                sound = 2;
-            }
-            // Original Quick can resolve several swings without a target in
-            // the command. Play the miss cue when every swing missed.
-            const auto first_log =
-                std::max(before.log_entries_discarded + before.log_entries.size(),
-                         after.log_entries_discarded);
-            const auto last_log = after.log_entries_discarded + after.log_entries.size();
-            const auto acting_id = std::to_string(command.actor);
-            bool missed = false, hit = false, cast = false;
-            const auto spell_cues = demo_->combat().spell_cues();
-            for (auto n = first_log; n < last_log; ++n)
-            {
-                const auto *entry = &after.log_entries[n - after.log_entries_discarded];
-                if (std::ranges::any_of(entry->message.arguments,
-                                        [&](const MessageArgument &argument)
-                                        {
-                                            return argument.name == "melee_attacker" &&
-                                                   argument.value == acting_id;
-                                        }))
-                {
-                    missed |= entry->message.source == "{attacker} misses {name}.";
-                    hit |= entry->message.source == "{attacker} hits {name} for {damage}.";
-                }
-                // The rules' cues tell whose spell went off.
-                if (!spell_cues.empty() || entry->message.source != "{name} casts {spell}.")
-                {
-                    continue;
-                }
-                const auto spell = std::ranges::find(entry->message.arguments, std::string("spell"),
-                                                     &MessageArgument::name);
-                const std::string name =
-                    spell == entry->message.arguments.end() ? "" : spell->value;
-                sound = spell_sound(name);
-                cast = true;
-            }
-            for (const auto &cue : spell_cues)
-            {
-                if (cue.caster == command.actor)
-                {
-                    // Original spells sound when their queued animation begins.
-                    sound = 0;
-                    cast = true;
-                }
-            }
-            if (!cast && (hit || missed))
-            {
-                sound = hit ? hit_sound : 9;
-            }
-            const auto flights_before = missile_flights_.size();
-            if (!demo_->combat().projectile_cues().empty())
-            {
-                for (const auto &cue : demo_->combat().projectile_cues())
-                {
-                    const double start =
-                        missile_flights_.empty()
-                            ? 0.0
-                            : missile_flights_.back().elapsed - missile_flights_.back().seconds;
-                    const auto count = missile_flights_.size();
-                    const auto [from, aim] = projectile_line(before, cue.from, cue.shooter_size,
-                                                             cue.aim, cue.target_size);
-                    queue_projectile(cue.shooter, cue.missile, from, aim, cue.hit,
-                                     std::min(0.0, start));
-                    if (missile_flights_.size() == count)
-                    {
-                        continue;
-                    }
-                    missile_flights_.back().awaits_release = true;
-                    if (cue.missile == Missile::arrow)
-                    {
-                        missile_flights_.back().impact = cue;
-                    }
-                }
-                // Each shot in the air sounds as it leaves the bow.
-                if (!cast)
-                {
-                    sound = missile_flights_.size() == flights_before ? release_sound : 0;
-                }
-            }
-            else
-            {
-                launch_missile(command, before, after);
-            }
-            const auto spells_before = spell_casts_.size();
-            launch_spell_effects(command, before, after);
-            if (spell_casts_.size() > spells_before && spell_casts_.back().sound)
-            {
-                sound = 0;
-            }
-            if (sound)
-            {
-                action_seconds_[command.actor] = 1.0;
-                if (attack_sound_)
-                {
-                    play_effect(*attack_sound_, sound);
-                }
-            }
-            release_shots();
-            const bool moved =
-                std::ranges::any_of(after.combatants,
-                                    [&](const CombatantView &actor)
-                                    {
-                                        const auto *previous = combatant_of(before, actor.id);
-                                        return previous && actor.cell != previous->cell;
-                                    });
-            // A spell begun earlier follows what this command did.
-            constexpr double pause_before_due_spell = 0.4;
-            launch_spell_cues(sound || moved ? pause_before_due_spell : 0.0);
-            const auto first_arrow =
-                std::find_if(missile_flights_.begin() + static_cast<std::ptrdiff_t>(flights_before),
-                             missile_flights_.end(),
-                             [](const MissileFlight &flight)
-                             {
-                                 return flight.missile == Missile::arrow;
-                             });
-            if (first_arrow != missile_flights_.end() &&
+            const auto steps = demo_->combat().movement_cues();
+            // Answering a Reaction can resume a different actor's move.
+            const auto *walker =
+                steps.empty() ? nullptr : combatant_of(before, steps.front().actor);
+            if (walker &&
+                (walker->side == rules::Side::opposition || flee_mode_ || is_quick(walker->id)) &&
+                ai_movement_interval_ > 0 &&
                 !(checking_ || party_check_ || defeat_check_ || expedition_check_))
             {
-                before_arrow_impact_ = before;
-                const auto shooter = std::ranges::find(before_arrow_impact_->combatants,
-                                                       first_arrow->actor, &CombatantView::id);
-                if (shooter != before_arrow_impact_->combatants.end())
+                ai_movement_.emplace(AiMovement{std::move(command),
+                                                before,
+                                                std::move(before),
+                                                {steps.begin(), steps.end()},
+                                                0,
+                                                ai_movement_interval_,
+                                                0});
+                if (effect_sound_)
                 {
-                    if (const auto *drawn = combatant_of(after, shooter->id))
-                    {
-                        shooter->cell = drawn->cell;
-                        shooter->facing_left = drawn->facing_left;
-                        shooter->weapon_set_shown = drawn->weapon_set_shown;
-                        shooter->weapon_in_hand = drawn->weapon_in_hand;
-                        shooter->weapon_in_hand_name = drawn->weapon_in_hand_name;
-                        shooter->ranged_weapon = drawn->ranged_weapon;
-                    }
+                    play_effect(*effect_sound_, 10);
                 }
-                action_seconds_[first_arrow->actor] = 1.0;
+                advance_ai_movement(0);
+                return;
             }
-            if (!before_arrow_impact_ && death_sound_ && fell_during(before, after))
-            {
-                play_effect(*death_sound_, 5);
-            }
-            if (moved && effect_sound_)
-            {
-                play_effect(*effect_sound_, 10);
-            }
-            mode_ = "move";
-            inventory_target_.reset();
-            effect_target_index_ = 0;
-            ai_delay_ = 0;
-            error_.clear();
-            refresh();
+            present_action(command, before);
         }
     }
     catch (const std::exception &e)
     {
         error_ = e.what();
         refresh();
+    }
+}
+
+void CombatView::present_action(const Command &command, const Snapshot &before,
+                                const Snapshot *after_walk)
+{
+    const auto after = demo_.snapshot();
+    unsigned sound = 0;
+    if (command.verb == "melee" || command.verb == "opportunity")
+    {
+        const auto previous = std::find_if(before.combatants.begin(), before.combatants.end(),
+                                           [&](const auto &actor)
+                                           {
+                                               return actor.id == command.target;
+                                           });
+        const auto current = std::find_if(after.combatants.begin(), after.combatants.end(),
+                                          [&](const auto &actor)
+                                          {
+                                              return actor.id == command.target;
+                                          });
+        sound = (previous != before.combatants.end() && current != after.combatants.end() &&
+                 current->hit_points < previous->hit_points)
+                    ? hit_sound
+                    : 9;
+    }
+    else if (command.verb == "shoot" || command.verb == "ranged" || command.verb == "throw")
+    {
+        sound = release_sound;
+    }
+    else if (command.verb == "chill_touch" || command.verb == "shocking_grasp" ||
+             command.verb == "eldritch_blast" || command.verb == "ray_of_frost" ||
+             command.verb == "fire_bolt" || command.verb == "poison_spray" ||
+             command.verb == "sacred_flame" || command.verb == "magic_missile" ||
+             command.verb == "magic_missile_2" || command.verb == "scorching_ray" ||
+             command.verb == "blindness" || command.verb == "inflict_wounds" ||
+             command.verb == "inflict_wounds_2")
+    {
+        sound = 2;
+    }
+    // Original Quick can resolve several swings without a target in
+    // the command. Play the miss cue when every swing missed.
+    const auto first_log = std::max(before.log_entries_discarded + before.log_entries.size(),
+                                    after.log_entries_discarded);
+    const auto last_log = after.log_entries_discarded + after.log_entries.size();
+    const auto acting_id = std::to_string(command.actor);
+    bool missed = false, hit = false, cast = false;
+    const auto spell_cues = demo_->combat().spell_cues();
+    for (auto n = first_log; n < last_log; ++n)
+    {
+        const auto *entry = &after.log_entries[n - after.log_entries_discarded];
+        if (std::ranges::any_of(entry->message.arguments,
+                                [&](const MessageArgument &argument)
+                                {
+                                    return argument.name == "melee_attacker" &&
+                                           argument.value == acting_id;
+                                }))
+        {
+            missed |= entry->message.source == "{attacker} misses {name}.";
+            hit |= entry->message.source == "{attacker} hits {name} for {damage}.";
+        }
+        // The rules' cues tell whose spell went off.
+        if (!spell_cues.empty() || entry->message.source != "{name} casts {spell}.")
+        {
+            continue;
+        }
+        const auto spell = std::ranges::find(entry->message.arguments, std::string("spell"),
+                                             &MessageArgument::name);
+        const std::string name = spell == entry->message.arguments.end() ? "" : spell->value;
+        sound = spell_sound(name);
+        cast = true;
+    }
+    for (const auto &cue : spell_cues)
+    {
+        if (cue.caster == command.actor)
+        {
+            // Original spells sound when their queued animation begins.
+            sound = 0;
+            cast = true;
+        }
+    }
+    if (!cast && (hit || missed))
+    {
+        sound = hit ? hit_sound : 9;
+    }
+    const auto flights_before = missile_flights_.size();
+    if (!demo_->combat().projectile_cues().empty())
+    {
+        for (const auto &cue : demo_->combat().projectile_cues())
+        {
+            const double start = missile_flights_.empty() ? 0.0
+                                                          : missile_flights_.back().elapsed -
+                                                                missile_flights_.back().seconds;
+            const auto count = missile_flights_.size();
+            const auto [from, aim] =
+                projectile_line(before, cue.from, cue.shooter_size, cue.aim, cue.target_size);
+            queue_projectile(cue.shooter, cue.missile, from, aim, cue.hit, std::min(0.0, start));
+            if (missile_flights_.size() == count)
+            {
+                continue;
+            }
+            missile_flights_.back().awaits_release = true;
+            if (cue.missile == Missile::arrow)
+            {
+                missile_flights_.back().impact = cue;
+            }
+        }
+        // Each shot in the air sounds as it leaves the bow.
+        if (!cast)
+        {
+            sound = missile_flights_.size() == flights_before ? release_sound : 0;
+        }
+    }
+    else
+    {
+        launch_missile(command, before, after);
+    }
+    const auto spells_before = spell_casts_.size();
+    launch_spell_effects(command, before, after);
+    if (spell_casts_.size() > spells_before && spell_casts_.back().sound)
+    {
+        sound = 0;
+    }
+    if (sound)
+    {
+        action_seconds_[command.actor] = 1.0;
+        if (attack_sound_)
+        {
+            play_effect(*attack_sound_, sound);
+        }
+    }
+    release_shots();
+    const bool moved = std::ranges::any_of(after.combatants,
+                                           [&](const CombatantView &actor)
+                                           {
+                                               const auto *previous =
+                                                   combatant_of(before, actor.id);
+                                               return previous && actor.cell != previous->cell;
+                                           });
+    // A spell begun earlier follows what this command did.
+    constexpr double pause_before_due_spell = 0.4;
+    launch_spell_cues(sound || moved ? pause_before_due_spell : 0.0);
+    const auto first_arrow =
+        std::find_if(missile_flights_.begin() + static_cast<std::ptrdiff_t>(flights_before),
+                     missile_flights_.end(),
+                     [](const MissileFlight &flight)
+                     {
+                         return flight.missile == Missile::arrow;
+                     });
+    if (first_arrow != missile_flights_.end() &&
+        !(checking_ || party_check_ || defeat_check_ || expedition_check_))
+    {
+        before_arrow_impact_ = after_walk ? *after_walk : before;
+        const auto shooter = std::ranges::find(before_arrow_impact_->combatants, first_arrow->actor,
+                                               &CombatantView::id);
+        if (shooter != before_arrow_impact_->combatants.end())
+        {
+            if (const auto *drawn = combatant_of(after, shooter->id))
+            {
+                shooter->cell = drawn->cell;
+                shooter->facing_left = drawn->facing_left;
+                shooter->weapon_set_shown = drawn->weapon_set_shown;
+                shooter->weapon_in_hand = drawn->weapon_in_hand;
+                shooter->weapon_in_hand_name = drawn->weapon_in_hand_name;
+                shooter->ranged_weapon = drawn->ranged_weapon;
+            }
+        }
+        action_seconds_[first_arrow->actor] = 1.0;
+    }
+    if (!before_arrow_impact_ && death_sound_ && fell_during(before, after))
+    {
+        play_effect(*death_sound_, 5);
+    }
+    if (moved && !after_walk && effect_sound_)
+    {
+        play_effect(*effect_sound_, 10);
+    }
+    mode_ = "move";
+    inventory_target_.reset();
+    effect_target_index_ = 0;
+    ai_delay_ = 0;
+    error_.clear();
+    refresh();
+}
+
+void CombatView::advance_ai_movement(double delta)
+{
+    auto &walk = *ai_movement_;
+    walk.remaining -= delta;
+    if (walk.remaining > 0.000001)
+    {
+        return;
+    }
+    if (walk.next == walk.steps.size())
+    {
+        auto completed = std::move(walk);
+        ai_movement_.reset();
+        present_action(completed.command, completed.before, &completed.visible);
+        return;
+    }
+    const auto &step = walk.steps[walk.next++];
+    const auto mover = std::ranges::find(walk.visible.combatants, step.actor, &CombatantView::id);
+    if (mover != walk.visible.combatants.end())
+    {
+        mover->cell = step.to;
+        mover->facing_left = step.facing_left;
+    }
+    walk.remaining = walk.interval;
+    required_node<Control>(*this, "BattlefieldScroll/Canvas").queue_redraw();
+    if (hovered_combatant_)
+    {
+        update_hover(get_viewport()->get_mouse_position());
     }
 }
 
@@ -3901,8 +3967,13 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
             return;
         }
     }
+    const Ref<InputEventMouseMotion> motion = event;
+    if (motion.is_valid())
+    {
+        update_hover(motion->get_position());
+    }
     // Inspection and roster selection remain available during combat effects.
-    if (before_arrow_impact_ || showing_spell_resolution())
+    if (presenting_action())
     {
         if (key.is_valid())
         {
@@ -4279,11 +4350,6 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
         return;
     }
     auto *scroll = &required_node<ScrollContainer>(*this, "BattlefieldScroll");
-    const Ref<InputEventMouseMotion> motion = event;
-    if (motion.is_valid())
-    {
-        update_hover(motion->get_position());
-    }
     if (motion.is_valid() && panning_)
     {
         if (!motion->get_button_mask().has_flag(MouseButtonMask::MOUSE_BUTTON_MASK_MIDDLE))
@@ -4668,8 +4734,7 @@ void CombatView::refresh()
     const auto &s = loaded ? visible_combat() : none;
     const bool resolving_spell = showing_spell_resolution();
     static const std::vector<Command> no_commands;
-    const auto &offered =
-        loaded && !before_arrow_impact_ && !resolving_spell ? demo_.legal_commands() : no_commands;
+    const auto &offered = loaded && !presenting_action() ? demo_.legal_commands() : no_commands;
     const auto aimed_spell =
         std::ranges::find_if(offered,
                              [](const Command &command)
@@ -4699,7 +4764,7 @@ void CombatView::refresh()
             entry->second = actor.dead;
         }
     }
-    if (!before_arrow_impact_)
+    if (!ai_movement_ && !before_arrow_impact_)
     {
         show_continue_question();
     }
@@ -5654,8 +5719,8 @@ Dictionary CombatView::battlefield_visuals()
                                        });
     if (selected != s.combatants.end() && !selected->dead)
     {
-        if (!before_arrow_impact_ && !showing_spell_resolution() && show_moves_ &&
-            selected_ == s.actor && !aims_square(mode_) && mode_ != "aim_shot")
+        if (!presenting_action() && show_moves_ && selected_ == s.actor && !aims_square(mode_) &&
+            mode_ != "aim_shot")
         {
             for (const auto &move : demo_.move_previews())
             {
@@ -5796,6 +5861,7 @@ Dictionary CombatView::battlefield_visuals()
             add_squares(actor, "downed_monster");
         }
         Dictionary entry;
+        entry["id"] = static_cast<std::int64_t>(actor.id);
         entry["cell"] = Vector2i(actor.cell.x, actor.cell.y);
         entry["footprint"] = Vector2i(actor.footprint.width, actor.footprint.height);
         entry["party"] = actor.side == rules::Side::party;
@@ -6008,6 +6074,11 @@ void CombatView::_process(double delta)
                 }
                 required_node<Control>(*this, "BattlefieldScroll/Canvas").queue_redraw();
             }
+        }
+        if (ai_movement_)
+        {
+            advance_ai_movement(delta);
+            return;
         }
         for (auto &flight : missile_flights_)
         {

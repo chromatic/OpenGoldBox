@@ -1935,6 +1935,7 @@ void Session::progress_movement()
             throw std::logic_error("Invalid accepted movement path");
         }
         const auto departed = a.source.cell;
+        movement_cues_.push_back({a.source.id, departed, destination, a.facing_left});
         a.source.cell = destination;
         follow_carrier(a, departed);
         // A flight spends the Reaction, not the creature's own movement.

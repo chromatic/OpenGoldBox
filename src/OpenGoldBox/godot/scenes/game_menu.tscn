@@ -344,6 +344,27 @@ autowrap_mode = 3
 theme_type_variation = &"LabelMuted"
 text = "How long a fight waits after each action of a monster or a character on Quick, as the original's game speed: 0 does not wait, 9 waits longest. 1 is the original's and OpenGoldBox's usual pace."
 
+[node name="AIMovementPauseLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+custom_minimum_size = Vector2(220, 0)
+size_flags_horizontal = 0
+autowrap_mode = 3
+text = "AI movement pause (ms)"
+
+[node name="AIMovementPause" type="SpinBox" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+custom_minimum_size = Vector2(180, 40)
+size_flags_horizontal = 0
+max_value = 2000.0
+value = 150.0
+
+[node name="AIMovementPauseNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 3
+theme_type_variation = &"LabelMuted"
+text = "Time between squares for enemies and party members on Quick. Set to 0 for instant movement."
+
 [node name="AlwaysShowPositionLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
 custom_minimum_size = Vector2(220, 0)

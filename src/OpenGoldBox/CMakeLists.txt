@@ -937,6 +937,13 @@ if(OPENGOLD_BUILD_TESTS)
     # its menu (the user's design, 2026-11-14).
     opengold_settings_check(unit_options unit_options_tests "Unit options passed"
         -DRESTART_ARGS=--units-restart "-DRESTART_EXPECTED=Unit preferences restored")
+    set(ai_movement_fixture "--slums-fixture=${CMAKE_BINARY_DIR}/expedition-fixtures/slums/trolls.ogs")
+    opengold_settings_check(ai_movement ai_movement_tests "AI movement passed at 150 ms"
+        "-DARGS=${ai_movement_fixture}\;--fixed-seed"
+        "-DRESTART_ARGS=${ai_movement_fixture}\;--fixed-seed\;--movement-pause-restart"
+        "-DRESTART_EXPECTED=AI movement passed at 80 ms")
+    set_tests_properties(opengold_godot_ai_movement PROPERTIES
+        FIXTURES_REQUIRED "godot_project;expedition_fixtures")
     opengold_settings_check(startup startup_tests "Startup check passed: OpenGoldBox's title")
     # The startup menu: Options, a button for each game and Exit to desktop.
     opengold_settings_check(startup_menu startup_menu_tests "Startup menu passed: Options")

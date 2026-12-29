@@ -246,6 +246,8 @@ void GameMenuView::open_options()
         .call("set_value_no_signal", settings::encounter_challenge());
     required_node<Control>(*this, "Options/Gameplay/Scroll/Page/Choices/CombatSpeed")
         .call("set_value_no_signal", settings::combat_speed());
+    required_node<Control>(*this, "Options/Gameplay/Scroll/Page/Choices/AIMovementPause")
+        .call("set_value_no_signal", settings::ai_movement_pause_ms());
     required_node<Control>(*this, "Options/Interface/Page/Choices/Zoom")
         .call("set_value_no_signal", settings::combat_zoom_percent());
     required_node<Button>(*this, "Options/Interface/Page/Choices/ShowMoves")
@@ -401,6 +403,9 @@ void GameMenuView::build_options()
         .connect("value_changed", presentation::guarded(this, &GameMenuView::challenge_changed));
     required_node<Control>(*this, "Options/Gameplay/Scroll/Page/Choices/CombatSpeed")
         .connect("value_changed", presentation::guarded(this, &GameMenuView::combat_speed_changed));
+    required_node<Control>(*this, "Options/Gameplay/Scroll/Page/Choices/AIMovementPause")
+        .connect("value_changed",
+                 presentation::guarded(this, &GameMenuView::ai_movement_pause_changed));
     required_node<Button>(*this, "Options/Interface/Page/Choices/ShowMoves")
         .connect("toggled", presentation::guarded(this, &GameMenuView::moves_toggled));
     // Auto-equip (EQUIP-1), Keep Quick and Original Shops: each On, then Off.
@@ -831,6 +836,11 @@ void GameMenuView::downed_monsters_block_selected(std::int64_t index)
 void GameMenuView::combat_speed_changed(double value)
 {
     settings::save_combat_speed(static_cast<int>(value));
+}
+
+void GameMenuView::ai_movement_pause_changed(double value)
+{
+    settings::save_ai_movement_pause_ms(static_cast<int>(value));
 }
 
 void GameMenuView::always_show_position_selected(std::int64_t index)

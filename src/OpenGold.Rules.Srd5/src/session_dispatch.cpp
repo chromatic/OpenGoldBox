@@ -38,6 +38,7 @@ bool Session::submit(const Command &command)
     // restore moves, so it cannot itself fail part way.
     static_assert(std::is_nothrow_move_assignable_v<Session>);
     Session before = *this;
+    movement_cues_.clear();
     rolled_dice_.clear();
     const DiceTally tally(rolled_dice_);
     // A copy keeps no spare room; a summoning must not move the actors.

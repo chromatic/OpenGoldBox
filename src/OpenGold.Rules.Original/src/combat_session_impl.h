@@ -892,6 +892,11 @@ class Session final : public rules::CombatSession
         item_words_ = std::move(words);
     }
 
+    [[nodiscard]] std::span<const rules::MovementCue> movement_cues() const noexcept override
+    {
+        return movement_cues_;
+    }
+
     [[nodiscard]] std::span<const rules::ProjectileCue> projectile_cues() const noexcept override
     {
         return projectile_cues_;
@@ -940,6 +945,7 @@ class Session final : public rules::CombatSession
     // Shared with the snapshots taken of it: log() copies the lines before it
     // adds one while a snapshot still holds them (rules::SharedLog).
     std::shared_ptr<rules::SharedLog::Lines> log_ = std::make_shared<rules::SharedLog::Lines>();
+    std::vector<rules::MovementCue> movement_cues_;
     std::vector<rules::ProjectileCue> projectile_cues_;
     std::vector<rules::SpellCue> spell_cues_;
     // The encounter's morale, 0 to 100, which the opposition's whole strength

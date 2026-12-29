@@ -199,6 +199,11 @@ inline constexpr int default_combat_speed = 1, slowest_combat_speed = 9;
 inline constexpr double seconds_per_combat_speed_step = 0.65;
 int combat_speed();
 bool save_combat_speed(int speed);
+// The pause between squares when the computer moves a combatant.
+inline constexpr int default_ai_movement_pause_ms = 150;
+inline constexpr int max_ai_movement_pause_ms = 2000;
+int ai_movement_pause_ms();
+bool save_ai_movement_pause_ms(int delay);
 // [exploration] always_show_position: "on" shows the party's coordinates and
 // the area map even where the area's script hides them, as the original does
 // ("off", the default).
