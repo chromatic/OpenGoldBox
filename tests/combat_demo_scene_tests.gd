@@ -222,6 +222,40 @@ func check_condition_follows(combat: Node, slot: int) -> void:
     require(not card.get_tooltip(portrait).contains("Poisoned"), "The portrait drops a condition that ends: " + card.get_tooltip(portrait))
 
 
+func check_turn_toolbar(combat: Node, expect_wrapped: bool, quick := false) -> void:
+    var actions: HFlowContainer = combat.get_node("CommandScroll/Rows/TurnCommands")
+    var buttons: Array[Button] = []
+    for control in actions.get_children():
+        if control is Button and control.visible:
+            buttons.append(control)
+    require(not buttons.is_empty(), "A real combat turn has toolbar actions")
+    if buttons.is_empty():
+        return
+
+    var expected := [
+        "CombatActions", "AimShot", "Cast", "Delay", "End", "Flee", "Guard", "Inventory",
+        "ConfirmMove", "Quick", "QuickAll", "QuickMagic", "TakeControl", "View",
+    ]
+    var names := buttons.map(func(button: Button) -> String: return String(button.name))
+    require(names == expected.filter(func(name: String) -> bool: return names.has(name)),
+        "Visible toolbar actions follow the alphabetical order: %s" % [names])
+    if quick:
+        require(names.has("QuickMagic") and names.has("TakeControl") and not names.has("ConfirmMove"),
+            "Quick presents its controls in the same toolbar order")
+    else:
+        require(names.front() == "CombatActions" and names.has("ConfirmMove"),
+            "On a manual turn Actions is first and Move shares its row group")
+    var wrapped := false
+    for index in range(1, buttons.size()):
+        var previous := buttons[index - 1].get_global_rect()
+        var next := buttons[index].get_global_rect()
+        var new_row := next.position.y >= previous.end.y
+        require(new_row or (next.end.y > previous.position.y and next.position.x >= previous.end.x),
+            "Each displayed button follows the previous one left to right, then top to bottom")
+        wrapped = wrapped or new_row
+    require(not expect_wrapped or wrapped, "The compact toolbar actually wraps")
+
+
 func check_quick_roster(combat: Node, actor: Button) -> void:
     var status: Label = actor.get_node("Status")
     var reserved := status.get_rect()
@@ -232,6 +266,7 @@ func check_quick_roster(combat: Node, actor: Button) -> void:
         if actor.get("_card")["quick"]:
             break
         await process_frame
+    check_turn_toolbar(combat, false, true)
     require(combat.get_node("%TakeControl").visible and actor.get("_card")["quick"],
         "Quick mode offers Take control and marks the member as on Quick")
     check_roster_lines(actor)
@@ -363,6 +398,7 @@ func check_demo() -> void:
     combat.get_node("%ZoomOut10").pressed.emit()
     for frame in range(8):
         await process_frame
+    check_turn_toolbar(combat, true)
     var spanish_detail: String = party_rows.get("_rows")[0]["identity"]
     var acting_slot: int = party_rows.get("_acting_slot")
     require(acting_slot >= 0 and party_rows.get("_rows")[acting_slot]["name"] == "Dorian Nightwind",
@@ -441,6 +477,7 @@ func check_demo() -> void:
         "Turn text moved below the battlefield")
     require(combat.get_node("%Log").text.contains("Combat begins."),
         "Demo uses the campaign encounter log presentation")
+    check_turn_toolbar(combat, false)
     require(combat.get_node("%End").visible and not combat.get_node("%End").disabled,
         "Active party turn has a visible End turn button")
     require(combat.get_node("%End").position.y < combat.get_node("%Log").global_position.y,

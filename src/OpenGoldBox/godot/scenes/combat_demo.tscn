@@ -498,37 +498,27 @@ theme_override_constants/separation = 4
 [node name="TurnCommands" type="HFlowContainer" parent="CommandScroll/Rows"]
 theme_type_variation = &"HFlowContainerGap10x8"
 
-[node name="React" type="Button" parent="CommandScroll/Rows/TurnCommands"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(174, 36)
-text = "Opportunity attack"
-tooltip_text = "Take the offered opportunity attack."
-metadata/key_hint = "Shift+R"
-
-[node name="FollowUp" type="MarginContainer" parent="CommandScroll/Rows/TurnCommands"]
-mouse_filter = 2
-
-[node name="Decline" type="Button" parent="CommandScroll/Rows/TurnCommands/FollowUp"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(174, 36)
-text = "Decline reaction"
-tooltip_text = "Skip the offered reaction."
-metadata/key_hint = "E"
-
-[node name="End" type="Button" parent="CommandScroll/Rows/TurnCommands"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(174, 36)
-tooltip_text = "End the current turn and give up remaining movement and actions."
-text = "End turn"
-metadata/key_hint = "Enter"
-
-[node name="Guard" type="Button" parent="CommandScroll/Rows/TurnCommands"]
+[node name="CombatActions" type="Button" parent="CommandScroll/Rows/TurnCommands"]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(130, 36)
-text = "Guard"
-tooltip_text = "Take a defensive stance."
-metadata/key_hint = "G"
+text = "Actions"
+
+[node name="AimShot" type="Button" parent="CommandScroll/Rows/TurnCommands"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(130, 36)
+text = "Aim Shot"
+tooltip_text = "Highlight enemies you can shoot with the equipped weapon."
+metadata/button_key = "R"
+
+[node name="Cast" type="Button" parent="CommandScroll/Rows/TurnCommands"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(130, 36)
+tooltip_text = "Show the acting character's spells."
+text = "Cast"
+metadata/key_hint = "C"
 
 [node name="Delay" type="Button" parent="CommandScroll/Rows/TurnCommands"]
 unique_name_in_owner = true
@@ -538,12 +528,35 @@ text = "Delay"
 tooltip_text = "Act later in the current round."
 metadata/key_hint = "L"
 
-[node name="TakeControl" type="Button" parent="CommandScroll/Rows/TurnCommands"]
+[node name="End" type="Button" parent="CommandScroll/Rows/TurnCommands"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(174, 36)
-tooltip_text = "Return control of the party to the player."
-text = "Take control"
-metadata/key_hint = "Space"
+tooltip_text = "End the current turn and give up remaining movement and actions."
+text = "End turn"
+metadata/key_hint = "Enter"
+
+[node name="Flee" type="Button" parent="CommandScroll/Rows/TurnCommands"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(174, 36)
+text = "Flee"
+tooltip_text = "Have the party flee the battle."
+metadata/key_hint = "F"
+
+[node name="Guard" type="Button" parent="CommandScroll/Rows/TurnCommands"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(130, 36)
+text = "Guard"
+tooltip_text = "Take a defensive stance."
+metadata/key_hint = "G"
+
+[node name="Inventory" type="Button" parent="CommandScroll/Rows/TurnCommands"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(130, 36)
+text = "Inventory"
+tooltip_text = "I opens the selected character's inventory. U opens the acting character's inventory."
+metadata/key_hint = "I / U"
 
 [node name="ConfirmMove" type="Button" parent="CommandScroll/Rows/TurnCommands"]
 unique_name_in_owner = true
@@ -574,6 +587,13 @@ tooltip_text = "Allow the computer to cast spells on Quick turns."
 text = "Quick magic: Off"
 metadata/key_hint = "M"
 
+[node name="TakeControl" type="Button" parent="CommandScroll/Rows/TurnCommands"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(174, 36)
+tooltip_text = "Return control of the party to the player."
+text = "Take control"
+metadata/key_hint = "Space"
+
 [node name="View" type="Button" parent="CommandScroll/Rows/TurnCommands"]
 unique_name_in_owner = true
 visible = false
@@ -582,42 +602,22 @@ tooltip_text = "The selected member's character sheet."
 text = "View"
 metadata/key_hint = "V"
 
-[node name="Cast" type="Button" parent="CommandScroll/Rows/TurnCommands"]
-unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(130, 36)
-tooltip_text = "Show the acting character's spells."
-text = "Cast"
-metadata/key_hint = "C"
-
-[node name="AimShot" type="Button" parent="CommandScroll/Rows/TurnCommands"]
-unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(130, 36)
-text = "Aim Shot"
-tooltip_text = "Highlight enemies you can shoot with the equipped weapon."
-metadata/button_key = "R"
-
-[node name="Inventory" type="Button" parent="CommandScroll/Rows/TurnCommands"]
-unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(130, 36)
-text = "Inventory"
-tooltip_text = "I opens the selected character's inventory. U opens the acting character's inventory."
-metadata/key_hint = "I / U"
-
-[node name="CombatActions" type="Button" parent="CommandScroll/Rows/TurnCommands"]
-unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(130, 36)
-text = "Actions"
-
-[node name="Flee" type="Button" parent="CommandScroll/Rows/TurnCommands"]
+[node name="React" type="Button" parent="CommandScroll/Rows/TurnCommands"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(174, 36)
-text = "Flee"
-tooltip_text = "Have the party flee the battle."
-metadata/key_hint = "F"
+text = "Opportunity attack"
+tooltip_text = "Take the offered opportunity attack."
+metadata/key_hint = "Shift+R"
+
+[node name="FollowUp" type="MarginContainer" parent="CommandScroll/Rows/TurnCommands"]
+mouse_filter = 2
+
+[node name="Decline" type="Button" parent="CommandScroll/Rows/TurnCommands/FollowUp"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(174, 36)
+text = "Decline reaction"
+tooltip_text = "Skip the offered reaction."
+metadata/key_hint = "E"
 
 [node name="Nick" type="Button" parent="CommandScroll/Rows/TurnCommands/FollowUp"]
 unique_name_in_owner = true

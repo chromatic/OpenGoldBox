@@ -5127,7 +5127,6 @@ void CombatView::refresh()
                             {
                                 return !combat_action_label(command, buck_rogers).is_empty();
                             });
-    required_node<Button>(*this, "%CombatActions").set_visible(has_actions);
     required_node<Button>(*this, "%Inventory")
         .set_visible(loaded && !s.reaction_pending &&
                      std::ranges::any_of(s.combatants,
@@ -5203,6 +5202,9 @@ void CombatView::refresh()
         required_node<Button>(*this, "%Cast")
             .set_text(aiming_spell ? i18n::text(N_("Spell options")) : i18n::text(N_("Cast")));
         const bool normal_turn = party_turn && !reaction && !flee_mode_ && !aiming_spell;
+        auto &actions = required_node<Button>(*this, "%CombatActions");
+        actions.set_visible(normal_turn || has_actions);
+        actions.set_disabled(!has_actions);
         required_node<Button>(*this, "%End").set_visible(normal_turn);
         auto &move = required_node<Button>(*this, "%ConfirmMove");
         move.set_visible(normal_turn);
