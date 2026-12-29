@@ -181,10 +181,11 @@ original::Content load_original_content(const std::filesystem::path &folder, Gol
     const auto catalog = por::CreatureCatalog::load(folder, game);
     for (const auto &[id, creature] : catalog.all())
     {
-        std::vector<original::CarriedItem> carried;
+        original::MonsterGear gear{.record = creature.stored};
         for (const auto &item : creature.equipment)
         {
-            carried.push_back({item.stored, item.base});
+            gear.carried.push_back({item.stored, item.base});
+            gear.item_names.push_back(item.label());
         }
         std::vector<por::EffectRecord> effects;
         for (const auto &effect : creature.effects)
@@ -192,8 +193,8 @@ original::Content load_original_content(const std::filesystem::path &folder, Gol
             effects.push_back(effect.stored);
         }
         content.bestiary.emplace(
-            id.key(), original::combatant_from_record(creature.stored, carried, effects));
-        content.gear.emplace(id.key(), original::MonsterGear{creature.stored, std::move(carried)});
+            id.key(), original::combatant_from_record(creature.stored, gear.carried, effects));
+        content.gear.emplace(id.key(), std::move(gear));
     }
     content.item_types = read_item_types(folder, game);
     return content;

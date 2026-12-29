@@ -236,6 +236,13 @@ BowUse watch_leaders(CombatDemo &fight)
             const auto weapon = por::item_of_original_key(creature.weapon_in_hand);
             const bool holds_bow = weapon && weapon->type == long_bow;
             const bool archer = creature.definition == bow_leader;
+            const bool leader = archer || creature.definition == sword_leader;
+            if (leader && weapon)
+            {
+                check(creature.weapon_in_hand_name == (holds_bow ? "Long Bow" : "Short Sword"),
+                      creature.name +
+                          " names the actual weapon it holds: " + creature.weapon_in_hand_name);
+            }
             const auto expected = !archer     ? rules::WeaponSetShown::staged
                                   : holds_bow ? rules::WeaponSetShown::ranged
                                               : rules::WeaponSetShown::melee;

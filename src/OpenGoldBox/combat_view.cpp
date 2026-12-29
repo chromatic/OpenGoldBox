@@ -3646,6 +3646,8 @@ void CombatView::act(Command command)
                         shooter->cell = drawn->cell;
                         shooter->facing_left = drawn->facing_left;
                         shooter->weapon_set_shown = drawn->weapon_set_shown;
+                        shooter->weapon_in_hand = drawn->weapon_in_hand;
+                        shooter->weapon_in_hand_name = drawn->weapon_in_hand_name;
                         shooter->ranged_weapon = drawn->ranged_weapon;
                     }
                 }

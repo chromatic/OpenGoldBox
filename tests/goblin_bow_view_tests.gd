@@ -5,6 +5,7 @@ extends "save_fixture.gd"
 # once it draws its sword; the one with a sword never shows a bow. Run by
 # tests/goblin_bow.cmake, whose writer names the two parties' saves.
 const EXPLORATION_INPUT = preload("exploration_test_input.gd")
+const BATTLEFIELD_SCROLL = preload("battlefield_scroll.gd")
 # Pixels of the 24 x 24 icons: the raised sword, the nocked arrow, and the bow
 # with nothing beside it, which no other icon of the two rooms has.
 const SWORD := Vector2i(3, 5)
@@ -79,12 +80,40 @@ func save_picture(name: String) -> void:
     RenderingServer.force_draw(false)
     root.get_texture().get_image().save_png(capture.path_join(name + ".png"))
 
+func leader_name_at(combat: Control, cell: Vector2i, weapon: String) -> String:
+    BATTLEFIELD_SCROLL.show_cell(combat, cell)
+    await settle(3)
+    var canvas: Control = combat.get_node("BattlefieldScroll/Canvas")
+    var motion := InputEventMouseMotion.new()
+    motion.position = canvas.get_global_transform_with_canvas() * (
+        (Vector2(cell) + Vector2(0.5, 0.5)) * combat.cell_pixels())
+    root.push_input(motion, true)
+    var hover: PanelContainer = combat.get_node("HoverInfo")
+    var details: String = hover.get_node("Details").text
+    if not hover.visible:
+        return ""
+    var name := details.get_slice("\n", 0)
+    var numbered := name.to_lower().trim_prefix("goblin leader ")
+    if numbered == name.to_lower():
+        return name
+    require(numbered.is_valid_int(),
+        "The tooltip keeps the number that identifies this leader: " + name)
+    var readout := details.to_lower()
+    if not readout.contains("\nweapon: ") and weapon == "short sword":
+        # An archer's staged art already shows its sword before it readies a weapon.
+        return ""
+    require(readout.split("\n").has("weapon: " + weapon),
+        "The hover for %s shows %s: %s" % [name, weapon, details])
+    return name
+
 # Fights on by the computer. Gives every pose the enemies showed, and checks
 # each arrow's archer against its pose.
 func watch_fight(combat: Control, wanted: Array) -> Dictionary:
     combat.get_node("%QuickAll").pressed.emit()
     var seen := {}
     var bows := {}
+    var checked_cells := {}
+    var leader_weapons := {}
     for frame in range(6000):
         await process_frame
         if not fighting(): break
@@ -96,11 +125,27 @@ func watch_fight(combat: Control, wanted: Array) -> Dictionary:
             seen[pose] = true
             if archers.has(actor.cell) and actor.acting:
                 require(pose == "bow shot", "An archer whose arrow flies has loosed it: " + pose)
+            var weapon := "long bow" if pose.begins_with("bow") else "short sword" if pose == "sword" else ""
+            var check_switch := wanted.has("changed weapon hover") and not seen.has("changed weapon hover")
+            var needs_hover := not seen.has(weapon + " hover") or check_switch
+            if not weapon.is_empty() and needs_hover and checked_cells.get(actor.cell) != weapon:
+                # Keep the sampled actor position stable while the camera settles.
+                combat.set_process(false)
+                var leader := await leader_name_at(combat, actor.cell, weapon)
+                combat.set_process(true)
+                if not leader.is_empty():
+                    checked_cells[actor.cell] = weapon
+                if leader.to_lower().begins_with("goblin leader "):
+                    seen[weapon + " hover"] = true
+                    if leader_weapons.get(leader) == "long bow" and weapon == "short sword":
+                        seen["changed weapon hover"] = true
+                    leader_weapons[leader] = weapon
             if pose.begins_with("bow"):
                 bows[actor.cell] = true
-                combat.get_node("CombatLayout").call("center_on", actor.cell, 1.0)
-                await process_frame
-                save_picture(pose.replace(" ", "_"))
+                if not capture.is_empty():
+                    combat.get_node("CombatLayout").call("center_on", actor.cell, 1.0)
+                    await process_frame
+                    save_picture(pose.replace(" ", "_"))
             elif pose == "sword" and bows.has(actor.cell):
                 seen["sword after bow"] = true
         if wanted.all(func(pose): return seen.has(pose)): break
@@ -108,12 +153,15 @@ func watch_fight(combat: Control, wanted: Array) -> Dictionary:
 
 func run_checks() -> void:
     root.size = Vector2i(1600, 1000)
+    # Inspect the renderer's textures directly. Screenshots request a draw.
+    RenderingServer.render_loop_enabled = false
     var guards := await enter_room("sword_leader")
-    var sword_seen := await watch_fight(guards, ["never"])
+    var sword_seen := await watch_fight(guards, ["sword", "short sword hover"])
     require(sword_seen.has("sword") and not sword_seen.has("bow ready") and not sword_seen.has("bow shot"),
         "The leader with a sword only ever shows it: " + str(sword_seen.keys()))
+    require(sword_seen.has("short sword hover"), "The sword-only leader's hover names its short sword")
     var archers := await enter_room("bow_leaders")
-    var wanted := ["sword", "bow ready", "bow shot", "sword after bow"]
+    var wanted := ["sword", "bow ready", "bow shot", "sword after bow", "long bow hover", "changed weapon hover"]
     var bow_seen := await watch_fight(archers, wanted)
     require(bow_seen.has_all(wanted),
         "The leaders with bows ready them, shoot and draw their swords: " + str(bow_seen.keys()))

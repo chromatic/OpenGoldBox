@@ -10303,6 +10303,10 @@ void take_monster_gear(Fighter &f, const MonsterGear &gear, GoldBoxGame game)
     for (std::size_t at = 0; at < gear.carried.size(); ++at)
     {
         Held h{gear.carried[at]};
+        if (at < gear.item_names.size())
+        {
+            h.name = gear.item_names[at];
+        }
         h.readied_order = h.carried.item.readied() ? static_cast<int>(at) : -1;
         h.start_count = held_count(h.carried, game);
         f.held.push_back(std::move(h));

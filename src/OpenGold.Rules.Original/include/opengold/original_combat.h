@@ -794,6 +794,7 @@ struct MonsterGear
 {
     por::CharacterRecord record;
     std::vector<CarriedItem> carried;
+    std::vector<std::string> item_names{};
 };
 
 // What the original rules' module knows of a game: its monsters, by the key a
