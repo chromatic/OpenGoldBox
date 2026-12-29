@@ -1067,7 +1067,8 @@ void RolfTourSession::roll_back_event()
     treasure_service_.restore_loot(std::move(saved.pending_loot));
     visited_areas_ = std::move(saved.visited_areas);
     seen_areas_ = std::move(saved.seen_areas);
-    doors_.roll_back(std::move(saved.entrances), std::move(saved.wand_traps));
+    doors_.roll_back(std::move(saved.entrances), std::move(saved.wand_traps),
+                     std::move(saved.opened_doors));
     camp_service_.roll_back(saved.rest_checks);
     travel_mode_ = saved.travel_mode;
     dark_queen_combat_set_ = saved.dark_queen_combat_set;

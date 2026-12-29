@@ -312,6 +312,12 @@ struct TourAccess
         return town.town_->programs.at(script);
     }
 
+    // Isolate the extra save bytes from other changes made while exploring.
+    static void discard_saved_door_edges(por::RolfTourSession &town)
+    {
+        town.doors_.roll_back(town.doors_.entrances(), town.doors_.wand_traps(), {});
+    }
+
     // Stands the idle party on a square of its map, as a save made there would
     // have it: the area event saves start one step from squares that no walk
     // from the map's arrival reaches (behind secret or magically locked doors).

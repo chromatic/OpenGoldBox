@@ -100,6 +100,7 @@ struct EventCheckpoint
     std::map<unsigned, MapKnowledge> visited_areas, seen_areas;
     std::map<std::string, EntranceState> entrances;
     std::set<unsigned> wand_traps;
+    std::set<std::uint64_t> opened_doors;
     unsigned rest_checks{};
     unsigned travel_mode{};
     unsigned dark_queen_combat_set{};

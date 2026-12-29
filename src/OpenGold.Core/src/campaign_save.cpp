@@ -32,6 +32,10 @@ std::optional<unsigned> readable_version(std::string_view header)
     {
         return save_version;
     }
+    if (header == "67")
+    {
+        return 67;
+    }
     if (header == "66")
     {
         return 66;
@@ -1196,6 +1200,16 @@ template <class Codec, class Doors> void DoorHost::save(Codec &codec, Doors &doo
     {
         require(wand_traps.size() <= 256 * 256, "Too many saved wand traps");
         doors.wand_traps_ = std::set<unsigned>(wand_traps.begin(), wand_traps.end());
+        doors.opened_doors_.clear();
+    }
+    if (codec.source_version >= 68)
+    {
+        std::vector<std::uint64_t> opened(doors.opened_doors_.begin(), doors.opened_doors_.end());
+        codec.field(opened);
+        if constexpr (Codec::reading)
+        {
+            doors.opened_doors_ = std::set<std::uint64_t>(opened.begin(), opened.end());
+        }
     }
 }
 
@@ -1348,7 +1362,7 @@ template <class Codec, class Tour> void RolfTourSession::save(Codec &codec, Tour
     DoorHost::save(codec, tour.doors_);
     if constexpr (Codec::reading)
     {
-        tour.doors_.apply_entrances(tour);
+        tour.doors_.apply_map_state(tour);
     }
     TreasureService::save(
         codec, tour.treasure_service_, tour.game(),

@@ -1443,6 +1443,140 @@ void locked_door_tests()
     pick_lock_tests();
 }
 
+void opened_doors_survive_map_changes_and_load()
+{
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
+    party->add_pc(character("Arden"));
+    party->add_pc(character("Sly", 7, "rogue"));
+    por::GeoMap doors;
+    for (unsigned y = 0; y < 10; ++y)
+    {
+        auto &west = doors.cells[y * doors.width];
+        auto &east = doors.cells[y * doors.width + 1];
+        west.walls[1] = west.doors[1] = east.walls[3] = east.doors[3] = 2;
+    }
+
+    // Both maps share a script: a gate's event runs LOAD FILES for the next area.
+    constexpr por::EclAddress gate{0x4a04};
+    const auto passable = program({3, 1,    0x04, 0x4a, 0, 1,  22, 33, 0, 20, 0, 2, 0, 255, 3,
+                                   1, 0x04, 0x4a, 0,    2, 22, 33, 0,  0, 0,  0, 0, 0, 0});
+    auto resources = std::make_shared<por::PhlanResources>();
+    auto district = std::make_shared<por::PhlanResources>();
+    resources->map = doors;
+    resources->programs.emplace(0, passable);
+    district->map = doors;
+    resources->districts.emplace(20, district);
+    por::RolfTourSession prototype(doors, passable, {}, 0x9914, {}, resources);
+    auto town = prototype.detached_copy();
+    town.campaign_party(party);
+    settle_synthetic(town);
+
+    const std::vector<std::string> choices{"Bash", "Pick", "Exit"};
+    constexpr unsigned opened_count = 8;
+    for (unsigned y = 0; y < opened_count; ++y)
+    {
+        const std::string method = y % 2 ? "Pick" : "Bash";
+        for (unsigned attempts = 0;; ++attempts)
+        {
+            check(attempts < 60, "The party eventually opens its next test door");
+            test::TourAccess::place(town, {0, y, por::MapDirection::east});
+            if (try_door(town, method, choices))
+            {
+                break;
+            }
+            test::TourAccess::place(town, {2, y, por::MapDirection::west});
+            check(route_explore(town, por::ExplorationCommand::forward),
+                  "Move to allow a new Pick attempt");
+            settle_synthetic(town);
+        }
+    }
+
+    const auto seeded = party->checkpoint();
+    bool failed = false;
+    for (std::uint64_t seed = 1; seed < 40 && !failed; ++seed)
+    {
+        auto trial = seeded;
+        trial.random_state = RandomState{seed};
+        party->restore(std::move(trial));
+        auto attempted = town.detached_copy();
+        attempted.attach_restored_party(party);
+        test::TourAccess::place(attempted, {0, opened_count, por::MapDirection::east});
+        if (!try_door(attempted, "Bash", choices))
+        {
+            check(!attempted.snapshot().door_checks.empty(), "A failed Bash rolls for the party");
+            town = std::move(attempted);
+            failed = true;
+        }
+    }
+    check(failed, "The save includes a real failed attempt alongside the opened doors");
+
+    const auto take_gate = [&](por::RolfTourSession &session, unsigned choice, unsigned destination)
+    {
+        test::TourAccess::set_variable(session, gate, static_cast<std::uint16_t>(choice));
+        check(route_explore(session, por::ExplorationCommand::look),
+              "Activate the test gate's event");
+        settle_synthetic(session);
+        check(session.snapshot().area_id == destination,
+              "The gate loads its destination's base map");
+        test::TourAccess::set_variable(session, gate, 0);
+    };
+    const auto cross_opened = [&](por::RolfTourSession &session)
+    {
+        for (unsigned y = 0; y < opened_count; ++y)
+        {
+            test::TourAccess::place(session, {0, y, por::MapDirection::east});
+            for (unsigned x : {1U, 0U})
+            {
+                check(route_explore(session, por::ExplorationCommand::forward),
+                      "Step through the open door");
+                settle_synthetic(session);
+                check(session.snapshot().pose.x == x && session.snapshot().door_checks.empty(),
+                      "The unlocked edge is passable from either face without a roll");
+                check(route_explore(session, por::ExplorationCommand::turn_around),
+                      "Turn toward the door");
+                settle_synthetic(session);
+            }
+        }
+        for (unsigned y : {opened_count, opened_count + 1})
+        {
+            test::TourAccess::place(session, {0, y, por::MapDirection::east});
+            check(!try_door(session, "Exit", choices),
+                  "Failed and untouched locks still offer a door check");
+        }
+    };
+    take_gate(town, 1, 20);
+    test::TourAccess::place(town, {0, 0, por::MapDirection::east});
+    check(!try_door(town, "Exit", choices), "The same edge on a different map is still locked");
+    take_gate(town, 2, 0);
+    cross_opened(town);
+    take_gate(town, 1, 20);
+
+    const auto bytes = encode_campaign(*party, &town, "persist-doors");
+    auto without_doors = town.detached_copy();
+    test::TourAccess::discard_saved_door_edges(without_doors);
+    const auto without_edges = encode_campaign(*party, &without_doors, "persist-doors");
+    const auto header_end = [](const std::string &save)
+    {
+        return save.find('\n', save.find('\n') + 1);
+    };
+    const auto growth =
+        (bytes.size() - header_end(bytes)) - (without_edges.size() - header_end(without_edges));
+    check(growth == 27,
+          "Eight opened edges add 27 bytes to the save body: " + std::to_string(growth));
+
+    auto loaded = decode_campaign(bytes, *srd5::character_rules(), party->rule_module(),
+                                  "persist-doors", &prototype);
+    auto reloaded_party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
+    reloaded_party->restore(std::move(loaded.party));
+    auto &reloaded = *loaded.town;
+    reloaded.attach_restored_party(reloaded_party);
+    check(reloaded.snapshot().area_id == 20, "Reload starts in the saved district");
+    test::TourAccess::place(reloaded, {0, 0, por::MapDirection::east});
+    check(!try_door(reloaded, "Exit", choices), "The saved edges do not unlock another map");
+    take_gate(reloaded, 2, 0);
+    cross_opened(reloaded);
+}
+
 using Answer = std::function<std::size_t(const por::TourSnapshot &)>;
 std::size_t stand_and_fight(const por::TourSnapshot &s);
 void keep_rest_choices(CampaignParty &party);
@@ -11364,6 +11498,7 @@ int main(int argc, char **argv)
         deferred_treasure_tests();
         scanned_slot_save_tests();
         locked_door_tests();
+        opened_doors_survive_map_changes_and_load();
         if (!directory.empty())
         {
             installed_first_expedition(std::filesystem::absolute(argv[0]), directory);

@@ -170,7 +170,7 @@ void RolfTourSession::change_area(unsigned id)
     {
         wall_art_ = resource.wall_art.get();
     }
-    doors_.apply_entrances(*this);
+    doors_.apply_map_state(*this);
     snapshot_.visited = visited_areas_[id];
     snapshot_.seen = seen_areas_[id];
     picture_.reset();
@@ -289,6 +289,32 @@ Edge edge_ahead(const GeoMap &map, PartyPose pose)
     const int x = static_cast<int>(pose.x) + step_x(pose.facing),
               y = static_cast<int>(pose.y) + step_y(pose.facing);
     return {pose.x, pose.y, pose.facing, map.wrapped_x(x), map.wrapped_y(y), reversed(pose.facing)};
+}
+
+// Each map square owns the east and south edge, including edges that wrap.
+constexpr std::uint64_t door_edges_per_area = 2 * GeoMap::max_cells;
+
+void unlock_edge(GeoMap &map, const Edge &edge)
+{
+    const auto unlock = [](std::uint8_t &door)
+    {
+        if (lock(door))
+        {
+            door = 1;
+        }
+    };
+    unlock(map.cells[edge.y * map.width + edge.x].doors[index(edge.side)]);
+    unlock(map.cells[edge.next_y * map.width + edge.next_x].doors[index(edge.other)]);
+}
+
+std::uint64_t door_edge_key(unsigned area, const GeoMap &map, const Edge &edge)
+{
+    const bool reverse = edge.side == MapDirection::north || edge.side == MapDirection::west;
+    const auto side = reverse ? edge.other : edge.side;
+    const auto x = reverse ? edge.next_x : edge.x;
+    const auto y = reverse ? edge.next_y : edge.y;
+    return area * door_edges_per_area + 2 * (y * map.width + x) +
+           static_cast<unsigned>(side == MapDirection::south);
 }
 
 // The Pyramid's poisoned rivers open once its sorcerer is beaten.
@@ -1664,6 +1690,7 @@ void RolfTourSession::begin_event(EventTrigger trigger, std::optional<std::size_
                                         .seen_areas = seen_areas_,
                                         .entrances = doors_.entrances(),
                                         .wand_traps = doors_.wand_traps(),
+                                        .opened_doors = doors_.opened_doors(),
                                         .rest_checks = camp_service_.rest_checks(),
                                         .travel_mode = travel_mode_,
                                         .dark_queen_combat_set = dark_queen_combat_set_,
@@ -2866,11 +2893,12 @@ void DoorHost::try_locked_door(TourHost &tour, DoorMethod method)
     }
     tour.screen().door_opened = true;
     // A hidden entrance stays open for good (SECRET-1).
-    if (const auto *shop = entrance_ahead(tour))
+    const auto *shop = entrance_ahead(tour);
+    if (shop)
     {
         entrances_[shop->id] = EntranceState::open;
     }
-    if (method == DoorMethod::knock && single_step && !entrance_ahead(tour))
+    if (method == DoorMethod::knock && single_step && !shop)
     {
         if (!tour.move_party(*tour.pending_movement(), true))
         {
@@ -2878,20 +2906,13 @@ void DoorHost::try_locked_door(TourHost &tour, DoorMethod method)
         }
         return;
     }
-    // The original unlocks both faces in its loaded map; reloading the district relocks them.
-    const auto edge = edge_ahead(tour.loaded_map(), tour.screen().pose);
-    const auto unlock = [](std::uint8_t &door)
+    auto &map = tour.loaded_map();
+    const auto edge = edge_ahead(map, tour.screen().pose);
+    if (!shop && (method == DoorMethod::bash || method == DoorMethod::pick))
     {
-        if (lock(door))
-        {
-            door = 1;
-        }
-    };
-    unlock(
-        tour.loaded_map().cells[edge.y * tour.loaded_map().width + edge.x].doors[index(edge.side)]);
-    unlock(tour.loaded_map()
-               .cells[edge.next_y * tour.loaded_map().width + edge.next_x]
-               .doors[index(edge.other)]);
+        opened_doors_.insert(door_edge_key(tour.current_area(), map, edge));
+    }
+    unlock_edge(map, edge);
     if (!tour.move_party(*tour.pending_movement()))
     {
         throw EclError("The opened door is still blocked");
@@ -4999,6 +5020,24 @@ bool RolfTourSession::standing_at(const std::string &archive, unsigned record,
                      std::pair{snapshot_.pose.x, snapshot_.pose.y}) != markers.end();
 }
 
+void DoorHost::apply_map_state(TourHost &tour)
+{
+    apply_entrances(tour);
+    auto &map = tour.loaded_map();
+    const auto first = tour.current_area() * door_edges_per_area;
+    for (auto door = opened_doors_.lower_bound(first);
+         door != opened_doors_.end() && *door < first + door_edges_per_area; ++door)
+    {
+        const auto local = static_cast<unsigned>(*door - first);
+        const auto cell = local / 2;
+        if (cell < map.cells.size())
+        {
+            const auto side = local % 2 ? MapDirection::south : MapDirection::east;
+            unlock_edge(map, edge_ahead(map, {cell % map.width, cell / map.width, side}));
+        }
+    }
+}
+
 void DoorHost::apply_entrances(TourHost &tour)
 {
     if (!tour.resources())
@@ -5192,12 +5231,13 @@ void DoorHost::choose(TourHost &tour, std::size_t choice)
 }
 
 void DoorHost::roll_back(std::map<std::string, EntranceState> entrances,
-                         std::set<unsigned> wand_traps)
+                         std::set<unsigned> wand_traps, std::set<std::uint64_t> opened_doors)
 {
     door_menu_ = false;
     door_choices_.clear();
     entrances_ = std::move(entrances);
     wand_traps_ = std::move(wand_traps);
+    opened_doors_ = std::move(opened_doors);
 }
 
 void DoorHost::reset()
@@ -5206,6 +5246,7 @@ void DoorHost::reset()
     door_choices_.clear();
     entrances_.clear();
     wand_traps_.clear();
+    opened_doors_.clear();
 }
 
 void DoorHost::search_for_secret_door(TourHost &tour)

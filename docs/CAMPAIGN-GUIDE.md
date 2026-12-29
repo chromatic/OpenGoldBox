@@ -3985,10 +3985,10 @@ The conversion here:
 - **Knock** is offered when a member can cast it, and opens the door. Code 3
   reads "Wizard locked."; Bash and Pick need DC 35 there
   ([PODOL-1](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-podol-1-2026-10-22-podol-plaza)).
-- A lock on either face of the edge offers the menu (the existing two-sided
-  collision policy is kept). An opened door stays open until the party leaves
-  the district or loads a save. If the destination's event fails, the move, the
-  opened door and the rolls are rolled back with the rest of the event.
+- A lock on either face of the edge offers the menu. A door opened by Bash or
+  Pick remains passable on both faces across district changes and saving.
+  Knock follows each game's existing passage rules. If the destination's
+  event fails, it rolls back the move, the opened door, and the rolls.
 
 <a id="docs-quests-reward"></a>
 ### Reward
@@ -4092,16 +4092,15 @@ From the first, fetching the potion gives exactly the second save, fights and
 dice included; from the second, walking back gives exactly the third. Saving
 while the booth's dialogue waits for an answer is refused.
 
-Loading relocks doors forced open ([locked doors](CAMPAIGN-GUIDE.md#docs-quests-locked-doors)), so after a
-reload the party bashes Ohlo's door again before the hand-in. That costs
-another "Locked." prompt, so the hand-in itself is checked by outcome rather
-than byte for byte: flags 255, Ohlo's reward claimed once, 150 pp and jewelry
-to the party's purse, one original item, no XP.
+Campaign saves now keep [doors opened by Bash or Pick](CAMPAIGN-GUIDE.md#docs-quests-locked-doors)
+open. After reloading at Ohlo's door, the party can enter for the hand-in.
+The route checks the quest flags, the single reward of 150 pp and jewelry,
+one original item, and zero XP.
 
 `opengold_godot_ohlo_save_route` (CTest, label `godot`, skipped without
 `OPENGOLD_GAME_DIR`) does the same through the game's controls. The expedition
 route writes the save at Ohlo's door (`OPENGOLD_OHLO_FIXTURE`); a fresh Godot
-process loads it with **Load game**, enters the Slums at `(14,10)`, bashes the
+process loads it with **Load game**, enters from `(14,10)`, crosses the open
 door, chooses GIVE and saves with **Save game**; it then loads that save, finds
 Ohlo no longer asks for the potion and saves again.
 `opengold_expedition_tests --verify-hand-in` checks both saves the game wrote.
@@ -4248,7 +4247,7 @@ its win for `opengold_winner_bank_matrix_from_countdown`.
 ### Save versions and migration
 
 A campaign save (`.ogs`) starts with its format version, followed by the
-checksum of the body. The current writer uses version 66. Versions 59 through 66 load for every game.
+checksum of the body. The current writer uses version 68. Versions 59 through 68 load for every game.
 All readable versions remove obsolete launcher ammunition on load. The
 launcher keeps its inventory ID and equipped state, including in Original
 Dark Queen saves written before the version 62 ammunition migration.
@@ -4261,6 +4260,11 @@ once the party leaves it, such as *Pools of Darkness*'s Challenge Ship
 captain or a Moonsea town's free inn. Such a save loads back to the open
 camp, and leaving it resumes the script where it stopped. The field is tagged
 `C`, so a save made outside such a camp keeps the version 63 layout.
+
+Version 68 keeps ordinary locks opened by Bash or Pick across map changes and
+reloads. A save stores only opened edges, one map-scoped number per door. The
+eight-door regression fixture adds 27 bytes to the save body. Earlier saves
+start with an empty opened-door list.
 
 Original Champions of Krynn saves retain each active character's seven personal
 balances for scripted payments such as a knight's tithe. Migration from 59

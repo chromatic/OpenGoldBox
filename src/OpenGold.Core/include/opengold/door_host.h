@@ -54,9 +54,9 @@ class DoorHost
         bash_closed_ = pick_tried_ = false;
     }
 
-    // Changes the loaded map for the hidden entrances on it: the walls that
-    // close each shop's square, the square's original event cleared, and the
-    // secret door as a wall, a locked door once found, or an open one.
+    // Apply the campaign's opened doors and hidden entrances after loading an area.
+    void apply_map_state(TourHost &tour);
+    // Refresh only the map's hidden shop entrances after their discovery changes.
     void apply_entrances(TourHost &tour);
     // After a step or a Look: the rolls to find a hidden secret door the
     // party stands outside of, and OpenGoldBox's shop on its square opening.
@@ -74,7 +74,13 @@ class DoorHost
         return wand_traps_;
     }
 
-    void roll_back(std::map<std::string, EntranceState> entrances, std::set<unsigned> wand_traps);
+    [[nodiscard]] const std::set<std::uint64_t> &opened_doors() const noexcept
+    {
+        return opened_doors_;
+    }
+
+    void roll_back(std::map<std::string, EntranceState> entrances, std::set<unsigned> wand_traps,
+                   std::set<std::uint64_t> opened_doors);
 
     // A new run of the tour: every entrance hidden, no trap pointed out.
     void reset();
@@ -86,7 +92,7 @@ class DoorHost
         door_choices_.clear();
     }
 
-    // Reads `doors`' entrances and wand traps from a campaign save, or writes
+    // Reads the door state from a campaign save, or writes
     // a const one (campaign_save.cpp).
     template <class Codec, class Doors> static void save(Codec &codec, Doors &doors);
 
@@ -97,8 +103,6 @@ class DoorHost
     // The shop whose secret door is on the edge ahead of the party, if any.
     [[nodiscard]] const opengold::ShopSite *entrance_ahead(TourHost &tour) const;
 
-    // Doors forced open stay open until the district map is reloaded; the
-    // event checkpoint keeps the map as the event found it.
     bool door_menu_{};
     // As in the original, one Pick per lock until the party moves again, and
     // no Bash at a wizard lock once a member too weak to force it has tried.
@@ -109,6 +113,8 @@ class DoorHost
     // The traps a Wand of Secrets pointed out (saved), as map * 256 + y * 16
     // + x: on such a square a script asking for Find Traps finds it.
     std::set<unsigned> wand_traps_;
+    // One key per ordinary locked edge opened by Bash or Pick (saved).
+    std::set<std::uint64_t> opened_doors_;
 };
 } // namespace opengold::por
 #endif

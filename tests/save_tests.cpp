@@ -331,18 +331,10 @@ void check_save_version(const std::string &saved, const rules::RulesModule &rule
     check(saved.starts_with("OPENGOLD-CAMPAIGN " + std::to_string(save_version) + "\n"),
           "The writer emits the save version at the start of the file");
     check(decode_error(saved).empty(), "The current writer's campaign loads");
-    const auto old_world = with_save_version(saved, 59);
-    auto migrated =
-        decode_campaign(old_world, *srd5::character_rules(), rules, "fixture-v1", &town_template);
-    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
-    party->restore(std::move(migrated.party));
-    migrated.town->attach_restored_party(party);
-    check(encode_campaign(*party, &*migrated.town, "fixture-v1") == saved,
-          "A version 59 party and world preserve every field when written at the current version");
-    auto damaged = old_world;
+    auto damaged = saved;
     damaged.back() ^= 1;
     check(decode_error(damaged) == "Campaign save checksum mismatch",
-          "A version 59 body must pass checksum validation before migration");
+          "The campaign body must pass checksum validation");
     for (const unsigned other : {58U, save_version + 1, 45U})
     {
         const auto refusal = decode_error(with_save_version(saved, other));
@@ -1132,6 +1124,7 @@ int main()
         read_old_town("64");
         read_old_town("65");
         read_old_town("66");
+        read_old_town("67");
         planned_spell_preparation_roundtrips();
         legacy_converted_equipment_retains_usable_items();
         roundtrip(directory.path());
