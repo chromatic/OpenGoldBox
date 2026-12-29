@@ -30,7 +30,7 @@ var _reading_height_limit := INF
 
 
 func _ready() -> void:
-    theme_changed.connect(_fit_text)
+    _dialogue.theme_changed.connect(_fit_text, CONNECT_DEFERRED)
     resized.connect(_fit_modal, CONNECT_DEFERRED)
     visibility_changed.connect(_fit_modal, CONNECT_DEFERRED)
     _modal.window_input.connect(_modal_input)
@@ -58,7 +58,7 @@ func show_mode(mode: String, service_log := false, in_shop := false) -> void:
     _dialogue.size_flags_vertical = SIZE_FILL if shopping and not service_log else SIZE_EXPAND_FILL
     for control: Control in [_keep_list_here, _choices]:
         control.size_flags_vertical = SIZE_EXPAND_FILL if shopping else SIZE_FILL
-    (%ShopItemGuidance as Label).visible = in_shop and _choices.item_count > 0
+    (%ShopItemGuidance as Label).visible = in_shop
     var selected := _choices.get_selected_items()
     _update_shop_item_guidance(selected[0] if not selected.is_empty() else -1)
     var choosing := mode == "multiple"
@@ -122,14 +122,14 @@ func _fit_service_stock() -> void:
         else:
             _loot.custom_minimum_size.y = 88
         return
-    if not _choices.item_count:
-        _choices.custom_minimum_size.y = 0
-        return
     var rows := 3 if enlarged else SHOP_ROWS
-    _choices.force_update_list_size()
-    var last := mini(_choices.item_count, rows * _choices.max_columns) - 1
-    var bottom := _choices.get_theme_stylebox("panel").get_margin(SIDE_BOTTOM)
-    _choices.custom_minimum_size.y = ceilf(_choices.get_item_rect(last).end.y + bottom)
+    # Every stock row contains a single line of text. Reserve the row height
+    # even when the current filter leaves some or all of the slots empty.
+    var font := _choices.get_theme_font("font")
+    var line := font.get_height(_choices.get_theme_font_size("font_size"))
+    var gap := maxi(0, _choices.get_theme_constant("v_separation"))
+    var frame := _choices.get_theme_stylebox("panel").get_minimum_size().y
+    _choices.custom_minimum_size.y = ceilf(frame + rows * ceilf(line + gap))
 
 
 func fit_shop(shopping: bool) -> void:

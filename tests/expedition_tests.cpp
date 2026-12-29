@@ -10742,6 +10742,12 @@ void write_town_service_fixtures(const std::filesystem::path &directory,
     {
         auto trip = create_party(directory);
         auto &[party, town] = trip;
+        if (kind == "shop" && x == 11 && y == 12)
+        {
+            // The sixth shopper sees a different usable armor list from the fifth.
+            party->remove(party->state().slots[5]);
+            (void)party->add_pc(character("Fenn", 6, "wizard"));
+        }
         if (!walk_to_door(town, party, x, y, kind))
         {
             return;

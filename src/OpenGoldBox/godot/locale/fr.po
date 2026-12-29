@@ -10622,7 +10622,7 @@ msgstr "Descendre"
 msgid "Move silently"
 msgstr "Se déplacer silencieusement"
 
-#: src/OpenGoldBox/godot/scenes/tour_layout.gd:79
+#: src/OpenGoldBox/godot/scenes/tour_layout.gd:80
 msgid "Move south with Down or numpad 2."
 msgstr "Allez au sud avec la flèche bas ou le 2 du pavé numérique."
 
@@ -17694,7 +17694,7 @@ msgstr "Tsunami (verticale)"
 msgid "Turn Undead"
 msgstr "Renvoi des morts-vivants"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:233 src/OpenGoldBox/godot/scenes/tour_layout.gd:80
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:233 src/OpenGoldBox/godot/scenes/tour_layout.gd:81
 msgid "Turn around with Down or numpad 2."
 msgstr "Faites demi-tour avec la flèche bas ou le 2 du pavé numérique."
 
@@ -24338,7 +24338,7 @@ msgstr "↑ Avancer\nPavé 8"
 msgid "→ E"
 msgstr "→ E\nPavé 6"
 
-#: src/OpenGoldBox/godot/scenes/tour_layout.gd:76
+#: src/OpenGoldBox/godot/scenes/tour_layout.gd:77
 msgid "↓ Move south"
 msgstr "↓ Aller au sud"
 
@@ -24346,7 +24346,7 @@ msgstr "↓ Aller au sud"
 msgid "↓ S"
 msgstr "↓ S\nPavé 2"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:235 src/OpenGoldBox/godot/scenes/tour_layout.gd:76
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:235 src/OpenGoldBox/godot/scenes/tour_layout.gd:77
 msgid "↓ Turn around"
 msgstr "↓ Faire demi-tour"
 

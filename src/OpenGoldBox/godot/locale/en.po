@@ -10622,7 +10622,7 @@ msgstr "Move down"
 msgid "Move silently"
 msgstr "Move silently"
 
-#: src/OpenGoldBox/godot/scenes/tour_layout.gd:79
+#: src/OpenGoldBox/godot/scenes/tour_layout.gd:80
 msgid "Move south with Down or numpad 2."
 msgstr "Move south with Down or numpad 2."
 
@@ -17694,7 +17694,7 @@ msgstr "Tsunami (vertical)"
 msgid "Turn Undead"
 msgstr "Turn Undead"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:233 src/OpenGoldBox/godot/scenes/tour_layout.gd:80
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:233 src/OpenGoldBox/godot/scenes/tour_layout.gd:81
 msgid "Turn around with Down or numpad 2."
 msgstr "Turn around with Down or numpad 2."
 
@@ -24338,7 +24338,7 @@ msgstr "↑ Step"
 msgid "→ E"
 msgstr "→ E"
 
-#: src/OpenGoldBox/godot/scenes/tour_layout.gd:76
+#: src/OpenGoldBox/godot/scenes/tour_layout.gd:77
 msgid "↓ Move south"
 msgstr "↓ Move south"
 
@@ -24346,7 +24346,7 @@ msgstr "↓ Move south"
 msgid "↓ S"
 msgstr "↓ S"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:235 src/OpenGoldBox/godot/scenes/tour_layout.gd:76
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:235 src/OpenGoldBox/godot/scenes/tour_layout.gd:77
 msgid "↓ Turn around"
 msgstr "↓ Turn around"
 

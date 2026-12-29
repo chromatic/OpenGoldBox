@@ -34,6 +34,7 @@ func _ready() -> void:
     var dialogue: Control = get_node("%DialogueBounds")
     dialogue.get_parent().resized.connect(_fit_upper_area, CONNECT_DEFERRED)
     dialogue.minimum_size_changed.connect(_fit_upper_area, CONNECT_DEFERRED)
+    get_node("%ServiceLog").minimum_size_changed.connect(_fit_upper_area, CONNECT_DEFERRED)
     get_viewport().size_changed.connect(_fit_upper_area, CONNECT_DEFERRED)
     _fit_upper_area.call_deferred()
 

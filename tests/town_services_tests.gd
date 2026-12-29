@@ -345,6 +345,43 @@ func party_place() -> Array:
 
 const OPPOSITE := {"North": "South", "South": "North", "East": "West", "West": "East"}
 
+func shop_bounds() -> Array[Rect2]:
+	return [
+		town().get_node("%Choices").get_global_rect(),
+		town().get_node("%ServiceLog").get_global_rect(),
+		town().get_node("%SceneBounds").get_global_rect(),
+	]
+
+func check_fixed_shop_layout() -> void:
+	var all_bounds := shop_bounds()
+	var original_view := root.get_visible_rect()
+	var list: ItemList = town().get_node("%Choices")
+	var all_count := list.item_count
+	if all_count <= 15 or not list.get_v_scroll_bar().visible:
+		bug("the full stock does not scroll past five rows", str(all_count))
+	var filter: OptionButton = town().get_node("%ShopFilter")
+	filter.select(4)
+	filter.item_selected.emit(4)
+	var counts: Array[int] = []
+	for slot in [5, 6, 5]:
+		EXPLORATION_INPUT.tap(root, KEY_0 + slot)
+		await settle()
+		var card: Button = town().get_node("%PartyList").get_node("Rows/Member%d" % (slot - 1))
+		if not card.visible or buyer()[0] != card.accessibility_name.trim_prefix("★ "):
+			bug("the fixed shop layout check did not select the rear-rank shopper", str(slot))
+		counts.append(list.item_count)
+		if shop_bounds() != all_bounds:
+			bug("the stock, dialogue or portrait frame moved when the list changed",
+				"slot %d: %s to %s (viewport %s to %s)" % [
+					slot, all_bounds, shop_bounds(), original_view, root.get_visible_rect()])
+	if counts[0] == counts[1] or counts[0] != counts[2]:
+		bug("the rear-rank shoppers did not produce different usable stock", str(counts))
+	filter.select(3)
+	filter.item_selected.emit(3)
+	await settle()
+	EXPLORATION_INPUT.tap(root, KEY_1)
+	await settle()
+
 var checked_units := false
 
 func check_shop_units() -> void:
@@ -408,6 +445,8 @@ func check_shop(x: int, y: int, party: String) -> void:
 	var gold := party_gold()
 	check_shop_colors(stock, gold)
 	check_shop_layout(record, stock)
+	if Vector2i(x, y) == Vector2i(11, 12):
+		await check_fixed_shop_layout()
 	if not checked_units and not stock.is_empty():
 		await check_shop_units()
 	await check_filter(stock)
