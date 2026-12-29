@@ -13,6 +13,29 @@
 | Arrow keys | Move the selection in a list. |
 | Enter or Space | Activate the focused button. This also works in the Character Pool, level-up, Save, Load and Defeat windows. |
 
+## Button shortcuts
+
+Use the key shown on the button. Existing single-key commands still apply.
+Other buttons use **Alt** plus a letter or digit, with **Alt+Shift** available
+when several actions share the same letters. Use **Option** for **Alt** on macOS.
+The game chooses from the words on the button and avoids duplicate shortcuts
+within the active window or overlay. A changed action can show a different key.
+
+| Screen | Buttons covered |
+| --- | --- |
+| Startup, setup and game selection | Main menu commands, game choices, folder and settings controls, and Back |
+| Character creation, roster and character record | Page navigation, option selectors, portraits, sheet controls, creation choices, load, save and final roster actions |
+| Exploration and town services | Movement, exploration commands, camp, wait, inn rest, shops, training, temples, loot and encounter choices |
+| Inventory and trade | Equipment, use, sell, Undo Last Sale, identification, item quantities, trade and dismiss actions |
+| Tactical and ship combat | Turn commands, targeting, equipment actions, Quick, zoom, and initiative, reaction and battle-result prompts |
+| Game menu and other dialogs | Save, load, Options, confirmation and close buttons in their own windows |
+
+Modal shortcuts apply while that window is open. Contextual Alt shortcuts
+yield while a text field has focus, so typing keeps its usual key combinations.
+Tab out of the text field to use them. Disabled buttons do not execute.
+In Buck Rogers character creation, the combat icons show single-key shortcuts.
+The **+** and **−** keys adjust skills or specializations when their buttons have focus.
+
 ## Startup and character creation
 
 | Screen | Key | Action |

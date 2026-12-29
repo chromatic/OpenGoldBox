@@ -3942,9 +3942,13 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
             get_viewport()->set_input_as_handled();
             return;
         }
-        if (!key->is_alt_pressed() && !key->is_meta_pressed() &&
-            (quick_key(key->get_keycode(), key->is_shift_pressed()) ||
-             command_key(key->get_keycode(), key->is_shift_pressed())))
+        // STING owns Alt+X. Other Alt keys go to the visible buttons.
+        if (key->is_alt_pressed())
+        {
+            return;
+        }
+        if (!key->is_meta_pressed() && (quick_key(key->get_keycode(), key->is_shift_pressed()) ||
+                                        command_key(key->get_keycode(), key->is_shift_pressed())))
         {
             get_viewport()->set_input_as_handled();
             return;

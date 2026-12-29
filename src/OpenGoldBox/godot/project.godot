@@ -25,6 +25,7 @@ config/features=PackedStringArray("4.7")
 Screenshots="*res://scenes/screenshots.tscn"
 ApplicationLifecycle="*res://scenes/game_lifecycle.tscn"
 DisplayLayout="*res://scenes/display_layout.gd"
+ButtonShortcuts="*res://scenes/button_shortcuts.gd"
 
 [display]
 

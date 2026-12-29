@@ -245,6 +245,7 @@ offset_top = -134
 offset_bottom = -98
 metadata/layout_reference = Rect2(288, 946, 170, 36)
 text = "Roll all six"
+metadata/shortcut_below = true
 
 [node name="ModifyRoll" type="Button" parent="."]
 visible = false

@@ -117,7 +117,7 @@ func _fit_service_stock() -> void:
             var wanted := ceilf(last_rect.end.y - first.position.y + title + frame)
             # At large text sizes even one wrapped row can grow much taller
             # than its pane. Scroll it and keep the actions in reach.
-            _loot.custom_minimum_size.y = minf(wanted, get_viewport_rect().size.y * 0.18) \
+            _loot.custom_minimum_size.y = minf(wanted, get_viewport_rect().size.y * 0.145) \
                 if enlarged else wanted
         else:
             _loot.custom_minimum_size.y = 88

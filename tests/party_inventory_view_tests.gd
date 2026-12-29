@@ -94,8 +94,13 @@ func run_checks() -> void:
         and not action.tooltip_text.is_empty(), "An ineligible item explains why Equip is disabled")
     await key(KEY_UP)
     require(not action.disabled, "Up selects an equippable item")
-    action.pressed.emit()
-    require(requested == [2], "Activation applies only to the selected item")
+    require(action.shortcut != null and action.get_node("ShortcutHint").visible,
+        "Equip advertises its shortcut when the item list has focus")
+    for down in [true, false]:
+        var shortcut := action.shortcut.events[0].duplicate() as InputEventKey
+        shortcut.pressed = down
+        dialog.push_input(shortcut, true)
+    require(requested == [2], "The Equip shortcut applies only to the selected item")
     records[1].readied = true
     dialog.show_inventory(1, "Bartholomew Ironhand of Phlan · Inventory", records, {})
     await settle()

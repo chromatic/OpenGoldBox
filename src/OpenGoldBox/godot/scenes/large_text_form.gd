@@ -110,9 +110,11 @@ func request_layout() -> void:
 
 
 func _queue() -> void:
-    if _scroll and not _queued and not _placing:
+    # A layout can change a wrapped control's minimum size. Apply the next
+    # reflow on a new frame after the containers have settled.
+    if is_inside_tree() and _scroll and not _queued and not _placing:
         _queued = true
-        _layout.call_deferred()
+        get_tree().process_frame.connect(_layout, CONNECT_ONE_SHOT)
 
 
 func _layout() -> void:

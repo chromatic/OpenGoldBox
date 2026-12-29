@@ -50,7 +50,12 @@ func check_flight() -> void:
     require(aim.visible and not aim.disabled,
         "An acting archer can open Aim Shot (visible %s, disabled %s): %s\n%s" % [
             aim.visible, aim.disabled, aim.tooltip_text, combat.get_node("%LogHeader").text])
-    aim.pressed.emit()
+    require(aim.shortcut != null and aim.get_node("ShortcutHint").visible,
+        "Aim Shot shows its keyboard shortcut")
+    for down in [true, false]:
+        var key := aim.shortcut.events[0].duplicate() as InputEventKey
+        key.pressed = down
+        root.push_input(key, true)
     var overlays: Array = combat.battlefield_visuals()["overlays"]
     require(overlays.any(func(entry): return entry.kind == "target" and entry.cell == Vector2i(TARGET)),
         "Aim Shot highlights the legal enemy")

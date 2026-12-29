@@ -2863,10 +2863,14 @@ void RolfTourView::respond_to_input(const Ref<InputEvent> &event)
         get_viewport()->set_input_as_handled();
         return;
     }
+    // Contextual button shortcuts use Alt. Leave them for Godot's button input.
+    if (key->is_alt_pressed())
+    {
+        return;
+    }
     if (inventory_open)
     {
-        if (key->is_ctrl_pressed() || key->is_meta_pressed() || key->is_alt_pressed() ||
-            key->is_shift_pressed())
+        if (key->is_ctrl_pressed() || key->is_meta_pressed() || key->is_shift_pressed())
         {
             return;
         }

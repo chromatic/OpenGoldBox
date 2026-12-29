@@ -72,6 +72,15 @@ func press(path: String) -> void:
 	button.pressed.emit()
 	await settle()
 
+func press_key(code: Key, shift := false) -> void:
+	for pressed in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = code
+		event.shift_pressed = shift
+		event.pressed = pressed
+		root.push_input(event)
+	await settle()
+
 func choose(text: String) -> void:
 	var list: ItemList = node("Choices")
 	for i in range(list.item_count):
@@ -286,6 +295,11 @@ func countdown() -> void:
 	# The skill screen: a career skill to its cap of 30.
 	require(node("Skills").visible, "The skill screen follows")
 	shows_rows("Skills/Scroll", "Raise", 5)
+	var notice := int(text_of("Skills/Scroll/Rows/Points83"))
+	(node("Skills/Scroll/Rows/Raise83") as Button).grab_focus()
+	await press_key(KEY_EQUAL, true)
+	require(int(text_of("Skills/Scroll/Rows/Points83")) == notice + 1,
+		"Plus raises Notice while its stepper has focus")
 	for point in range(40):
 		if (node("Skills/Scroll/Rows/Raise83") as Button).disabled: break
 		await press("Skills/Scroll/Rows/Raise83")
@@ -336,7 +350,9 @@ func countdown() -> void:
 
 	# The body icon: the 36 of CHARS.DAX.
 	require(node("BodyIcons").visible, "The body icon page follows the skills")
-	await press("BodyIcons/Grid/Icon5")
+	var icon: Button = node("BodyIcons/Grid/Icon5")
+	require(icon.text == "F", "The icon shows its direct keyboard shortcut")
+	await press_key(KEY_F)
 	require((node("BodyIcons/Grid/Icon5") as Button).button_pressed and (node("BodyIcons/Preview/Ready") as TextureRect).texture != null,
 		"The chosen icon shows ready and in action")
 	await shot("05-icon")

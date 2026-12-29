@@ -45,7 +45,13 @@ func _ready() -> void:
     _status.theme_type_variation = &"PartyStatus"
     _status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
     resized.connect(_layout_card)
+    child_entered_tree.connect(_watch_advance)
     theme_changed.connect(format_card, CONNECT_DEFERRED)
+
+
+func _watch_advance(child: Node) -> void:
+    if child is Button and child.name == &"Advance":
+        child.minimum_size_changed.connect(_layout_card, CONNECT_DEFERRED)
 
 
 func _add_label(label_name: String) -> Label:

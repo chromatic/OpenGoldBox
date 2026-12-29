@@ -962,6 +962,7 @@ text = "Text size"
 
 [node name="TextSize" type="OptionButton" parent="Options/Interface/Page/Choices"]
 script = ExtResource("1_size")
+metadata/shortcut_below = true
 
 [node name="TextSizeSpacer" type="Control" parent="Options/Interface/Page/Choices"]
 mouse_filter = 2
@@ -972,6 +973,7 @@ custom_minimum_size = Vector2(240, 0)
 
 [node name="Language" type="OptionButton" parent="Options/Interface/Page/Choices"]
 custom_minimum_size = Vector2(220, 40)
+metadata/shortcut_below = true
 
 [node name="LanguageNote" type="Label" parent="Options/Interface/Page/Choices"]
 autowrap_mode = 3
@@ -983,6 +985,7 @@ size_flags_horizontal = 3
 text = "Units"
 
 [node name="Units" type="OptionButton" parent="Options/Interface/Page/Choices"]
+metadata/shortcut_below = true
 
 [node name="UnitsNote" type="Label" parent="Options/Interface/Page/Choices"]
 autowrap_mode = 3
@@ -994,6 +997,7 @@ size_flags_horizontal = 3
 text = "Adventure clock"
 
 [node name="AdventureClock" type="OptionButton" parent="Options/Interface/Page/Choices"]
+metadata/shortcut_below = true
 
 [node name="AdventureClockSpacer" type="Control" parent="Options/Interface/Page/Choices"]
 mouse_filter = 2
@@ -1003,6 +1007,7 @@ text = "Exploration dialogue history size"
 autowrap_mode = 3
 
 [node name="DialogueHistorySize" type="OptionButton" parent="Options/Interface/Page/Choices"]
+metadata/shortcut_below = true
 
 [node name="DialogueHistorySpacer" type="Control" parent="Options/Interface/Page/Choices"]
 mouse_filter = 2
@@ -1040,6 +1045,7 @@ size_flags_horizontal = 3
 text = "3D view art"
 
 [node name="WallArt" type="OptionButton" parent="Options/Interface/Page/Choices"]
+metadata/shortcut_below = true
 
 [node name="WallArtNote" type="Label" parent="Options/Interface/Page/Choices"]
 autowrap_mode = 3
@@ -1051,6 +1057,7 @@ size_flags_horizontal = 3
 text = "Combat art"
 
 [node name="CombatArt" type="OptionButton" parent="Options/Interface/Page/Choices"]
+metadata/shortcut_below = true
 
 [node name="CombatArtNote" type="Label" parent="Options/Interface/Page/Choices"]
 autowrap_mode = 3
@@ -1062,6 +1069,7 @@ size_flags_horizontal = 3
 text = "Portraits"
 
 [node name="PortraitArt" type="OptionButton" parent="Options/Interface/Page/Choices"]
+metadata/shortcut_below = true
 
 [node name="PortraitArtNote" type="Label" parent="Options/Interface/Page/Choices"]
 autowrap_mode = 3
@@ -1074,6 +1082,7 @@ text = "Asset packs"
 
 [node name="NewArtChoose" type="Button" parent="Options/Interface/Page/Choices"]
 text = "Manage asset packs…"
+metadata/shortcut_below = true
 
 [node name="NewArtFolder" type="Label" parent="Options/Interface/Page/Choices"]
 text_overrun_behavior = 3

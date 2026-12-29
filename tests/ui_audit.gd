@@ -65,7 +65,7 @@ func audit(label: String, screen: Node = null) -> void:
     var name := "%s@%dx%d/%s" % [label, root.size.x, root.size.y, TranslationServer.get_locale()]
     if root.get_node("DisplayLayout").percent != 100:
         name += "-%dpct" % root.get_node("DisplayLayout").percent
-    for finding in checks.audit(screen, root.get_visible_rect().size):
+    for finding in shortcut_findings(screen) + checks.audit(screen, root.get_visible_rect().size):
         findings.append(name + ": " + finding)
     var file_name := name.replace("/", "-").replace("@", "-")
     if not out.is_empty():
@@ -77,6 +77,41 @@ func audit(label: String, screen: Node = null) -> void:
         if image == null:
             findings.append("--capture needs a window, not --headless"); return
         image.save_png(capture.path_join(file_name + ".png"))
+
+# Audit the current shortcut context at the same sizes and locales as the
+# screen itself. A modal leaves the buttons beneath it outside this context.
+func shortcut_findings(screen: Node) -> PackedStringArray:
+    var dispatcher := root.get_node("ButtonShortcuts")
+    var scope: Node = dispatcher.call("_active_context")
+    var window: Window = scope if scope is Window else scope.get_window()
+    var findings_here := PackedStringArray()
+    var keys := {}
+    for button: BaseButton in screen.find_children("*", "BaseButton", true, false):
+        if not button.is_visible_in_tree() or button.get_window() != window or not scope.is_ancestor_of(button):
+            continue
+        if button.mouse_filter == Control.MOUSE_FILTER_IGNORE and button.focus_mode == Control.FOCUS_NONE:
+            continue
+        var text: String = dispatcher.call("_label", button)
+        var native: String = dispatcher.call("_native_hint", button, text)
+        if native == "inline":
+            continue
+        var badge := button.get_node_or_null("ShortcutHint") as Label
+        if not badge or not badge.visible or badge.text.is_empty():
+            findings_here.append("%s has no visible shortcut" % button.get_path())
+            continue
+        if not Rect2(Vector2.ZERO, button.size).grow(1.0).encloses(badge.get_rect()):
+            findings_here.append("%s shortcut %s is outside a %s button" %
+                [button.get_path(), badge.text, button.size])
+        if button.shortcut:
+            var key := button.shortcut.get_as_text()
+            if keys.has(key):
+                findings_here.append("%s and %s share shortcut %s" % [keys[key], button.get_path(), key])
+            keys[key] = button.get_path()
+        elif native.is_empty():
+            var focus := window.gui_get_focus_owner()
+            if not (focus is LineEdit or focus is TextEdit):
+                findings_here.append("%s displays a shortcut without an active binding" % button.get_path())
+    return findings_here
 
 # The game sets its language from the settings as a scene loads; the audit's
 # language is set after.

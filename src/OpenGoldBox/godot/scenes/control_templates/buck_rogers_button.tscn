@@ -2,3 +2,4 @@
 
 [node name="BuckRogersButton" type="Button"]
 custom_minimum_size = Vector2(36, 28)
+metadata/stepper_shortcut = true

@@ -3,3 +3,4 @@
 [node name="Advance" type="Button"]
 theme_type_variation = &"PartyAdvance"
 text = "Level up"
+metadata/shortcut_below = true

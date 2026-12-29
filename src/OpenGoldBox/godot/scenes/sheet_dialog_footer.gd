@@ -48,6 +48,8 @@ func _ready() -> void:
         var control: Control = window.get_node(control_name)
         _authored[control_name] = [control.offset_left, control.offset_top, control.offset_right,
             control.offset_bottom]
+        if control_name != "Sheet":
+            control.minimum_size_changed.connect(_queue)
     window.size_changed.connect(_queue)
     get_node("/root/DisplayLayout").text_size_changed.connect(func(_percent): _queue())
     get_tree().root.size_changed.connect(_queue, CONNECT_DEFERRED)
@@ -178,7 +180,7 @@ func _place(control: Control, x: float, top: float, height: float) -> float:
 
 
 func _queue() -> void:
-    if not _queued:
+    if get_parent().visible and not _queued:
         _queued = true
         _arrange_again.call_deferred()
 

@@ -28,6 +28,7 @@ size_flags_vertical = 3
 focus_mode = 0
 text = "▲"
 auto_translate_mode = 2
+metadata/shortcut_in_text = true
 
 [node name="Lower" type="Button" parent="Buttons"]
 custom_minimum_size = Vector2(54, 32)
@@ -36,3 +37,4 @@ size_flags_vertical = 3
 focus_mode = 0
 text = "▼"
 auto_translate_mode = 2
+metadata/shortcut_in_text = true

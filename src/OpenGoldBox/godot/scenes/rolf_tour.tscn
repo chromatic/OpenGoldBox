@@ -772,6 +772,7 @@ visible = false
 layout_mode = 2
 tooltip_text = "Maximizes the total estimated sale value the party can carry."
 text = "Take All"
+metadata/shortcut_below = true
 
 [node name="LeaveShop" type="Button" parent="Layout/Page/Body/Main/DialogueBounds/DialogueRows/DialogueBottom/Actions"]
 unique_name_in_owner = true
@@ -779,6 +780,7 @@ visible = false
 custom_minimum_size = Vector2(140, 40)
 layout_mode = 2
 text = "Leave shop"
+metadata/shortcut_below = true
 
 [node name="Continue" type="Button" parent="Layout/Page/Body/Main/DialogueBounds/DialogueRows/DialogueBottom/Actions"]
 unique_name_in_owner = true
@@ -845,7 +847,7 @@ layout_mode = 2
 theme_type_variation = &"RichTextLabelDialogueText18"
 scroll_active = true
 
-[node name="InventoryPanel" parent="." instance=ExtResource("8_inventory_panel")]
+[node name="InventoryPanel" parent="." groups=["button_shortcut_context"] instance=ExtResource("8_inventory_panel")]
 visible = false
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -854,7 +856,7 @@ offset_top = 90.0
 offset_right = -64.0
 offset_bottom = -70.0
 
-[node name="CastPanel" parent="." instance=ExtResource("9_cast_panel")]
+[node name="CastPanel" parent="." groups=["button_shortcut_context"] instance=ExtResource("9_cast_panel")]
 visible = false
 anchor_left = 0.5
 anchor_top = 0.5

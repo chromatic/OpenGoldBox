@@ -477,7 +477,7 @@ void ShipCombatView::_input(const Ref<InputEvent> &event)
         {
             const Ref<InputEventKey> key = event;
             if (!fight_ || key.is_null() || !key->is_pressed() || key->is_echo() ||
-                !is_visible_in_tree())
+                key->is_alt_pressed() || !is_visible_in_tree())
             {
                 return;
             }
@@ -904,7 +904,7 @@ void ShipCombatView::show_choice()
 {
     const auto &combat = *fight_->combat;
     auto &question = required_node<Label>(*this, "Margin/Columns/Main/Choice/Question");
-    auto &answers = required_node<HBoxContainer>(*this, "Margin/Columns/Main/Choice/Answers");
+    auto &answers = required_node<Container>(*this, "Margin/Columns/Main/Choice/Answers");
     ++choice_revision_;
     clear_children(answers);
     offered_.clear();
