@@ -14,6 +14,11 @@ FetchContent_Declare(godot_cpp
     GIT_REPOSITORY https://github.com/godotengine/godot-cpp.git
     GIT_TAG e83fd0904c13356ed1d4c3d09f8bb9132bdc6b77)
 FetchContent_MakeAvailable(godot_cpp)
+if(MSVC)
+    # Its generated headers write INT_MIN as -2147483648, which MSVC reads as minus
+    # an unsigned literal (C4146). The value is right; the warning is only noise.
+    target_compile_options(godot-cpp PRIVATE /wd4146)
+endif()
 # godot-cpp's headers are third-party; keep their warnings out of the project's.
 get_target_property(godot_cpp_includes godot-cpp INTERFACE_INCLUDE_DIRECTORIES)
 set_target_properties(godot-cpp PROPERTIES INTERFACE_SYSTEM_INCLUDE_DIRECTORIES "${godot_cpp_includes}")
