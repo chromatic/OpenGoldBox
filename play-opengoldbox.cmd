@@ -1,7 +1,20 @@
 @echo off
-rem Build the game without its tests, then start it. Made for a desktop
+rem Pull the latest, build the game without its tests, then start it. Made for a desktop
 rem shortcut: the window stays open only when something goes wrong.
 setlocal
+rem The pull may rewrite this file, which cmd reads as it runs: keep the pull and
+rem the restart in one block, which cmd reads whole before running it.
+if not "%~1"=="pulled" (
+    echo Getting the latest from GitHub...
+    git -C "%~dp0." pull --ff-only
+    if errorlevel 1 (
+        echo.
+        echo The latest could not be pulled. The messages above say why.
+        echo Close this window to stop, or continue to play the copy you have.
+        pause
+    )
+    "%~f0" pulled
+)
 set "VSDEV_CMD=C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\Common7\Tools\VsDevCmd.bat"
 set "CMAKE_EXE=C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe"
 if not exist "%VSDEV_CMD%" (
