@@ -256,7 +256,7 @@ in the key. Walls, doors and the party marker keep their existing colors.
 
 #### Controls
 
-Center the action label on game buttons. For a button with a keyboard binding, show the active binding in its hover tooltip using `Key: <binding>`. For example, the exploration button reads **Cast**, and its hover tooltip reads `Key: M`. A button without a key binding has no hover tooltip.
+Center the action label on game buttons. For a button with a keyboard binding, show the active binding in its hover tooltip using `Key: <binding>`. For example, the exploration button reads **Cast**, and its hover tooltip reads `Key: M`. If a bound button has useful explanatory text, such as why its action is unavailable, keep that explanation and give the binding its own line. A button without a key binding has no hover tooltip.
 
 All buttons, option buttons and menu buttons share one set of states. Corner radius is 4 px.
 
