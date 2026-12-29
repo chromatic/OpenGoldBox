@@ -7,7 +7,7 @@ extends MarginContainer
 
 const INSET := 14.0
 const CHOICE_MARGIN := 24.0
-const SHOP_ROWS := 5
+const SHOP_ROWS := 6
 const LOOT_ROWS := 2
 
 var _reading := false
@@ -34,13 +34,12 @@ func _ready() -> void:
     resized.connect(_fit_modal, CONNECT_DEFERRED)
     visibility_changed.connect(_fit_modal, CONNECT_DEFERRED)
     _modal.window_input.connect(_modal_input)
-    _choices.item_selected.connect(_update_shop_item_guidance)
     _choices.resized.connect(_fit_service_stock, CONNECT_DEFERRED)
     _loot.resized.connect(_fit_service_stock, CONNECT_DEFERRED)
     _fit_text()
 
 
-func show_mode(mode: String, service_log := false, in_shop := false) -> void:
+func show_mode(mode: String, service_log := false) -> void:
     var shopping := mode == "shopping"
     var text_parent: Control = _service_log.get_node("TextBounds") if service_log else _heading
     if _dialogue.get_parent() != text_parent:
@@ -58,9 +57,6 @@ func show_mode(mode: String, service_log := false, in_shop := false) -> void:
     _dialogue.size_flags_vertical = SIZE_FILL if shopping and not service_log else SIZE_EXPAND_FILL
     for control: Control in [_keep_list_here, _choices]:
         control.size_flags_vertical = SIZE_EXPAND_FILL if shopping else SIZE_FILL
-    (%ShopItemGuidance as Label).visible = in_shop
-    var selected := _choices.get_selected_items()
-    _update_shop_item_guidance(selected[0] if not selected.is_empty() else -1)
     var choosing := mode == "multiple"
     if choosing != _choosing:
         _choosing = choosing
@@ -76,15 +72,6 @@ func show_mode(mode: String, service_log := false, in_shop := false) -> void:
             _choices.custom_minimum_size.y = 0
     _fit_text()
     _fit_modal.call_deferred()
-
-
-func _update_shop_item_guidance(index: int) -> void:
-    var label: Label = %ShopItemGuidance
-    if not label.visible:
-        return
-    var guidance: Variant = _choices.get_item_metadata(index) if index >= 0 else null
-    label.text = guidance if guidance is String and not guidance.is_empty() \
-        else tr("Prices are per listed item or bundle.")
 
 
 func _fit_text() -> void:

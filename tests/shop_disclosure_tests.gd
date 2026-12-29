@@ -3,7 +3,7 @@ extends "save_fixture.gd"
 # Original-data integration: OPENGOLD_GAME_DIR must point at the installed game the
 # fixture was written for. The fixture is a created party outside the New Phlan
 # jeweler at (8,10) (OPENGOLD_SHOP_FIXTURE from opengold_expedition_tests). The
-# item's guidance must say who cannot use it, while the shared stock list shows
+# item's tooltip must say who cannot use it, while the shared stock list shows
 # the item's name and price.
 const SLOT = "Shop disclosure fixture"
 var fixture := ""
@@ -58,7 +58,7 @@ func run_checks() -> void:
         require(label("Coordinates").contains(" 9, 10 "), "The party stands outside the jeweler")
         await open_shop()
         var stock: ItemList = town().get_node("%Choices")
-        var marker := "cannot use this item" if locale == "en" else "no puede usar este objeto"
+        var marker := "is not usable by" if locale == "en" else "no puede usar este objeto"
         require(stock.item_count == 11, "The jeweler lists its eleven original items")
         require(stock.max_columns == 3, "The jeweler uses the shared three-column stock list")
         for i in range(stock.item_count):
@@ -66,7 +66,8 @@ func run_checks() -> void:
             stock.select(i)
             stock.item_selected.emit(i)
             await settle()
-            require(label("ShopItemGuidance").contains(marker), "Jewelry guidance is visible before purchase")
+            require(stock.get_item_tooltip(i).split("\n")[-1].contains(marker),
+                "Jewelry's tooltip ends with the translated buyer warning")
     restore_files()
     print("Shop disclosure checks passed")
     quit(0)

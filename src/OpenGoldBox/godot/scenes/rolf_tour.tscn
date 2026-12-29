@@ -19,6 +19,7 @@
 [ext_resource type="Script" path="res://scenes/minimap_legend.gd" id="15_minimap_legend"]
 [ext_resource type="Script" path="res://scenes/minimap_tooltip.gd" id="16_minimap_tooltip"]
 [ext_resource type="Script" path="res://scenes/scene_prompt.gd" id="scene_prompt"]
+[ext_resource type="Script" path="res://scenes/tour_choices.gd" id="tour_choices"]
 
 [sub_resource type="StyleBoxEmpty" id="RankHeadingPadding"]
 content_margin_bottom = 2.0
@@ -702,13 +703,7 @@ visible = false
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"ItemListText17"
-
-[node name="ShopItemGuidance" type="Label" parent="Layout/Page/Body/Main/DialogueBounds/DialogueRows/DialogueBottom"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_type_variation = &"LabelText16"
-autowrap_mode = 3
+script = ExtResource("tour_choices")
 
 [node name="LootItems" type="Tree" parent="Layout/Page/Body/Main/DialogueBounds/DialogueRows/DialogueBottom"]
 unique_name_in_owner = true

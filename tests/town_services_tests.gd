@@ -304,15 +304,16 @@ func check_shop_layout(record: Dictionary, stock: Array) -> void:
 			var item := list.get_item_rect(i)
 			if item.position.y >= 0 and item.end.y <= list.size.y:
 				full_rows[item.position.y] = true
-		if full_rows.size() != 5:
-			bug("a full shop must show five rows instead of seven", str(full_rows.size()))
+		if full_rows.size() != 6:
+			bug("a full shop must show six stock rows", str(full_rows.size()))
 	if list.max_columns != 3 or (stock.size() > 2 and
 			list.get_item_rect(2).position.y != list.get_item_rect(0).position.y):
 		bug("a shop does not list its stock in three columns", str(list.max_columns) + " columns")
 	for i in range(stock.size()):
 		var lines: PackedStringArray = list.get_item_tooltip(i).split("\n")
-		if lines.size() < 2 or not stock[i].begins_with(lines[0]) or not lines[-1].ends_with(" lb"):
-			bug("a shop item's hover is not its name, then price and weight", stock[i] + ": '" + list.get_item_tooltip(i) + "'")
+		if lines.size() < 2 or not stock[i].begins_with(lines[0]) \
+				or not Array(lines).any(func(line: String) -> bool: return line.ends_with(" lb")):
+			bug("a shop item's hover omits its name or weight", stock[i] + ": '" + list.get_item_tooltip(i) + "'")
 			continue
 		if lines[1].begins_with("To hit AC 13: roll "):
 			weapon_hovers += 1
@@ -369,8 +370,8 @@ func check_fixed_shop_layout() -> void:
 	var original_view := root.get_visible_rect()
 	var list: ItemList = town().get_node("%Choices")
 	var all_count := list.item_count
-	if all_count <= 15 or not list.get_v_scroll_bar().visible:
-		bug("the full stock does not scroll past five rows", str(all_count))
+	if all_count <= 18 or not list.get_v_scroll_bar().visible:
+		bug("the full stock does not scroll past six rows", str(all_count))
 	var filter: OptionButton = town().get_node("%ShopFilter")
 	filter.select(4)
 	filter.item_selected.emit(4)
@@ -391,8 +392,34 @@ func check_fixed_shop_layout() -> void:
 	filter.select(3)
 	filter.item_selected.emit(3)
 	await settle()
+	await check_buyer_hover(list)
 	EXPLORATION_INPUT.tap(root, KEY_1)
 	await settle()
+
+func check_buyer_hover(list: ItemList) -> void:
+	var row := choices().find_custom(func(line: String) -> bool: return line.begins_with("Plate Mail / "))
+	if row < 0:
+		bug("the armory has no plate for the tooltip check", "")
+		return
+	EXPLORATION_INPUT.tap(root, KEY_6)
+	await settle()
+	var warning := "This item is not usable by %s." % buyer()[0]
+	var hint := list.get_item_tooltip(row)
+	if not hint.ends_with("\n" + warning) or not list.has_method("_make_custom_tooltip"):
+		bug("the active buyer's unusable-item warning is missing from the end of the tooltip", hint)
+	else:
+		var tooltip := list.call("_make_custom_tooltip", hint) as Control
+		var tail := tooltip.get_child(-1) as Label if tooltip and tooltip.get_child_count() else null
+		var red := list.get_theme_color("shop_item_unusable", "OpenGoldPalette")
+		if not tail or tail.text != warning or not tail.get_theme_color("font_color").is_equal_approx(red):
+			bug("the rendered tooltip does not show the warning in red", warning)
+		if tooltip:
+			tooltip.free()
+	EXPLORATION_INPUT.tap(root, KEY_5)
+	await settle()
+	hint = list.get_item_tooltip(row)
+	if not hint.begins_with("Plate Mail\n") or hint.contains("is not usable by"):
+		bug("the same item's warning does not clear when an eligible buyer is selected", hint)
 
 var checked_units := false
 
@@ -409,7 +436,7 @@ func check_shop_units() -> void:
 		bug("the buyer's carrying limit stays in pounds", buyer_label.text)
 	for index in list.item_count:
 		var hint := list.get_item_tooltip(index)
-		if not hint.ends_with(" kg") or hint.contains(" lb"):
+		if not Array(hint.split("\n")).any(func(line: String) -> bool: return line.ends_with(" kg")) or hint.contains(" lb"):
 			bug("the item's metric weight is missing", hint)
 	units.select(1)
 	units.item_selected.emit(1)
@@ -624,13 +651,14 @@ func check_shop_inventory_shortcut() -> void:
 		bug("closing inventory lost the active shop or selected shopper", selected)
 
 # What the party purse cannot pay for is listed in yellow, unless the chosen
-# member cannot use it (dark red). Selection explains the color beside the stock.
+# member cannot use it (dark red). Its tooltip explains why.
 func check_shop_colors(stock: Array, gold: int) -> void:
 	var list: ItemList = town().get_node("%Choices")
 	var yellow := Color(1.0, 0.86, 0.3)
 	var dark_red := Color(0.78, 0.22, 0.22)
 	var gray := list.get_theme_color("shop_item_no_gain", "OpenGoldPalette")
-	var guidance: Label = town().get_node("%ShopItemGuidance")
+	if town().get_node_or_null("%ShopItemGuidance") != null:
+		bug("the stock still reserves a row for item guidance", "")
 	var log_before: String = town().get_node("%Dialogue").get_parsed_text()
 	for i in range(stock.size()):
 		var price := gp(stock[i].split(" / ")[1].trim_suffix(" gp"))
@@ -642,10 +670,10 @@ func check_shop_colors(stock: Array, gold: int) -> void:
 			bug("a shop item's color does not say whether the party can afford it", stock[i] + " at " + str(gold) + " gp shows " + str(color))
 		list.select(i)
 		list.item_selected.emit(i)
-		var expected := "cannot afford this item" if shown_yellow else "cannot use this item" if shown_red \
-			else "No Armor Class improvement" if color.is_equal_approx(gray) else "Prices are per listed item or bundle."
-		if not guidance.is_visible_in_tree() or not guidance.text.contains(expected):
-			bug("the selected stock item has no matching explanation beside the list", guidance.text)
+		var expected := "cannot afford this item" if shown_yellow else "is not usable by" if shown_red \
+			else "No Armor Class improvement" if color.is_equal_approx(gray) else ""
+		if not expected.is_empty() and not list.get_item_tooltip(i).contains(expected):
+			bug("the selected stock item's tooltip has no matching explanation", list.get_item_tooltip(i))
 	if town().get_node("%Dialogue").get_parsed_text() != log_before:
 		bug("browsing shop items adds guidance to the dialogue log", dialogue())
 	if list.item_count:

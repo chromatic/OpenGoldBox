@@ -4247,7 +4247,8 @@ void RolfTourView::refresh()
             // gray for armor or a shield that would not raise its Armor Class.
             Color color;
             String guidance;
-            if (!campaign_->can_use(chosen, item))
+            const bool usable = campaign_->can_use(chosen, item);
+            if (!usable)
             {
                 color = get_theme_color("shop_item_unusable", "OpenGoldPalette");
                 if (treasure)
@@ -4258,7 +4259,8 @@ void RolfTourView::refresh()
                 }
                 else
                 {
-                    guidance = i18n::format(N_("{name} cannot use this item."), {{"name", name}});
+                    guidance =
+                        i18n::format(N_("This item is not usable by {name}."), {{"name", name}});
                 }
             }
             else if (!treasure && dax_session().shop_price(index) > purse)
@@ -4275,11 +4277,15 @@ void RolfTourView::refresh()
             choices->set_item_custom_fg_color(row, color);
             if (!treasure)
             {
-                choices->set_item_metadata(row, guidance);
-                choices->set_item_tooltip(
-                    row, shop_item_hover(campaign_->preview(chosen, item), i18n::text(item.label()),
-                                         name,
-                                         shop_amount(*campaign_, dax_session().shop_price(index))));
+                auto hover =
+                    shop_item_hover(campaign_->preview(chosen, item), i18n::text(item.label()),
+                                    name, shop_amount(*campaign_, dax_session().shop_price(index)));
+                if (!guidance.is_empty())
+                {
+                    hover += "\n" + guidance;
+                }
+                choices->set_item_tooltip(row, hover);
+                choices->set_item_metadata(row, usable ? Variant{} : Variant{guidance});
             }
         }
     }
@@ -4289,7 +4295,7 @@ void RolfTourView::refresh()
                       : multiple && !fight_waits_on_picture_ ? "multiple"
                       : answer                               ? "answer"
                                                              : "normal",
-                      in_shop || combat_loot, in_shop);
+                      in_shop || combat_loot);
     if (treasure)
     {
         // Show the current warning or pickup, with any auto-equip results.
