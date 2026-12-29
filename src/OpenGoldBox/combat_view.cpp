@@ -2439,8 +2439,10 @@ void CombatView::open_member_inventory(EntityId member)
         for (const auto &item : member_record->character.inventory().items())
         {
             inventory_rows.emplace(item.id, items.size());
-            append(i18n::text(item.name), std::ranges::find(member_record->equipped, item.id) !=
-                                              member_record->equipped.end());
+            append(inventory_row_label(*member_record, item, campaign_->game(),
+                                       remaining_item_uses(&*unit, item.id)),
+                   std::ranges::find(member_record->equipped, item.id) !=
+                       member_record->equipped.end());
         }
     }
     else

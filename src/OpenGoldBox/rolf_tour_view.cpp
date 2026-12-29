@@ -1697,7 +1697,8 @@ void RolfTourView::refresh_inventory()
     {
         // Detect Magic marks magic items, as the original's item lists did.
         const bool sensed = campaign_->detecting_magic() && campaign_->magical(m.id, item.id);
-        const auto name = (sensed ? String("* ") : String()) + inventory_label(m, item);
+        const auto name =
+            (sensed ? String("* ") : String()) + inventory_row_label(m, item, campaign_->game());
         const bool equipped = std::ranges::find(m.equipped, item.id) != m.equipped.end();
         const auto status = i18n::text(equipped ? N_("Equipped") : N_("Not equipped"));
         const auto price =

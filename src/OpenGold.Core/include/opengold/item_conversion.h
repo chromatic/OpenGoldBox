@@ -18,6 +18,7 @@ namespace opengold
 // The record's key in the SRD catalog, or "por:unsupported:<type>" for an
 // item the catalog has no conversion for.
 [[nodiscard]] std::string equipment_conversion(const por::Equipment &item, GoldBoxGame game);
+[[nodiscard]] bool is_dart(const por::Equipment &item, GoldBoxGame game);
 
 // What a record of any game became while all were read by Pool of Radiance's
 // numbers (to 2026-12-23), which saves of that time hold.

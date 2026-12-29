@@ -269,13 +269,8 @@ void TownSheetDialog::refresh_combat_inventory(Window &inventory, const CombatVi
             state && state->readied_items ? *state->readied_items : member.equipped;
         for (const auto &item : member.character.inventory().items())
         {
-            const bool spent =
-                state && std::ranges::any_of(state->item_uses_left,
-                                             [&](const auto &use)
-                                             {
-                                                 return use.first == item.id && use.second == 0;
-                                             });
-            if (!spent)
+            const auto remaining = remaining_item_uses(state ? &*state : nullptr, item.id);
+            if (remaining != 0u)
             {
                 const auto source = member.item_sources.find(item.id);
                 const bool scroll =
@@ -283,7 +278,8 @@ void TownSheetDialog::refresh_combat_inventory(Window &inventory, const CombatVi
                     (source != member.item_sources.end() &&
                      campaign.rule_module().original_scroll_item(
                          source->second.stored.type, source->second.base.worn_location));
-                append_item(static_cast<std::int64_t>(item.id), inventory_label(member, item),
+                append_item(static_cast<std::int64_t>(item.id),
+                            inventory_row_label(member, item, campaign.game(), remaining),
                             std::ranges::find(readied, item.id) != readied.end(), scroll);
             }
         }

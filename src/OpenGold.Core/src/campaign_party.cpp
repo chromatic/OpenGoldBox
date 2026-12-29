@@ -2324,11 +2324,13 @@ bool shop_joins_stacks(GoldBoxGame game)
 
 // The native CannotCarryItem compares the magic bytes on admission. JoinItem
 // tests the candidate's charge count, and preserves the selected item's other bytes.
-bool same_stack(const por::ItemRecord &a, const por::ItemRecord &b)
+bool same_stack(const por::ItemRecord &a, const por::ItemRecord &b, bool exact = false)
 {
     return a.name_components == b.name_components && a.type == b.type &&
            a.magic_bonus == b.magic_bonus && a.save_bonus == b.save_bonus &&
-           a.cursed_raw == b.cursed_raw && a.weight == b.weight;
+           a.cursed_raw == b.cursed_raw && a.weight == b.weight &&
+           (!exact ||
+            (a.effect_codes == b.effect_codes && a.hidden_name_words == b.hidden_name_words));
 }
 
 void set_stack_size(PartyMember &holder, Inventory &inventory, std::uint64_t id, unsigned count)
@@ -2340,7 +2342,7 @@ void set_stack_size(PartyMember &holder, Inventory &inventory, std::uint64_t id,
 }
 
 void join_native_stacks(PartyMember &holder, Inventory &inventory, std::uint64_t selected,
-                        GoldBoxGame game)
+                        GoldBoxGame game, bool exact = false)
 {
     const bool match_identification = game == GoldBoxGame::pools_of_darkness ||
                                       game == GoldBoxGame::treasures_of_the_savage_frontier ||
@@ -2355,9 +2357,9 @@ void join_native_stacks(PartyMember &holder, Inventory &inventory, std::uint64_t
         const auto candidate = holder.item_sources.find(entry.id);
         const auto &dest = holder.item_sources.at(kept).stored;
         if (entry.id == kept || candidate == holder.item_sources.end() ||
-            candidate->second.stored.stack_size == 0 ||
+            (!exact && candidate->second.stored.stack_size == 0) ||
             candidate->second.stored.effect_codes[0] >= 2 ||
-            !same_stack(candidate->second.stored, dest) ||
+            !same_stack(candidate->second.stored, dest, exact) ||
             (match_identification &&
              candidate->second.stored.hidden_name_words != dest.hidden_name_words))
         {
@@ -2440,7 +2442,7 @@ void CampaignParty::purchase(MemberId id, const por::Equipment &item, std::uint6
         throw std::runtime_error("Not enough money");
     }
     const auto paid = pay_gold(state_.wealth, price, coin_rates()).purse;
-    take_item(id, item, ItemAcquisition::shop_or_loot);
+    take_item(id, item, ItemAcquisition::purchase);
     state_.wealth = paid;
     reconcile_wealth(state_);
 }
@@ -2474,28 +2476,48 @@ void CampaignParty::take_into(PartyState &state, MemberId id, const por::Equipme
     {
         throw std::runtime_error("Invalid scroll bundle");
     }
-    const bool auto_join = original_pack && acquisition == ItemAcquisition::shop_or_loot &&
-                           item.stored.stack_size && shop_joins_stacks(game);
+    const bool purchase = acquisition == ItemAcquisition::purchase;
+    const bool darts = purchase && item.stored.effect_codes[0] < 2 && is_dart(item, game);
+    const bool native_join = original_pack &&
+                             (purchase || acquisition == ItemAcquisition::shop_or_loot) &&
+                             item.stored.stack_size && shop_joins_stacks(game);
     auto &member = member_in(state, id);
+    std::optional<std::uint64_t> existing_darts;
+    if (darts)
+    {
+        for (const auto &entry : member.character.inventory().items())
+        {
+            const auto source = member.item_sources.find(entry.id);
+            if (source != member.item_sources.end() &&
+                same_stack(source->second.stored, item.stored, true) &&
+                (!existing_darts ||
+                 std::ranges::find(member.equipped, entry.id) != member.equipped.end()))
+            {
+                existing_darts = entry.id;
+            }
+        }
+    }
     if (original_pack && acquisition != ItemAcquisition::native_import &&
         member.character.inventory().items().size() >= pack_records)
     {
         const bool duplicate =
-            auto_join &&
-            std::ranges::any_of(member.item_sources,
-                                [&](const auto &source)
-                                {
-                                    const auto &record = source.second.stored;
-                                    return record.effect_codes[0] < 2 &&
-                                           record.effect_codes == item.stored.effect_codes &&
-                                           same_stack(record, item.stored);
-                                });
+            darts
+                ? existing_darts.has_value()
+                : native_join && std::ranges::any_of(member.item_sources,
+                                                     [&](const auto &source)
+                                                     {
+                                                         const auto &record = source.second.stored;
+                                                         return record.effect_codes[0] < 2 &&
+                                                                record.effect_codes ==
+                                                                    item.stored.effect_codes &&
+                                                                same_stack(record, item.stored);
+                                                     });
         if (!duplicate)
         {
             throw std::runtime_error("Inventory is full");
         }
     }
-    if (auto_join && item.stored.type == 0x49 &&
+    if (native_join && item.stored.type == 0x49 &&
         (game == GoldBoxGame::dark_queen_of_krynn || game == GoldBoxGame::unlimited_adventures))
     {
         unsigned scrolls = item.stored.stack_size;
@@ -2531,9 +2553,9 @@ void CampaignParty::take_into(PartyState &state, MemberId id, const por::Equipme
                                     .quantity = carried_quantity(*rules_, item, this->game()),
                                     .original_type = item.stored.type});
     holder.item_sources.emplace(key, item);
-    if (auto_join)
+    if (native_join || existing_darts)
     {
-        join_native_stacks(holder, inventory, key, game);
+        join_native_stacks(holder, inventory, existing_darts.value_or(key), game, darts);
     }
     holder.character.replace_inventory(std::move(inventory));
     member = std::move(holder);

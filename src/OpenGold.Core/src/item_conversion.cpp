@@ -1023,6 +1023,11 @@ std::string equipment_conversion(const por::Equipment &item, GoldBoxGame game)
     return plain_conversion(raw, game);
 }
 
+bool is_dart(const por::Equipment &item, GoldBoxGame game)
+{
+    return rules::parse_item_key(equipment_conversion(item, game)).base == "dart";
+}
+
 EarlierConversion earlier_conversion(const por::Equipment &item)
 {
     constexpr auto pool = GoldBoxGame::pool_of_radiance;

@@ -505,6 +505,7 @@ func check_shop(x: int, y: int, party: String) -> void:
 	if Vector2i(x, y) == Vector2i(11, 12):
 		await check_fixed_shop_layout()
 		await check_armor_swap(stock)
+		await check_dart_purchase(stock)
 	if not checked_units and not stock.is_empty():
 		await check_shop_units()
 	await check_filter(stock)
@@ -608,6 +609,23 @@ func check_armor_swap(stock: Array) -> void:
 	auto_equip.item_selected.emit(previous)
 	menu.emit_signal("closed")
 	await settle()
+
+func check_dart_purchase(stock: Array) -> void:
+	var offer := stock.find_custom(func(item: String) -> bool: return item.begins_with("4 Dart / "))
+	if offer < 0:
+		bug("the armory does not offer a pack of four darts", "")
+		return
+	EXPLORATION_INPUT.tap(root, KEY_1)
+	await settle()
+	await buy(offer, stock[offer], true)
+	await buy(offer, stock[offer], true)
+	EXPLORATION_INPUT.tap(root, KEY_I)
+	await settle()
+	var columns: Array = town().get_node("InventoryPanel/%Items").get("_rows")
+	var darts := columns.filter(func(line: PackedStringArray) -> bool: return line[0].begins_with("Dart "))
+	if darts.size() != 1 or darts[0][0] != "Dart ×8":
+		bug("two shop purchases must appear as one stack of eight darts", str(darts))
+	await press("CampaignTown/InventoryPanel/%Close")
 
 func check_shop_inventory_shortcut() -> void:
 	var previous: String = buyer()[0]

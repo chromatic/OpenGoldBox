@@ -943,7 +943,7 @@ void CharacterCreationView::refresh_party_inventory(MemberId id)
         }
         Dictionary line;
         line["id"] = static_cast<std::int64_t>(item.id);
-        line["name"] = inventory_label(member, item);
+        line["name"] = inventory_row_label(member, item, campaign_->game());
         line["status"] =
             readied ? i18n::text(
                           profile.equipment_positions.at(position - member.equipped.begin()).source)

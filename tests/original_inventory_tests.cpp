@@ -5,6 +5,7 @@
 #include "opengold/dice.h"
 #include "opengold/ecl_address.h"
 #include "opengold/original.h"
+#include "opengold/original_combat.h"
 #include "opengold/vault_service.h"
 #include "opengold/original_content.h"
 #include "original_creation_support.h"
@@ -265,6 +266,73 @@ void acquisitions_respect_the_native_record_cap(GoldBoxGame game, por::RolfTourS
         check(party.state().wealth == full.wealth, "Earlier shop retains the full pack's money");
     }
     party.restore(snapshot);
+}
+
+void purchased_darts_keep_the_readied_stack(por::RolfTourSession &world, CampaignParty &party,
+                                            MemberId buyer)
+{
+    const auto previous = party.checkpoint();
+    por::Equipment dart;
+    dart.stored.type = 9;
+    dart.stored.stored_name = "Dart";
+    dart.stored.stack_size = 4;
+    dart.stored.weight = 1;
+    dart.stored.write_item_fields();
+    dart.base = world.resources()->item_templates.at(dart.stored.type);
+    party.purchase(buyer, dart, 0);
+    const auto id = party.member(buyer).character.inventory().items().back().id;
+    party.equip(buyer, id, rules::EquipmentOperation::equip);
+    party.purchase(buyer, dart, 0);
+    const auto count = [&]
+    {
+        const auto stack = party.member(buyer).character.inventory().find(id);
+        check(stack.has_value(), "The original dart stack retains its inventory ID");
+        return stack->get().quantity;
+    };
+    check(count() == 8 && party.member(buyer).character.inventory().items().size() == 1 &&
+              party.member(buyer).equipped == std::vector{id},
+          "Buying another four darts extends the original readied stack");
+    auto enchanted = dart;
+    enchanted.stored.magic_bonus = 1;
+    enchanted.stored.write_item_fields();
+    party.purchase(buyer, enchanted, 0);
+    check(count() == 8 && party.member(buyer).character.inventory().items().size() == 2,
+          "Enchanted darts stay separate from ordinary ones");
+
+    rules::Encounter encounter;
+    encounter.battlefield = {8, 8, std::vector<rules::Terrain>(64, rules::Terrain::open)};
+    encounter.participants = party.participants();
+    encounter.participants.front().cell = {1, 2};
+    original::Combatant goblin;
+    goblin.hit_points = goblin.max_hit_points = 1;
+    goblin.armor_class = 20;
+    encounter.participants.push_back(
+        {99, "goblin", "Goblin", rules::Side::opposition, {4, 2}, goblin.encode()});
+    auto fight = party.rule_module().create(std::move(encounter), 181);
+    party.begin_combat();
+    const auto commands = fight->legal_commands();
+    const auto aim =
+        std::ranges::find_if(commands,
+                             [](const rules::Command &command)
+                             {
+                                 return command.verb == "throw" && command.target == 99;
+                             });
+    check(aim != commands.end() && fight->submit(*aim) && fight->projectile_cues().size() == 1,
+          "A lethal dart spends only one throw on its target");
+    party.apply_combat(fight->snapshot());
+    party.end_combat();
+    check(count() == 7 && party.member(buyer).equipped == std::vector{id},
+          "Combat consumes one dart from the same readied stack");
+    const auto saved = encode_campaign(party, nullptr, "darts");
+    const auto loaded =
+        decode_campaign(saved, *party.character_rules(), party.rule_module(), "darts", nullptr);
+    const auto restored = std::ranges::find(loaded.party.roster, buyer, &PartyMember::id);
+    check(restored != loaded.party.roster.end(),
+          "Reload preserves the fighter who bought the darts");
+    const auto stack = restored->character.inventory().find(id);
+    check(stack && stack->get().quantity == 7 && restored->equipped == std::vector{id},
+          "Reload preserves the readied dart stack and its remaining count");
+    party.restore(previous);
 }
 
 // Take All evens out the loads through the games' own pickup, which joins
@@ -748,6 +816,10 @@ void appraisal(GoldBoxGame game, const std::filesystem::path &fixture_folder)
         return;
     }
     acquisitions_respect_the_native_record_cap(game, world, party, buyer);
+    if (game == GoldBoxGame::pool_of_radiance)
+    {
+        purchased_darts_keep_the_readied_stack(world, *party, buyer);
+    }
     share_a_native_pile(world, *party, buyer);
     split_join_and_trade_native_items(game, world, *party, buyer);
     if (game == GoldBoxGame::dark_queen_of_krynn ||

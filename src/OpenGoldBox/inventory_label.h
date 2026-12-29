@@ -4,8 +4,11 @@
 #include "localization.h"
 #include "opengold/campaign_party.h"
 #include "opengold/inventory.h"
+#include "opengold/item_conversion.h"
+#include "opengold/item_key.h"
 #include "opengold/scroll_key.h"
 #include "opengold/srd5.h"
+#include <algorithm>
 
 // Keep the named inventory action separate from the verb's targeting prompt.
 inline godot::String inventory_use_label(const opengold::rules::Command &command, bool scroll)
@@ -86,5 +89,43 @@ inline godot::String inventory_label(const opengold::PartyMember &member,
                   i18n::text(opengold::srd5::spell_label(entry.id));
     }
     return i18n::format(N_("{item}: {spells}"), {{"item", inventory_label(item)}, {"spells", spells}});
+}
+
+inline godot::String inventory_row_label(const opengold::PartyMember &member,
+                                         const opengold::InventoryItem &item,
+                                         opengold::GoldBoxGame game,
+                                         std::optional<unsigned> remaining = std::nullopt)
+{
+    const auto source = member.item_sources.find(item.id);
+    const bool dart = source != member.item_sources.end()
+                          ? opengold::is_dart(source->second, game)
+                          : opengold::rules::parse_item_key(item.definition_id).base == "dart";
+    if (!dart)
+    {
+        return inventory_label(member, item);
+    }
+    std::string_view name = item.name;
+    const auto gap = name.find(' ');
+    if (gap != name.npos && gap > 0 && name.find_first_not_of("0123456789") == gap)
+    {
+        name.remove_prefix(gap + 1);
+    }
+    return i18n::format(N_("{item} ×{count}"),
+                        {{"item", i18n::text(name)}, {"count", remaining.value_or(item.quantity)}});
+}
+
+inline std::optional<unsigned> remaining_item_uses(const opengold::rules::CombatantView *state,
+                                                   std::uint64_t item)
+{
+    if (state)
+    {
+        const auto use = std::ranges::find(state->item_uses_left, item,
+                                           &std::pair<std::uint64_t, unsigned>::first);
+        if (use != state->item_uses_left.end())
+        {
+            return use->second;
+        }
+    }
+    return std::nullopt;
 }
 #endif

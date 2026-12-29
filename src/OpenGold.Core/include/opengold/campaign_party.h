@@ -159,6 +159,7 @@ enum class ItemAcquisition
 {
     separate, // A new record, including a trade between characters.
     shop_or_loot,
+    purchase,
     native_import // Keep the full inventory already present in an imported game.
 };
 
