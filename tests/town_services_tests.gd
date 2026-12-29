@@ -854,7 +854,40 @@ func check_repeat_purchase(stock: Array) -> void:
 	var log: RichTextLabel = town().get_node("%Dialogue")
 	var line := purchase_line(stock[index], buyer()[0], 25)
 	var before := str(log.call("history_text")).count(line)
-	await buy(index, stock[index], true)
+	var buyer_before := buyer()
+	var list: ItemList = town().get_node("%Choices")
+	var button: Button = town().get_node("%Continue")
+	list.select(index)
+	list.item_selected.emit(index)
+	list.grab_focus()
+	await settle()
+	var shortcut := tr("Key: {binding}").format({"binding": "B"})
+	if button.text != "Buy" or button.tooltip_text != shortcut:
+		bug("the Buy button does not show B as its shortcut", button.tooltip_text)
+	EXPLORATION_INPUT.tap(root, KEY_ENTER)
+	await settle()
+	var before_b := buyer()
+	var recorded_before_b := str(log.call("history_text")).count(line)
+	if before_b != buyer_before or recorded_before_b != before:
+		bug("Enter on the stock list bought an item", line)
+	EXPLORATION_INPUT.tap(root, KEY_B)
+	await settle()
+	var buyer_after := buyer()
+	if buyer_after[0] != buyer_before[0] or buyer_after[1] != before_b[1] - 25 \
+			or str(log.call("history_text")).count(line) != recorded_before_b + 1:
+		bug("B did not buy the selected item once for the active buyer", str(buyer_after))
+	EXPLORATION_INPUT.tap(root, KEY_I)
+	await settle()
+	var panel: Control = town().get_node("InventoryPanel")
+	var items: ItemList = panel.get_node("%Items")
+	var found := false
+	for item in items.item_count:
+		if items.get_item_text(item).to_lower().contains("vial of holy water"):
+			found = true
+			break
+	if not panel.visible or not panel.get_node("%Header").text.begins_with(buyer_before[0] + " / ") or not found:
+		bug("the keyboard purchase did not reach the buyer's inventory", buyer_before[0])
+	await press("CampaignTown/InventoryPanel/%Close")
 	await buy(index, stock[index], true)
 	if str(log.call("history_text")).count(line) != before + 2:
 		bug("the log did not record both identical purchases separately", line)

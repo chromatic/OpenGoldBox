@@ -322,7 +322,7 @@ From CMD in the repository root, build once with `build-opengoldbox.cmd`, then r
   camping; the original inn offers safe paid rest. See [recovery limits](RECOVERY-GUIDE.md#recovery).
 - Select an original dialogue choice, then Choose/Enter. Numeric/string prompts
   accept a typed answer followed by Submit/Enter.
-- Accept a shopkeeper's offer, select merchandise, and Buy/Enter. The list
+- Accept a shopkeeper's offer, select merchandise, and press B or click Buy. The list
   scrolls. Leave shop resumes the original script and restores movement.
 - Inventory shows purchased items and gold. Replay tour resets the whole demo,
   including purchases, flags and money. Closing the application does not save.
@@ -2010,7 +2010,7 @@ under the Original rules ([Modify Character](#docs-original-rules-legacy-modify-
 | V | View: open the selected member's character sheet. Escape or Close returns to exploring. |
 | Enter or Space, on a party row the keyboard has reached | Select that member; on the selected member, open its character sheet. |
 | J, at a training hall's menu, with `--sting` | Train each member for nothing for the rest of the visit ([`--sting`](#docs-configuration)). |
-| Enter | The bottom-right button: Continue, Choose, Submit, Buy or Leave temple. |
+| Enter | The bottom-right button during dialogue: Continue, Choose, Submit or Leave temple. |
 | Any key | Leave the monster close-up and start the fight. |
 
 Wait is an OpenGoldBox convenience. The original DOS *Pool of Radiance*
@@ -2054,7 +2054,8 @@ lists these keys.
 | --- | --- |
 | Tab | Choose the next party member as the buyer, or as the one who takes the treasure. |
 | 1 to 8 | Choose that party member (top-row number keys; 1 is the first card). |
-| Enter | Buy the selected item. |
+| B | Buy the selected shop item for the current buyer. |
+| Enter | Take the selected treasure. |
 
 <a id="docs-keyboard-camp"></a>
 ### Camp

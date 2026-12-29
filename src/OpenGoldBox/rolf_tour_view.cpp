@@ -3070,8 +3070,9 @@ void RolfTourView::respond_to_input(const Ref<InputEvent> &event)
     {
         return;
     }
-    const bool listing = session_ && (session_->snapshot().phase == TourPhase::shopping ||
-                                      session_->snapshot().phase == TourPhase::treasure);
+    const bool shopping = session_ && session_->snapshot().phase == TourPhase::shopping;
+    const bool listing =
+        shopping || (session_ && session_->snapshot().phase == TourPhase::treasure);
     const auto code = key->get_keycode();
     const bool party_number = !key->is_ctrl_pressed() && !key->is_meta_pressed() &&
                               code >= Key::KEY_1 && code <= Key::KEY_8;
@@ -3101,9 +3102,19 @@ void RolfTourView::respond_to_input(const Ref<InputEvent> &event)
         get_viewport()->set_input_as_handled();
         return;
     }
+    if (shopping && code == Key::KEY_B)
+    {
+        next();
+        get_viewport()->set_input_as_handled();
+        return;
+    }
+    if (shopping && code == Key::KEY_ENTER)
+    {
+        // Let the focused control handle Enter as usual while browsing stock.
+        return;
+    }
     if (session_ && (session_->snapshot().choices.size() > 1 || listing) &&
-        code != Key::KEY_ENTER &&
-        !(code == Key::KEY_I && session_->snapshot().phase == TourPhase::shopping))
+        code != Key::KEY_ENTER && !(shopping && code == Key::KEY_I))
     {
         return;
     }
@@ -4039,17 +4050,17 @@ void RolfTourView::refresh()
             ? (following_rolf ? i18n::text("Following Rolf...") : String())
             : event_dialogue(resource + "/dialogue", s, game,
                              campaign_ ? campaign_->coin_rates() : opengold::srd_coin_rates);
-    required_node<Button>(*this, "%Continue")
-        .set_disabled(fight_waits_on_picture_ || approach_in_progress() ||
-                      (!waiting && !shopping && !answer) ||
-                      (combat_loot && (!loot_available || loot_search_)));
-    required_node<Button>(*this, "%Continue")
-        .set_text(i18n::text(treasure   ? N_("Take")
-                             : shopping ? N_("Buy")
-                             : multiple ? N_("Choose")
-                             : answer   ? N_("Submit")
-                                        : N_("Continue")));
-    required_node<Button>(*this, "%Continue").set_visible(!completed);
+    auto &continue_button = required_node<Button>(*this, "%Continue");
+    continue_button.set_disabled(fight_waits_on_picture_ || approach_in_progress() ||
+                                 (!waiting && !shopping && !answer) ||
+                                 (combat_loot && (!loot_available || loot_search_)));
+    continue_button.set_text(i18n::text(treasure   ? N_("Take")
+                                        : shopping ? N_("Buy")
+                                        : multiple ? N_("Choose")
+                                        : answer   ? N_("Submit")
+                                                   : N_("Continue")));
+    continue_button.set_meta("key_hint", s.phase == TourPhase::shopping ? "B" : "Enter");
+    continue_button.set_visible(!completed);
     auto &progress = required_node<Label>(*this, "%Progress");
     progress.set_visible(!combat_loot);
     required_node<Control>(*this, "%LootItems")
