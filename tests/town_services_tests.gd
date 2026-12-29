@@ -1462,6 +1462,20 @@ func check_proclamation_notice(commission: String) -> void:
 	await settle()
 	if party_place() == old_place:
 		bug("the party cannot turn after the proclamation", str(old_place))
+func check_clerk() -> void:
+	var entrance := party_place()
+	if not await enter(exploring):
+		bug("the clerk's conversation does not return to exploration", dialogue())
+		return
+	var history: String = town().get_node("%Dialogue").call("history_text")
+	if not history.to_upper().contains("CLERK"):
+		bug("the clerk's conversation was skipped", history)
+	check_outward_exit("leaving the clerk's office", entrance)
+	# The office doorstep faces west, into the original map's wall. Turn back
+	# into the hall and take the first forward step away from the office.
+	if not await press("CampaignTown/%Right") or not await press("CampaignTown/%Forward") \
+			or position() != Vector2i(4, 4):
+		bug("the party cannot walk back into the hall after seeing the clerk", str(party_place()))
 
 # Whether this run takes a save, or the city watch's fight ("watch").
 func takes(name: String) -> bool:
@@ -1489,6 +1503,9 @@ func run() -> void:
 		places += 1
 		if kind == "notice":
 			await check_proclamation_notice(party)
+			continue
+		if kind == "office":
+			await check_clerk()
 			continue
 		check_health_bars()
 		if file == files[0]:

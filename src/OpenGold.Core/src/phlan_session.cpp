@@ -2286,6 +2286,13 @@ void RolfTourSession::finish_event()
             machine_.bind_variable(proclamation_seen, 0);
             machine_.bind_variable(ecl_wall_ahead, city_hall_wall);
         }
+        if (moved && game() == GoldBoxGame::pool_of_radiance && current_area_ == 0 &&
+            snapshot_.pose.x == 5 && snapshot_.pose.y == 5)
+        {
+            // City Hall's clerk leaves the party in the office. Remember
+            // the entrance so the service exit can finish the visit.
+            service_exit_ = service_entrance();
+        }
         search_destination();
         return;
     }

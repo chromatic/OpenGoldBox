@@ -4777,6 +4777,13 @@ void podol_mission(const std::filesystem::path &kuto, const std::filesystem::pat
     check(cancelled, "On some seed a sneaking party reaches the auction unseen");
 }
 
+void visit_city_hall_clerk(por::RolfTourSession &town, const std::shared_ptr<CampaignParty> &party,
+                           const Answer &answer = peaceful)
+{
+    walk_to(town, party, 4, 5, answer);
+    step(town, party, index(por::MapDirection::east), answer);
+}
+
 // City Hall's clerk (ECL3:8, (5,5), past the guards at (4,5)) pays for Podol
 // Plaza from reward slot 10, 250 gp and 200 pp: once for the auction mission
 // (0x4AB0 = 254) and once for clearing the plaza (0x4AE7 = 254), each flag
@@ -4795,17 +4802,17 @@ void city_hall_rewards(const std::filesystem::path &directory)
             praised = praised || s.dialogue.find("PODAL PLAZA") != std::string::npos;
             return peaceful(s);
         };
-        walk_to(town, party, 4, 5);
         const auto before = party->state().wealth;
-        walk_to(town, party, 5, 5, clerk);
+        visit_city_hall_clerk(town, party, clerk);
         auto paid = before;
         const auto platinum_worth =
             static_cast<unsigned>(party->coin_rates().worth[4] / party->coin_rates().worth[3]);
         coins(paid, Coin::gold) += 250 + 200 * platinum_worth;
         check(praised && party->state().wealth == paid && town.script_variable(flag) == 255,
               "City Hall's clerk credits the full gold value for Podol Plaza");
-        walk_to(town, party, 4, 5);
-        walk_to(town, party, 5, 5, clerk);
+        check(town.snapshot().pose == por::PartyPose{4, 5, por::MapDirection::west},
+              "The clerk leaves the party outside its entrance facing west");
+        visit_city_hall_clerk(town, party, clerk);
         check(party->state().wealth == paid, "City Hall pays for Podol Plaza only once");
     }
 }
@@ -4836,9 +4843,7 @@ void cadorna_payment(const std::filesystem::path &directory)
         };
         const auto call_on_clerk = [&]
         {
-            walk_to(town, party, 4, 5, clerk);
-            walk_to(town, party, 5, 5, clerk);
-            walk_to(town, party, 4, 5, clerk);
+            visit_city_hall_clerk(town, party, clerk);
         };
         const auto before = party->state().wealth;
         call_on_clerk();
@@ -5544,8 +5549,7 @@ void kovel_mansion(const std::filesystem::path &directory)
 void play_temple_of_bane(Expedition &trip, const std::filesystem::path &directory)
 {
     auto &[party, town] = trip;
-    walk_to(town, party, 4, 5);
-    walk_to(town, party, 5, 5);
+    visit_city_hall_clerk(town, party);
     check(town.script_variable(por::EclAddress{0x4A9B}) == 254,
           "City Hall summons the party to Tyr's bishop");
     walk_to(town, party, 10, 5, prefer({"YES"}));
@@ -8807,13 +8811,12 @@ std::string call_on_city_hall(Expedition &trip)
         check(nights < 3, "The party waits at the inn until City Hall opens");
         stay_at_inn(trip);
     }
-    walk_to(town, party, 4, 5);
-    walk_to(town, party, 5, 5,
-            [&](const por::TourSnapshot &s)
-            {
-                said += s.dialogue + "\n";
-                return prefer({"YES", "ACCEPT"})(s);
-            });
+    visit_city_hall_clerk(town, party,
+                          [&](const por::TourSnapshot &s)
+                          {
+                              said += s.dialogue + "\n";
+                              return prefer({"YES", "ACCEPT"})(s);
+                          });
     // Out of the hall, so a later call is a new visit.
     walk_to(town, party, 2, 4);
     return said;
@@ -9727,7 +9730,7 @@ void original_campaign(const std::filesystem::path &directory, const std::filesy
          {
              home();
              auto &[party, town] = trip;
-             walk_to(town, party, 6, 5, prefer({"YES", "ACCEPT"}));
+             visit_city_hall_clerk(town, party, prefer({"YES", "ACCEPT"}));
              walk_to(town, party, 0, 4);
              step(town, party, 3);
              auto edge = edge_opening(town.map(), town.snapshot().pose, 3);
@@ -10761,6 +10764,12 @@ void write_town_service_fixtures(const std::filesystem::path &directory,
         write_campaign_file(folder / name, encode_campaign(*party, &town, assets));
     };
     auto probe = create_party(directory);
+    {
+        auto [party, town] = create_party(directory);
+        walk_to(town, party, 4, 5);
+        face(town, party, index(por::MapDirection::east));
+        write_campaign_file(folder / "office-5-5.ogs", encode_campaign(*party, &town, assets));
+    }
     for (const std::uint16_t commission : std::array<std::uint16_t, 2>{0, 1})
     {
         auto [party, town] = create_party(directory);
