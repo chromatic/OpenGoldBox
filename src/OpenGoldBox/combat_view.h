@@ -327,6 +327,7 @@ class CombatView : public godot::Control
     void center_on(opengold::rules::Cell cell);
     void center_on_current();
     void frame_encounter();
+    void stop_camera_adjustment();
     bool panning_{}, check_target_centered_{};
     void layout();
     void refresh_encounter();

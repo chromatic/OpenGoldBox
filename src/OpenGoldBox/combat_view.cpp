@@ -1133,8 +1133,14 @@ void CombatView::_ready()
     try
     {
         prepare_combat(application_settings(*this));
-        layout();
-        refresh();
+        // Fresh campaign encounters need the same opening frame as loaded fights.
+        refresh_encounter();
+        if (encounter_ && demo_->has_combat())
+        {
+            // Keep the canvas in layout while its scrollbars settle.
+            required_node<Control>(*this, "BattlefieldScroll/Canvas")
+                .set_self_modulate(Color(1, 1, 1, 0));
+        }
         // The fight's sounds are the chosen game's own; one whose sounds
         // are not decoded yet fights to Pool of Radiance's, as before.
         const auto game = application_settings(*this).chosen_game();
@@ -1269,6 +1275,16 @@ void CombatView::frame_encounter()
     {
         required_node<Node>(*this, "CombatLayout")
             .call("frame_formations", everyone, party.has_area() ? party : everyone, combat_zoom_);
+    }
+}
+
+void CombatView::stop_camera_adjustment()
+{
+    center_frames_ = 0;
+    if (std::exchange(opening_frame_, false))
+    {
+        required_node<Control>(*this, "BattlefieldScroll/Canvas")
+            .set_self_modulate(Color(1, 1, 1, 1));
     }
 }
 
@@ -2546,7 +2562,7 @@ void CombatView::apply_zoom(int percent)
     combat_zoom_ = percent / 100.0;
     layout();
     refresh();
-    opening_frame_ = false;
+    stop_camera_adjustment();
     center_frames_ = layout_pass_frames;
 }
 
@@ -4171,7 +4187,7 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
         }
         const auto inverse = get_global_transform_with_canvas().affine_inverse();
         const auto delta = inverse.basis_xform(motion->get_relative());
-        center_frames_ = 0;
+        stop_camera_adjustment();
         required_node<Node>(*this, "CombatLayout").call("pan_by", delta);
         get_viewport()->set_input_as_handled();
         return;
@@ -4198,7 +4214,7 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
     {
         if (over_bar && mouse.is_valid() && mouse->is_pressed())
         {
-            center_frames_ = 0;
+            stop_camera_adjustment();
         }
         preview_spell(std::nullopt);
         return;
@@ -4209,7 +4225,7 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
     {
         if (mouse->is_shift_pressed())
         {
-            center_frames_ = 0;
+            stop_camera_adjustment();
             return;
         }
         get_viewport()->set_input_as_handled();
@@ -5399,6 +5415,7 @@ void CombatView::refresh()
 
 void CombatView::center_on(Cell cell)
 {
+    stop_camera_adjustment();
     required_node<Node>(*this, "CombatLayout")
         .call("center_on", Vector2i(cell.x, cell.y), combat_zoom_);
 }
@@ -5946,9 +5963,10 @@ void CombatView::_process(double delta)
         const auto &s = kept ? *kept : demo_.snapshot();
         if (center_frames_ && --center_frames_ == 0)
         {
-            if (std::exchange(opening_frame_, false))
+            if (opening_frame_)
             {
                 frame_encounter();
+                stop_camera_adjustment();
             }
             else
             {

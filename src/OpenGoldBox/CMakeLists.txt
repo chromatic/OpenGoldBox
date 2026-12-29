@@ -829,6 +829,11 @@ if(OPENGOLD_BUILD_TESTS)
         "-DARGS=--style-fixture=${PROJECT_BINARY_DIR}/mastery-rest-pending.ogs")
     set_tests_properties(opengold_godot_mastery_rest_save PROPERTIES
         FIXTURES_REQUIRED "godot_project;mastery_rest_fixture")
+    opengold_original_check(combat_opening_frame "Campaign combat opening frame passed"
+        -DSCRIPT=combat_opening_frame_tests
+        "-DARGS=--slums-fixture=${CMAKE_BINARY_DIR}/expedition-fixtures/slums/orcs-strong.ogs")
+    set_tests_properties(opengold_godot_combat_opening_frame PROPERTIES
+        FIXTURES_REQUIRED "godot_project;expedition_fixtures")
     opengold_original_check(combat_loot_save "Loot save UI passed"
         -DSCRIPT=combat_loot_save_tests
         "-DARGS=--slums-fixture=${CMAKE_BINARY_DIR}/expedition-fixtures/slums/orcs-strong.ogs\;--mixed-loot-fixture=${CMAKE_BINARY_DIR}/expedition-fixtures/slums/orcs-mixed-loot.ogs")
