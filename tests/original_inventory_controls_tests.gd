@@ -208,7 +208,48 @@ func check_armor_swap(panel: Control, items: ItemList, fighter: Button) -> void:
             "The fighter's Armor Class reflects the readied suit: " + armor_class.text)
     require(panel.get_node("%Status").text.contains("Already using another item there"),
         "A blocked swap explains that the current suit still occupies the armor slot")
+    await check_inventory_action_layout(panel, fighter)
     await press(panel.get_node("%Close"))
+
+func check_inventory_action_layout(panel: Control, member: Button) -> void:
+    var display := root.get_node("DisplayLayout")
+    var saved_size := root.size
+    var saved_text_size: int = display.percent
+    var drop: Button = panel.get_node("%Drop")
+    var auto_equip: Control = panel.get_node("%AutoEquipRow")
+    require(auto_equip.visible and auto_equip.get_parent() == drop.get_parent() and
+        auto_equip.get_index() == drop.get_index() + 1, "Auto Equip immediately follows Drop in the inventory action row")
+    for view in [[Vector2i(1920, 1080), 100], [Vector2i(1120, 800), 200]]:
+        root.size = view[0]
+        display.set_text_size(view[1])
+        await settle()
+        var close: Button = panel.get_node("%Close")
+        var window := root.get_visible_rect()
+        for row in [["Halve", "Join", "Trade"], ["Close", "Equip", "Unequip", "Identify", "Sell", "UndoSale", "Drop"]]:
+            var previous := Rect2()
+            for name in row:
+                var button: Button = panel.get_node("%" + name)
+                var bounds := button.get_global_rect()
+                require(button.is_visible_in_tree() and button.size.is_equal_approx(close.size) and
+                    window.grow(1).encloses(bounds) and button.size.x >= button.get_minimum_size().x,
+                    "Inventory button %s stays the same size and fits at %s%%" % [name, view[1]])
+                if previous.has_area() and is_equal_approx(bounds.position.y, previous.position.y):
+                    require(absf(bounds.position.x - previous.end.x - 18.0) <= 1.0,
+                        "Both inventory rows use the same 18-pixel gap")
+                previous = bounds
+        require(window.grow(1).encloses(auto_equip.get_global_rect()), "Auto Equip fits after Drop")
+    root.size = saved_size
+    display.set_text_size(saved_text_size)
+    await settle()
+    var strategy: OptionButton = panel.get_node("%AutoEquipStrategy")
+    var original := strategy.selected
+    for choice in [1 - original, original]:
+        strategy.select(choice)
+        strategy.item_selected.emit(choice)
+        await press(panel.get_node("%Close"))
+        member.emit_signal("inventory_requested")
+        await settle()
+        require(strategy.selected == choice, "The chosen Auto Equip strategy is retained when the inventory reopens")
 
 func bracers_row(items: ItemList) -> int:
     var rows: Array = items.get("_rows")

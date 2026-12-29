@@ -1972,7 +1972,7 @@ msgstr ""
 msgid "Aurora"
 msgstr ""
 
-#: src/OpenGoldBox/character_sheet_data.cpp:409 src/OpenGoldBox/godot/scenes/character_creation.tscn:1685 src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:39
+#: src/OpenGoldBox/character_sheet_data.cpp:409 src/OpenGoldBox/godot/scenes/character_creation.tscn:1685 src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:141
 msgid "Auto-equip"
 msgstr ""
 
@@ -3073,7 +3073,7 @@ msgstr ""
 msgid "Cast Hellish Rebuke"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:121
+#: src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:103
 msgid "Cast Identify"
 msgstr ""
 
@@ -4073,7 +4073,7 @@ msgstr ""
 msgid "Close"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:93
+#: src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:79
 msgid "Close inventory"
 msgstr ""
 
@@ -5527,7 +5527,7 @@ msgstr ""
 msgid "Drive Motorcycle"
 msgstr ""
 
-#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:150
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:129
 msgid "Drop"
 msgstr ""
 
@@ -6033,7 +6033,7 @@ msgstr ""
 msgid "Enthralling Panache"
 msgstr ""
 
-#: src/OpenGoldBox/equipment_choice_dialog.cpp:63 src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:100
+#: src/OpenGoldBox/equipment_choice_dialog.cpp:63 src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:85
 msgid "Equip"
 msgstr ""
 
@@ -7684,7 +7684,7 @@ msgstr ""
 msgid "Halt"
 msgstr ""
 
-#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:61
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:48
 msgid "Halve"
 msgstr ""
 
@@ -8276,7 +8276,7 @@ msgstr ""
 msgid "I opens the selected character's inventory. U opens the acting character's inventory."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:114
+#: src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:97
 msgid "ID"
 msgstr ""
 
@@ -8932,7 +8932,7 @@ msgstr ""
 msgid "Jewelry {count}"
 msgstr ""
 
-#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:68
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:54
 msgid "Join"
 msgstr ""
 
@@ -14590,7 +14590,7 @@ msgstr ""
 msgid "Self-Restoration"
 msgstr ""
 
-#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:135
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:115
 msgid "Sell"
 msgstr ""
 
@@ -17486,7 +17486,7 @@ msgstr ""
 msgid "Tracking"
 msgstr ""
 
-#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:75
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:60
 msgid "Trade"
 msgstr ""
 
@@ -17901,7 +17901,7 @@ msgstr ""
 msgid "Under the original rules, Normal plays as the original game did; the other levels change only the monsters' to-hit, Hit Points and Armor Class."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:143
+#: src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:123
 msgid "Undo Last Sale"
 msgstr ""
 
@@ -17909,7 +17909,7 @@ msgstr ""
 msgid "Undo move"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:107
+#: src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:91
 msgid "Unequip"
 msgstr ""
 
@@ -18085,7 +18085,7 @@ msgstr ""
 msgid "Usable by"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/party_inventory.gd:187 src/OpenGoldBox/godot/scenes/party_inventory.tscn:62 src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:128 src/OpenGoldBox/optional_effect_controls.cpp:28 src/OpenGoldBox/rolf_tour_rest.cpp:367
+#: src/OpenGoldBox/godot/scenes/party_inventory.gd:187 src/OpenGoldBox/godot/scenes/party_inventory.tscn:62 src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:109 src/OpenGoldBox/optional_effect_controls.cpp:28 src/OpenGoldBox/rolf_tour_rest.cpp:367
 msgid "Use"
 msgstr ""
 

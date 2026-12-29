@@ -1972,7 +1972,7 @@ msgstr "Aura de protección: tú y tus aliados a 10 pies o menos sumáis tu modi
 msgid "Aurora"
 msgstr "Aurora"
 
-#: src/OpenGoldBox/character_sheet_data.cpp:409 src/OpenGoldBox/godot/scenes/character_creation.tscn:1685 src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:39
+#: src/OpenGoldBox/character_sheet_data.cpp:409 src/OpenGoldBox/godot/scenes/character_creation.tscn:1685 src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:141
 msgid "Auto-equip"
 msgstr "Autoequipar"
 
@@ -3073,7 +3073,7 @@ msgstr "Lanza Falsa vida sobre ti sin espacio, con su resultado máximo."
 msgid "Cast Hellish Rebuke"
 msgstr "Lanzar Reprensión infernal"
 
-#: src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:121
+#: src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:103
 msgid "Cast Identify"
 msgstr "Lanzar Identificar"
 
@@ -4073,7 +4073,7 @@ msgstr "Capas"
 msgid "Close"
 msgstr "Cerrar"
 
-#: src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:93
+#: src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:79
 msgid "Close inventory"
 msgstr "Cerrar inventario"
 
@@ -5527,7 +5527,7 @@ msgstr "Conducir coche a reacción"
 msgid "Drive Motorcycle"
 msgstr "Conducir moto"
 
-#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:150
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:129
 msgid "Drop"
 msgstr "Soltar"
 
@@ -6033,7 +6033,7 @@ msgstr "Introduce una CD entera entre 1 y 999."
 msgid "Enthralling Panache"
 msgstr "Encanto cautivador"
 
-#: src/OpenGoldBox/equipment_choice_dialog.cpp:63 src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:100
+#: src/OpenGoldBox/equipment_choice_dialog.cpp:63 src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:85
 msgid "Equip"
 msgstr "Equipar"
 
@@ -7684,7 +7684,7 @@ msgstr "Sala"
 msgid "Halt"
 msgstr "Alto"
 
-#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:61
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:48
 msgid "Halve"
 msgstr "Dividir"
 
@@ -8276,7 +8276,7 @@ msgstr "Te ofrezco {price} créditos por {item}. ¿Aceptas?"
 msgid "I opens the selected character's inventory. U opens the acting character's inventory."
 msgstr "I abre el inventario del personaje seleccionado. U abre el del personaje que tiene el turno."
 
-#: src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:114
+#: src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:97
 msgid "ID"
 msgstr "Identificar"
 
@@ -8932,7 +8932,7 @@ msgstr "Joyería"
 msgid "Jewelry {count}"
 msgstr "Joyas {count}"
 
-#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:68
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:54
 msgid "Join"
 msgstr "Juntar"
 
@@ -14590,7 +14590,7 @@ msgstr "Seleccionadas: {count}/{total}"
 msgid "Self-Restoration"
 msgstr "Autorrestauración"
 
-#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:135
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:115
 msgid "Sell"
 msgstr "Vender"
 
@@ -17486,7 +17486,7 @@ msgstr "Toque: la criatura suma 1d4 a sus pruebas de Atletismo o Medicina, segú
 msgid "Tracking"
 msgstr "Rastrear"
 
-#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:75
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:60
 msgid "Trade"
 msgstr "Transferir"
 
@@ -17901,7 +17901,7 @@ msgstr "Azote de muertos vivientes"
 msgid "Under the original rules, Normal plays as the original game did; the other levels change only the monsters' to-hit, Hit Points and Armor Class."
 msgstr "Con las reglas originales, Normal se juega como en el juego original; los demás niveles solo cambian el ataque, los puntos de golpe y la clase de armadura de los monstruos."
 
-#: src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:143
+#: src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:123
 msgid "Undo Last Sale"
 msgstr "Deshacer última venta"
 
@@ -17909,7 +17909,7 @@ msgstr "Deshacer última venta"
 msgid "Undo move"
 msgstr "Deshacer el movimiento"
 
-#: src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:107
+#: src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:91
 msgid "Unequip"
 msgstr "Desequipar"
 
@@ -18085,7 +18085,7 @@ msgstr "Armas utilizables"
 msgid "Usable by"
 msgstr "Pueden usarlo"
 
-#: src/OpenGoldBox/godot/scenes/party_inventory.gd:187 src/OpenGoldBox/godot/scenes/party_inventory.tscn:62 src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:128 src/OpenGoldBox/optional_effect_controls.cpp:28 src/OpenGoldBox/rolf_tour_rest.cpp:367
+#: src/OpenGoldBox/godot/scenes/party_inventory.gd:187 src/OpenGoldBox/godot/scenes/party_inventory.tscn:62 src/OpenGoldBox/godot/scenes/tour_inventory_panel.tscn:109 src/OpenGoldBox/optional_effect_controls.cpp:28 src/OpenGoldBox/rolf_tour_rest.cpp:367
 msgid "Use"
 msgstr "Usar"
 

@@ -1,11 +1,13 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scenes/tour_inventory_rows.gd" id="1_rows"]
+[ext_resource type="Script" path="res://scenes/tour_inventory_panel.gd" id="2_panel"]
 
 [node name="InventoryPanel" type="PanelContainer"]
 theme_type_variation = &"PanelInventory"
 z_index = 2
 mouse_filter = 0
+script = ExtResource("2_panel")
 
 [node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 2
@@ -28,49 +30,32 @@ size_flags_vertical = 3
 theme_type_variation = &"ItemListText18"
 script = ExtResource("1_rows")
 
-[node name="AutoEquipRow" type="HBoxContainer" parent="Margin/Rows"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_type_variation = &"HBoxContainerGap16"
-
-[node name="AutoEquipLabel" type="Label" parent="Margin/Rows/AutoEquipRow"]
-layout_mode = 2
-text = "Auto-equip"
-
-[node name="AutoEquipStrategy" type="OptionButton" parent="Margin/Rows/AutoEquipRow"]
-unique_name_in_owner = true
-layout_mode = 2
-
 [node name="Status" type="Label" parent="Margin/Rows"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 68)
 layout_mode = 2
 autowrap_mode = 2
 
-[node name="OriginalActions" type="HBoxContainer" parent="Margin/Rows"]
+[node name="OriginalActions" type="HFlowContainer" parent="Margin/Rows"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-theme_type_variation = &"HBoxContainerGap16"
+theme_type_variation = &"InventoryActionFlow"
 
 [node name="Halve" type="Button" parent="Margin/Rows/OriginalActions"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(150, 36)
 layout_mode = 2
 text = "Halve"
 metadata/key_hint = "H"
 
 [node name="Join" type="Button" parent="Margin/Rows/OriginalActions"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(150, 36)
 layout_mode = 2
 text = "Join"
 metadata/key_hint = "J"
 
 [node name="Trade" type="Button" parent="Margin/Rows/OriginalActions"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(150, 36)
 layout_mode = 2
 text = "Trade"
 metadata/key_hint = "T"
@@ -84,53 +69,48 @@ unique_name_in_owner = true
 theme_type_variation = &"ItemListText18"
 
 [node name="Buttons" type="HFlowContainer" parent="Margin/Rows"]
+unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"InventoryActionFlow"
 
 [node name="Close" type="Button" parent="Margin/Rows/Buttons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(180, 36)
 layout_mode = 2
 text = "Close inventory"
 metadata/key_hint = "Esc"
 
 [node name="Equip" type="Button" parent="Margin/Rows/Buttons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(150, 36)
 layout_mode = 2
 text = "Equip"
 metadata/key_hint = "E"
 
 [node name="Unequip" type="Button" parent="Margin/Rows/Buttons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(150, 36)
 layout_mode = 2
 text = "Unequip"
 metadata/key_hint = "U"
 
 [node name="Identify" type="Button" parent="Margin/Rows/Buttons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(200, 36)
 layout_mode = 2
 text = "ID"
 metadata/key_hint = "I"
 
 [node name="CastIdentify" type="Button" parent="Margin/Rows/Buttons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(200, 36)
 layout_mode = 2
 text = "Cast Identify"
 metadata/button_key = "C"
 
 [node name="UseItem" type="Button" parent="Margin/Rows/Buttons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(150, 36)
 layout_mode = 2
 text = "Use"
 metadata/button_key = "A"
 
 [node name="Sell" type="Button" parent="Margin/Rows/Buttons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(150, 36)
 layout_mode = 2
 text = "Sell"
 metadata/key_hint = "S"
@@ -145,7 +125,21 @@ metadata/key_hint = "Z"
 
 [node name="Drop" type="Button" parent="Margin/Rows/Buttons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(150, 36)
 layout_mode = 2
 text = "Drop"
 metadata/key_hint = "D"
+
+[node name="AutoEquipRow" type="HBoxContainer" parent="Margin/Rows/Buttons"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"HBoxContainerGap16"
+
+[node name="AutoEquipLabel" type="Label" parent="Margin/Rows/Buttons/AutoEquipRow"]
+layout_mode = 2
+text = "Auto-equip"
+
+[node name="AutoEquipStrategy" type="OptionButton" parent="Margin/Rows/Buttons/AutoEquipRow"]
+unique_name_in_owner = true
+layout_mode = 2
