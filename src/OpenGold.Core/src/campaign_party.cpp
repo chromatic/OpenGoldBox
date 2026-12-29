@@ -4533,23 +4533,47 @@ void CampaignParty::set_spell_plan(MemberId id, std::vector<std::string> prepare
 rules::SpellChoices CampaignParty::planned_rest_spells(const PartyMember &m) const
 {
     constexpr auto context = rules::SpellChoiceContext::long_rest;
-    if (const auto plan = state_.spell_plans.find(m.id); plan != state_.spell_plans.end())
+    const auto can_prepare = [&](const rules::SpellChoices &choice)
     {
         auto sheet = sheet_as_worn(m);
-        rules::SpellChoices asked{{}, plan->second};
         try
         {
-            rules_->validate_rest_preparations(sheet, asked, context);
-            rules_->apply_spell_choices(sheet, asked, context, rules::ChoiceCompleteness::complete);
-            return asked;
+            rules_->validate_rest_preparations(sheet, choice, context);
+            rules_->apply_spell_choices(sheet, choice, context,
+                                        rules::ChoiceCompleteness::complete);
+            return true;
         }
         catch (const std::runtime_error &)
         {
-            // Equipment and levels may have changed since the plan was saved.
-            // The current preparation is still a valid fallback.
+            return false;
+        }
+    };
+    if (const auto plan = state_.spell_plans.find(m.id); plan != state_.spell_plans.end())
+    {
+        rules::SpellChoices asked{{}, plan->second};
+        if (can_prepare(asked))
+        {
+            return asked;
         }
     }
-    return {{}, m.character.sheet().prepared_spells};
+    const auto &previous = m.character.sheet().prepared_spells;
+    rules::SpellChoices fallback{{}, previous};
+    if (previous.empty() || can_prepare(fallback))
+    {
+        return fallback;
+    }
+    // A loss of levels or equipment may invalidate the current preparation as
+    // well as the saved plan. Relearn the copies the caster can still prepare.
+    fallback.prepared->clear();
+    for (const auto &spell : previous)
+    {
+        fallback.prepared->push_back(spell);
+        if (!can_prepare(fallback))
+        {
+            fallback.prepared->pop_back();
+        }
+    }
+    return fallback;
 }
 
 void CampaignParty::apply_available_spell_plans()
