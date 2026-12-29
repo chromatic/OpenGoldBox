@@ -1301,6 +1301,12 @@ visible = false
 text = "Add to party"
 metadata/button_key = "A"
 
+[node name="AddPool" type="Button" parent="."]
+visible = false
+text = "Add to pool of characters"
+tooltip_text = "Save this character to the Character Pool. You can add them to a new party or import them into a compatible game later."
+metadata/button_key = "P"
+
 [node name="ReturnParty" type="Button" parent="."]
 anchor_left = 1
 anchor_right = 1

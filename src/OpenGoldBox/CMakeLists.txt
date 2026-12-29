@@ -675,6 +675,16 @@ if(OPENGOLD_BUILD_TESTS)
     function(opengold_creation_check name expected)
         opengold_original_check("creation_${name}" "${expected}" ${ARGN})
     endfunction()
+    opengold_original_check(character_pool_save "Character Pool save passed"
+        -DSCRIPT=character_pool_persistence_tests -DARGS=--original-rules)
+    opengold_original_check(character_pool_restart "Character Pool restart passed"
+        -DSCRIPT=character_pool_persistence_tests -DKEEP_WORK=ON
+        "-DWORK=${CMAKE_BINARY_DIR}/original-checks/character_pool_save"
+        "-DARGS=--original-rules\;--restore-pool")
+    set_tests_properties(opengold_godot_character_pool_save PROPERTIES
+        FIXTURES_SETUP character_pool_saved)
+    set_tests_properties(opengold_godot_character_pool_restart PROPERTIES
+        FIXTURES_REQUIRED "godot_project;character_pool_saved")
     # The character check makes every class and race (about 95 seconds alone):
     # under a full run's load it needs more than the default 300.
     opengold_creation_check(character "Godot C++ character check passed" -DCHECK_FLAG=--character-check

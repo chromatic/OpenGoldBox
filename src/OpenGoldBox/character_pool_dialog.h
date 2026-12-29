@@ -2,7 +2,7 @@
 #define OPENGOLDBOX_CHARACTER_POOL_DIALOG_H
 #include "dialog_host.h"
 #include "portrait_catalog.h"
-#include "opengold/campaign_party.h"
+#include "opengold/campaign_save.h"
 #include <godot_cpp/classes/input_event.hpp>
 #include <godot_cpp/classes/window.hpp>
 #include <cstdint>
@@ -11,8 +11,8 @@
 #include <memory>
 #include <vector>
 
-// The character pool: 48 ready-made level-one characters to preview and add
-// to the party. The window's controls come from the creation scene; its state
+// Saved and ready-made characters to preview and add to the party.
+// The window's controls come from the creation scene; its state
 // is its own, and the campaign view hears when a member is added, so neither
 // depends on the other's internals (Effective C++ Item 31).
 class CharacterPoolDialog : public godot::Window
@@ -30,6 +30,8 @@ class CharacterPoolDialog : public godot::Window
     // Builds the pool under the campaign's rules on first use, or once they
     // change, and shows it; throws if it cannot be built.
     void open();
+    void store(const opengold::CampaignParty &source, opengold::MemberId id,
+               const opengold::Purse &money);
     // Sizes the window and its controls to the campaign view.
     void fit(godot::Vector2 view_size);
     // Marks the pool characters the campaign already holds, after it has been
@@ -66,6 +68,14 @@ class CharacterPoolDialog : public godot::Window
     std::function<void()> member_added_;
     FailureReport report_;
     std::vector<opengold::Character> pool_;
+
+    struct SavedEntry
+    {
+        std::string identity;
+        opengold::PooledCharacter record;
+    };
+
+    std::vector<SavedEntry> saved_;
     std::vector<unsigned> pool_added_;
     unsigned pool_index_{};
     // The campaign view's size, which the window is fitted to.
@@ -73,6 +83,7 @@ class CharacterPoolDialog : public godot::Window
     // What had keyboard focus when the pool opened, which gets it back.
     godot::ObjectID opener_;
 
+    void read_saved(const opengold::CampaignParty &party);
     // Draws the chosen character: a D&D character under the original rules
     // on the character sheet of character_sheet.tscn, which carries its
     // portrait; the SRD's and Buck Rogers's as text beside their portrait.

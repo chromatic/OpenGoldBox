@@ -1632,9 +1632,11 @@ void write_campaign(SaveWriter &out, const CampaignParty &party, const por::Rolf
     out.rest(state);
 }
 
-std::string with_header(std::string_view body)
+constexpr std::string_view character_pool_magic = "OPENGOLD-CHARACTER ";
+
+std::string with_header(std::string_view body, std::string_view magic = campaign_magic)
 {
-    return std::string(campaign_magic) + std::to_string(save_version) + "\n" +
+    return std::string(magic) + std::to_string(save_version) + "\n" +
            std::to_string(fingerprint(body)) + "\n" + std::string(body);
 }
 
@@ -1704,13 +1706,13 @@ struct CheckedSave
     unsigned version{};
 };
 
-CheckedSave checked_save(std::string_view bytes)
+CheckedSave checked_save(std::string_view bytes, std::string_view magic = campaign_magic)
 {
     require(bytes.size() <= limit, "Campaign save too large");
     const auto header_end = bytes.find('\n');
-    require(bytes.starts_with(campaign_magic) && header_end != bytes.npos,
+    require(bytes.starts_with(magic) && header_end != bytes.npos,
             "Unsupported campaign save version");
-    const auto version = bytes.substr(campaign_magic.size(), header_end - campaign_magic.size());
+    const auto version = bytes.substr(magic.size(), header_end - magic.size());
     require(!version.empty() && version.size() <= 9 &&
                 version.find_first_not_of("0123456789") == std::string_view::npos,
             "Unsupported campaign save version");
@@ -2152,6 +2154,105 @@ std::string campaign_asset_identity(const std::filesystem::path &directory)
 void write_campaign_file(const std::filesystem::path &path, std::string_view bytes)
 {
     write_save_file(path, bytes, limit);
+}
+
+std::string encode_pooled_character(const CampaignParty &party, MemberId id, const Purse &money,
+                                    std::string_view design)
+{
+    auto member = party.member(id);
+    require(member.npc_source.empty(), "Only player characters can enter the Character Pool.");
+    member.id = 1;
+    member.creation_source.clear();
+    member.last_rest_minutes.reset();
+    member.last_rest_subminute_milliseconds = 0;
+    member.quick = false;
+    member.personal_wealth = party.uses_personal_wealth() ? money : Purse{};
+    PartyState record;
+    record.roster.push_back(std::move(member));
+    record.slots.front() = 1;
+    record.next_id = 2;
+    record.wealth = money;
+    record.next_rest_session = party.state().next_rest_session;
+
+    SaveWriter out;
+    out.champions_purses = party.uses_personal_wealth();
+    const auto identity = party.identity();
+    const auto game = static_cast<unsigned>(party.game());
+    const auto setting = party.game_setting();
+    const std::string design_name(design);
+    out.fields(identity, game, setting, design_name, record, record.next_rest_session);
+    const auto body = out.stream.str();
+    require(body.size() <= limit, "Character Pool record is too large.");
+    return with_header(body, character_pool_magic);
+}
+
+std::optional<PooledCharacter>
+decode_pooled_character(std::string_view bytes, const CampaignParty &party, std::string_view design)
+{
+    const auto checked = checked_save(bytes, character_pool_magic);
+    SaveReader in(checked.body);
+    in.source_version = checked.version;
+    rules::Identity identity;
+    unsigned game{};
+    std::string setting, design_name;
+    in.fields(identity, game, setting, design_name);
+    if (identity.module != party.identity().module || game != static_cast<unsigned>(party.game()) ||
+        setting != party.game_setting() || design_name != design)
+    {
+        return std::nullopt;
+    }
+
+    const auto &module = party.rule_module();
+    in.creation = party.character_rules().get();
+    in.module = &module;
+    in.champions_purses = party.uses_personal_wealth();
+    PartyState record;
+    in.fields(record, record.next_rest_session);
+    in.stream >> std::ws;
+    require(in.stream.eof() && record.roster.size() == 1 && record.slots.front() == 1 &&
+                record.roster.front().id == 1 && record.roster.front().npc_source.empty(),
+            "Invalid Character Pool record.");
+    CampaignParty::validate(record);
+    migrate_party(checked.version, party.game(), identity, record);
+    auto &member = record.roster.front();
+    if (!module.plays_original_records())
+    {
+        reread_items(member, module, party.game());
+    }
+    validate_saved_member(member, module, party.game());
+    return PooledCharacter{std::move(member), record.wealth, record.next_rest_session};
+}
+
+MemberId import_pooled_character(CampaignParty &party, const PooledCharacter &record,
+                                 std::string creation_source)
+{
+    const auto previous = party.state();
+    require(std::ranges::find(previous.roster, creation_source, &PartyMember::creation_source) ==
+                previous.roster.end(),
+            "This character is already in the roster.");
+    const auto id = party.add_pc(record.member.character, record.member.vitals);
+    try
+    {
+        auto next = party.state();
+        auto &member = next.roster.back();
+        member = record.member;
+        member.id = id;
+        member.creation_source = std::move(creation_source);
+        member.personal_wealth = {};
+        next.next_rest_session = std::max(next.next_rest_session, record.next_rest_session);
+        party.restore(std::move(next));
+        for (const auto coin : {Coin::copper, Coin::silver, Coin::electrum, Coin::gold,
+                                Coin::platinum, Coin::gems, Coin::jewelry})
+        {
+            party.add_coins(coin, coins(record.money, coin), id);
+        }
+    }
+    catch (...)
+    {
+        party.restore(previous);
+        throw;
+    }
+    return id;
 }
 
 namespace

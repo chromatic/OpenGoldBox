@@ -824,8 +824,12 @@ void CharacterCreationView::refresh()
     show("Next", step != CreationStep::sheet);
     if (campaign_)
     {
-        required_node<Button>(*this, "AddParty")
-            .set_visible(step == CreationStep::sheet && !added_to_party_);
+        auto &add = required_node<Button>(*this, "AddParty");
+        add.set_visible(step == CreationStep::sheet && !added_to_party_);
+        add.set_disabled(!creator_->reincarnating() && !campaign_->has_room_for_player_character());
+        auto &save = required_node<Button>(*this, "AddPool");
+        save.set_visible(step == CreationStep::sheet && !creator_->reincarnating());
+        save.set_disabled(saved_to_pool_);
     }
     required_node<Button>(*this, "Next")
         .set_text(i18n::text(next_is_sheet ? N_("Show character sheet") : N_("Next")));
@@ -1542,6 +1546,7 @@ void CharacterCreationView::next()
             if (creator_->step() == CreationStep::sheet)
             {
                 completed_ = creator_->create_character();
+                saved_to_pool_ = false;
             }
             selected_score_ = -1;
             selected_roll_ = -1;

@@ -77,5 +77,22 @@ void reseed_after_load(SavedCampaign &, Difficulty, std::uint64_t fresh);
 // Writes, flushes and verifies a temporary file before replacing the destination.
 // An overwrite retains the previous file at <path>.bak.
 void write_campaign_file(const std::filesystem::path &, std::string_view bytes);
+
+struct PooledCharacter
+{
+    PartyMember member;
+    Purse money;
+    std::uint64_t next_rest_session{};
+};
+
+// One character and their own equipment and money, independent of the campaign.
+[[nodiscard]] std::string encode_pooled_character(const CampaignParty &party, MemberId id,
+                                                  const Purse &money, std::string_view design);
+// A character for a different game, rule setting or design is not offered.
+[[nodiscard]] std::optional<PooledCharacter> decode_pooled_character(std::string_view bytes,
+                                                                     const CampaignParty &party,
+                                                                     std::string_view design);
+MemberId import_pooled_character(CampaignParty &party, const PooledCharacter &record,
+                                 std::string creation_source);
 } // namespace opengold
 #endif

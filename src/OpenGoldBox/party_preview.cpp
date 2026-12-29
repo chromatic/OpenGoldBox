@@ -109,10 +109,12 @@ void CharacterCreationView::setup_party()
     required_node<Control>(*this, "PartyPanel").hide();
     connect_party_button("Party", PartyAction::open);
     connect_party_button("AddParty", PartyAction::add_created);
+    connect_party_button("AddPool", PartyAction::save_created_to_pool);
     connect_party_button("ReturnParty", PartyAction::return_to_party);
     connect_party_button("PartyPanel/ActionRow1/Create", PartyAction::create);
     connect_party_button("PartyPanel/ActionRow1/Remove", PartyAction::remove);
     connect_party_button("PartyPanel/ActionRow1/Rejoin", PartyAction::rejoin);
+    connect_party_button("PartyPanel/ExportPool", PartyAction::export_to_pool);
     connect_party_button("PartyPanel/ActionRow2/Explore", PartyAction::explore);
     connect_party_button("PartyPanel/ActionRow2/Close", PartyAction::close);
     auto *roster = &required_node<ItemList>(*this, "PartyPanel/Roster");
@@ -824,6 +826,8 @@ void CharacterCreationView::refresh_party()
                                                               : N_("Add from Pool or Curse")));
     // Only an active member who is not already the leader can be made leader.
     const auto chosen = state.roster.empty() ? MemberId{} : state.roster[roster_index_].id;
+    required_node<Button>(*this, "PartyPanel/ExportPool")
+        .set_disabled(!chosen || !campaign_->member(chosen).npc_source.empty());
     required_node<Button>(*this, "PartyPanel/InventoryAction").set_disabled(!chosen);
     auto &inventory = required_node<Window>(*this, "PartyPanel/InventoryModal");
     if (inventory.is_visible())
@@ -1504,6 +1508,32 @@ void CharacterCreationView::party_action(PartyAction action)
             added_to_party_ = true;
             roster_index_ = campaign_->state().roster.size() - 1;
             refresh();
+        }
+        if (action == PartyAction::save_created_to_pool)
+        {
+            if (!completed_ || saved_to_pool_ || reincarnation_)
+            {
+                return;
+            }
+            const auto files = game_rules_files(application_settings(*this));
+            auto starting_party = new_campaign_party(game_rules_of(*campaign_), files);
+            const auto member = starting_party->add_pc(*completed_);
+            starting_party->add_coins(Coin::gold, creator_->starting_gold(), member);
+            starting_party->add_coins(Coin::platinum, creator_->starting_platinum(), member);
+            outfit_for_game(*starting_party, member, files);
+            required_node<CharacterPoolDialog>(*this, "PoolModal")
+                .store(*starting_party, member, starting_party->state().wealth);
+            saved_to_pool_ = true;
+            error_ = i18n::text(N_("Saved to the Character Pool."));
+            refresh();
+            return;
+        }
+        if (action == PartyAction::export_to_pool)
+        {
+            const auto &member = campaign_->member(id);
+            required_node<CharacterPoolDialog>(*this, "PoolModal")
+                .store(*campaign_, id, member.personal_wealth);
+            error_ = i18n::text(N_("Saved to the Character Pool."));
         }
         if (action == PartyAction::create || action == PartyAction::close)
         {

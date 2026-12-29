@@ -101,8 +101,9 @@ func check_toolbar(creation: Control) -> void:
         root.push_input(key, true)
     await settle()
     require(popup.visible, "Enter opens the focused Member menu")
-    require(popup.item_count == 3 and popup.get_item_text(2) == "Remove member",
-        "The Member menu offers the existing member commands")
+    require(popup.item_count == 4 and popup.get_item_text(2) == "Remove member"
+        and popup.get_item_text(3) == "Export character",
+        "The Member menu keeps Remove and offers export to the character pool")
     popup.id_pressed.emit(popup.get_item_id(2))
     popup.hide()
     await settle()

@@ -11,7 +11,7 @@ var _queued := false
 
 func _ready() -> void:
     var view := get_parent() as Control
-    for path in ["PlainSteps", "StepList", "Party", "Restart", "FooterScroll", "Back", "Next", "AddParty"]:
+    for path in ["PlainSteps", "StepList", "Party", "Restart", "FooterScroll", "Back", "Next", "AddParty", "AddPool"]:
         var control: Control = view.get_node(path)
         control.minimum_size_changed.connect(request_layout)
         control.visibility_changed.connect(request_layout)
@@ -59,7 +59,13 @@ func apply_layout() -> void:
     var navigation_height := _button_height(back, button_width)
     if forward.visible:
         navigation_height = maxf(navigation_height, _button_height(forward, button_width))
-    var nav_top := view.size.y - LEFT - navigation_height
+    var bottom := view.size.y - LEFT
+    var pool: Button = view.get_node("AddPool")
+    if pool.visible:
+        var pool_height := _button_height(pool, width)
+        _place(pool, LEFT, bottom - pool_height, width, pool_height)
+        bottom -= pool_height + GAP
+    var nav_top := bottom - navigation_height
     if side_by_side:
         _place(forward, LEFT + half + GAP, nav_top, half, navigation_height)
     elif forward.visible:
@@ -99,7 +105,7 @@ func apply_layout() -> void:
 # word, up to 36% of the window.
 func _width_for_words(view: Control, least: float) -> float:
     var width := maxf(least, view.get_node("StepList").narrowest_width())
-    for path in ["Back", "Next", "AddParty", "Party", "Restart"]:
+    for path in ["Back", "Next", "AddParty", "AddPool", "Party", "Restart"]:
         var button: Button = view.get_node(path)
         if button.visible:
             for word in button.text.split(" ", false):

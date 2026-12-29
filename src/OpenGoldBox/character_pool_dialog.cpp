@@ -17,15 +17,19 @@
 #include "guarded_handlers.h"
 #include "localization.h"
 #include "opengold/character_pool.h"
+#include "opengold/diagnostic_log.h"
 #include <godot_cpp/classes/button.hpp>
 #include <godot_cpp/classes/control.hpp>
 #include <godot_cpp/classes/viewport.hpp>
 #include <godot_cpp/classes/item_list.hpp>
 #include <godot_cpp/classes/label.hpp>
+#include <godot_cpp/classes/project_settings.hpp>
 #include <godot_cpp/classes/rich_text_label.hpp>
 #include <godot_cpp/classes/texture_rect.hpp>
 #include <godot_cpp/variant/callable_method_pointer.hpp>
 #include <algorithm>
+#include <filesystem>
+#include <random>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -36,6 +40,14 @@ using presentation::required_node;
 namespace
 {
 using presentation::gs;
+
+std::filesystem::path pool_folder()
+{
+    return ProjectSettings::get_singleton()
+        ->globalize_path("user://character-pool")
+        .utf8()
+        .get_data();
+}
 } // namespace
 
 void CharacterPoolDialog::_ready()
@@ -108,6 +120,7 @@ void CharacterPoolDialog::open()
         pool_rules_ = rules;
         pool_index_ = 0;
     }
+    read_saved(campaign_());
     mark_added(campaign_());
     for (auto &c : pool_)
     {
@@ -122,10 +135,19 @@ void CharacterPoolDialog::open()
         list->add_item(i18n::class_summary(character.sheet()) + " / " +
                        gs(character.sheet().name));
     }
+    for (const auto &entry : saved_)
+    {
+        const auto &sheet = entry.record.member.character.sheet();
+        list->add_item(i18n::class_summary(sheet) + " / " + gs(sheet.name));
+    }
     if (const auto *parent = get_parent())
     {
         const auto *focused = parent->get_viewport()->gui_get_focus_owner();
         opener_ = focused ? ObjectID(focused->get_instance_id()) : ObjectID();
+    }
+    if (pool_index_ >= pool_.size() + saved_.size())
+    {
+        pool_index_ = 0;
     }
     list->select(pool_index_);
     select(pool_index_);
@@ -134,6 +156,68 @@ void CharacterPoolDialog::open()
     move_to_center();
     popup();
     list->grab_focus();
+}
+
+void CharacterPoolDialog::store(const CampaignParty &source, MemberId id, const Purse &money)
+{
+    const auto design = game_rules_files(application_settings(*this)).design.generic_string();
+    const auto bytes = encode_pooled_character(source, id, money, design);
+    const auto folder = pool_folder();
+    std::filesystem::create_directories(folder);
+    std::random_device random;
+    for (unsigned attempt = 0; attempt < 16; ++attempt)
+    {
+        const auto key = (static_cast<std::uint64_t>(random()) << 32) | random();
+        const auto directory = folder / std::to_string(key);
+        if (!std::filesystem::create_directory(directory))
+        {
+            continue;
+        }
+        try
+        {
+            write_campaign_file(directory / "character.ogc", bytes);
+        }
+        catch (...)
+        {
+            std::error_code ignored;
+            std::filesystem::remove(directory, ignored);
+            throw;
+        }
+        return;
+    }
+    throw std::runtime_error(N_("Could not create a Character Pool entry."));
+}
+
+void CharacterPoolDialog::read_saved(const CampaignParty &party)
+{
+    saved_.clear();
+    const auto folder = pool_folder();
+    if (!std::filesystem::exists(folder))
+    {
+        return;
+    }
+    const auto design = game_rules_files(application_settings(*this)).design.generic_string();
+    for (const auto &entry : std::filesystem::directory_iterator(folder))
+    {
+        const auto file = entry.path() / "character.ogc";
+        if (!std::filesystem::is_regular_file(file))
+        {
+            continue;
+        }
+        try
+        {
+            if (auto record = decode_pooled_character(read_campaign_file(file), party, design))
+            {
+                saved_.push_back(
+                    {"pool:saved:" + entry.path().filename().string(), std::move(*record)});
+            }
+        }
+        catch (const std::exception &failure)
+        {
+            log_diagnostic(LogPriority::warning, "character-pool", failure.what());
+        }
+    }
+    std::ranges::sort(saved_, {}, &SavedEntry::identity);
 }
 
 void CharacterPoolDialog::mark_added(const CampaignParty &campaign)
@@ -149,16 +233,26 @@ void CharacterPoolDialog::mark_added(const CampaignParty &campaign)
             }
         }
     }
+    for (unsigned index = 0; index < saved_.size(); ++index)
+    {
+        if (std::ranges::find(campaign.state().roster, saved_[index].identity,
+                              &PartyMember::creation_source) != campaign.state().roster.end())
+        {
+            pool_added_.push_back(static_cast<unsigned>(pool_.size()) + index);
+        }
+    }
 }
 
 void CharacterPoolDialog::select(std::int64_t index)
 {
-    if (index < 0 || static_cast<std::size_t>(index) >= pool_.size())
+    if (index < 0 || static_cast<std::size_t>(index) >= pool_.size() + saved_.size())
     {
         return;
     }
     pool_index_ = static_cast<unsigned>(index);
-    const auto &character = pool_[pool_index_];
+    const bool saved = pool_index_ >= pool_.size();
+    const auto &character =
+        saved ? saved_[pool_index_ - pool_.size()].record.member.character : pool_[pool_index_];
     if (const auto crew = original::buck_rogers_record_of(character.creation_data().rules_data))
     {
         const auto body =
@@ -180,7 +274,9 @@ void CharacterPoolDialog::select(std::int64_t index)
     const bool added =
         std::find(pool_added_.begin(), pool_added_.end(), pool_index_) != pool_added_.end();
     const bool full = !campaign_().has_room_for_player_character();
-    required_node<Button>(*this, "Add").set_disabled(added || full);
+    auto &add = required_node<Button>(*this, "Add");
+    add.set_text(i18n::text(saved ? N_("Import character") : N_("Add to party")));
+    add.set_disabled(added || full);
     auto &status = required_node<Label>(*this, "Status");
     const auto game = original::game_of(campaign_().identity());
     if (added || full)
@@ -188,6 +284,10 @@ void CharacterPoolDialog::select(std::int64_t index)
         status.set_text(
             i18n::text(added ? N_("Already added. Use Rejoin party for a reserved member.")
                              : i18n::party_full_reason(campaign_())));
+    }
+    else if (saved)
+    {
+        status.set_text(i18n::text(N_("Saved to the Character Pool.")));
     }
     else if (is_buck_rogers(game))
     {
@@ -266,12 +366,20 @@ void CharacterPoolDialog::add()
         {
             return;
         }
-        (void)add_pool_member(campaign_(), pool_.at(pool_index_), pool_index_,
-                              [&](MemberId id)
-                              {
-                                  outfit_for_game(campaign_(), id,
-                                                  game_rules_files(application_settings(*this)));
-                              });
+        if (pool_index_ >= pool_.size())
+        {
+            const auto &entry = saved_.at(pool_index_ - pool_.size());
+            import_pooled_character(campaign_(), entry.record, entry.identity);
+        }
+        else
+        {
+            (void)add_pool_member(
+                campaign_(), pool_.at(pool_index_), pool_index_,
+                [&](MemberId id)
+                {
+                    outfit_for_game(campaign_(), id, game_rules_files(application_settings(*this)));
+                });
+        }
         pool_added_.push_back(pool_index_);
         member_added_();
         select(pool_index_);
