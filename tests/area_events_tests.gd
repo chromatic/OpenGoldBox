@@ -110,22 +110,18 @@ func at_treasure() -> bool:
 # the first item and the second member the next, each with Enter, and both must
 # then carry them; the party leaves the rest behind, Leave asking first.
 func take_treasure() -> String:
-	var list: ItemList = town().get_node("%Choices")
 	var table: Tree = town().get_node("%LootItems")
-	var combat_loot := table.is_visible_in_tree()
-	var count: int = table.call("item_count") if combat_loot else list.item_count
+	var count: int = table.call("item_count")
 	var taken := []
 	for slot in range(mini(2, count)):
 		var row: Button = town().get_node("%PartyList/Rows/Member" + str(slot))
 		row.pressed.emit()
 		await settle()
-		list = town().get_node("%Choices")
-		var item: String = table.get_root().get_child(0).get_text(0) if combat_loot else list.get_item_text(0)
-		var before: int = table.call("item_count") if combat_loot else list.item_count
-		if combat_loot: table.call("select_row", 0)
-		else: list.select(0)
+		var item: String = table.get_root().get_child(0).get_text(0)
+		var before: int = table.call("item_count")
+		table.call("select_row", 0)
 		await press("CampaignTown/%Continue")
-		var left: int = table.call("item_count") if combat_loot else list.item_count
+		var left: int = table.call("item_count")
 		# A refused item stays in the pile and the game reports why.
 		if dialogue().contains("Too heavy to carry") or dialogue().contains("Inventory is full"):
 			if left != before:
@@ -136,7 +132,7 @@ func take_treasure() -> String:
 			bug("a treasure item is not taken", item + ": " + dialogue().right(160))
 	# What is left is counted before leaving: once the treasure is left, the
 	# list may hold the next menu (a street group met as the script goes on).
-	var left_behind: int = table.call("item_count") if combat_loot else list.item_count
+	var left_behind: int = table.call("item_count")
 	await press("CampaignTown/%LeaveShop")
 	if left_behind > 0:
 		if not at_treasure() or not dialogue().begins_with("There is still treasure here"):

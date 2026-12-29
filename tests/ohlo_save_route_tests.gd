@@ -122,11 +122,12 @@ func visit_ohlo(wanted: String) -> Array:
         if (town().get_node("%LeaveShop") as Button).is_visible_in_tree():
             # Ohlo's reward lies in a treasure: the selected member takes all
             # of it, then the party leaves.
-            while choices.item_count > 0:
-                var before := choices.item_count
-                choices.select(0)
+            var loot: Tree = town().get_node("%LootItems")
+            while loot.call("item_count") > 0:
+                var before: int = loot.call("item_count")
+                loot.call("select_row", 0)
                 await press("CampaignTown/%Continue")
-                if choices.item_count == before: break
+                if loot.call("item_count") == before: break
             await press("CampaignTown/%LeaveShop")
             if (town().get_node("%LeaveShop") as Button).is_visible_in_tree():
                 await press("CampaignTown/%LeaveShop")

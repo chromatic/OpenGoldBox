@@ -133,6 +133,10 @@ func select_row(position: int) -> void:
     scroll_to_item(row)
 
 
+func select_item_index(index: int) -> void:
+    select_row(_order.find(index))
+
+
 func selected_index() -> int:
     var row := get_selected()
     var column := get_selected_column()

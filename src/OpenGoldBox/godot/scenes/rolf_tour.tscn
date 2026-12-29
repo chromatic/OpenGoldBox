@@ -673,6 +673,12 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"LabelGoldText19"
 
+[node name="LootDescription" type="RichTextLabel" parent="Layout/Page/Body/Main/DialogueBounds/DialogueRows/Heading"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"RichTextLabelDialogueText18"
+
 [node name="Dialogue" type="RichTextLabel" parent="Layout/Page/Body/Main/DialogueBounds/DialogueRows/Heading"]
 unique_name_in_owner = true
 layout_mode = 2

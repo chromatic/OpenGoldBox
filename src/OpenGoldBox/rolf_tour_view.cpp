@@ -938,11 +938,8 @@ void RolfTourView::next()
     }
     else if (s.phase == TourPhase::treasure)
     {
-        const auto item =
-            dax_session().collecting_combat_loot()
-                ? static_cast<std::int64_t>(
-                      required_node<Control>(*this, "%LootItems").call("selected_index"))
-                : (selected.is_empty() ? -1 : selected[0]);
+        const auto item = static_cast<std::int64_t>(
+            required_node<Control>(*this, "%LootItems").call("selected_index"));
         take_treasure(item);
     }
     else if (s.phase == TourPhase::awaiting_input)
@@ -3923,9 +3920,8 @@ void RolfTourView::refresh()
     const bool faulted = !loaded || s.phase == TourPhase::faulted;
     const bool treasure = loaded && s.phase == TourPhase::treasure;
     const bool combat_loot = treasure && dax() && dax()->collecting_combat_loot();
-    const bool loot_available = combat_loot && !dax()->treasure_pile().empty();
-    // A treasure's pile is listed and chosen from as a shop's stock is.
-    const bool shopping = loaded && (s.phase == TourPhase::shopping || treasure);
+    const bool loot_available = treasure && !dax_session().treasure_pile().empty();
+    const bool in_shop = loaded && s.phase == TourPhase::shopping;
     const bool answer = loaded && s.phase == TourPhase::awaiting_input;
     const bool multiple = waiting && s.choices.size() > 1;
     const bool reading = waiting || answer || fight_waits_on_picture_;
@@ -3998,7 +3994,7 @@ void RolfTourView::refresh()
     }
     required_node<Label>(*this, "%Speaker")
         .set_text(faulted           ? i18n::text(N_("Unable to continue"))
-                  : shopping        ? i18n::text(N_("Shop / select an item"))
+                  : in_shop         ? i18n::text(N_("Shop / select an item"))
                   : s.tour_finished ? String()
                                     : i18n::text(N_("Rolf  /  Council guide")));
     if (treasure && campaign_ && campaign_->selected())
@@ -4012,7 +4008,7 @@ void RolfTourView::refresh()
                  {"capacity",
                   display_units::weight(campaign_->carrying_capacity(campaign_->selected()))}}));
     }
-    else if (shopping && campaign_ && campaign_->selected())
+    else if (in_shop && campaign_ && campaign_->selected())
     {
         const auto &buyer = campaign_->member(campaign_->selected());
         required_node<Label>(*this, "%Speaker")
@@ -4037,24 +4033,24 @@ void RolfTourView::refresh()
                              campaign_ ? campaign_->coin_rates() : opengold::srd_coin_rates);
     auto &continue_button = required_node<Button>(*this, "%Continue");
     continue_button.set_disabled(fight_waits_on_picture_ || approach_in_progress() ||
-                                 (!waiting && !shopping && !answer) ||
-                                 (combat_loot && (!loot_available || loot_search_)));
+                                 (!waiting && !in_shop && !treasure && !answer) ||
+                                 (treasure && (!loot_available || loot_search_)));
     continue_button.set_text(i18n::text(treasure   ? N_("Take")
-                                        : shopping ? N_("Buy")
+                                        : in_shop  ? N_("Buy")
                                         : multiple ? N_("Choose")
                                         : answer   ? N_("Submit")
                                                    : N_("Continue")));
     continue_button.set_meta("key_hint", s.phase == TourPhase::shopping ? "B" : "Enter");
     continue_button.set_visible(!completed);
     auto &progress = required_node<Label>(*this, "%Progress");
-    progress.set_visible(!combat_loot);
+    progress.set_visible(!treasure);
     required_node<Control>(*this, "%LootItems")
-        .set_tooltip_text(combat_loot ? i18n::text(N_("Tab or number keys: choose who takes"))
-                                      : String());
+        .set_tooltip_text(treasure ? i18n::text(N_("Tab or number keys: choose who takes"))
+                                   : String());
     progress.set_text(
         faulted                      ? i18n::text("Stopped")
         : treasure && campaign_      ? i18n::text(N_("Tab or number keys: choose who takes"))
-        : shopping && campaign_      ? i18n::text(N_("Tab or number keys: choose the buyer"))
+        : in_shop && campaign_       ? i18n::text(N_("Tab or number keys: choose the buyer"))
         : s.tour_finished || waiting ? String()
                                      : i18n::text("Following the guide"));
     auto &movement_note = required_node<Label>(*this, "%Movement");
@@ -4075,9 +4071,9 @@ void RolfTourView::refresh()
     required_node<Button>(*this, "%QuestItems").set_visible(dax() && dax()->can_view_quest_items());
     // Pressed while Search mode is on, whether the button or S turned it on.
     required_node<Button>(*this, "%Search").set_pressed_no_signal(s.searching);
-    required_node<Button>(*this, "%LeaveShop").set_visible(shopping);
-    required_node<Control>(*this, "%LootItems").set_visible(combat_loot);
-    required_node<Button>(*this, "%LootEligibleOnly").set_visible(loot_available);
+    required_node<Button>(*this, "%LeaveShop").set_visible(in_shop || treasure);
+    required_node<Control>(*this, "%LootItems").set_visible(treasure);
+    required_node<Button>(*this, "%LootEligibleOnly").set_visible(combat_loot && loot_available);
     auto &take_all = required_node<Button>(*this, "%TakeAll");
     take_all.set_visible(combat_loot);
     take_all.set_disabled(!loot_available || loot_search_);
@@ -4102,9 +4098,9 @@ void RolfTourView::refresh()
                         : s.number_input ? 6
                                          : 40);
     auto *choices = &required_node<ItemList>(*this, "%Choices");
-    choices->set_visible((shopping && !combat_loot) || multiple);
+    choices->set_visible(in_shop || multiple);
     fit_choice_columns();
-    if (combat_loot &&
+    if (treasure &&
         (displayed_ticket_ != s.continue_ticket || displayed_loot_leader_ != campaign_->leader()))
     {
         show_loot_items(displayed_ticket_ == s.continue_ticket);
@@ -4122,7 +4118,6 @@ void RolfTourView::refresh()
         }
     }
     // A shop's filter shows in a shop, and lists everything again in the next.
-    const bool in_shop = shopping && !treasure;
     // The campaign's native shop can appraise gems and jewelry.
     required_node<Button>(*this, "%Appraise").set_visible(in_shop && dax() && dax()->appraises());
     required_node<Control>(*this, "%FilterLabel").set_visible(in_shop);
@@ -4137,21 +4132,7 @@ void RolfTourView::refresh()
     {
         choices->clear();
         Array inventory_rows;
-        if (combat_loot)
-        {
-            // The treasure table owns loot selection in this state.
-        }
-        else if (treasure)
-        {
-            // Detect Magic marks the magic items, as the original's lists did.
-            const bool sensing = campaign_ && campaign_->detecting_magic();
-            for (const auto &item : dax_session().treasure_pile())
-            {
-                const bool sensed = sensing && opengold::por::is_magic(item.stored);
-                choices->add_item((sensed ? String("* ") : String()) + i18n::text(item.label()));
-            }
-        }
-        else if (shopping)
+        if (in_shop)
         {
             // ItemList fills each row left to right, so give it the sorted stock directly.
             shop_rows_.clear();
@@ -4225,7 +4206,7 @@ void RolfTourView::refresh()
         {
             choices->select(0);
         }
-        if ((shopping && !combat_loot) || multiple)
+        if (in_shop || multiple)
         {
             choices->grab_focus();
         }
@@ -4240,73 +4221,57 @@ void RolfTourView::refresh()
     // shop, else what the purse cannot pay for in yellow, else armor or a
     // shield that would not raise the member's Armor Class in gray. All are
     // drawn again whenever another member is chosen.
-    String loot_color_note;
-    if (shopping && campaign_ && campaign_->selected())
+    if (in_shop && campaign_ && campaign_->selected())
     {
         const auto chosen = campaign_->selected();
         const auto name = member_name(chosen);
-        const auto &listed = treasure ? dax_session().treasure_pile() : dax_session().shop_stock();
+        const auto &stock = dax_session().shop_stock();
         const auto purse = campaign_->shop_balance();
-        for (int row = 0; row < choices->get_item_count() && row < static_cast<int>(listed.size());
+        for (int row = 0; row < choices->get_item_count() && row < static_cast<int>(stock.size());
              ++row)
         {
-            const auto index = treasure ? static_cast<std::size_t>(row)
-                                        : shop_rows_.at(static_cast<std::size_t>(row));
-            const auto &item = listed[index];
-            // The theme's shop_item_* colors: dark red for an item the chosen
-            // member cannot use fully, yellow for one the purse cannot pay for,
-            // gray for armor or a shield that would not raise its Armor Class.
+            const auto index = shop_rows_.at(static_cast<std::size_t>(row));
+            const auto &item = stock[index];
             Color color;
             String guidance;
             const bool usable = campaign_->can_use(chosen, item);
             if (!usable)
             {
                 color = get_theme_color("shop_item_unusable", "OpenGoldPalette");
-                if (treasure)
-                {
-                    loot_color_note = i18n::format(
-                        N_("Dark red: {name} is not trained to use it, or cannot use it."),
-                        {{"name", name}});
-                }
-                else
-                {
-                    guidance =
-                        i18n::format(N_("This item is not usable by {name}."), {{"name", name}});
-                }
+                guidance = i18n::format(N_("This item is not usable by {name}."), {{"name", name}});
             }
-            else if (!treasure && dax_session().shop_price(index) > purse)
+            else if (dax_session().shop_price(index) > purse)
             {
                 color = get_theme_color("shop_item_unaffordable", "OpenGoldPalette");
                 guidance = i18n::text(N_("The party cannot afford this item."));
             }
-            else if (!treasure && campaign_->adds_no_armor_class(chosen, item))
+            else if (campaign_->adds_no_armor_class(chosen, item))
             {
                 color = get_theme_color("shop_item_no_gain", "OpenGoldPalette");
                 guidance =
                     i18n::format(N_("No Armor Class improvement for {name}."), {{"name", name}});
             }
             choices->set_item_custom_fg_color(row, color);
-            if (!treasure)
+            auto hover =
+                shop_item_hover(campaign_->preview(chosen, item), i18n::text(item.label()), name,
+                                shop_amount(*campaign_, dax_session().shop_price(index)));
+            if (!guidance.is_empty())
             {
-                auto hover =
-                    shop_item_hover(campaign_->preview(chosen, item), i18n::text(item.label()),
-                                    name, shop_amount(*campaign_, dax_session().shop_price(index)));
-                if (!guidance.is_empty())
-                {
-                    hover += "\n" + guidance;
-                }
-                choices->set_item_tooltip(row, hover);
-                choices->set_item_metadata(row, usable ? Variant{} : Variant{guidance});
+                hover += "\n" + guidance;
             }
+            choices->set_item_tooltip(row, hover);
+            choices->set_item_metadata(row, usable ? Variant{} : Variant{guidance});
         }
     }
     auto &dialogue_box = required_node<Node>(*this, "%DialogueBounds");
     dialogue_box.call("show_mode",
-                      shopping                               ? "shopping"
+                      in_shop                                ? "shopping"
                       : multiple && !fight_waits_on_picture_ ? "multiple"
                       : answer                               ? "answer"
                                                              : "normal",
-                      in_shop || combat_loot);
+                      in_shop || treasure,
+                      treasure && !combat_loot ? rest_notice(resource + "/dialogue", s.dialogue)
+                                               : String());
     if (treasure)
     {
         // Show the current warning or pickup, with any auto-equip results.
@@ -4325,16 +4290,9 @@ void RolfTourView::refresh()
                                    campaign_ ? campaign_->coin_rates() : opengold::srd_coin_rates);
             }
         }
-        // The dark red note follows the coins or the prompt, not a take or
-        // a warning.
-        if (line.is_empty() || (!treasure_leave_warned_ && treasure_notice_.is_empty()))
-        {
-            const auto lead = line.is_empty() ? i18n::text(N_("Choose what to take.")) : line;
-            line = loot_color_note.is_empty() ? lead : lead + String("  ") + loot_color_note;
-        }
-        passage = line;
+        passage = line.is_empty() ? i18n::text(N_("Choose what to take.")) : line;
     }
-    else if (shopping)
+    else if (in_shop)
     {
         if (s.shop_purchase && campaign_)
         {

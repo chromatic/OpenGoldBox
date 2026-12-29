@@ -1,6 +1,6 @@
 extends MarginContainer
 
-# Shops and post-combat loot put their scrollback below the main layout. A scripted decision
+# Shops and loot put their scrollback below the main layout. A scripted decision
 # borrows the same choice list and button inside its own modal.
 @export var height := 232.0
 @export var shop_height := 312.0
@@ -16,6 +16,7 @@ var _choosing := false
 var _reading_height_limit := INF
 
 @onready var _dialogue: RichTextLabel = %Dialogue
+@onready var _loot_description: RichTextLabel = %LootDescription
 @onready var _choices: ItemList = %Choices
 @onready var _choice_headings: Control = %ChoiceColumnTitles
 @onready var _loot: Tree = %LootItems
@@ -37,10 +38,12 @@ func _ready() -> void:
     _modal.window_input.connect(_modal_input)
     _choices.resized.connect(_fit_service_stock, CONNECT_DEFERRED)
     _loot.resized.connect(_fit_service_stock, CONNECT_DEFERRED)
+    _loot_description.resized.connect(_fit_loot_description, CONNECT_DEFERRED)
+    _loot_description.theme_changed.connect(_fit_loot_description, CONNECT_DEFERRED)
     _fit_text()
 
 
-func show_mode(mode: String, service_log := false) -> void:
+func show_mode(mode: String, service_log := false, loot_description := "") -> void:
     var shopping := mode == "shopping"
     var text_parent: Control = _service_log.get_node("TextBounds") if service_log else _heading
     if _dialogue.get_parent() != text_parent:
@@ -49,6 +52,10 @@ func show_mode(mode: String, service_log := false) -> void:
             _choices.custom_minimum_size.y = 0
             _loot.custom_minimum_size.y = 88
     _service_log.visible = service_log
+    if _loot_description.text != loot_description:
+        _loot_description.text = loot_description
+    _loot_description.visible = not loot_description.is_empty()
+    _fit_loot_description.call_deferred()
     (_service_log.get_parent().get_node("Body") as Control).size_flags_vertical = \
         SIZE_FILL if service_log else SIZE_EXPAND_FILL
     size_flags_vertical = SIZE_FILL if service_log else SIZE_EXPAND_FILL
@@ -87,6 +94,12 @@ func _fit_text() -> void:
     else:
         _dialogue.custom_minimum_size.y = maxf(36 if _shopping else 0, ceilf(line_height) + 4)
     _fit_height()
+
+
+func _fit_loot_description() -> void:
+    if _loot_description.visible:
+        var maximum := get_viewport_rect().size.y * 0.18
+        _loot_description.custom_minimum_size.y = minf(_loot_description.get_content_height() + 4, maximum)
 
 
 func _fit_service_stock() -> void:

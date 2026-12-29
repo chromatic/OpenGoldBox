@@ -61,13 +61,41 @@ func enter_room() -> void:
     require(false, "Stepping into the north-west room opens its treasure: " + passage())
 
 
-func select_item(list: ItemList, name: String) -> void:
-    for index in list.item_count:
-        if list.get_item_text(index).to_lower().contains(name):
-            await click(list, list.get_item_rect(index).get_center())
-            require(list.is_selected(index), "The player selected " + name)
-            return
+func select_item(grid: Tree, name: String) -> void:
+    for row in grid.get_root().get_children():
+        for column in range(0, grid.columns, 2):
+            if row.get_text(column).to_lower().contains(name):
+                await click(grid, grid.get_item_area_rect(row, column + 1).get_center())
+                require(grid.get_selected() == row and grid.get_selected_column() == column,
+                    "Clicking the value selects the associated item")
+                return
     require(false, "The pile contains " + name)
+
+
+func count(grid: Tree) -> int:
+    return grid.call("item_count")
+
+
+func check_layout(grid: Tree, take: Button) -> void:
+    var description := town().get_node("%LootDescription") as RichTextLabel
+    require(description != null and description.is_visible_in_tree()
+        and description.text.to_lower().contains("treasure room"),
+        "The description from the room is visible above the shared grid")
+    require(description.size.y >= description.get_content_height(), "The room description fits: %d px in %s"
+        % [description.get_content_height(), description.size])
+    require(grid.is_visible_in_tree() and grid.get_root().get_child_count() <= 2,
+        "The two-item pile uses the shared item and value grid")
+    var viewport := root.get_visible_rect()
+    require(viewport.encloses(take.get_global_rect()), "Take stays in reach")
+    require(grid.size.y <= viewport.size.y * 0.22, "The small pile leaves room for dialogue")
+    require(not town().get_node("%TakeAll").is_visible_in_tree(),
+        "The room keeps its single-item pickup controls")
+
+
+func check_layout_after_pickup() -> void:
+    var description: RichTextLabel = town().get_node("%LootDescription")
+    require(description.is_visible_in_tree() and description.text.to_lower().contains("treasure room"),
+        "Pickup feedback leaves the room description readable")
 
 
 func inventory_count(slot: int, name: String) -> int:
@@ -96,27 +124,41 @@ func run_checks() -> void:
     await press("PartyPanel/ActionRow2/Explore")
     await enter_room()
 
-    var list: ItemList = town().get_node("%Choices")
+    var grid: Tree = town().get_node("%LootItems")
     var take: Button = town().get_node("%Continue")
-    require(list.item_count == 2, "The original cache contains a short bow and arrows")
+    require(grid.is_visible_in_tree() and not town().get_node("%Choices").is_visible_in_tree(),
+        "Exploration treasure uses the same grid as post-combat loot")
+    require(count(grid) == 2, "The original cache contains a short bow and arrows")
     require(take.tooltip_text.contains("Enter"), "Take advertises Enter")
+    var display := root.get_node("DisplayLayout")
+    for percent in [100, 200]:
+        require(display.set_text_size(percent), "Set the loot text size")
+        await settle(12)
+        check_layout(grid, take)
+    grid.call("select_row", 0)
+    grid.grab_focus()
+    var first: int = grid.call("selected_index")
+    INPUT.tap(root, KEY_RIGHT)
+    await settle()
+    require(grid.call("selected_index") != first, "Right selects the next item across the row")
     for attempt in [[KEY_2, "Inventory is full"], [KEY_3, "Too heavy to carry"]]:
         INPUT.tap(root, attempt[0])
         await settle()
-        await select_item(list, "short")
+        await select_item(grid, "short")
         await click(take, take.size / 2)
-        require(list.item_count == 2, "A refused pickup leaves the pile intact")
+        require(count(grid) == 2, "A refused pickup leaves the pile intact")
         require(passage().contains(attempt[1]), "The reason is visible: " + passage())
 
     INPUT.tap(root, KEY_1)
     await settle()
-    await select_item(list, "short")
+    await select_item(grid, "short")
     await click(take, take.size / 2)
-    require(list.item_count == 1 and passage().contains("Arden takes"), "Take gives Arden the bow")
-    await select_item(list, "arrow")
+    require(count(grid) == 1 and passage().contains("Arden takes"), "Take gives Arden the bow")
+    await select_item(grid, "arrow")
     INPUT.tap(root, KEY_ENTER)
     await settle()
-    require(list.item_count == 0 and passage().contains("Arden takes"), "Enter gives Arden the arrows")
+    require(count(grid) == 0 and passage().contains("Arden takes"), "Enter gives Arden the arrows")
+    check_layout_after_pickup()
     await press("CampaignTown/%LeaveShop")
     require(not town().get_node("%Forward").disabled, "Leaving resumes the room's script and exploration")
     require(await inventory_count(0, "short") == 1, "Arden received one bow")
