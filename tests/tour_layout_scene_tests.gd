@@ -260,7 +260,7 @@ func run_checks() -> void:
             if button.focus_mode == Control.FOCUS_NONE or not window.encloses(bounds) or previous.intersects(bounds):
                 return fail("The inventory's %s control is unreachable at %s" % [control, dimensions])
             previous = bounds
-        if not inventory.get_node("%Trade") is MenuButton:
+        if not inventory.get_node("%TradePopup") is PopupPanel or not inventory.get_node("%TradeRecipients") is ItemList:
             return fail("Trade needs its recipient menu")
         if dimensions == Vector2i(1120, 800):
             inventory.hide()

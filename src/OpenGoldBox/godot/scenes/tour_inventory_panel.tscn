@@ -68,13 +68,20 @@ layout_mode = 2
 text = "Join"
 metadata/key_hint = "J"
 
-[node name="Trade" type="MenuButton" parent="Margin/Rows/OriginalActions"]
+[node name="Trade" type="Button" parent="Margin/Rows/OriginalActions"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 36)
 layout_mode = 2
-flat = false
 text = "Trade"
 metadata/key_hint = "T"
+
+[node name="TradePopup" type="PopupPanel" parent="."]
+unique_name_in_owner = true
+visible = false
+
+[node name="TradeRecipients" type="ItemList" parent="TradePopup"]
+unique_name_in_owner = true
+theme_type_variation = &"ItemListText18"
 
 [node name="Buttons" type="HFlowContainer" parent="Margin/Rows"]
 layout_mode = 2

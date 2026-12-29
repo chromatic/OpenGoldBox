@@ -35,6 +35,7 @@
 #include "opengold/scroll_key.h"
 #include "opengold/ua_session.h"
 #include "godot_path.h"
+#include "godot_keys.h"
 #include "godot_text.h"
 #include "guarded_handlers.h"
 #include "godot_sound_output.h"
@@ -51,8 +52,6 @@
 #include <godot_cpp/classes/color_rect.hpp>
 #include <godot_cpp/classes/option_button.hpp>
 #include <godot_cpp/classes/range.hpp>
-#include <godot_cpp/classes/menu_button.hpp>
-#include <godot_cpp/classes/popup_menu.hpp>
 #include <godot_cpp/classes/font.hpp>
 #include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/classes/image.hpp>
@@ -66,6 +65,7 @@
 #include <godot_cpp/classes/resource_loader.hpp>
 #include <godot_cpp/classes/rich_text_label.hpp>
 #include <godot_cpp/classes/scroll_container.hpp>
+#include <godot_cpp/classes/style_box.hpp>
 #include <godot_cpp/classes/video_stream.hpp>
 #include <godot_cpp/classes/texture_rect.hpp>
 #include <godot_cpp/classes/video_stream_player.hpp>
@@ -624,9 +624,15 @@ void RolfTourView::prepare_view()
         .connect("pressed", presentation::guarded(this, &RolfTourView::change_stack).bind(true));
     required_node<Button>(*this, "InventoryPanel/%Join")
         .connect("pressed", presentation::guarded(this, &RolfTourView::change_stack).bind(false));
-    required_node<MenuButton>(*this, "InventoryPanel/%Trade")
-        .get_popup()
-        ->connect("id_pressed", presentation::guarded(this, &RolfTourView::trade_item_to));
+    required_node<Button>(*this, "InventoryPanel/%Trade")
+        .connect("pressed", presentation::guarded(this, &RolfTourView::open_trade_menu));
+    required_node<Window>(*this, "InventoryPanel/%TradePopup")
+        .connect("window_input", presentation::guarded(this, &RolfTourView::trade_popup_input));
+    auto &recipients = required_node<ItemList>(*this, "InventoryPanel/%TradeRecipients");
+    recipients.connect("item_clicked",
+                       presentation::guarded(this, &RolfTourView::trade_recipient_clicked));
+    recipients.connect("item_activated",
+                       presentation::guarded(this, &RolfTourView::trade_recipient_chosen));
     required_node<Button>(*this, "InventoryPanel/%Identify")
         .connect("pressed", presentation::guarded(this, &RolfTourView::identify_item));
     required_node<Button>(*this, "InventoryPanel/%CastIdentify")
@@ -1729,24 +1735,13 @@ void RolfTourView::refresh_inventory()
     const bool design = campaign_->rule_module().plays_original_records() && played_design();
     required_node<Control>(*this, "InventoryPanel/%OriginalActions").set_visible(native || design);
     required_node<Button>(*this, "InventoryPanel/%Halve").set_visible(native);
-    required_node<MenuButton>(*this, "InventoryPanel/%Trade").set_visible(native);
+    required_node<Button>(*this, "InventoryPanel/%Trade").set_visible(native);
     if (design)
     {
         required_node<Button>(*this, "InventoryPanel/%Join").set_disabled(true);
     }
     if (native)
     {
-        auto &trade = required_node<MenuButton>(*this, "InventoryPanel/%Trade");
-        auto &menu = *trade.get_popup();
-        menu.clear();
-        for (unsigned slot = 0; slot < campaign_->state().slots.size(); ++slot)
-        {
-            const auto id = campaign_->state().slots[slot];
-            if (id && id != m.id)
-            {
-                menu.add_item(member_name(id), slot);
-            }
-        }
         for (const char *path :
              {"InventoryPanel/%Halve", "InventoryPanel/%Join", "InventoryPanel/%Trade"})
         {
@@ -1856,9 +1851,8 @@ void RolfTourView::inventory_selected(std::int64_t index)
         const bool joins_stack = dax() && stack;
         required_node<Button>(*this, "InventoryPanel/%Join")
             .set_disabled(!joins_scrolls && !joins_stack);
-        auto &trade = required_node<MenuButton>(*this, "InventoryPanel/%Trade");
-        trade.set_disabled(!trade.get_popup()->get_item_count() ||
-                           !campaign_->can_trade_item(m.id, item.id));
+        required_node<Button>(*this, "InventoryPanel/%Trade")
+            .set_disabled(occupied_slots().size() < 2 || !campaign_->can_trade_item(m.id, item.id));
     }
     // The Manual and some potions are used outside combat (MAGIC-3), and a
     // scroll whose spell the member can read or copy now (MAGIC-6).
@@ -1943,6 +1937,95 @@ void RolfTourView::change_stack(bool halve)
     catch (const std::exception &e)
     {
         required_node<Label>(*this, "InventoryPanel/%Status").set_text(i18n::text(e.what()));
+    }
+}
+
+void RolfTourView::open_trade_menu()
+{
+    auto &trade = required_node<Button>(*this, "InventoryPanel/%Trade");
+    if (!trade.is_visible_in_tree() || trade.is_disabled())
+    {
+        return;
+    }
+    auto &recipients = required_node<ItemList>(*this, "InventoryPanel/%TradeRecipients");
+    auto &popup = required_node<Window>(*this, "InventoryPanel/%TradePopup");
+    const auto donor = inventory_holder();
+    const auto definition =
+        opengold::rules_definition(campaign_->member(donor), picked_inventory_item().item);
+    const auto font = recipients.get_theme_font("font");
+    const auto font_size = recipients.get_theme_font_size("font_size");
+    const auto frame = recipients.get_theme_stylebox("panel")->get_minimum_size();
+    const auto unusable = get_theme_color("shop_item_unusable", "OpenGoldPalette");
+    const auto anchor = trade.get_global_rect();
+    auto width = anchor.size.x;
+    recipients.clear();
+    // Slots keep the displayed front rank before the rear rank.
+    for (const auto slot : occupied_slots())
+    {
+        const auto id = campaign_->state().slots[slot];
+        if (id == donor)
+        {
+            continue;
+        }
+        const auto name = member_name(id);
+        const auto row = recipients.add_item(name);
+        recipients.set_item_metadata(row, static_cast<std::int64_t>(slot));
+        if (!campaign_->rule_module().can_use_item(campaign_->member(id).character.sheet(),
+                                                   definition))
+        {
+            recipients.set_item_custom_fg_color(row, unusable);
+        }
+        const Vector2 label =
+            font->call("get_string_size", name, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size);
+        width = std::max(width, label.x + frame.x + 24);
+    }
+    if (recipients.get_item_count() == 0)
+    {
+        return;
+    }
+    const auto viewport = get_viewport_rect();
+    const auto row_height =
+        std::ceil(font->get_height(font_size)) + recipients.get_theme_constant("v_separation");
+    const Vector2 size = Vector2(width, frame.y + row_height * recipients.get_item_count())
+                             .min(viewport.size)
+                             .ceil();
+    const Vector2 below = anchor.position + Vector2(0, anchor.size.y);
+    const Vector2 origin = below.clamp(viewport.position, viewport.get_end() - size);
+    popup.set_size(Vector2i(size));
+    popup.set_position(Vector2i(origin));
+    popup.popup();
+    recipients.select(0);
+    recipients.grab_focus();
+}
+
+void RolfTourView::trade_popup_input(const Ref<InputEvent> &event)
+{
+    if (presentation::escape_pressed(event))
+    {
+        auto &popup = required_node<Window>(*this, "InventoryPanel/%TradePopup");
+        popup.set_input_as_handled();
+        popup.hide();
+    }
+}
+
+void RolfTourView::trade_recipient_clicked(std::int64_t row, Vector2, std::int64_t button)
+{
+    if (button == MouseButton::MOUSE_BUTTON_LEFT)
+    {
+        trade_recipient_chosen(row);
+    }
+}
+
+void RolfTourView::trade_recipient_chosen(std::int64_t row)
+{
+    auto &popup = required_node<Window>(*this, "InventoryPanel/%TradePopup");
+    const auto &recipients = required_node<ItemList>(*this, "InventoryPanel/%TradeRecipients");
+    if (popup.is_visible() && row >= 0 && row < recipients.get_item_count())
+    {
+        const auto slot =
+            static_cast<std::int64_t>(recipients.get_item_metadata(static_cast<std::int32_t>(row)));
+        popup.hide();
+        trade_item_to(slot);
     }
 }
 
@@ -2882,8 +2965,7 @@ void RolfTourView::respond_to_input(const Ref<InputEvent> &event)
         return;
     }
     const bool inventory_open = required_node<Control>(*this, "InventoryPanel").is_visible();
-    if (inventory_open &&
-        required_node<MenuButton>(*this, "InventoryPanel/%Trade").get_popup()->is_visible())
+    if (inventory_open && required_node<Window>(*this, "InventoryPanel/%TradePopup").is_visible())
     {
         return;
     }
@@ -2966,14 +3048,7 @@ void RolfTourView::respond_to_input(const Ref<InputEvent> &event)
             auto &button = required_node<Button>(*this, binding->second);
             if (button.is_visible_in_tree() && !button.is_disabled())
             {
-                if (auto *trade = Object::cast_to<MenuButton>(&button))
-                {
-                    trade->show_popup();
-                }
-                else
-                {
-                    button.emit_signal("pressed");
-                }
+                button.emit_signal("pressed");
             }
             get_viewport()->set_input_as_handled();
         }

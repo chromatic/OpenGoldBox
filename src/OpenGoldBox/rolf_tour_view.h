@@ -548,6 +548,10 @@ class RolfTourView : public godot::Control
     void inventory_strategy_selected(std::int64_t index);
     void equip_item(bool equip, bool swap);
     void change_stack(bool halve);
+    void open_trade_menu();
+    void trade_popup_input(const godot::Ref<godot::InputEvent> &event);
+    void trade_recipient_clicked(std::int64_t row, godot::Vector2 position, std::int64_t button);
+    void trade_recipient_chosen(std::int64_t row);
     void trade_item_to(std::int64_t slot);
 
     // The row selected in the inventory list with a copy of its item: a

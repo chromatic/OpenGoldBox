@@ -1,6 +1,7 @@
 extends "save_fixture.gd"
 
 const SLOT := "Original inventory control test"
+const EXPLORATION_INPUT := preload("exploration_test_input.gd")
 var fixture_dir := ""
 var game := ""
 var scribe := false
@@ -107,19 +108,13 @@ func run_checks() -> void:
     await press(panel.get_node("%Halve"))
     items.select(1)
     items.item_selected.emit(1)
-    var trade: MenuButton = panel.get_node("%Trade")
-    require(not trade.disabled and trade.is_visible_in_tree(), "The Trade recipient menu is available")
-    trade.show_popup()
-    await settle()
-    var menu := trade.get_popup()
+    var menu: ItemList = await open_trade(panel)
     require(menu.item_count == 1, "The only other active member is offered")
-    menu.hide()
-    await settle()
-    require(items.item_count == 2, "Cancel retains both stacks with the donor")
-    trade.show_popup()
-    await settle()
-    menu.id_pressed.emit(menu.get_item_id(0))
-    menu.hide()
+    await cancel_trade(panel)
+    require(not panel.get_node("%TradePopup").visible and items.item_count == 2,
+        "Cancel closes the recipient list and retains both stacks with the donor")
+    menu = await open_trade(panel)
+    EXPLORATION_INPUT.tap(panel.get_node("%TradePopup"), KEY_ENTER)
     await settle()
     require(items.item_count == 1 and items.get_item_text(0).contains("3"), "Only the selected two units leave the donor")
     await press(panel.get_node("%Close"))
@@ -150,6 +145,10 @@ func check_shop_trade(town: Node, rows: Node) -> void:
     var items: ItemList = panel.get_node("%Items")
     var mage: Button = rows.get_node("Member2")
     var unarmored_ac := int(mage.get_node("ArmorClass").text.trim_prefix("AC "))
+    rows.get_node("Member0").emit_signal("inventory_requested")
+    await settle()
+    await check_recipient_colors(panel, items, rows)
+    await press(panel.get_node("%Close"))
     for enabled in [false, true]:
         var option := 0 if enabled else 1
         auto_equip.select(option)
@@ -185,17 +184,59 @@ func bracers_row(items: ItemList) -> int:
     var rows: Array = items.get("_rows")
     return rows.find_custom(func(row: PackedStringArray) -> bool: return row[0] == "Bracers AC 6 x1")
 
+func open_trade(panel: Control) -> ItemList:
+    var trade: Button = panel.get_node("%Trade")
+    require(not trade.disabled and trade.is_visible_in_tree(), "Trade is available")
+    EXPLORATION_INPUT.tap(root, KEY_T)
+    await settle()
+    require(panel.get_node("%TradePopup").visible, "T opens the Trade recipient list")
+    return panel.get_node("%TradeRecipients")
+
+func cancel_trade(panel: Control) -> void:
+    var popup: Window = panel.get_node("%TradePopup")
+    var escape := InputEventKey.new()
+    escape.keycode = KEY_ESCAPE
+    escape.pressed = true
+    popup.window_input.emit(escape)
+    await settle()
+    require(not popup.visible, "Escape closes the recipient list")
+
+func check_recipient_colors(panel: Control, items: ItemList, rows: Node) -> void:
+    var sword := -1
+    for row in items.item_count:
+        if items.get_item_text(row).contains("Long Sword"):
+            sword = row
+            break
+    require(sword >= 0, "The donor has a longsword")
+    for row in [sword, bracers_row(items)]:
+        require(row >= 0, "The donor has the selected item")
+        items.select(row)
+        items.item_selected.emit(row)
+        var menu: ItemList = await open_trade(panel)
+        var unusable := panel.get_theme_color("shop_item_unusable", "OpenGoldPalette")
+        require(menu.item_count == 2, "Both of the other party members are offered")
+        for index in menu.item_count:
+            var slot := index + 1
+            var card: Button = rows.get_node("Member%d" % slot)
+            require(menu.get_item_metadata(index) == slot and menu.get_item_text(index) == card.get_node("Name").text,
+                "Trade recipients follow front-rank to rear-rank slot order")
+        require(not menu.get_item_custom_fg_color(0).is_equal_approx(unusable),
+            "The first recipient can use both items even with a full pack")
+        var color := menu.get_item_custom_fg_color(1)
+        require(color.is_equal_approx(unusable) == (row == sword),
+            "The rear-rank magic-user is red for the sword and normal for the bracers: %s uses %s (red %s)" %
+            [items.get_item_text(row), color, unusable])
+        await cancel_trade(panel)
+
 func trade_bracers(panel: Control, items: ItemList, row: int, recipient_slot: int) -> void:
     items.select(row)
     items.item_selected.emit(row)
-    var trade: MenuButton = panel.get_node("%Trade")
-    require(not trade.disabled, "Trade is available for carried bracers")
-    trade.show_popup()
-    await settle()
-    var menu := trade.get_popup()
-    require(menu.get_item_index(recipient_slot) >= 0, "The recipient is offered in the Trade menu")
-    menu.id_pressed.emit(recipient_slot)
-    menu.hide()
+    var menu: ItemList = await open_trade(panel)
+    var target := range(menu.item_count).find_custom(func(index: int) -> bool:
+        return menu.get_item_metadata(index) == recipient_slot)
+    require(target >= 0, "The recipient is offered in the Trade list")
+    menu.select(target)
+    EXPLORATION_INPUT.tap(panel.get_node("%TradePopup"), KEY_ENTER)
     await settle()
 
 func choice_for(actions: OptionButton, entry: String) -> int:

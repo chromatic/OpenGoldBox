@@ -666,6 +666,9 @@ void write_shop_trade_fixture(const std::filesystem::path &folder,
     filler.stored.stored_name = "Pack filler";
     filler.stored.write_item_fields();
     filler.base = world.resources()->item_templates.at(filler.stored.type);
+    auto sword = filler;
+    sword.stored.stored_name = "Long Sword";
+    party.take_item(donor, sword);
     for (unsigned index = 0; index < 16; ++index)
     {
         party.take_item(full_pack, filler);
