@@ -146,7 +146,12 @@ std::string encode_ai_encounter(const CampaignEncounter &encounter)
     out << "\noptions\t" << static_cast<int>(encounter.facing) << '\t'
         << static_cast<int>(encounter.surprise) << '\t' << encounter.distance << '\t'
         << encounter.party_resting << '\t' << encounter.morale << '\t' << encounter.champion << '\t'
-        << encounter.daylight << '\t' << encounter.mirror << '\n';
+        << encounter.daylight << '\t' << encounter.mirror;
+    if (encounter.no_magic)
+    {
+        out << '\t' << encounter.no_magic;
+    }
+    out << '\n';
     out << "turncoats";
     for (const auto id : encounter.turncoats)
     {
@@ -237,6 +242,8 @@ CampaignEncounter decode_ai_encounter(std::string_view text)
             encounter.champion = static_cast<rules::EntityId>(number(fields.at(6)));
             encounter.daylight = as_int(fields.at(7)) != 0;
             encounter.mirror = as_int(fields.at(8)) != 0;
+            // Earlier scenario files end the options at the arena flag.
+            encounter.no_magic = fields.size() > 9 && as_int(fields[9]) != 0;
         }
         else if (tag == "turncoats")
         {

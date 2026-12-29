@@ -101,6 +101,11 @@ void encounter_round_trip()
     check(marked.mirror && marked.turncoats == arena.turncoats && !decoded.mirror &&
               decoded.turncoats.empty(),
           "An arena duel and the members who turned on the party survive");
+    auto spell_ban = fight;
+    spell_ban.no_magic = true;
+    const auto restricted = decode_ai_encounter(encode_ai_encounter(spell_ban));
+    check(restricted.no_magic && !decoded.no_magic,
+          "A lizard keep replay keeps the spell ban and older open fights permit magic");
     const auto &bandit = decoded.enemies.front();
     check(bandit.id == 1000 && bandit.definition == "bandit" && bandit.name == "BANDIT 1" &&
               bandit.melee_weapon == "longsword" && bandit.ranged_weapon == "longbow" &&
