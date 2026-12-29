@@ -291,10 +291,9 @@ func check_fight() -> void:
 	require(quick_inventory != null and quick_inventory.visible and not dialog().visible
 		and quick_inventory.title == expected_inventory
 		and not combat().is_processing(), "I opens the selected member's inventory directly")
-	var items: Tree = quick_inventory.get_node("%Items")
-	require(items.columns == 4 and items.get_column_title(0) == "Item"
-		and items.get_column_title(1) == "Value" and items.get_column_title(2) == "Equipped"
-		and items.get_column_title(3) == "Weight", "Combat opens the same inventory column layout")
+	var items: ItemList = quick_inventory.get_node("Panel/%Items")
+	require(items.column_headings() == PackedStringArray(["Item", "Value", "Equipped", "Weight"]),
+		"Combat opens the same inventory column layout")
 	await tap(KEY_ESCAPE)
 	require(not quick_inventory.visible and not dialog().visible and combat().is_processing() == processing,
 		"Escape closes the shortcut inventory and resumes the fight")

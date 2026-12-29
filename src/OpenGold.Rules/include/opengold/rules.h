@@ -1618,6 +1618,18 @@ class CombatSession
         return {};
     }
 
+    [[nodiscard]] virtual bool can_change_pack(EntityId) const
+    {
+        return false;
+    }
+
+    // Install a validated edit of the acting character's pack without spending
+    // an attack. Rules that expose no pack edits leave the battle untouched.
+    virtual bool replace_party_inventory(EntityId, std::span<const CarriedEquipment>)
+    {
+        return false;
+    }
+
     // Preview the remaining movement range of a combatant, including one
     // selected outside its turn. Only legal_commands() can authorize a move.
     [[nodiscard]] virtual std::vector<Cell> movement_reach(EntityId actor) const = 0;

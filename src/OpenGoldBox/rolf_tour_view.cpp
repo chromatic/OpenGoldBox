@@ -1654,17 +1654,15 @@ opengold::MemberId RolfTourView::inventory_holder() const
 
 void RolfTourView::set_inventory_status(const String &message)
 {
-    auto &status = required_node<Label>(*this, "InventoryPanel/%Status");
-    status.set_text(message);
-    status.set_visible(!message.is_empty());
+    required_node<Control>(*this, "InventoryPanel").call("show_status", message);
 }
 
 void RolfTourView::refresh_inventory()
 {
     auto *items = &required_node<ItemList>(*this, "InventoryPanel/%Items");
-    items->clear();
     if (!inventory_holder())
     {
+        items->call("show_inventory_rows", Array());
         return;
     }
     const auto &m = campaign_->member(inventory_holder());
@@ -1695,7 +1693,6 @@ void RolfTourView::refresh_inventory()
             name = "* " + name;
             row["name"] = name;
         }
-        rows.push_back(row);
         auto accessible = (equipped ? i18n::text("Equipped / ") : String()) + name;
         if (shopping)
         {
@@ -1713,13 +1710,10 @@ void RolfTourView::refresh_inventory()
             accessible = i18n::format(N_("{item} / sells for {offer}"),
                                       {{"item", accessible}, {"offer", row["value"]}});
         }
-        items->add_item(accessible);
+        row["accessible"] = accessible;
+        rows.push_back(row);
     }
-    items->call("present", rows, colors);
-    if (items->get_item_count())
-    {
-        items->select(0);
-    }
+    items->call("show_inventory_rows", rows, colors);
     required_node<Button>(*this, "InventoryPanel/%Equip").set_disabled(!items->get_item_count());
     required_node<Button>(*this, "InventoryPanel/%Unequip").set_disabled(!items->get_item_count());
     const bool native = dax() && campaign_->rule_module().plays_original_records() &&

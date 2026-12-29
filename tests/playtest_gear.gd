@@ -91,13 +91,13 @@ func use_item(label: String) -> bool:
     combat().get_node("%Inventory").pressed.emit()
     await settle(3)
     var inventory: Window = combat().get_node("CombatGear")
-    var items: Tree = inventory.get_node("%Items")
-    for row in items.get_root().get_children():
-        var data: Dictionary = row.get_metadata(1)
-        if row.get_text(0).begins_with(label) or data.uses.any(func(use): return use.label == label):
-            inventory.call("select_inventory_id", row.get_metadata(0))
-            var button: Button = inventory.get_node("%Use")
-            (inventory.get_node("%Action") if button.disabled else button).pressed.emit()
+    var items: ItemList = inventory.get_node("Panel/%Items")
+    for row in items.item_count:
+        var data: Dictionary = items.get_item_metadata(row)
+        if String(data.name).begins_with(label) or data.uses.any(func(use): return use.label == label):
+            inventory.call("select_inventory_id", row.id)
+            var button: Button = inventory.get_node("Panel/%UseItem")
+            (inventory.get_node("Panel/%Equip") if button.disabled else button).pressed.emit()
             await settle(3)
             return prompt().contains("Selected: " + label + ".")
     inventory.call("close")

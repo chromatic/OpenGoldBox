@@ -910,6 +910,9 @@ class Session final : public rules::CombatSession
     [[nodiscard]] rules::Snapshot build_snapshot() const override;
     [[nodiscard]] std::vector<rules::Command> legal_commands() const override;
     [[nodiscard]] std::vector<rules::GearRefusal> gear_refusals() const override;
+    [[nodiscard]] bool can_change_pack(EntityId member) const override;
+    bool replace_party_inventory(EntityId member,
+                                 std::span<const rules::CarriedEquipment> pack) override;
     [[nodiscard]] std::vector<Cell> movement_reach(EntityId actor) const override;
     [[nodiscard]] std::vector<rules::MovePreview> move_previews() const override;
     [[nodiscard]] std::vector<Cell> movement_path(EntityId id, Cell destination) const override;

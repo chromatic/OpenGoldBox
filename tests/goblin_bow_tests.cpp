@@ -41,7 +41,7 @@ using test::TourAccess;
 
 constexpr auto pool = GoldBoxGame::pool_of_radiance;
 constexpr unsigned slums = 20;
-constexpr std::uint8_t long_bow = 43; // ITEMS
+constexpr std::uint8_t long_bow = 43, arrow_type = 73; // Pool of Radiance ITEMS
 constexpr std::string_view bow_leader = "MON2CHA.DAX:3", sword_leader = "MON2CHA.DAX:12";
 
 using Pixel = std::array<std::uint8_t, 4>;
@@ -315,13 +315,20 @@ void write_weapon_fixture(const std::filesystem::path &folder, const std::filesy
     party.set_appearance(id, appearance);
 
     const auto content = load_original_content(folder, pool);
-    const auto give = [&](std::uint8_t type)
+    const auto give = [&](std::uint8_t type, std::uint8_t quantity = 0)
     {
         std::array<std::uint8_t, 63> raw{};
         raw[46] = type;
         raw[55] = 30;
+        raw[57] = quantity;
         por::Equipment item;
         item.stored = por::decode_items(raw)->front();
+        if (type == arrow_type)
+        {
+            item.stored.magic_bonus = 1;
+            item.stored.stored_name = "Arrows +1";
+            item.stored.write_item_fields();
+        }
         item.base = content.item_types.at(type);
         party.take_item(id, item);
         return party.member(id).character.inventory().items().back().id;
@@ -329,7 +336,9 @@ void write_weapon_fixture(const std::filesystem::path &folder, const std::filesy
     const auto bow = give(long_bow);
     give(36); // Long sword.
     give(23); // Mace.
+    const auto arrows = give(arrow_type, 12);
     (void)party.equip(id, bow);
+    (void)party.equip(id, arrows);
 
     write_campaign_file(to / "player_weapons.ogs",
                         encode_campaign(party, &visit.town, campaign_asset_identity(folder)));
@@ -347,6 +356,46 @@ void write_weapon_fixture(const std::filesystem::path &folder, const std::filesy
                      static_cast<std::streamsize>(image.rgba.size()));
         check(static_cast<bool>(output), "Write the locally installed frame for the sprite check");
     }
+}
+
+void combat_pack_survives_victory(const std::filesystem::path &folder)
+{
+    auto party = new_party(folder, 1);
+    const auto id = party->state().slots[0];
+    auto content = load_original_content(folder, pool);
+    std::array<std::uint8_t, 63> raw{};
+    raw[46] = arrow_type;
+    raw[57] = 12;
+    por::Equipment ammo;
+    ammo.stored = por::decode_items(raw)->front();
+    ammo.stored.magic_bonus = 1;
+    ammo.stored.stored_name = "Arrows +1";
+    ammo.stored.write_item_fields();
+    ammo.base = content.item_types.at(ammo.stored.type);
+    party->take_item(id, ammo);
+    const auto arrows = party->member(id).character.inventory().items().back().id;
+    CombatDemo fight(original::rules_module(std::move(content)));
+    fight.campaign_party(party);
+    fight.encounter(fight_ahead(folder, before_the_sword_leader), 42);
+    for (unsigned step = 0; step < 50 && fight.combat().snapshot().actor != id; ++step)
+    {
+        const auto commands = fight.combat().legal_commands();
+        const auto next = std::ranges::find(commands, "quick", &rules::Command::verb);
+        check(next != commands.end() && fight.submit(*next), "Advance to the fighter's turn");
+    }
+    const auto quantity = [&]
+    {
+        const auto item = party->member(id).character.inventory().find(arrows);
+        return item ? item->get().quantity : 0u;
+    };
+    check(fight.change_pack(id, arrows, PackAction::halve) && quantity() == 6,
+          "Halving applies to the live combat pack");
+    check(fight.change_pack(id, arrows, PackAction::join) && quantity() == 12,
+          "Joining conserves combat ammunition");
+    check(fight.change_pack(id, arrows, PackAction::drop) && quantity() == 0,
+          "Drop removes the entire stack during the fight");
+    check(fight.sting_victory() && !party->in_combat() && quantity() == 0,
+          "The combat result cannot restore ammunition that was dropped");
 }
 
 // For the screen's check (goblin_bow.cmake): the party before each room.
@@ -393,6 +442,7 @@ int main()
         else
         {
             each_leader_shows_the_weapon_it_holds(folder);
+            combat_pack_survives_victory(folder);
         }
         std::cout << "Goblin bow checks passed.\n";
         return 0;

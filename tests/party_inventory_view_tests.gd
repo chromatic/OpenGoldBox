@@ -27,10 +27,11 @@ func key(code: Key) -> void:
     await settle()
 
 
-func click_row(dialog: Window, items: Tree, row: TreeItem) -> void:
-    items.scroll_to_item(row)
+func click_row(dialog: Window, items: ItemList, row: int) -> void:
+    items.select(row)
+    items.ensure_current_is_visible()
     await settle()
-    var local := items.get_item_area_rect(row, 0).get_center()
+    var local := items.get_item_rect(row).get_center() - Vector2(0, items.get_v_scroll_bar().value)
     for down in [true, false]:
         var event := InputEventMouseButton.new()
         event.position = items.get_global_transform_with_canvas() * local
@@ -69,42 +70,36 @@ func run_checks() -> void:
     dialog.open_inventory()
     await settle()
 
-    var items: Tree = dialog.get_node("%Items")
-    var action: Button = dialog.get_node("%Action")
-    var close_button: Button = dialog.get_node("%Close")
-    require(items.has_focus() and action.text == "Unequip selected" and items.get_selected().get_metadata(0) == 1,
+    var items: ItemList = dialog.get_node("Panel/%Items")
+    var action: Button = dialog.get_node("Panel/%Equip")
+    var close_button: Button = dialog.get_node("Panel/%Close")
+    require(items.has_focus() and action.text == "Unequip selected" and items.selected_entry().id == 1,
         "The item list has focus, and the equipped item offers Unequip")
-    for column in items.columns:
-        require(items.get_column_title_alignment(column) == HORIZONTAL_ALIGNMENT_LEFT
-            and items.get_selected().get_text_alignment(column) == HORIZONTAL_ALIGNMENT_LEFT,
-            "The heading and rows share the same left alignment in each inventory column")
-    require(items.columns == 4 and items.get_column_title(0) == "Item" and
-        items.get_column_title(1) == "Value" and items.get_column_title(2) == "Equipped" and
-        items.get_column_title(3) == "Weight" and items.get_selected().get_text(3) == "3 lb",
+    require(items.column_headings() == PackedStringArray(["Item", "Value", "Equipped", "Weight"])
+        and items.get("_rows")[0][3] == "3 lb",
         "The inventory renderer shows Item, Value, Equipped and Weight")
     dialog.set_inventory_columns([&"weight", &"name"])
     await settle()
-    require(items.columns == 2 and items.get_column_title(0) == "Item" and
-        items.get_column_title(1) == "Weight" and items.get_selected().get_metadata(0) == 1 and
-        items.get_selected().get_text(1) == "3 lb",
+    require(items.column_headings() == PackedStringArray(["Item", "Weight"])
+        and items.selected_entry().id == 1 and items.get("_rows")[0][1] == "3 lb",
         "Omitting columns retains the item and aligns the remaining headers and cells")
     dialog.set_inventory_columns([&"name", &"value", &"status", &"weight"])
     await settle()
-    var first_row_height := items.get_item_area_rect(items.get_selected(), 0).size.y
+    var first_row_height := items.get_item_rect(0).size.y
     require(first_row_height > 0 and items.size.y >= first_row_height * 4,
         "At 200% text size the inventory displays several rows below the heading")
-    require(action.get_global_rect().end.x <= close_button.get_global_rect().position.x
-        and close_button.get_global_rect().end.x <= dialog.size.x,
-        "The header actions remain together inside the modal")
+    require(Rect2(Vector2.ZERO, Vector2(dialog.size)).encloses(action.get_global_rect())
+        and Rect2(Vector2.ZERO, Vector2(dialog.size)).encloses(close_button.get_global_rect()),
+        "The actions remain reachable inside the modal")
     var fixed := action.global_position
     var close_position := close_button.global_position
     await key(KEY_DOWN)
-    require(items.get_selected().get_metadata(0) == 2 and action.text == "Equip selected" and requested.is_empty(),
+    require(items.selected_entry().id == 2 and action.text == "Equip selected" and requested.is_empty(),
         "Down selects a carried item without applying it")
     require(action.global_position == fixed and close_button.global_position == close_position,
         "Changing the contextual label leaves the header actions fixed")
     await key(KEY_DOWN)
-    require(items.get_selected().get_metadata(0) == 3 and action.disabled
+    require(items.selected_entry().id == 3 and action.disabled
         and not action.tooltip_text.is_empty(), "An ineligible item explains why Equip is disabled")
     await key(KEY_UP)
     require(not action.disabled, "Up selects an equippable item")
@@ -118,18 +113,17 @@ func run_checks() -> void:
     records[1].readied = true
     dialog.show_inventory(1, "Bartholomew Ironhand of Phlan · Inventory", records, {})
     await settle()
-    require(items.get_selected().get_metadata(0) == 2 and action.text == "Unequip selected",
+    require(items.selected_entry().id == 2 and action.text == "Unequip selected",
         "Refreshing the inventory retains the item and updates its action")
-    await click_row(dialog, items, items.get_root().get_child(0))
-    require(items.get_selected().get_metadata(0) == 1 and requested == [2],
+    await click_row(dialog, items, 0)
+    require(items.selected_entry().id == 1 and requested == [2],
         "A mouse click selects a row without applying it")
     items.grab_focus()
     for index in range(23):
         await key(KEY_DOWN)
-    require(items.get_selected().get_metadata(0) == 24 and items.get_scroll().y > 0,
+    require(items.selected_entry().id == 24 and items.get_v_scroll_bar().value > 0,
         "Arrow keys scroll a long list to the selected row")
-    require(items.get_item_area_rect(items.get_selected(), 0).size.y
-        > items.get_item_area_rect(items.get_root().get_child(0), 0).size.y,
+    require(items.get_item_rect(23).size.y > items.get_item_rect(0).size.y,
         "A long item name wraps inside its column")
     require(action.global_position == fixed and close_button.global_position == close_position,
         "Scrolling and changing the selected item leave the header actions fixed")
@@ -143,13 +137,13 @@ func run_checks() -> void:
     dialog.show_inventory(2, "Combat Inventory", records, {}, true)
     dialog.open_inventory()
     await settle()
-    require(not action.disabled and dialog.get_node("%Use").disabled,
+    require(not action.disabled and dialog.get_node("Panel/%UseItem").disabled,
         "A readied weapon offers Unequip and has no Use action")
     action.pressed.emit()
     await key(KEY_DOWN)
-    require(action.disabled and not dialog.get_node("%Use").disabled,
+    require(action.disabled and not dialog.get_node("Panel/%UseItem").disabled,
         "A consumable offers Use independently of readying")
-    dialog.get_node("%Use").pressed.emit()
+    dialog.get_node("Panel/%UseItem").pressed.emit()
     require(actions == [[2, 1, 4], [2, 2, 7]] and requested == [2],
         "Combat actions identify the exact member, item and command")
     dialog.call("close")

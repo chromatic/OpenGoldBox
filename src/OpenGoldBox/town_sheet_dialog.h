@@ -101,6 +101,8 @@ class TownSheetDialog : public godot::Window
                                          opengold::MemberId member);
     void refresh_combat_inventory(godot::Window &window, const CombatView &combat,
                                   opengold::MemberId member);
+    void combat_pack_action(std::int64_t member, std::int64_t item, std::int64_t action,
+                            bool from_record);
     void combat_inventory_action(std::int64_t member, std::int64_t item, std::int64_t index,
                                  bool from_record);
     std::function<void()> party_changed_;

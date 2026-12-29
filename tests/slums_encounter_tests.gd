@@ -324,11 +324,11 @@ func check_combat_record() -> void:
         "One left click opens the visible card's character")
     await press("TownSheet/Inventory")
     var inventory: Window = record.get_node("CombatInventory")
-    var item_tree: Tree = inventory.get_node("%Items")
-    require(inventory.visible and item_tree.get_root().get_child_count() > 0 and
-        not inventory.get_node("%Action").visible, "Combat inventory shows items with no equip controls")
-    require(inventory.get_node("%Status").text == tr("Equipment can be changed only on this member's own turn."),
-        "It says why another member's gear cannot be changed: " + inventory.get_node("%Status").text)
+    var items: ItemList = inventory.get_node("Panel/%Items")
+    require(inventory.visible and items.item_count > 0 and
+        not inventory.get_node("Panel/%Equip").visible, "Combat inventory shows items with no equip controls")
+    require(inventory.get_node("Panel/%Status").text == tr("Equipment can be changed only on this member's own turn."),
+        "It says why another member's gear cannot be changed: " + inventory.get_node("Panel/%Status").text)
     inventory.call("close")
     await press("TownSheet/Close")
     require(combat.is_processing_input() and not combat.is_processing(), "Closing the record restores combat input and processing")

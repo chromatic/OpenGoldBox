@@ -3114,27 +3114,24 @@ std::uint64_t CampaignParty::undo_shop_sale(const ShopSale &sale)
     return restored;
 }
 
-void CampaignParty::drop(MemberId id, std::uint64_t item)
+void CampaignParty::drop_member_item(PartyMember &holder, std::uint64_t item) const
 {
-    editable();
-    auto holder = member(id);
     const auto gear_before = equipped_definitions(holder);
     give_up_item(*rules_, holder, item);
     forget_spells_lost_with_gear(holder, gear_before);
-    edit(id) = std::move(holder);
 }
 
-std::uint64_t CampaignParty::halve_item(MemberId id, std::uint64_t item)
+namespace
 {
-    editable();
-    auto &member = edit(id);
-    auto holder = member;
+std::uint64_t halve_stack(PartyMember &holder, std::uint64_t item, const rules::RulesModule &rules,
+                          GoldBoxGame game)
+{
     auto inventory = holder.character.inventory();
     const auto found = inventory.find(item);
     const auto source = holder.item_sources.find(item);
-    if (!rules_->plays_original_records() || !found || source == holder.item_sources.end() ||
-        !source->second.stored.stack_size || source->second.stored.stack_size == 1 ||
-        inventory.items().size() >= pack_records)
+    if (!rules.plays_original_records() || !found || source == holder.item_sources.end() ||
+        !source->second.stored.stack_size || found->get().quantity < 2 ||
+        source->second.stored.stack_size == 1 || inventory.items().size() >= pack_records)
     {
         throw std::runtime_error("Cannot halve that item.");
     }
@@ -3183,7 +3180,7 @@ std::uint64_t CampaignParty::halve_item(MemberId id, std::uint64_t item)
         const auto row = [&](const por::Equipment &record)
         {
             // An individual scroll can hold three spell numbers; none is a charge.
-            return NewItem{item_definition(*rules_, record, game()), record.label(),
+            return NewItem{item_definition(rules, record, game), record.label(),
                            std::max<unsigned>(1, record.stored.stack_size), record.stored.type};
         };
         inventory.replace(item, row(retained));
@@ -3191,7 +3188,6 @@ std::uint64_t CampaignParty::halve_item(MemberId id, std::uint64_t item)
         bundle = std::move(retained);
         holder.item_sources.emplace(added, std::move(detached));
         holder.character.replace_inventory(std::move(inventory));
-        member = std::move(holder);
         return added;
     }
     auto other = source->second;
@@ -3203,7 +3199,25 @@ std::uint64_t CampaignParty::halve_item(MemberId id, std::uint64_t item)
     set_stack_size(holder, inventory, item, entry.quantity - half);
     set_stack_size(holder, inventory, added, half);
     holder.character.replace_inventory(std::move(inventory));
-    member = std::move(holder);
+    return added;
+}
+
+} // namespace
+
+void CampaignParty::drop(MemberId id, std::uint64_t item)
+{
+    editable();
+    auto holder = member(id);
+    drop_member_item(holder, item);
+    edit(id) = std::move(holder);
+}
+
+std::uint64_t CampaignParty::halve_item(MemberId id, std::uint64_t item)
+{
+    editable();
+    auto holder = member(id);
+    const auto added = halve_stack(holder, item, *rules_, game());
+    edit(id) = std::move(holder);
     return added;
 }
 
@@ -3411,10 +3425,10 @@ void CampaignParty::join_scrolls(MemberId id, std::uint64_t item,
     edit(id) = std::move(holder);
 }
 
-void CampaignParty::join_like_items(MemberId id, std::uint64_t item)
+namespace
 {
-    editable();
-    auto holder = member(id);
+void join_stacks(PartyMember &holder, std::uint64_t item, const rules::RulesModule &rules)
+{
     // The original joins a stack (its record's count above 0) whose charges
     // are fewer than two; potions and wands stay apart.
     const auto joinable = [&holder](std::uint64_t entry)
@@ -3428,12 +3442,11 @@ void CampaignParty::join_like_items(MemberId id, std::uint64_t item)
     {
         throw std::runtime_error("That cannot be joined");
     }
-    if (rules_->plays_original_records())
+    if (rules.plays_original_records())
     {
         auto inventory = holder.character.inventory();
-        join_native_stacks(holder, inventory, item, original::game_of(rules_->identity()));
+        join_native_stacks(holder, inventory, item, original::game_of(rules.identity()));
         holder.character.replace_inventory(std::move(inventory));
-        edit(id) = std::move(holder);
         return;
     }
     const auto like = selected->get();
@@ -3463,7 +3476,55 @@ void CampaignParty::join_like_items(MemberId id, std::uint64_t item)
     }
     inventory.set_quantity(kept, total);
     holder.character.replace_inventory(std::move(inventory));
+}
+
+} // namespace
+
+void CampaignParty::change_member_pack(PartyMember &holder, std::uint64_t item,
+                                       PackAction action) const
+{
+    switch (action)
+    {
+    case PackAction::drop:
+        drop_member_item(holder, item);
+        break;
+    case PackAction::halve:
+        (void)halve_stack(holder, item, *rules_, game());
+        break;
+    case PackAction::join:
+    {
+        const auto before = holder.character.inventory();
+        join_stacks(holder, item, *rules_);
+        if (std::ranges::equal(before.items(), holder.character.inventory().items()))
+        {
+            throw std::runtime_error("There are no similar items to join with.");
+        }
+        break;
+    }
+    }
+}
+
+void CampaignParty::join_like_items(MemberId id, std::uint64_t item)
+{
+    editable();
+    auto holder = member(id);
+    join_stacks(holder, item, *rules_);
     edit(id) = std::move(holder);
+}
+
+std::string CampaignParty::combat_pack_refusal(MemberId id, std::uint64_t item,
+                                               PackAction action) const
+{
+    try
+    {
+        auto holder = member(id);
+        change_member_pack(holder, item, action);
+        return {};
+    }
+    catch (const std::runtime_error &failure)
+    {
+        return failure.what();
+    }
 }
 
 CoinRates CampaignParty::coin_rates() const
@@ -6493,6 +6554,57 @@ void CampaignParty::restore(PartyState state)
     state_ = std::move(state);
 }
 
+namespace
+{
+std::vector<rules::CarriedEquipment> carried_equipment(const PartyMember &m)
+{
+    std::vector<rules::CarriedEquipment> inventory;
+    inventory.reserve(m.character.inventory().items().size());
+    for (const auto &item : m.character.inventory().items())
+    {
+        const auto equipped = std::find(m.equipped.begin(), m.equipped.end(), item.id);
+        inventory.push_back(
+            {item.id, rules_definition(m, item), item.quantity,
+             equipped == m.equipped.end() ? -1 : static_cast<int>(equipped - m.equipped.begin()),
+             item.name});
+        const auto source = m.item_sources.find(item.id);
+        if (source != m.item_sources.end())
+        {
+            for (const auto &child : source->second.bundle_scrolls)
+            {
+                por::Equipment record{.stored = child.stored,
+                                      .base = child.base,
+                                      .decoded_name = child.decoded_name,
+                                      .unidentified_name = child.unidentified_name};
+                inventory.back().linked_scrolls.push_back({por::original_item_key(child.stored),
+                                                           record.label(), child.stored.readied_raw,
+                                                           child.stored.stack_size});
+            }
+        }
+    }
+    return inventory;
+}
+} // namespace
+
+bool CampaignParty::change_combat_pack(rules::CombatSession &combat, MemberId id,
+                                       std::uint64_t item, PackAction action)
+{
+    if (!combat_ || !rules_->plays_original_records() || !combat.can_change_pack(id) ||
+        std::ranges::find(state_.slots, id) == state_.slots.end() || member(id).quick)
+    {
+        return false;
+    }
+    auto &member = edit(id);
+    auto holder = member;
+    change_member_pack(holder, item, action);
+    if (!combat.replace_party_inventory(id, carried_equipment(holder)))
+    {
+        return false;
+    }
+    member = std::move(holder);
+    return true;
+}
+
 std::vector<rules::Participant> CampaignParty::participants() const
 {
     std::vector<rules::Participant> result;
@@ -6526,29 +6638,7 @@ std::vector<rules::Participant> CampaignParty::participants() const
             {
                 result.back().npc_byte = static_cast<std::uint8_t>(0x80U | (m.morale / 2));
             }
-            for (const auto &item : m.character.inventory().items())
-            {
-                const auto equipped = std::find(m.equipped.begin(), m.equipped.end(), item.id);
-                result.back().inventory.push_back(
-                    {item.id, rules_definition(m, item), item.quantity,
-                     equipped == m.equipped.end() ? -1
-                                                  : static_cast<int>(equipped - m.equipped.begin()),
-                     item.name});
-                const auto source = m.item_sources.find(item.id);
-                if (source != m.item_sources.end())
-                {
-                    for (const auto &child : source->second.bundle_scrolls)
-                    {
-                        por::Equipment record{.stored = child.stored,
-                                              .base = child.base,
-                                              .decoded_name = child.decoded_name,
-                                              .unidentified_name = child.unidentified_name};
-                        result.back().inventory.back().linked_scrolls.push_back(
-                            {por::original_item_key(child.stored), record.label(),
-                             child.stored.readied_raw, child.stored.stack_size});
-                    }
-                }
-            }
+            result.back().inventory = carried_equipment(m);
         }
     }
     if (result.empty())

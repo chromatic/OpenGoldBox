@@ -115,6 +115,9 @@ layout_mode = 2
 text = "Use"
 metadata/button_key = "A"
 
+[node name="UseMenu" type="PopupMenu" parent="Margin/Rows/Buttons/UseItem"]
+unique_name_in_owner = true
+
 [node name="Sell" type="Button" parent="Margin/Rows/Buttons"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -149,3 +152,9 @@ text = "Auto-equip"
 [node name="AutoEquipStrategy" type="OptionButton" parent="Margin/Rows/Buttons/AutoEquipRow"]
 unique_name_in_owner = true
 layout_mode = 2
+
+
+[node name="DropConfirmation" type="ConfirmationDialog" parent="."]
+unique_name_in_owner = true
+title = "Drop"
+ok_button_text = "Drop"

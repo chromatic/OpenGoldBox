@@ -1969,8 +1969,7 @@ std::optional<rules::CombatantView> CombatView::inventory_state(rules::EntityId 
 
 std::vector<Command> CombatView::inventory_commands(rules::EntityId member) const
 {
-    if (movement_playback_ || before_projectile_impact_ || !demo_ || !demo_->has_combat() ||
-        member != demo_.snapshot().actor || quick_turn(demo_.snapshot()))
+    if (!inventory_action_blocker(member).is_empty())
     {
         return {};
     }
@@ -2010,11 +2009,11 @@ bool CombatView::changes_gear(const Command &command)
     return verb == "ready" || verb == "unready" || verb == "weapon_select" || verb == "doff_shield";
 }
 
-String CombatView::gear_refusal(rules::EntityId member, std::uint64_t inventory_id) const
+String CombatView::inventory_action_blocker(rules::EntityId member) const
 {
     if (!demo_ || !demo_->has_combat())
     {
-        return {};
+        return i18n::text(N_("Equipment can be changed only on this member's own turn."));
     }
     const auto &state = demo_.snapshot();
     if (state.actor != member)
@@ -2025,11 +2024,45 @@ String CombatView::gear_refusal(rules::EntityId member, std::uint64_t inventory_
     {
         return i18n::text(N_("Take control of the party to change equipment."));
     }
-    if (movement_playback_ || before_projectile_impact_ || state.reaction_pending ||
-        state.free_movement || state.area_targeting || state.spell_targeting ||
-        state.effect_targeting)
+    if (presenting_action() || inventory_target_ || state.reaction_pending || state.free_movement ||
+        state.area_targeting || state.spell_targeting || state.effect_targeting)
     {
         return i18n::text(N_("Finish the action under way before changing equipment."));
+    }
+    return {};
+}
+
+String CombatView::pack_action_refusal(rules::EntityId member, std::uint64_t item,
+                                       PackAction action) const
+{
+    if (const auto blocker = inventory_action_blocker(member); !blocker.is_empty())
+    {
+        return blocker;
+    }
+    if (!campaign_ || !demo_->combat().can_change_pack(member))
+    {
+        return i18n::text(N_("Equipment can be changed only on this member's own turn."));
+    }
+    const auto refusal = campaign_->combat_pack_refusal(member, item, action);
+    return refusal.empty() ? String() : i18n::text(refusal);
+}
+
+bool CombatView::change_pack(rules::EntityId member, std::uint64_t item, PackAction action)
+{
+    if (!pack_action_refusal(member, item, action).is_empty() ||
+        !demo_.change().change_pack(member, item, action))
+    {
+        return false;
+    }
+    refresh_units();
+    return true;
+}
+
+String CombatView::gear_refusal(rules::EntityId member, std::uint64_t inventory_id) const
+{
+    if (const auto blocker = inventory_action_blocker(member); !blocker.is_empty())
+    {
+        return blocker;
     }
     const auto refusals = demo_->combat().gear_refusals();
     const auto refusal =
@@ -2417,11 +2450,13 @@ void CombatView::open_member_inventory(EntityId member)
     // A demo or imported combat checkpoint may have no campaign member.
     // Show its carried weapons and any additional gear the rules offer.
     Array items;
+    const auto blocker = inventory_action_blocker(member);
     standalone_inventory_.clear();
     const auto append = [&](Dictionary line)
     {
         line["id"] = items.size() + 1;
         line["uses"] = Array();
+        line["reason"] = blocker;
         items.push_back(line);
         return line;
     };
@@ -2458,7 +2493,7 @@ void CombatView::open_member_inventory(EntityId member)
             }
         }
     }
-    if (state.actor == member && !quick_turn(state) && !showing_spell_resolution())
+    if (blocker.is_empty())
     {
         std::set<std::tuple<std::string, unsigned, std::uint64_t>> seen;
         for (const auto &command : demo_.legal_commands())
@@ -2539,6 +2574,10 @@ void CombatView::open_member_inventory(EntityId member)
     window.call("show_inventory", static_cast<std::int64_t>(member),
                 i18n::format(N_("{name} · Inventory"), {{"name", gs(unit->name)}}), items,
                 Dictionary(), true);
+    if (!blocker.is_empty())
+    {
+        window.call("show_status", blocker);
+    }
     window.call("open_inventory");
 }
 

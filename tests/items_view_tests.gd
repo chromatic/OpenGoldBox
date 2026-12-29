@@ -43,13 +43,15 @@ func inventory() -> Window:
     return current_scene.get_node("CombatGear")
 
 
-func item_row(label: String) -> TreeItem:
-    var items: Tree = inventory().get_node("%Items")
-    for row in items.get_root().get_children():
-        var data: Dictionary = row.get_metadata(1)
-        if row.get_text(0).contains(tr(label)) or data.uses.any(func(use): return use.label == tr(label)):
-            return row
-    return null
+func item_row(label: String) -> Dictionary:
+    var items: ItemList = inventory().get_node("Panel/%Items")
+    for row in items.item_count:
+        var data: Dictionary = items.get_item_metadata(row)
+        if String(data.name).contains(tr(label)) or data.uses.any(func(use): return use.label == tr(label)):
+            var found := data.duplicate()
+            found["row"] = row
+            return found
+    return {}
 
 
 func open_inventory(shortcut := false) -> void:
@@ -65,19 +67,19 @@ func use(label: String, shortcut := false) -> void:
     if not inventory().visible:
         await open_inventory(shortcut)
     var row := item_row(label)
-    require(row != null, label + " is listed in Inventory")
-    inventory().call("select_inventory_id", row.get_metadata(0))
+    require(not row.is_empty(), label + " is listed in Inventory")
+    inventory().call("select_inventory_id", row.id)
     if shortcut:
         await key(KEY_ENTER)
     else:
-        var button: Button = inventory().get_node("%Use")
-        (inventory().get_node("%Action") if button.disabled else button).pressed.emit()
+        var button: Button = inventory().get_node("Panel/%UseItem")
+        (inventory().get_node("Panel/%Equip") if button.disabled else button).pressed.emit()
         await settle()
 
 
-func click_item(window: Window, row: TreeItem, button: MouseButton, double := false) -> void:
-    var items: Tree = window.get_node("%Items")
-    var point := items.get_global_rect().position + items.get_item_area_rect(row, 0).get_center()
+func click_item(window: Window, row: int, button: MouseButton, double := false) -> void:
+    var items: ItemList = window.get_node("Panel/%Items")
+    var point := items.get_global_rect().position + items.get_item_rect(row).get_center() - Vector2(0, items.get_v_scroll_bar().value)
     for down in [true, false]:
         var event := InputEventMouseButton.new()
         event.button_index = button
@@ -103,30 +105,30 @@ func check_inventory_gestures() -> void:
     window.show_inventory(1, "Hero · Inventory", [gear, blocked, scroll], {}, true)
     window.open_inventory()
     await settle()
-    var items: Tree = window.get_node("%Items")
-    var heading: Label = window.get_node("%Heading")
+    var items: ItemList = window.get_node("Panel/%Items")
+    var heading: Label = window.get_node("Panel/%Header")
     var title_font := heading.get_theme_font("font") as FontVariation
     require(heading.text == "Hero · Inventory" and title_font and title_font.variation_embolden > 0,
         "The entire inventory heading is bold")
-    await click_item(window, items.get_root().get_child(0), MOUSE_BUTTON_RIGHT)
+    await click_item(window, 0, MOUSE_BUTTON_RIGHT)
     require(dispatched == [10], "Right-click dispatches exactly one unequip command")
     gear.merge({"status": "Carried", "readied": false, "ready_command": 11}, true)
     window.show_inventory(1, heading.text, [gear, blocked, scroll], {}, true)
     await settle()
-    await click_item(window, items.get_root().get_child(0), MOUSE_BUTTON_RIGHT)
-    await click_item(window, items.get_root().get_child(1), MOUSE_BUTTON_RIGHT)
-    require(dispatched == [10, 11] and window.get_node("%Action").disabled,
+    await click_item(window, 0, MOUSE_BUTTON_RIGHT)
+    await click_item(window, 1, MOUSE_BUTTON_RIGHT)
+    require(dispatched == [10, 11] and window.get_node("Panel/%Equip").disabled,
         "Repeated right-click toggles eligible gear and leaves cursed gear equipped")
-    await click_item(window, items.get_root().get_child(2), MOUSE_BUTTON_LEFT)
-    require(dispatched == [10, 11] and window.get_node("%Use").text == "Cast Fireball",
+    await click_item(window, 2, MOUSE_BUTTON_LEFT)
+    require(dispatched == [10, 11] and window.get_node("Panel/%UseItem").text == "Cast Fireball",
         "A single click selects the scroll and labels its available action")
-    await click_item(window, items.get_root().get_child(2), MOUSE_BUTTON_LEFT, true)
+    await click_item(window, 2, MOUSE_BUTTON_LEFT, true)
     require(dispatched == [10, 11, 30], "A single-spell scroll dispatches its cast directly")
     scroll.uses.append({"index": 31, "label": "Cast Hold Person"})
     window.show_inventory(1, heading.text, [gear, blocked, scroll], {}, true)
     await settle()
-    await click_item(window, items.get_root().get_child(2), MOUSE_BUTTON_LEFT, true)
-    var menu: PopupMenu = window.get_node("%UseMenu")
+    await click_item(window, 2, MOUSE_BUTTON_LEFT, true)
+    var menu: PopupMenu = window.get_node("Panel/%UseMenu")
     require(menu.visible and menu.item_count == 2 and dispatched == [10, 11, 30],
         "A multi-spell scroll opens the picker without spending either spell")
     menu.id_pressed.emit(31)
@@ -181,9 +183,9 @@ func run_checks() -> void:
             await load_fixture("gear-torch")
             await open_inventory()
             require(not current_scene.has_node("%ItemAction"), "The mixed Items dropdown is gone")
-            require(item_row("Torch attack") != null, "Torch attack is listed beside an adjacent troll")
+            require(not item_row("Torch attack").is_empty(), "Torch attack is listed beside an adjacent troll")
             var oil := item_row("Throw Oil")
-            require(oil != null and oil.get_text(0) == tr("{action} ({count} left)").format(
+            require(not oil.is_empty() and oil.name == tr("{action} ({count} left)").format(
                 {"action": tr("Throw Oil"), "count": 1}), "Flasks show how many are left")
             require(prompt().contains(tr("Move")), "Opening Inventory leaves the movement prompt")
             require(inventory().size.x < root.size.x and inventory().size.y < root.size.y,
@@ -191,6 +193,13 @@ func run_checks() -> void:
             inventory().call("close")
             await use("Torch attack", true)
             require(prompt() == tr("Selected: {action}. Click a highlighted creature.").format({"action": tr("Torch attack")}), "A targeted item asks for a creature: " + prompt())
+            await open_inventory()
+            require(inventory().get_node("Panel/%UseItem").disabled
+                and inventory().get_node("Panel/%Status").text.contains(
+                    tr("Finish the action under way before changing equipment.")),
+                "Inventory stays inspectable while a pending item action blocks gear changes")
+            inventory().call("close")
+            await settle()
             await key(KEY_ESCAPE)
             for i in range(40):
                 if prompt().contains(tr("Dodge")): break
@@ -200,7 +209,7 @@ func run_checks() -> void:
             await click(Vector2i(1, 3))
             require(prompt() == tr("It is not {name}'s turn.").format({"name": "Ally"}), "Clicking an ally shows it: " + prompt())
             await open_inventory()
-            require(inventory().title.contains("Ally") and inventory().get_node("%Use").disabled,
+            require(inventory().title.contains("Ally") and inventory().get_node("Panel/%UseItem").disabled,
                 "Inventory inspects the selected nonacting ally")
             inventory().call("close")
             await key(KEY_I)
@@ -218,21 +227,20 @@ func run_checks() -> void:
             require(prompt() == tr("Enemy turn"), "An enemy's turn says so even with an ally selected: " + prompt())
             await load_fixture("gear-magic")
             await open_inventory()
-            require(item_row("Potion of Healing") != null and item_row("Wand of Magic Missiles") != null,
+            require(not item_row("Potion of Healing").is_empty() and not item_row("Wand of Magic Missiles").is_empty(),
                 "Potions and a held wand are listed in Inventory")
             require(current_scene.get_node("%Log").get_parsed_text().find(tr("Potion of Healing")) < 0,
                 "Opening Inventory does not drink the potion")
-            var potion := item_row("Potion of Healing")
-            await click_item(inventory(), potion, MOUSE_BUTTON_LEFT)
-            require(inventory().visible and inventory().get_node("%Use").text ==
+            await click_item(inventory(), item_row("Potion of Healing").row, MOUSE_BUTTON_LEFT)
+            require(inventory().visible and inventory().get_node("Panel/%UseItem").text ==
                 tr("Drink {item}").format({"item": tr("Potion of Healing")}),
                 "One click selects the named drink action")
-            await click_item(inventory(), potion, MOUSE_BUTTON_LEFT, true)
+            await click_item(inventory(), item_row("Potion of Healing").row, MOUSE_BUTTON_LEFT, true)
             require(not inventory().visible, "Double-click drinks the potion immediately")
             require(current_scene.get_node("%Log").get_parsed_text().contains(tr("{name} uses the {item}.").format({"name": "Hero", "item": tr("Potion of Healing")})), "Use drinks the potion")
             await load_fixture("gear-bow")
             await open_inventory()
-            require(item_row("Shoot") == null, "A shield keeps the bow from being shot")
+            require(item_row("Shoot").is_empty(), "A shield keeps the bow from being shot")
             await use("Take off shield")
             require(current_scene.get_node("%Log").get_parsed_text().contains(
                 tr("{name} takes off a shield to use a bow.").format({"name": "Hero"})),

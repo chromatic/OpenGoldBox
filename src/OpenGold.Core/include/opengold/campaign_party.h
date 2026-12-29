@@ -327,6 +327,13 @@ using LootPlanner = std::function<std::vector<LootPickup>(const std::atomic_bool
 
 // One shared campaign value store. Sessions share this owner, never separate PCs.
 // While combat owns mutable vitals, roster/equipment/script mutations are barred.
+enum class PackAction
+{
+    drop,
+    halve,
+    join
+};
+
 class CampaignParty
 {
   public:
@@ -629,6 +636,10 @@ class CampaignParty
     [[nodiscard]] std::uint64_t undo_shop_sale(const ShopSale &sale);
     // Drop: the whole entry is gone for good, taken off first when equipped.
     // Throws, changing nothing, for a cursed item as sell() does.
+    [[nodiscard]] std::string combat_pack_refusal(MemberId id, std::uint64_t item,
+                                                  PackAction action) const;
+    bool change_combat_pack(rules::CombatSession &combat, MemberId id, std::uint64_t item,
+                            PackAction action);
     void drop(MemberId id, std::uint64_t item);
     // The original's JOIN (viewchar.pas, JoinItem): every other stack of the
     // member's like the item (the same record and name, a stack in the
@@ -1037,6 +1048,8 @@ class CampaignParty
     // After `member`'s readied gear was `gear_before`: the memorized spells it
     // no longer has slots for, forgotten as forget_spells_past_worn_slots
     // has it (a Ring of Wizardry taken off, sold, dropped or taken).
+    void drop_member_item(PartyMember &holder, std::uint64_t item) const;
+    void change_member_pack(PartyMember &holder, std::uint64_t item, PackAction action) const;
     void forget_spells_lost_with_gear(PartyMember &member,
                                       const std::vector<std::string> &gear_before) const;
     [[nodiscard]] bool under_bestowed_curse(const PartyMember &member) const;

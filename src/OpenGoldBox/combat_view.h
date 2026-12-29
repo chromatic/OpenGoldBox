@@ -47,6 +47,12 @@ class CombatView : public godot::Control
     [[nodiscard]] godot::Vector2i selected_character_cell() const;
     [[nodiscard]] std::optional<opengold::rules::CombatantView>
     inventory_state(opengold::rules::EntityId member) const;
+    [[nodiscard]] godot::String inventory_action_blocker(opengold::rules::EntityId member) const;
+    [[nodiscard]] godot::String pack_action_refusal(opengold::rules::EntityId member,
+                                                    std::uint64_t item,
+                                                    opengold::PackAction action) const;
+    bool change_pack(opengold::rules::EntityId member, std::uint64_t item,
+                     opengold::PackAction action);
     [[nodiscard]] std::vector<opengold::rules::Command>
     inventory_commands(opengold::rules::EntityId member) const;
     void use_inventory_command(const opengold::rules::Command &command);

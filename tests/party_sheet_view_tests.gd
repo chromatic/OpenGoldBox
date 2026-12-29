@@ -71,7 +71,7 @@ func open_inventory() -> Window:
 
 func check_strategy() -> void:
 	var dialog := await open_inventory()
-	var choice: OptionButton = dialog.get_node("%Strategy")
+	var choice: OptionButton = dialog.get_node("Panel/%AutoEquipStrategy")
 	require(choice.is_visible_in_tree() and choice.item_count == 2 and choice.selected == 0
 		and choice.get_item_text(1) == "Maximize damage", "Inventory offers the member's strategy")
 	choice.grab_focus(); await settle()
@@ -170,7 +170,8 @@ func run_checks() -> void:
 	require(text_sheet.visible and not page().visible and panel().get_node("Portrait").visible
 		and text_sheet.get_parsed_text().contains("Saving throw"), "An SRD member keeps the text sheet and the panel's portrait")
 	var srd_inventory := await open_inventory()
-	require(INVENTORY.items(srd_inventory).get_root() != null, "An SRD member uses the inventory modal")
+	require(srd_inventory.visible and INVENTORY.items(srd_inventory).column_headings()[0] == "Item",
+		"An SRD member uses the shared inventory modal, including when its pack is empty")
 	srd_inventory.close()
 
 	await press("PartyPanel/Load"); await open_slot(SLOT)
@@ -272,15 +273,15 @@ func run_checks() -> void:
 	# Selection and its context action stay in the modal while the sheet updates.
 	var dialog := await open_inventory()
 	var inventory := INVENTORY.items(dialog)
-	var action: Button = dialog.get_node("%Action")
+	var action: Button = dialog.get_node("Panel/%Equip")
 	inventory.grab_focus()
 	await tap(KEY_DOWN)
-	var chosen := inventory.get_selected()
-	require(chosen.get_text(0).begins_with("Short sword") and action.text == "Unequip selected",
+	var chosen: Dictionary = inventory.selected_entry()
+	require(String(chosen.name).begins_with("Short sword") and action.text == "Unequip selected",
 		"Down selects the equipped sword without changing it")
 	action.pressed.emit(); await settle()
 	require(not page().sheet_text().contains("THAC0 Short sword") and INVENTORY.rows(dialog)[1].begins_with("Short sword")
-		and action.text == "Equip selected" and inventory.get_selected().get_text(0).begins_with("Short sword"),
+		and action.text == "Equip selected" and String(inventory.selected_entry().name).begins_with("Short sword"),
 		"Unequip retains the selection and updates the sheet and contextual action")
 	action.pressed.emit(); await settle()
 	require(page().sheet_text() == sheet and INVENTORY.rows(dialog) == carried,

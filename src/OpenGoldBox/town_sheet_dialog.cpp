@@ -179,10 +179,13 @@ Window &TownSheetDialog::show_combat_inventory(Node &parent, CombatView &combat,
         auto inventory = presentation::instantiate_scene("res://scenes/party_inventory.tscn");
         inventory->set_name("CombatInventory");
         presentation::attach_child(parent, std::move(inventory));
-        required_node<Window>(parent, "CombatInventory")
-            .connect("combat_action_requested",
-                     presentation::guarded(this, &TownSheetDialog::combat_inventory_action)
-                         .bind(&parent == this));
+        auto &window = required_node<Window>(parent, "CombatInventory");
+        window.connect("combat_action_requested",
+                       presentation::guarded(this, &TownSheetDialog::combat_inventory_action)
+                           .bind(&parent == this));
+        window.connect("pack_action_requested",
+                       presentation::guarded(this, &TownSheetDialog::combat_pack_action)
+                           .bind(&parent == static_cast<Node *>(this)));
     }
     auto &inventory = required_node<Window>(parent, "CombatInventory");
     refresh_combat_inventory(inventory, combat, member);
@@ -197,6 +200,8 @@ void TownSheetDialog::refresh_combat_inventory(Window &inventory, const CombatVi
     const auto &member = campaign.member(member_id);
     const auto state = combat.inventory_state(member_id);
     const auto commands = combat.inventory_commands(member_id);
+    const bool manage_pack = state && campaign.rule_module().plays_original_records() &&
+                             !opengold::is_buck_rogers(campaign.game());
     Array items;
     const auto append_item = [&](Dictionary line, bool scroll = false)
     {
@@ -236,6 +241,17 @@ void TownSheetDialog::refresh_combat_inventory(Window &inventory, const CombatVi
         if (!line.has("ready_command"))
         {
             line["reason"] = combat.gear_refusal(member_id, static_cast<std::uint64_t>(id));
+        }
+        if (manage_pack)
+        {
+            Dictionary actions;
+            for (const auto action : {opengold::PackAction::drop, opengold::PackAction::halve,
+                                      opengold::PackAction::join})
+            {
+                actions[static_cast<int>(action)] =
+                    combat.pack_action_refusal(member_id, static_cast<std::uint64_t>(id), action);
+            }
+            line["pack_actions"] = actions;
         }
         items.push_back(line);
     };
@@ -279,7 +295,29 @@ void TownSheetDialog::refresh_combat_inventory(Window &inventory, const CombatVi
     inventory.call("show_inventory", static_cast<std::int64_t>(member_id),
                    i18n::format(N_("{name} · Inventory"),
                                 {{"name", String::utf8(member.character.sheet().name.c_str())}}),
-                   items, Dictionary(), true);
+                   items, Dictionary(), true, manage_pack);
+}
+
+void TownSheetDialog::combat_pack_action(std::int64_t member, std::int64_t item,
+                                         std::int64_t action, bool from_record)
+{
+    auto *combat = Object::cast_to<CombatView>(get_parent()->get_node_or_null("CampaignCombat"));
+    if (!combat || member <= 0 || item <= 0 ||
+        action < static_cast<int>(opengold::PackAction::drop) ||
+        action > static_cast<int>(opengold::PackAction::join))
+    {
+        return;
+    }
+    auto &inventory = required_node<Window>(from_record ? static_cast<Node &>(*this) : *combat,
+                                            "CombatInventory");
+    if (!inventory.is_visible())
+    {
+        return;
+    }
+    const auto id = static_cast<opengold::MemberId>(member);
+    combat->change_pack(id, static_cast<std::uint64_t>(item),
+                        static_cast<opengold::PackAction>(action));
+    refresh_combat_inventory(inventory, *combat, id);
 }
 
 void TownSheetDialog::combat_inventory_action(std::int64_t member, std::int64_t item,

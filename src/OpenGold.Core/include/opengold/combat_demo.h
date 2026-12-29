@@ -20,6 +20,7 @@ struct MonsterBundle;
 }
 
 class CampaignParty;
+enum class PackAction;
 
 // A bounded demonstration/campaign adapter. It depends on the rules interface,
 // never on a specific edition. The application supplies the selected module.
@@ -60,6 +61,7 @@ class CombatDemo
     [[nodiscard]] const std::vector<Image> &terrain_art() const;
 
     [[nodiscard]] const rules::CombatSession &combat() const;
+    bool change_pack(rules::EntityId member, std::uint64_t item, PackAction action);
     bool submit(const rules::Command &command);
     // The original's "Attack Ally", once the player says yes: the attacker's
     // own side loses every companion and every creature fighting beside it

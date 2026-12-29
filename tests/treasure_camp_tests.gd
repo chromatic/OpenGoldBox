@@ -151,14 +151,14 @@ func fight() -> Node:
 	return node("CampaignCombat")
 
 # Only the acting member can read either item in combat.
-func readable() -> Array[TreeItem]:
-	var found: Array[TreeItem] = []
+func readable() -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
 	var window: Window = fight().get_node("CombatInventory")
-	var items: Tree = window.get_node("%Items")
-	for row in items.get_root().get_children():
-		var data: Dictionary = row.get_metadata(1)
+	var items: ItemList = window.get_node("Panel/%Items")
+	for index in items.item_count:
+		var data: Dictionary = items.get_item_metadata(index)
 		if data.uses.any(func(action): return action.label == tr("Read")):
-			found.append(row)
+			found.append(data)
 	return found
 
 func open_acting_inventory() -> Window:
@@ -213,8 +213,8 @@ func read_in_a_fight() -> bool:
 		var documents := readable()
 		if not require(documents.size() == 2, "Reading takes no action: both documents can still be read"):
 			return false
-		inventory.call("select_inventory_id", documents[n].get_metadata(0))
-		await press("CampaignCombat/CombatInventory/%Use")
+		inventory.call("select_inventory_id", documents[n].id)
+		await press("CampaignCombat/CombatInventory/Panel/%UseItem")
 		var shows_map: bool = n == 1
 		if not require(page.visible and page.get_node("Rows/Map").visible == shows_map and page.get_node("Rows/Text").visible != shows_map,
 			"Use shows " + ("the map" if shows_map else "the lucky paper")):
@@ -228,20 +228,24 @@ func read_in_a_fight() -> bool:
 		await settle()
 	return true
 
-func gear_rows() -> Array[TreeItem]:
-	var items: Tree = fight().get_node("CombatInventory/%Items")
-	return items.get_root().get_children().slice(-4)
+func combat_items() -> ItemList:
+	return fight().get_node("CombatInventory/Panel/%Items")
 
 func readied_gear() -> Array:
-	return gear_rows().map(func(row: TreeItem) -> bool: return row.get_metadata(1).readied)
+	var items := combat_items()
+	var states := []
+	for index in range(items.item_count - 4, items.item_count):
+		states.append(items.get_item_metadata(index).readied)
+	return states
 
-func right_click(row: TreeItem) -> void:
-	var items: Tree = fight().get_node("CombatInventory/%Items")
-	items.scroll_to_item(row)
+func right_click(row: int) -> void:
+	var items := combat_items()
+	items.select(items.item_count - 4 + row)
+	items.ensure_current_is_visible()
 	await settle()
 	var event := InputEventMouseButton.new()
 	event.button_index = MOUSE_BUTTON_RIGHT
-	event.position = items.get_item_area_rect(row, 0).get_center()
+	event.position = items.get_item_rect(items.item_count - 4 + row).get_center() - Vector2(0, items.get_v_scroll_bar().value)
 	event.pressed = true
 	items.gui_input.emit(event)
 	await settle()
@@ -261,24 +265,24 @@ func swap_gear_in_a_fight() -> bool:
 	const BOW := 2
 	const CURSED := 3
 	var inventory := await open_acting_inventory()
-	var status: Label = inventory.get_node("%Status")
+	var status: Label = inventory.get_node("Panel/%Status")
 	if not require(readied_gear() == [true, true, false, false], "The fighter starts with weapon and shield: %s" % [readied_gear()]):
 		return false
 	var before := fighter_sprite()
-	await right_click(gear_rows()[BOW])
+	await right_click(BOW)
 	if not require(inventory.visible and readied_gear() == [false, false, true, false], "One right-click stows both for the bow: %s" % [readied_gear()]):
 		return false
 	if not require(fighter_sprite() != before, "The fighter's sprite holds the bow"):
 		return false
-	inventory.call("select_inventory_id", gear_rows()[BLADE].get_metadata(0))
-	await press("CampaignCombat/CombatInventory/%Action")
-	await right_click(gear_rows()[SHIELD])
+	inventory.call("select_inventory_id", combat_items().get_item_metadata(combat_items().item_count - 4 + BLADE).id)
+	await press("CampaignCombat/CombatInventory/Panel/%Equip")
+	await right_click(SHIELD)
 	if not require(readied_gear() == [true, true, false, false], "Equip and a right-click take weapon and shield back: %s" % [readied_gear()]):
 		return false
-	await right_click(gear_rows()[CURSED])
+	await right_click(CURSED)
 	if not require(readied_gear() == [false, true, false, true], "Another weapon leaves the shield in place: %s" % [readied_gear()]):
 		return false
-	await right_click(gear_rows()[BOW])
+	await right_click(BOW)
 	return require(readied_gear() == [false, true, false, true] and status.visible and status.text.contains("cursed"),
 		"The curse keeps every item where it is, and is named: %s, %s" % [readied_gear(), status.text])
 

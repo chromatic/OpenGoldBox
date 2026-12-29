@@ -3925,6 +3925,10 @@ int held_count(const CarriedItem &c, GoldBoxGame game)
     return std::max<int>(c.item.stack_size, 1);
 }
 
+std::optional<std::vector<Held>>
+decode_party_equipment(std::span<const rules::CarriedEquipment> pack,
+                       std::span<const por::ItemTemplate> item_types, GoldBoxGame game);
+
 void set_readied(Held &held, bool readied)
 {
     held.carried.item.readied_raw = readied ? 1 : 0;
@@ -9877,6 +9881,36 @@ std::vector<rules::GearRefusal> Session::gear_refusals() const
     return refusals;
 }
 
+bool Session::can_change_pack(EntityId member) const
+{
+    const auto *actor = find(member);
+    return outcome_ == rules::Outcome::ongoing && member == actor_ && actor && actor->record &&
+           !actor->ground && actor->side == Side::party && actor->able() && !actor->aiming &&
+           !actor->planning_cast && !forced_quick(*actor) && !may_continue_battle();
+}
+
+bool Session::replace_party_inventory(EntityId member,
+                                      std::span<const rules::CarriedEquipment> pack)
+{
+    if (!can_change_pack(member))
+    {
+        return false;
+    }
+    auto replacement = decode_party_equipment(pack, item_types_, game_);
+    if (!replacement)
+    {
+        return false;
+    }
+    auto &actor = *find(member);
+    const auto before = held_now(actor);
+    rework_gear(actor, before, std::move(*replacement));
+    actor.readied_changed = true;
+    move_origin_.reset();
+    ++revision_;
+    forget_snapshot();
+    return true;
+}
+
 bool Session::submit(const rules::Command &command)
 {
     const auto legal = legal_commands();
@@ -10262,9 +10296,59 @@ void take_counts(Fighter &f, const std::vector<rules::CarriedEquipment> &invento
     }
 }
 
-// What a party member readies from in the fight: its record and the items it
-// carries, each with its count, the readied in the order its profile has
-// them. One with a readied item of no original record readies nothing.
+std::optional<std::vector<Held>>
+decode_party_equipment(std::span<const rules::CarriedEquipment> pack,
+                       std::span<const por::ItemTemplate> item_types, GoldBoxGame game)
+{
+    std::vector<Held> held;
+    for (const auto &carried : pack)
+    {
+        const auto item = por::item_of_original_key(carried.definition);
+        if (!item || item->type >= item_types.size())
+        {
+            if (carried.equipment_index >= 0)
+            {
+                return std::nullopt;
+            }
+            continue;
+        }
+        Held h{{*item, item_types[item->type]}, carried.inventory_id, carried.name};
+        for (const auto &child : carried.linked_scrolls)
+        {
+            auto raw = por::item_of_original_key(child.definition);
+            if (item->type != 73 || !raw || (raw->type != 39 && raw->type != 40) ||
+                raw->type >= item_types.size() || child.readied > 255 || child.quantity > 255)
+            {
+                throw std::runtime_error("Invalid scroll bundle");
+            }
+            raw->raw[52] = raw->readied_raw = static_cast<std::uint8_t>(child.readied);
+            raw->raw[57] = raw->stack_size = static_cast<std::uint8_t>(child.quantity);
+            h.linked_scrolls.push_back({{*raw, item_types[raw->type]}, child.name});
+        }
+        // A hammer an earlier fight conjured goes as its spell does.
+        h.conjured = is_spiritual_hammer(*item, game);
+        const auto count = static_cast<int>(carried.quantity);
+        if (count > 0 && !original_scroll_type(game, item->type, h.carried.type.worn_location) &&
+            item->effect_codes[1] > 0 && item->effect_codes[2] < 0x80 && item->effect_codes[0] > 0)
+        {
+            h.carried.item.raw[60] = h.carried.item.effect_codes[0] =
+                static_cast<std::uint8_t>(count);
+        }
+        else if ((count > 1 || item->stack_size > 0) && held_count(h.carried, game) != count &&
+                 !original_scroll_type(game, item->type, h.carried.type.worn_location))
+        {
+            h.carried.item.stack_size = static_cast<std::uint8_t>(count);
+            h.carried.item.raw[57] = h.carried.item.stack_size;
+        }
+        set_readied(h, carried.equipment_index >= 0);
+        h.readied_order = carried.equipment_index;
+        h.start_count = held_count(h.carried, game);
+        held.push_back(std::move(h));
+    }
+    return held;
+}
+
+// What a party member readies from in the fight: its record and carried items.
 void take_gear(Fighter &f, const rules::Participant &p, const Content &content)
 {
     auto record = decode_fight_record(p.character_record);
@@ -10272,45 +10356,12 @@ void take_gear(Fighter &f, const rules::Participant &p, const Content &content)
     {
         return;
     }
-    std::vector<Held> held;
-    for (const auto &carried : p.inventory)
+    auto decoded = decode_party_equipment(p.inventory, content.item_types, content.game);
+    if (!decoded)
     {
-        const auto item = por::item_of_original_key(carried.definition);
-        if (!item || item->type >= content.item_types.size())
-        {
-            if (carried.equipment_index >= 0)
-            {
-                return;
-            }
-            continue;
-        }
-        Held h{{*item, content.item_types[item->type]}, carried.inventory_id, carried.name};
-        for (const auto &child : carried.linked_scrolls)
-        {
-            auto raw = por::item_of_original_key(child.definition);
-            if (item->type != 73 || !raw || (raw->type != 39 && raw->type != 40) ||
-                raw->type >= content.item_types.size() || child.readied > 255 ||
-                child.quantity > 255)
-            {
-                throw std::runtime_error("Invalid scroll bundle");
-            }
-            raw->raw[52] = raw->readied_raw = static_cast<std::uint8_t>(child.readied);
-            raw->raw[57] = raw->stack_size = static_cast<std::uint8_t>(child.quantity);
-            h.linked_scrolls.push_back({{*raw, content.item_types[raw->type]}, child.name});
-        }
-        // A hammer an earlier fight conjured goes as its spell does.
-        h.conjured = is_spiritual_hammer(*item, content.game);
-        const auto count = static_cast<int>(carried.quantity);
-        if (count > 1 && held_count(h.carried, content.game) != count)
-        {
-            h.carried.item.stack_size = static_cast<std::uint8_t>(count);
-            h.carried.item.raw[57] = h.carried.item.stack_size;
-        }
-        set_readied(h, carried.equipment_index >= 0);
-        h.readied_order = carried.equipment_index;
-        h.start_count = held_count(h.carried, content.game);
-        held.push_back(std::move(h));
+        return;
     }
+    auto held = std::move(*decoded);
     std::vector<int> order;
     for (std::size_t at = 0; at < held.size(); ++at)
     {

@@ -1075,7 +1075,7 @@ void CharacterCreationView::equipment_art_check()
             require(modal.is_visible(), "The selected member inventory did not open");
         }
         modal.call("select_inventory_id", static_cast<std::int64_t>(item));
-        auto &action = required_node<Button>(modal, "%Action");
+        auto &action = required_node<Button>(modal, "Panel/%Equip");
         require(action.get_text() == i18n::text(equip ? "Equip selected" : "Unequip selected"),
                 "Inventory contextual action is incorrect");
         action.emit_signal("pressed");
@@ -2010,8 +2010,7 @@ void CharacterCreationView::party_check()
         press("PartyPanel/InventoryAction");
         if (campaign_->member(campaign_->selected()).equipped.empty())
         {
-            required_node<Button>(*this,
-                                  "PartyPanel/InventoryModal/Margin/Rows/Header/Buttons/Action")
+            required_node<Button>(*this, "PartyPanel/InventoryModal/Panel/%Equip")
                 .emit_signal("pressed");
         }
         required_node<Window>(*this, "PartyPanel/InventoryModal").call("close");

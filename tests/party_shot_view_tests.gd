@@ -16,13 +16,13 @@ func open_gear(combat: Node) -> Window:
     combat.get_node("%Inventory").pressed.emit()
     return combat.get_node("CombatGear")
 
-func shoot_row(gear: Window) -> TreeItem:
-    var tree: Tree = gear.get_node("%Items")
-    for row in tree.get_root().get_children():
-        var data: Dictionary = row.get_metadata(1)
+func shoot_row(gear: Window) -> Dictionary:
+    var tree: ItemList = gear.get_node("Panel/%Items")
+    for row in tree.item_count:
+        var data: Dictionary = tree.get_item_metadata(row)
         if data.uses.any(func(action): return action.label == "Shoot"):
-            return row
-    return null
+            return data
+    return {}
 
 func check() -> void:
     root.size = Vector2i(1920, 1080)
@@ -40,7 +40,7 @@ func check() -> void:
     var gear := open_gear(combat)
     await settle()
     var row := shoot_row(gear)
-    require(row != null, "The Rogue can shoot its carried bow")
+    require(not row.is_empty(), "The Rogue can shoot its carried bow")
     combat.set_process(false)
     var id: int = -1
     var shown: Dictionary = combat.weapon_sets_shown()
@@ -50,8 +50,8 @@ func check() -> void:
     var enemy := Vector2i(-1, -1)
     for actor in combat.battlefield_visuals()["actors"]:
         if not actor.get("party", false): enemy = actor["cell"]
-    gear.call("select_inventory_id", row.get_metadata(0))
-    gear.get_node("%Use").pressed.emit()
+    gear.call("select_inventory_id", row.id)
+    gear.get_node("Panel/%UseItem").pressed.emit()
     await settle()
     var canvas: Control = combat.get_node("BattlefieldScroll/Canvas")
     var point: Vector2 = canvas.get_global_transform_with_canvas() * ((Vector2(enemy) + Vector2(0.5, 0.5)) * combat.cell_pixels())

@@ -1182,6 +1182,17 @@ void CombatDemo::finish_combat()
     pump();
 }
 
+bool CombatDemo::change_pack(rules::EntityId member, std::uint64_t item, PackAction action)
+{
+    if (!impl_->combat_ || !impl_->campaign_combat_ ||
+        !impl_->campaign_->change_combat_pack(*impl_->combat_, member, item, action))
+    {
+        return false;
+    }
+    synchronize_party();
+    return true;
+}
+
 bool CombatDemo::submit(const Command &command)
 {
     if (!impl_->combat_)

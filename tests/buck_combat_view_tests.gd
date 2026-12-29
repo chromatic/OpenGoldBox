@@ -67,13 +67,13 @@ func has_action(label: String) -> bool:
 func gear_window() -> Window:
     return current_scene.get_node("CombatGear")
 
-func grenade_row(grenade: String, equipped: bool) -> TreeItem:
-    var tree: Tree = gear_window().get_node("%Items")
-    for row in tree.get_root().get_children():
-        var data: Dictionary = row.get_metadata(1)
-        if row.get_text(0) == grenade and data.has("ready_command") and data.readied == equipped:
-            return row
-    return null
+func grenade_row(grenade: String, equipped: bool) -> Dictionary:
+    var tree: ItemList = gear_window().get_node("Panel/%Items")
+    for row in tree.item_count:
+        var data: Dictionary = tree.get_item_metadata(row)
+        if String(data.name) == grenade and data.has("ready_command") and data.readied == equipped:
+            return data
+    return {}
 
 # The squares the battlefield draws of one kind.
 func overlay_cells(kind: String) -> Array:
@@ -108,15 +108,15 @@ func check_launch(locale: String, by_mouse: bool, grenade: String) -> void:
     await key(KEY_U)
     require(gear_window().visible, "U opens the acting character's gear")
     var row := grenade_row(grenade, false)
-    require(row != null, "The carried grenade can be equipped: " + locale)
-    gear_window().call("select_inventory_id", row.get_metadata(0))
+    require(not row.is_empty(), "The carried grenade can be equipped: " + locale)
+    gear_window().call("select_inventory_id", row.id)
     if by_mouse:
-        gear_window().get_node("%Action").pressed.emit()
+        gear_window().get_node("Panel/%Equip").pressed.emit()
         await settle()
     else:
         await key(KEY_ENTER)
     await key(KEY_U)
-    require(grenade_row(grenade, true) != null, "The equipped grenade can be put away: " + locale)
+    require(not grenade_row(grenade, true).is_empty(), "The equipped grenade can be put away: " + locale)
     await key(KEY_ESCAPE)
     require(overlay_cells("obscured").is_empty(), "No chaff before the throw: " + locale)
     await use(launch, not by_mouse)
@@ -162,7 +162,7 @@ func check_launch(locale: String, by_mouse: bool, grenade: String) -> void:
     require(not has_action(launch), "The spent grenade is no longer offered: " + locale)
     require(log_text().count(thrown) == 1, "It was thrown once: " + locale)
     await key(KEY_U)
-    require(grenade_row(grenade, false) == null and grenade_row(grenade, true) == null,
+    require(grenade_row(grenade, false).is_empty() and grenade_row(grenade, true).is_empty(),
         "The thrower no longer carries the grenade: " + locale)
     await key(KEY_ESCAPE)
 

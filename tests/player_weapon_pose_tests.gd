@@ -29,19 +29,19 @@ func ready_weapon(combat: Control, name: String) -> void:
     require(gear.visible, "Open the acting fighter's combat inventory")
     var tree := INVENTORY.items(gear)
     var found := false
-    for row: TreeItem in tree.get_root().get_children():
-        var item: Dictionary = row.get_metadata(1)
+    for index in tree.item_count:
+        var item: Dictionary = tree.get_item_metadata(index)
         if item.name.to_lower().trim_suffix(" x1") == name:
             gear.select_inventory_id(item.id)
             found = true
             break
     require(found, "The fighter carries %s among %s" % [name, INVENTORY.rows(gear)])
-    var action: Button = gear.get_node("%Action")
+    var action: Button = gear.get_node("Panel/%Equip")
     require(not action.disabled, "The fighter can ready " + name)
-    if not tree.get_selected().get_metadata(1).readied:
+    if not tree.selected_entry().readied:
         action.pressed.emit()
         await settle()
-    var item: Dictionary = tree.get_selected().get_metadata(1)
+    var item: Dictionary = tree.selected_entry()
     require(item.readied and item.name.to_lower().trim_suffix(" x1") == name,
         "Combat inventory confirms the readied " + name)
     gear.close()
@@ -56,6 +56,71 @@ func ready_weapon(combat: Control, name: String) -> void:
         status.position.y >= armor.get_rect().end.y - 0.5 and card.portrait_rect().size == Vector2(120, 120),
         "Readying a different weapon keeps the armor and status below it and the same portrait size")
 
+
+
+func arrow_stacks(items: ItemList) -> Array[Dictionary]:
+    var stacks: Array[Dictionary] = []
+    for index in items.item_count:
+        var entry: Dictionary = items.get_item_metadata(index)
+        if String(entry.name).to_lower().contains("arrow"):
+            stacks.append(entry)
+    return stacks
+
+
+func check_pack_actions(combat: Control) -> void:
+    const PATH := "CampaignCombat/CombatInventory/Panel/"
+    await press("CampaignCombat/%Inventory")
+    var gear: Window = combat.get_node("CombatInventory")
+    var items := INVENTORY.items(gear)
+    var arrows := arrow_stacks(items)
+    require(arrows.size() == 1 and arrows[0].quantity == 12 and arrows[0].readied,
+        "The combat inventory shows twelve readied arrows")
+    var first_id: int = arrows[0].id
+    gear.select_inventory_id(first_id)
+    require(not gear.get_node("Panel/%Trade").is_visible_in_tree()
+        and not gear.get_node("Panel/%Sell").is_visible_in_tree()
+        and not gear.get_node("Panel/%AutoEquipRow").is_visible_in_tree(),
+        "Combat exposes no trade, commerce or auto-equip controls")
+    await press(PATH + "%Halve")
+    arrows = arrow_stacks(items)
+    require(arrows.size() == 2 and arrows[0].id == first_id and arrows[0].quantity == 6
+        and arrows[0].readied and arrows[1].quantity == 6 and not arrows[1].readied,
+        "Halve preserves the readied stack and puts the other half in the pack")
+    await press(PATH + "%Join")
+    arrows = arrow_stacks(items)
+    require(arrows.size() == 1 and arrows[0].id == first_id and arrows[0].quantity == 12
+        and arrows[0].readied, "Join restores the readied stack without losing arrows")
+    await press(PATH + "%Halve")
+    arrows = arrow_stacks(items)
+    var loose_id: int = arrows[1].id
+    gear.select_inventory_id(loose_id)
+    await press(PATH + "%Drop")
+    var confirmation: ConfirmationDialog = gear.get_node("Panel/%DropConfirmation")
+    require(confirmation.visible and arrow_stacks(items).size() == 2,
+        "Drop asks before discarding anything")
+    confirmation.get_cancel_button().pressed.emit()
+    await settle()
+    require(not confirmation.visible and arrow_stacks(items).size() == 2,
+        "Cancel leaves the pack intact")
+    await press(PATH + "%Drop")
+    confirmation.get_ok_button().pressed.emit()
+    await settle()
+    arrows = arrow_stacks(items)
+    require(not confirmation.visible and arrows.size() == 1 and arrows[0].id == first_id
+        and arrows[0].quantity == 6 and arrows[0].readied,
+        "Confirm removes only the selected stack from the live pack")
+    gear.close()
+    await settle()
+
+    await press("CampaignCombat/%Quick")
+    await press("CampaignCombat/%Inventory")
+    gear.select_inventory_id(first_id)
+    var halve: Button = gear.get_node("Panel/%Halve")
+    require(halve.disabled and halve.tooltip_text.contains("Take control of the party"),
+        "Quick leaves the inventory inspectable and explains why Halve is disabled")
+    gear.close()
+    await settle()
+    await press("CampaignCombat/%TakeControl")
 
 
 func click_cell(combat: Control, cell: Vector2i) -> void:
@@ -122,6 +187,7 @@ func run_checks() -> void:
     var combat := await enter_room("player_weapons")
     await wait_for_input(combat)
     await ready_weapon(combat, "long bow")
+    await check_pack_actions(combat)
     expect_pose(combat, "bow-ready", false)
     await ready_weapon(combat, "long sword")
     expect_pose(combat, "sword-ready", false)
