@@ -5703,13 +5703,14 @@ void play_temple_of_bane(Expedition &trip, const std::filesystem::path &director
         // Like a player preparing a newly recruited companion, ready the
         // weapon and armor he actually brought, using ordinary equipment actions.
         std::vector<std::uint64_t> gear;
-        for (const auto &[id, source] : party->member(dirten).item_sources)
+        const auto &companion = party->member(dirten);
+        for (const auto &item : companion.character.inventory().items())
         {
-            if ((source.stored.type == 23 || source.stored.type == 55) &&
-                std::ranges::find(party->member(dirten).equipped, id) ==
-                    party->member(dirten).equipped.end())
+            const auto slot = party->rule_module().equipment_info(item.definition_id).slot;
+            if ((slot == rules::EquipmentSlot::weapon || slot == rules::EquipmentSlot::armor) &&
+                std::ranges::find(companion.equipped, item.id) == companion.equipped.end())
             {
-                gear.push_back(id);
+                gear.push_back(item.id);
             }
         }
         for (const auto item : gear)
@@ -9447,8 +9448,13 @@ void sell_earned_spares(Expedition &trip, bool training_funds = false)
         {
             continue;
         }
-        std::vector<std::uint64_t> spares;
         const auto &member = party->member(id);
+        // A quest companion's pack may hold their only weapon, still unready.
+        if (!member.npc_source.empty())
+        {
+            continue;
+        }
+        std::vector<std::uint64_t> spares;
         for (const auto &[item, source] : member.item_sources)
         {
             if (std::getenv("OPENGOLD_TRACE"))
