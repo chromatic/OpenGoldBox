@@ -550,6 +550,10 @@ class CampaignParty
     // What the member carries weighs, in hundredths of a pound: each item at
     // the rules' weight, or at its original record's (ten coins to the pound)
     // when the rules give none. Coins weigh nothing.
+    // Weight of a single inventory record in hundredths of a pound.
+    [[nodiscard]] unsigned
+    inventory_item_weight(const PartyMember &member, const InventoryItem &item,
+                          std::optional<unsigned> remaining = std::nullopt) const;
     [[nodiscard]] unsigned carried_weight(MemberId id) const;
     // The most the member can carry, in pounds.
     [[nodiscard]] unsigned carrying_capacity(MemberId id) const;

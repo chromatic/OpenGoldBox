@@ -1,4 +1,4 @@
-extends ItemList
+extends "res://scenes/tour_inventory_rows.gd"
 
 
 func _make_custom_tooltip(for_text: String) -> Object:

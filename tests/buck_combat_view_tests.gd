@@ -50,7 +50,7 @@ func actions() -> Window:
 
 func action_index(label: String) -> int:
     var button: Button = current_scene.get_node("%CombatActions")
-    if not button.visible:
+    if not button.visible or button.disabled:
         return -1
     button.pressed.emit()
     var choices: ItemList = actions().get_node("%Choices")

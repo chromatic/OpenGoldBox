@@ -110,7 +110,7 @@ func check_escape(opener: Control, label: String) -> void:
 		", not " + str(root.gui_get_focus_owner()))
 
 func check_town_inventory() -> void:
-	if folder.begins_with("buck-rogers"): return # Gear uses its own campaign menu.
+	if folder.begins_with("buck-rogers"): return # The solar map fixture has a geared crew.
 	var panel: Control = town().get_node("InventoryPanel")
 	await tap(KEY_I)
 	require(panel.visible and panel.get_node("%Header").text.contains(member_name(selected_row())),
@@ -291,6 +291,10 @@ func check_fight() -> void:
 	require(quick_inventory != null and quick_inventory.visible and not dialog().visible
 		and quick_inventory.title == expected_inventory
 		and not combat().is_processing(), "I opens the selected member's inventory directly")
+	var items: Tree = quick_inventory.get_node("%Items")
+	require(items.columns == 4 and items.get_column_title(0) == "Item"
+		and items.get_column_title(1) == "Value" and items.get_column_title(2) == "Equipped"
+		and items.get_column_title(3) == "Weight", "Combat opens the same inventory column layout")
 	await tap(KEY_ESCAPE)
 	require(not quick_inventory.visible and not dialog().visible and combat().is_processing() == processing,
 		"Escape closes the shortcut inventory and resumes the fight")

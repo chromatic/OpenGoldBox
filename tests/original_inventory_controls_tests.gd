@@ -98,13 +98,13 @@ func run_checks() -> void:
         print("Original linked scroll scribing passed: ", game)
         quit(0)
         return
-    require(items.item_count == 1 and items.get_item_text(0).contains("5"), "The donor carries five units")
+    require(items.item_count == 1 and items.get_item_tooltip(0) == "Quantity: 5", "The donor carries five units")
     await press(panel.get_node("%Halve"))
-    require(items.item_count == 2 and items.get_item_text(0).contains("3") and items.get_item_text(1).contains("2"), "Halve leaves three and makes a separate two")
+    require(items.item_count == 2 and items.get_item_tooltip(0) == "Quantity: 3" and items.get_item_tooltip(1) == "Quantity: 2", "Halve leaves three and makes a separate two")
     items.select(1)
     items.item_selected.emit(1)
     await press(panel.get_node("%Join"))
-    require(items.item_count == 1 and items.get_item_text(0).contains("5"), "Join restores the selected stack")
+    require(items.item_count == 1 and items.get_item_tooltip(0) == "Quantity: 5", "Join restores the selected stack")
     await press(panel.get_node("%Halve"))
     items.select(1)
     items.item_selected.emit(1)
@@ -116,11 +116,11 @@ func run_checks() -> void:
     menu = await open_trade(panel)
     EXPLORATION_INPUT.tap(panel.get_node("%TradePopup"), KEY_ENTER)
     await settle()
-    require(items.item_count == 1 and items.get_item_text(0).contains("3"), "Only the selected two units leave the donor")
+    require(items.item_count == 1 and items.get_item_tooltip(0) == "Quantity: 3", "Only the selected two units leave the donor")
     await press(panel.get_node("%Close"))
     town.get_node("%PartyList/Rows/Member1").emit_signal("inventory_requested")
     await settle()
-    require(items.item_count == 1 and items.get_item_text(0).contains("2"), "The recipient carries the transferred two units: " + str(items.get_item_text(0) if items.item_count else "empty"))
+    require(items.item_count == 1 and items.get_item_tooltip(0) == "Quantity: 2", "The recipient carries the transferred two units: " + str(items.get_item_text(0) if items.item_count else "empty"))
     restore_files()
     print("Original inventory controls passed: ", game)
     quit(0)
@@ -253,7 +253,7 @@ func check_inventory_action_layout(panel: Control, member: Button) -> void:
 
 func bracers_row(items: ItemList) -> int:
     var rows: Array = items.get("_rows")
-    return rows.find_custom(func(row: PackedStringArray) -> bool: return row[0] == "Bracers AC 6 x1")
+    return rows.find_custom(func(row: PackedStringArray) -> bool: return row[0] == "Bracers AC 6")
 
 func open_trade(panel: Control) -> ItemList:
     var trade: Button = panel.get_node("%Trade")

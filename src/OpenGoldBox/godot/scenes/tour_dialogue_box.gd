@@ -17,6 +17,7 @@ var _reading_height_limit := INF
 
 @onready var _dialogue: RichTextLabel = %Dialogue
 @onready var _choices: ItemList = %Choices
+@onready var _choice_headings: Control = %ChoiceColumnTitles
 @onready var _loot: Tree = %LootItems
 @onready var _continue: Button = %Continue
 @onready var _modal: Window = %ChoiceModal
@@ -61,12 +62,15 @@ func show_mode(mode: String, service_log := false) -> void:
     if choosing != _choosing:
         _choosing = choosing
         if choosing:
+            _choice_headings.reparent(_contents, false)
             _choices.reparent(_contents, false)
             _continue.reparent(_contents, false)
         else:
             _modal.hide()
+            _choice_headings.reparent(_keep_list_here, false)
             _choices.reparent(_keep_list_here, false)
-            _keep_list_here.move_child(_choices, 0)
+            _keep_list_here.move_child(_choice_headings, 0)
+            _keep_list_here.move_child(_choices, 1)
             _continue.reparent(_keep_button_here, false)
             _keep_button_here.move_child(_continue, _continue_position)
             _choices.custom_minimum_size.y = 0

@@ -551,10 +551,11 @@ std::string details(const settings::Settings &settings, const rules::RulesModule
         }
         for (const auto &item : character.inventory().items())
         {
-            text += "\n" + rich_text_literal(
-                               (member ? inventory_label(*member, item) : inventory_label(item))
-                                   .utf8()
-                                   .get_data());
+            text +=
+                "\n" + rich_text_literal((member ? inventory_row_label(*member, item, party->game())
+                                                 : inventory_label(item, false))
+                                             .utf8()
+                                             .get_data());
             if (member)
             {
                 const auto held =

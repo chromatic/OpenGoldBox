@@ -1627,18 +1627,6 @@ void RolfTourView::return_to_member_sheet(opengold::MemberId member)
     }
 }
 
-namespace
-{
-String shop_amount(const opengold::CampaignParty &party, std::uint64_t amount)
-{
-    return i18n::format(party.coin_rates().price_coin ==
-                                static_cast<std::size_t>(opengold::Coin::platinum)
-                            ? N_("{amount} steel")
-                            : N_("{amount} gp"),
-                        {{"amount", amount}});
-}
-} // namespace
-
 void RolfTourView::show_loot_items(bool retain_selection)
 {
     Array entries;
@@ -1689,20 +1677,23 @@ void RolfTourView::refresh_inventory()
         .select(static_cast<int>(m.gear_preference));
     // In a shop every line says what the shop pays for it (SELL-1).
     const bool shopping = session_ && session_->snapshot().phase == TourPhase::shopping;
+    const auto market = shopping ? sale_market() : opengold::SaleMarket{};
     Array rows;
     PackedColorArray colors;
     for (const auto &item : m.character.inventory().items())
     {
-        // Detect Magic marks magic items, as the original's item lists did.
-        const bool sensed = campaign_->detecting_magic() && campaign_->magical(m.id, item.id);
-        const auto name =
-            (sensed ? String("* ") : String()) + inventory_row_label(m, item, campaign_->game());
         const bool equipped = std::ranges::find(m.equipped, item.id) != m.equipped.end();
-        const auto status = i18n::text(equipped ? N_("Equipped") : N_("Not equipped"));
-        const auto price =
-            shopping ? shop_amount(*campaign_, campaign_->sale_offer(m.id, item.id, sale_market()))
-                     : String();
-        rows.push_back(PackedStringArray({name, price, status}));
+        auto row = inventory_display_row(*campaign_, m, item, equipped,
+                                         i18n::text(equipped ? N_("Equipped") : N_("Not equipped")),
+                                         market);
+        // Detect Magic marks magic items, as the original's item lists did.
+        auto name = String(row["name"]);
+        if (campaign_->detecting_magic() && campaign_->magical(m.id, item.id))
+        {
+            name = "* " + name;
+            row["name"] = name;
+        }
+        rows.push_back(row);
         auto accessible = (equipped ? i18n::text("Equipped / ") : String()) + name;
         if (shopping)
         {
@@ -1718,11 +1709,11 @@ void RolfTourView::refresh_inventory()
             }
             colors.push_back(style);
             accessible = i18n::format(N_("{item} / sells for {offer}"),
-                                      {{"item", accessible}, {"offer", price}});
+                                      {{"item", accessible}, {"offer", row["value"]}});
         }
         items->add_item(accessible);
     }
-    items->call("present", rows, shopping, colors);
+    items->call("present", rows, colors);
     if (items->get_item_count())
     {
         items->select(0);
@@ -4153,6 +4144,7 @@ void RolfTourView::refresh()
     if (displayed_ticket_ != s.continue_ticket)
     {
         choices->clear();
+        Array inventory_rows;
         if (combat_loot)
         {
             // The treasure table owns loot selection in this state.
@@ -4194,6 +4186,33 @@ void RolfTourView::refresh()
                      {"price", shop_amount(*campaign_, dax_session().shop_price(n))}}));
             }
         }
+        else if (const auto owner = dax() ? dax()->listed_buck_rogers_gear_owner() : 0;
+                 owner && campaign_)
+        {
+            if (const auto record =
+                    opengold::original::buck_rogers_record_of(campaign_->game_record(owner)))
+            {
+                const auto files = game_rules_files(application_settings(*this));
+                const auto &stock = buck_rogers_stock(files);
+                for (std::size_t index = 0; index < record->items.size(); ++index)
+                {
+                    const auto &item = record->items[index];
+                    const auto name =
+                        i18n::text(opengold::buck_rogers_item_name(item, stock.item_words));
+                    choices->add_item(name);
+                    inventory_rows.push_back(
+                        inventory_display_row(static_cast<std::int64_t>(index + 1), name, item));
+                }
+                const auto exit = i18n::text(N_("Exit"));
+                choices->add_item(exit);
+                Dictionary action;
+                action["name"] = exit;
+                action["value"] = "";
+                action["status"] = "";
+                action["weight"] = "";
+                inventory_rows.push_back(action);
+            }
+        }
         else if (!s.host_choices.empty())
         {
             for (const auto &c : s.host_choices)
@@ -4209,6 +4228,7 @@ void RolfTourView::refresh()
                                                     : choice_label(resource, c));
             }
         }
+        choices->call("present", inventory_rows);
         if (choices->get_item_count())
         {
             choices->select(0);

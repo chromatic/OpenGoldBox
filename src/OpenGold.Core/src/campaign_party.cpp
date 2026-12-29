@@ -2561,6 +2561,14 @@ void CampaignParty::take_into(PartyState &state, MemberId id, const por::Equipme
     member = std::move(holder);
 }
 
+unsigned CampaignParty::inventory_item_weight(const PartyMember &member, const InventoryItem &item,
+                                              std::optional<unsigned> remaining) const
+{
+    const auto source = member.item_sources.find(item.id);
+    return entry_weight(*rules_, item.definition_id, remaining.value_or(item.quantity),
+                        source == member.item_sources.end() ? nullptr : &source->second);
+}
+
 unsigned CampaignParty::carried_weight(MemberId id) const
 {
     return carried_weight(member(id));
@@ -2575,9 +2583,7 @@ unsigned CampaignParty::carried_weight(const PartyMember &m) const
     for (const auto &item : m.character.inventory().items())
     {
         const auto source = m.item_sources.find(item.id);
-        const auto weight =
-            entry_weight(*rules_, item.definition_id, item.quantity,
-                         source == m.item_sources.end() ? nullptr : &source->second);
+        const auto weight = inventory_item_weight(m, item);
         total += weight;
         if (pool && std::ranges::find(m.equipped, item.id) != m.equipped.end())
         {

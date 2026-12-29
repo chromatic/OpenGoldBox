@@ -2,7 +2,11 @@
 #define OPENGOLDBOX_INVENTORY_LABEL_H
 
 #include "localization.h"
+#include "display_units.h"
+#include <godot_cpp/variant/dictionary.hpp>
 #include "opengold/campaign_party.h"
+#include "opengold/buck_rogers_combat.h"
+#include "opengold/buck_rogers_upkeep.h"
 #include "opengold/inventory.h"
 #include "opengold/item_conversion.h"
 #include "opengold/item_key.h"
@@ -40,7 +44,7 @@ inline godot::String inventory_use_label(const opengold::rules::Command &command
 
 // An inventory line's name and count: "Dagger x2", or for one item holding
 // several charges, missiles or doses, "Wand of Magic Missiles (23 charges)" (MAGIC-3).
-inline godot::String inventory_label(const opengold::InventoryItem &item)
+inline godot::String inventory_label(const opengold::InventoryItem &item, bool count_items = true)
 {
     const auto noun = opengold::srd5::charge_noun(item.definition_id);
     const auto count = static_cast<int>(item.quantity);
@@ -60,13 +64,15 @@ inline godot::String inventory_label(const opengold::InventoryItem &item)
         return i18n::plural("{item} ({count} dose)", "{item} ({count} doses)", count,
                             {{"item", name}});
     }
-    return i18n::format(N_("{item} x{quantity}"), {{"item", name}, {"quantity", count}});
+    return count_items
+               ? i18n::format(N_("{item} x{quantity}"), {{"item", name}, {"quantity", count}})
+               : name;
 }
 
 // The same for a member's item; an identified scroll also lists the spells
 // still on it (MAGIC-6): "Clerical Scroll With 2 Spells x1: Greater Restoration".
 inline godot::String inventory_label(const opengold::PartyMember &member,
-                                     const opengold::InventoryItem &item)
+                                     const opengold::InventoryItem &item, bool count_items = true)
 {
     // A Wand of Secrets counts its charges down to 0 (SECRET-1).
     if (item.definition_id == "wand_of_secrets")
@@ -80,7 +86,7 @@ inline godot::String inventory_label(const opengold::PartyMember &member,
     const auto scroll = opengold::rules::parse_scroll_key(key);
     if (!scroll || scroll->unidentified)
     {
-        return inventory_label(item);
+        return inventory_label(item, count_items);
     }
     godot::String spells;
     for (const auto &entry : scroll->spells)
@@ -88,7 +94,8 @@ inline godot::String inventory_label(const opengold::PartyMember &member,
         spells += (spells.is_empty() ? "" : ", ") +
                   i18n::text(opengold::srd5::spell_label(entry.id));
     }
-    return i18n::format(N_("{item}: {spells}"), {{"item", inventory_label(item)}, {"spells", spells}});
+    return i18n::format(N_("{item}: {spells}"),
+                        {{"item", inventory_label(item, count_items)}, {"spells", spells}});
 }
 
 inline godot::String inventory_row_label(const opengold::PartyMember &member,
@@ -102,7 +109,7 @@ inline godot::String inventory_row_label(const opengold::PartyMember &member,
                           : opengold::rules::parse_item_key(item.definition_id).base == "dart";
     if (!dart)
     {
-        return inventory_label(member, item);
+        return inventory_label(member, item, false);
     }
     std::string_view name = item.name;
     const auto gap = name.find(' ');
@@ -112,6 +119,76 @@ inline godot::String inventory_row_label(const opengold::PartyMember &member,
     }
     return i18n::format(N_("{item} ×{count}"),
                         {{"item", i18n::text(name)}, {"count", remaining.value_or(item.quantity)}});
+}
+
+inline godot::String shop_amount(const opengold::CampaignParty &party, std::uint64_t amount)
+{
+    return i18n::format(party.coin_rates().price_coin ==
+                                static_cast<std::size_t>(opengold::Coin::platinum)
+                            ? N_("{amount} steel")
+                            : N_("{amount} gp"),
+                        {{"amount", amount}});
+}
+
+inline godot::String inventory_weight_text(unsigned hundredths)
+{
+    return display_units::weight(hundredths / 100.0) + " " + display_units::weight_unit();
+}
+
+inline godot::Dictionary inventory_display_row(std::int64_t id, const godot::String &label,
+                                               bool equipped, const godot::String &status)
+{
+    godot::Dictionary row;
+    row["id"] = id;
+    row["name"] = label;
+    row["value"] = "—";
+    row["status"] = status;
+    row["weight"] = "—";
+    row["readied"] = equipped;
+    row["reason"] = godot::String();
+    return row;
+}
+
+inline godot::Dictionary inventory_display_row(const opengold::CampaignParty &party,
+                                               const opengold::PartyMember &member,
+                                               const opengold::InventoryItem &item, bool equipped,
+                                               const godot::String &status,
+                                               const opengold::SaleMarket &market = {},
+                                               std::optional<unsigned> remaining = std::nullopt)
+{
+    auto row = inventory_display_row(static_cast<std::int64_t>(item.id),
+                                     inventory_row_label(member, item, party.game(), remaining),
+                                     equipped, status);
+    if (member.item_sources.contains(item.id))
+    {
+        row["value"] = shop_amount(party, party.sale_offer(member.id, item.id, market));
+    }
+    row["weight"] = inventory_weight_text(party.inventory_item_weight(member, item, remaining));
+    row["quantity"] = remaining.value_or(item.quantity);
+    if (item.quantity > 1 && opengold::srd5::charge_noun(item.definition_id).empty())
+    {
+        row["quantity_hint"] =
+            i18n::format(N_("Quantity: {count}"), {{"count", remaining.value_or(item.quantity)}});
+    }
+    return row;
+}
+
+inline godot::Dictionary inventory_display_row(std::int64_t id, const godot::String &label,
+                                               const opengold::buck_rogers::Item &item)
+{
+    const bool ready = opengold::original::readied(item);
+    auto row =
+        inventory_display_row(id, label, ready, i18n::text(ready ? N_("Equipped") : N_("Carried")));
+    row["value"] =
+        i18n::format(N_("{amount} credits"), {{"amount", opengold::original::sale_price(item)}});
+    const bool counted = item.quantity > 0 && (item.flags & 0x20) == 0;
+    // Buck Rogers' original inventory reports the weight in record units.
+    row["weight"] = godot::String::num_uint64(item.weight * (counted ? item.quantity : 1u));
+    if (item.quantity > 1)
+    {
+        row["quantity_hint"] = i18n::format(N_("Quantity: {count}"), {{"count", item.quantity}});
+    }
+    return row;
 }
 
 inline std::optional<unsigned> remaining_item_uses(const opengold::rules::CombatantView *state,

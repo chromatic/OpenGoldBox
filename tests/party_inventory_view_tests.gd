@@ -59,6 +59,8 @@ func run_checks() -> void:
             "id": index + 1,
             "name": "Long sword" if index == 0 else "Dagger " + str(index),
             "status": "Weapon" if index == 0 else "Carried",
+            "value": "15 gp" if index == 0 else "2 gp",
+            "weight": "3 lb" if index == 0 else "1 lb",
             "readied": index == 0,
             "reason": "This character cannot equip that item" if index == 2 else "",
         })
@@ -76,6 +78,18 @@ func run_checks() -> void:
         require(items.get_column_title_alignment(column) == HORIZONTAL_ALIGNMENT_LEFT
             and items.get_selected().get_text_alignment(column) == HORIZONTAL_ALIGNMENT_LEFT,
             "The heading and rows share the same left alignment in each inventory column")
+    require(items.columns == 4 and items.get_column_title(0) == "Item" and
+        items.get_column_title(1) == "Value" and items.get_column_title(2) == "Equipped" and
+        items.get_column_title(3) == "Weight" and items.get_selected().get_text(3) == "3 lb",
+        "The inventory renderer shows Item, Value, Equipped and Weight")
+    dialog.set_inventory_columns([&"weight", &"name"])
+    await settle()
+    require(items.columns == 2 and items.get_column_title(0) == "Item" and
+        items.get_column_title(1) == "Weight" and items.get_selected().get_metadata(0) == 1 and
+        items.get_selected().get_text(1) == "3 lb",
+        "Omitting columns retains the item and aligns the remaining headers and cells")
+    dialog.set_inventory_columns([&"name", &"value", &"status", &"weight"])
+    await settle()
     var first_row_height := items.get_item_area_rect(items.get_selected(), 0).size.y
     require(first_row_height > 0 and items.size.y >= first_row_height * 4,
         "At 200% text size the inventory displays several rows below the heading")

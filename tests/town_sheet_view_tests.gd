@@ -384,8 +384,9 @@ func check_inventory() -> void:
 	var before: String = page().sheet_text()
 	await open_inventory()
 	for row: PackedStringArray in items().get("_rows"):
-		require(row.size() == 3 and row[1].is_empty() and row[2] in ["Equipped", "Not equipped"],
-			"The inventory has a name and equipment column outside the shop")
+		require(row.size() == 4 and not row[0].is_empty() and not row[1].is_empty()
+			and row[2] in ["Equipped", "Not equipped"] and row[3].ends_with(" lb"),
+			"The inventory shows item, value, equipment status and weight outside the shop: " + str(row))
 	await click_item("Long sword")
 	require(item_status("Long sword") == "Equipped" and item_status("Short sword") == "Not equipped",
 		"One click swaps the long sword in")

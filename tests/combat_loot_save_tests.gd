@@ -200,8 +200,8 @@ func check_take_all_both_ranks(strict: bool) -> void:
         var daggers := 0
         var scrolls := 0
         for row: PackedStringArray in items.get("_rows"):
-            daggers += int(row[0] == "Valuable dagger x1")
-            scrolls += int(row[0].begins_with("Fireball scroll x1"))
+            daggers += int(row[0] == "Valuable dagger")
+            scrolls += int(row[0].begins_with("Fireball scroll"))
         require(daggers == expected[slot] and scrolls == int(slot == 5),
                 "Member %d received %d daggers and %d scrolls" % [slot + 1, daggers, scrolls])
         await press("CampaignTown/InventoryPanel/%Close")
@@ -222,7 +222,7 @@ func check_rebalanced_wizard() -> void:
     var items: ItemList = panel.get_node("%Items")
     var received := false
     for row: PackedStringArray in items.get("_rows"):
-        received = received or row[0].begins_with("Small parcel x1")
+        received = received or row[0].begins_with("Small parcel")
     require(panel.visible and received, "Repacking gives the rear-rank wizard an actual item")
     await press("CampaignTown/InventoryPanel/%Close")
 

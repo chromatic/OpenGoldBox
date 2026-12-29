@@ -941,14 +941,11 @@ void CharacterCreationView::refresh_party_inventory(MemberId id)
         {
             refusal.reset();
         }
-        Dictionary line;
-        line["id"] = static_cast<std::int64_t>(item.id);
-        line["name"] = inventory_row_label(member, item, campaign_->game());
-        line["status"] =
+        const auto status =
             readied ? i18n::text(
                           profile.equipment_positions.at(position - member.equipped.begin()).source)
                     : i18n::text(N_("Carried"));
-        line["readied"] = readied;
+        auto line = inventory_display_row(*campaign_, member, item, readied, status);
         line["reason"] = refusal ? i18n::text(*refusal) : String();
         entries.push_back(line);
     }

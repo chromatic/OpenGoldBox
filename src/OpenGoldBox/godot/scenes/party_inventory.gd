@@ -5,6 +5,10 @@ signal combat_action_requested(member: int, item: int, command: int)
 signal strategy_chosen(index: int)
 signal dismissed
 
+const COLUMNS := preload("res://scenes/inventory_columns.gd")
+var _fields: Array = COLUMNS.FIELDS
+var _entries: Array = []
+
 @onready var _items: Tree = %Items
 @onready var _action: Button = %Action
 @onready var _status: Label = %Status
@@ -39,32 +43,8 @@ func show_inventory(member: int, heading: String, entries: Array, strategy: Dict
     var previous: TreeItem = _items.get_selected()
     var retain := int(previous.get_metadata(0)) if previous and _member == member else 0
     _member = member
-
-    _items.clear()
-    _items.set_column_title(0, tr("Item"))
-    _items.set_column_title(1, tr("Status"))
-    for column in _items.columns:
-        _items.set_column_title_alignment(column, HORIZONTAL_ALIGNMENT_LEFT)
-    _items.set_column_expand_ratio(0, 3)
-    var top := _items.create_item()
-    var selected: TreeItem
-    for line: Dictionary in entries:
-        var row := _items.create_item(top)
-        row.set_text(0, line.name)
-        row.set_text(1, line.status)
-        for column in _items.columns:
-            row.set_text_alignment(column, HORIZONTAL_ALIGNMENT_LEFT)
-        row.set_metadata(0, line.id)
-        row.set_metadata(1, line)
-        row.set_autowrap_mode(0, TextServer.AUTOWRAP_WORD_SMART)
-        row.set_autowrap_mode(1, TextServer.AUTOWRAP_WORD_SMART)
-        row.set_tooltip_text(0, line.reason)
-        if line.id == retain:
-            selected = row
-    if not selected:
-        selected = top.get_first_child()
-    if selected:
-        _select(selected)
+    _entries = entries
+    _show_rows(retain)
     %Empty.visible = entries.is_empty()
     %StrategyRow.visible = not strategy.is_empty()
     if not strategy.is_empty():
@@ -74,6 +54,44 @@ func show_inventory(member: int, heading: String, entries: Array, strategy: Dict
             %Strategy.add_item(choice)
         %Strategy.select(strategy.selected)
     _update_action()
+
+
+func set_inventory_columns(requested: Array) -> void:
+    var previous := _items.get_selected()
+    var retain := int(previous.get_metadata(0)) if previous else 0
+    _fields = COLUMNS.columns(requested)
+    _show_rows(retain)
+    _update_action()
+
+
+func _show_rows(retain: int) -> void:
+    _items.clear()
+    # Native Tree column 0 always carries selection, including when Item is hidden.
+    _items.columns = maxi(1, _fields.size())
+    for column in _fields.size():
+        _items.set_column_title(column, COLUMNS.heading(self, _fields[column]))
+        _items.set_column_title_alignment(column, HORIZONTAL_ALIGNMENT_LEFT)
+        _items.set_column_expand_ratio(column, COLUMNS.ratio(_fields[column]))
+    var top := _items.create_item()
+    var selected: TreeItem
+    for line: Dictionary in _entries:
+        var row := _items.create_item(top)
+        var cells := COLUMNS.text_row(line, _fields)
+        for column in cells.size():
+            row.set_text(column, cells[column])
+            row.set_text_alignment(column, HORIZONTAL_ALIGNMENT_LEFT)
+            row.set_autowrap_mode(column, TextServer.AUTOWRAP_WORD_SMART)
+        row.set_meta("entry", line)
+        row.set_metadata(0, line.id)
+        if _items.columns > 1:
+            row.set_metadata(1, line)
+        row.set_tooltip_text(0, COLUMNS.tooltip(line))
+        if line.id == retain:
+            selected = row
+    if not selected:
+        selected = top.get_first_child()
+    if selected:
+        _select(selected)
 
 
 func open_inventory() -> void:
@@ -175,7 +193,7 @@ func _fit_action() -> void:
 
 func _update_action() -> void:
     var row := _items.get_selected()
-    var line: Dictionary = row.get_metadata(1) if row else {}
+    var line: Dictionary = row.get_meta("entry") if row else {}
     _action.text = line.get("equip_label",
         tr("Unequip selected") if line.get("readied", false) else tr("Equip selected"))
     var explanation: String = line.get("reason", "")
@@ -200,7 +218,7 @@ func _apply() -> void:
     var row := _items.get_selected()
     if row and not _action.disabled:
         if _combat:
-            combat_action_requested.emit(_member, row.get_metadata(0), row.get_metadata(1).ready_command)
+            combat_action_requested.emit(_member, row.get_metadata(0), row.get_meta("entry").ready_command)
         else:
             equipment_requested.emit(row.get_metadata(0))
 
@@ -213,7 +231,7 @@ func _open_combat_actions(include_equip: bool) -> void:
     var row := _items.get_selected()
     if not row:
         return
-    var line: Dictionary = row.get_metadata(1)
+    var line: Dictionary = row.get_meta("entry")
     var choices: Array = line.get("uses", []).duplicate()
     if include_equip and not _action.disabled:
         choices.push_front({"label": _action.text, "index": line.ready_command})

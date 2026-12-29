@@ -198,16 +198,10 @@ void TownSheetDialog::refresh_combat_inventory(Window &inventory, const CombatVi
     const auto state = combat.inventory_state(member_id);
     const auto commands = combat.inventory_commands(member_id);
     Array items;
-    const auto append_item =
-        [&](std::int64_t id, const String &label, bool readied, bool scroll = false)
+    const auto append_item = [&](Dictionary line, bool scroll = false)
     {
-        Dictionary line;
-        line["id"] = id;
-        line["name"] = label;
-        line["status"] = i18n::text(readied ? N_("Equipped") : N_("Carried"));
-        line["readied"] = readied;
+        const auto id = static_cast<std::int64_t>(line["id"]);
         line["scroll"] = scroll;
-        line["reason"] = String();
         Array uses;
         for (std::size_t index = 0; index < commands.size(); ++index)
         {
@@ -254,13 +248,9 @@ void TownSheetDialog::refresh_combat_inventory(Window &inventory, const CombatVi
         for (std::size_t index = 0; index < record->items.size(); ++index)
         {
             const auto &item = record->items[index];
-            auto label = i18n::text(opengold::buck_rogers_item_name(item, stock.item_words));
-            if (item.quantity > 1)
-            {
-                label += " ×" + String::num_int64(item.quantity);
-            }
-            append_item(static_cast<std::int64_t>(index + 1), label,
-                        (item.flags & opengold::buck_rogers::Item::readied) != 0);
+            append_item(inventory_display_row(
+                static_cast<std::int64_t>(index + 1),
+                i18n::text(opengold::buck_rogers_item_name(item, stock.item_words)), item));
         }
     }
     else if (!state || !state->equipment_destroyed)
@@ -278,9 +268,11 @@ void TownSheetDialog::refresh_combat_inventory(Window &inventory, const CombatVi
                     (source != member.item_sources.end() &&
                      campaign.rule_module().original_scroll_item(
                          source->second.stored.type, source->second.base.worn_location));
-                append_item(static_cast<std::int64_t>(item.id),
-                            inventory_row_label(member, item, campaign.game(), remaining),
-                            std::ranges::find(readied, item.id) != readied.end(), scroll);
+                const bool ready = std::ranges::find(readied, item.id) != readied.end();
+                append_item(inventory_display_row(
+                                campaign, member, item, ready,
+                                i18n::text(ready ? N_("Equipped") : N_("Carried")), {}, remaining),
+                            scroll);
             }
         }
     }

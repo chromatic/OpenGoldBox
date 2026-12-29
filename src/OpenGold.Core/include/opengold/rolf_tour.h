@@ -194,6 +194,11 @@ class RolfTourSession final : private TourHost
         return buck_rogers_menus_.gear_open();
     }
 
+    [[nodiscard]] MemberId listed_buck_rogers_gear_owner() const noexcept
+    {
+        return buck_rogers_menus_.listed_gear_owner();
+    }
+
     [[nodiscard]] std::uint32_t pooled_buck_rogers_credits() const noexcept
     {
         return buck_rogers_menus_.pooled_credits();

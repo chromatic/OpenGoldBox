@@ -152,7 +152,7 @@ Array details(const CreationSheet &sheet)
     Array items;
     for (const auto &item : sheet.inventory)
     {
-        items.push_back(value_row(inventory_label(item)));
+        items.push_back(value_row(inventory_label(item, false)));
     }
     if (items.is_empty())
     {

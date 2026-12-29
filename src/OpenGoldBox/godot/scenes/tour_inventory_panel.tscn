@@ -23,6 +23,11 @@ custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 theme_type_variation = &"LabelText20"
 
+[node name="ColumnTitles" type="Control" parent="Margin/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+
 [node name="Items" type="ItemList" parent="Margin/Rows"]
 unique_name_in_owner = true
 layout_mode = 2

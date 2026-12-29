@@ -70,6 +70,8 @@ class BuckRogersMenuService
     {
         return gear_.has_value();
     }
+
+    [[nodiscard]] MemberId listed_gear_owner() const noexcept;
     bool choose_in_buck_rogers_menu(TownServiceHost &host, std::size_t choice);
     bool input_credits(TownServiceHost &host, std::string_view value);
 

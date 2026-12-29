@@ -51,6 +51,11 @@ bool BuckRogersMenuService::open_gear(TownServiceHost &host, MemberId owner, boo
     return true;
 }
 
+MemberId BuckRogersMenuService::listed_gear_owner() const noexcept
+{
+    return gear_ && gear_->page == GearMenu::Page::list ? gear_->owner : MemberId{};
+}
+
 Message BuckRogersMenuService::sale_prompt(const PhlanResources &town,
                                            const buck_rogers::Item &item)
 {

@@ -139,6 +139,25 @@ func check_fits(size: Vector2i) -> void:
 	require(outside.is_empty(), "The solar map fits %s: %s" % [size, outside])
 	await shot("fits")
 
+func check_crew_inventory() -> void:
+	var member: Button = town().get_node("%PartyList/Rows/Member0")
+	member.emit_signal("inventory_requested")
+	await settle()
+	var equipment: ItemList = town().get_node("%Choices")
+	var listed: Array = equipment.get("_rows")
+	require(equipment.is_visible_in_tree() and listed.size() > 1 and
+		town().get_node("%ChoiceColumnTitles").is_visible_in_tree(),
+		"The equipped crew uses the shared inventory headings and rows")
+	var item: PackedStringArray = listed[0]
+	require(item.size() == 4 and item[1].ends_with(" credits") and
+		item[2] in ["Equipped", "Carried"] and item[3].is_valid_int(),
+		"Crew gear shows its price, ready state and original weight value")
+	equipment.select(equipment.item_count - 1)
+	await press(town().get_node("%Continue"))
+	require(not town().get_node("%ChoiceColumnTitles").is_visible_in_tree(),
+		"Leaving gear restores the ordinary travel display")
+
+
 func run_checks() -> void:
 	if StartupView.game_folder(FOLDER).is_empty():
 		print("Skipped: Countdown to Doomsday's files are not here.")
@@ -164,6 +183,7 @@ func run_checks() -> void:
 	require(label("Title") == "Solar map" and label("MapTitle") == "En route", "The title names the solar map: " + label("Title"))
 	require(rocket().begins_with("Rocket (9, 8)"), "The rocket starts on Earth's cell: " + rocket())
 	require(not town().get_node("%RocketMove").visible, "Fly at once needs no Move")
+	await check_crew_inventory()
 	var cards := 0
 	for slot in range(8):
 		var card: Control = town().get_node("%PartyList/Rows/Member" + str(slot))

@@ -625,6 +625,12 @@ func check_dart_purchase(stock: Array) -> void:
 	var darts := columns.filter(func(line: PackedStringArray) -> bool: return line[0].begins_with("Dart "))
 	if darts.size() != 1 or darts[0][0] != "Dart ×8":
 		bug("two shop purchases must appear as one stack of eight darts", str(darts))
+	else:
+		var dart: PackedStringArray = darts[0]
+		if dart.size() != 4 or not dart[1].ends_with(" gp") or 				dart[2] not in ["Equipped", "Not equipped"] or not dart[3].ends_with(" lb") or 				dart[3].get_slice(" ", 0).to_float() <= 0.0:
+			bug("The dart stack shows its value, equipment status and actual weight", str(dart))
+		if columns.any(func(line: PackedStringArray) -> bool: return line[0].ends_with(" x1")):
+			bug("Ordinary item names omit the quantity suffix", str(columns))
 	await press("CampaignTown/InventoryPanel/%Close")
 
 func check_shop_inventory_shortcut() -> void:
@@ -1075,7 +1081,7 @@ func check_sell_and_drop() -> void:
 		await press("CampaignTown/InventoryPanel/%Close")
 		return
 	check_party_summary(count)
-	# In a shop, each visual row has a separate price and equipment status.
+	# Each visual row keeps price, equipment status and weight in separate columns.
 	var columns: Array = items.get("_rows")
 	var colors: PackedColorArray = items.get("_item_colors")
 	var unusable := items.get_theme_color("shop_item_unusable", "OpenGoldPalette")
@@ -1086,9 +1092,10 @@ func check_sell_and_drop() -> void:
 	for index in range(count):
 		var price := sale_line_pattern.search(items.get_item_text(index))
 		var row: PackedStringArray = columns[index]
-		if not price or row.size() != 3 or row[0].contains("sells for") \
-				or row[1] != price.get_string(1) + " gp" or row[2] not in ["Equipped", "Not equipped"]:
-			bug("an inventory row in a shop lacks distinct price and status columns", str(row))
+		if not price or row.size() != 4 or row[0].contains("sells for") \
+				or row[1] != price.get_string(1) + " gp" or row[2] not in ["Equipped", "Not equipped"] \
+				or not row[3].ends_with(" lb") or not row[3].get_slice(" ", 0).is_valid_float():
+			bug("A shop inventory row lacks distinct price, equipped and weight columns", str(row))
 	var gold := party_gold()
 	var seller: String = buyer()[0]
 	var undo: Button = town().get_node("InventoryPanel/%UndoSale")

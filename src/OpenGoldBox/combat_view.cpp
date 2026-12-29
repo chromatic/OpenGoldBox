@@ -2422,14 +2422,9 @@ void CombatView::open_member_inventory(EntityId member)
     // Show its carried weapons and any additional gear the rules offer.
     Array items;
     standalone_inventory_.clear();
-    const auto append = [&](String label, bool equipped)
+    const auto append = [&](Dictionary line)
     {
-        Dictionary line;
         line["id"] = items.size() + 1;
-        line["name"] = label;
-        line["status"] = i18n::text(equipped ? N_("Equipped") : N_("Carried"));
-        line["readied"] = equipped;
-        line["reason"] = String();
         line["uses"] = Array();
         items.push_back(line);
         return line;
@@ -2440,11 +2435,18 @@ void CombatView::open_member_inventory(EntityId member)
     {
         for (const auto &item : member_record->character.inventory().items())
         {
+            const auto remaining = remaining_item_uses(&*unit, item.id);
+            if (remaining == 0u)
+            {
+                continue;
+            }
+            const auto &readied =
+                unit->readied_items ? *unit->readied_items : member_record->equipped;
+            const bool ready = std::ranges::find(readied, item.id) != readied.end();
             inventory_rows.emplace(item.id, items.size());
-            append(inventory_row_label(*member_record, item, campaign_->game(),
-                                       remaining_item_uses(&*unit, item.id)),
-                   std::ranges::find(member_record->equipped, item.id) !=
-                       member_record->equipped.end());
+            append(inventory_display_row(*campaign_, *member_record, item, ready,
+                                         i18n::text(ready ? N_("Equipped") : N_("Carried")), {},
+                                         remaining));
         }
     }
     else
@@ -2454,7 +2456,9 @@ void CombatView::open_member_inventory(EntityId member)
             if (held.holder == member)
             {
                 held_rows.emplace(held.id, items.size());
-                append(i18n::render(held.label), !held.stowed);
+                append(inventory_display_row(
+                    0, i18n::render(held.label), !held.stowed,
+                    i18n::text(held.stowed ? N_("Carried") : N_("Equipped"))));
             }
         }
     }
@@ -2495,7 +2499,9 @@ void CombatView::open_member_inventory(EntityId member)
                                              {{"action", label}, {"count", count->second}});
                     }
                 }
-                line = append(label, command.verb == "unready" || command.verb == "doff_shield");
+                const bool ready = command.verb == "unready" || command.verb == "doff_shield";
+                line = append(inventory_display_row(
+                    0, label, ready, i18n::text(ready ? N_("Equipped") : N_("Carried"))));
             }
             if (changes_gear(command))
             {
