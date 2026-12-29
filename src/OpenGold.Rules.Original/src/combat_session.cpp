@@ -9285,7 +9285,7 @@ rules::Snapshot Session::build_snapshot() const
         view.fled = f->condition == Condition::fled;
         view.surrendered = f->condition == Condition::surrendered;
         view.panicked = f->fleeing;
-        if (f->side == Side::party && !f->ground)
+        if (!f->ground)
         {
             view.status_effects = effect_views(f->numbers.effects);
         }

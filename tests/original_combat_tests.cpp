@@ -14036,6 +14036,18 @@ void write_planned_cast_fixtures(const std::filesystem::path &folder)
           fight_before_a_fireball(orc_beside_the_mage,
                                   fireball_seed(orc_beside_the_mage, "{name} loses a spell.")));
     write("planned_cure.save", fight_before_a_cure(cure_seed()));
+
+    auto mage = caster(original::ClassSlot::magic_user, 1, {21});
+    mage.initiative_bonus = 15;
+    auto goblin = creature(20, 1);
+    goblin.movement = 0;
+    const auto sleep = arrange({{"Mage", rules::Side::party, {1, 3}, mage},
+                                {"Rear Guard", rules::Side::party, {0, 0}, creature(50)},
+                                {"Goblin", rules::Side::opposition, {4, 3}, goblin},
+                                {"Lookout", rules::Side::opposition, {7, 7}, goblin}},
+                               181);
+    check(actor_name(*sleep.session) == "Mage", "The mage can cast Sleep from the fixture");
+    write("enemy_sleep.save", sleep);
 }
 
 // The enemy archer's four outcomes against a member of 10 Hit Points, each

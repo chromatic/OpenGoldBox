@@ -171,6 +171,54 @@ func check_wall_impact() -> void:
             require(actor["hit_points"] == 100, "The wall shelters the orc from the blast")
     require(allies_hurt, "The blast deals damage to the near side of the wall")
 
+func hover_details(id: int) -> String:
+    var combat := current_scene
+    var visuals: Dictionary = combat.battlefield_visuals()
+    var actors: Array = visuals["actors"]
+    var index := actors.find_custom(func(actor: Dictionary) -> bool: return actor["id"] == id)
+    require(index >= 0, "The combatant is still on the battlefield")
+    var cell: Vector2i = actors[index]["cell"]
+    combat.get_node("CombatLayout").call("center_on", cell, visuals["zoom"])
+    await settle()
+    var canvas: Control = combat.get_node("BattlefieldScroll/Canvas")
+    var motion := InputEventMouseMotion.new()
+    motion.position = canvas.get_global_transform_with_canvas() * (
+        (Vector2(cell) + Vector2(0.5, 0.5)) * combat.cell_pixels())
+    root.push_input(motion, true)
+    return combat.get_node("HoverInfo/Details").text if combat.get_node("HoverInfo").visible else ""
+
+func check_enemy_sleep() -> void:
+    var target := Vector2i(4, 3)
+    const GOBLIN_ID := 3
+    const LOOKOUT_ID := 4
+    await load_turn("enemy_sleep.save", "Mage")
+    await choose_spell("Sleep")
+    await click_square(target)
+    for frame in range(1200):
+        if ordinary_turn():
+            if log_text().contains("Goblin is affected by Sleep."):
+                break
+            current_scene.get_node("%End").pressed.emit()
+        await process_frame
+    require(log_text().contains("Goblin is affected by Sleep."), "Sleep affects the targeted goblin")
+    var details := await hover_details(GOBLIN_ID)
+    require(details.begins_with("Goblin\nAC ") and details.contains("HP ") and details.contains("Asleep"),
+        "The targeted enemy's hover details include Sleep: " + details)
+    details = await hover_details(LOOKOUT_ID)
+    require(details.begins_with("Lookout\n") and not details.contains("Asleep"),
+        "The unaffected lookout has no Sleep line: " + details)
+    var end_round := int(round_shown()) + 5
+    for frame in range(1800):
+        if ordinary_turn():
+            if int(round_shown()) >= end_round:
+                break
+            current_scene.get_node("%End").pressed.emit()
+        await process_frame
+    require(int(round_shown()) >= end_round, "Combat advances through Sleep's five rounds")
+    details = await hover_details(GOBLIN_ID)
+    require(details.begins_with("Goblin\n") and not details.contains("Asleep"),
+        "The tooltip removes Sleep after the goblin wakes: " + details)
+
 func run_checks() -> void:
     require(not fixtures.is_empty(), "--original-fixtures required")
     root.size = Vector2i(1600, 1000)
@@ -180,5 +228,6 @@ func run_checks() -> void:
     await check_goes_off("planned_cure.save", "Cleric", "Cure Light Wounds", Vector2i(2, 2), "cure_wounds", "Friend is healed.")
     await check_lost_to_a_blow()
     await check_wall_impact()
+    await check_enemy_sleep()
     print("Due spells passed: a chosen target waits, the spell goes off once with its look and sound, and a blow still loses it.")
     quit(0)

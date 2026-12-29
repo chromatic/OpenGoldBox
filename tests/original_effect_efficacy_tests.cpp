@@ -1310,8 +1310,7 @@ void a_member_shows_its_effects()
           "One name shows once, for the longer time");
 }
 
-// In a fight the party's members show theirs; an enemy's stay unknown.
-void a_fight_shows_the_partys_effects()
+void a_fight_shows_active_effects_on_both_sides()
 {
     constexpr int bless = 1;
     const auto fight = arrange(
@@ -1323,7 +1322,8 @@ void a_fight_shows_the_partys_effects()
     check(names_of(view_of(state, "Hero").status_effects) == Names{"Bless", "Blinded"},
           "The blessed and blinded member shows both");
     check(view_of(state, "Plain").status_effects.empty(), "A member with none shows none");
-    check(view_of(state, "Orc").status_effects.empty(), "An enemy's are not told");
+    check(names_of(view_of(state, "Orc").status_effects) == Names{"Blinded"},
+          "The blinded enemy shows its active effect");
 }
 
 } // namespace
@@ -1358,7 +1358,7 @@ int main()
         a_camp_dispel_does_not_cure_the_rot();
         a_temple_cures_a_lost_mind();
         a_member_shows_its_effects();
-        a_fight_shows_the_partys_effects();
+        a_fight_shows_active_effects_on_both_sides();
         std::cout << "Original effect efficacy passed.\n";
     }
     catch (const std::exception &error)
