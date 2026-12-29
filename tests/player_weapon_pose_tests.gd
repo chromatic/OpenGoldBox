@@ -46,6 +46,16 @@ func ready_weapon(combat: Control, name: String) -> void:
         "Combat inventory confirms the readied " + name)
     gear.close()
     await settle()
+    var card: Button = combat.get_node("PartyRowsBounds/Cards/Member0")
+    var weapon: Label = card.get_node("Weapon")
+    var armor: Label = card.get_node("Armor")
+    var status: Label = card.get_node("Status")
+    require(weapon.text.to_lower().ends_with(name) and weapon.get_visible_line_count() == 1,
+        "The combat roster immediately shows the weapon just readied")
+    require(armor.position.y >= weapon.get_rect().end.y - 0.5 and
+        status.position.y >= armor.get_rect().end.y - 0.5 and card.portrait_rect().size == Vector2(120, 120),
+        "Readying a different weapon keeps the armor and status below it and the same portrait size")
+
 
 
 func click_cell(combat: Control, cell: Vector2i) -> void:

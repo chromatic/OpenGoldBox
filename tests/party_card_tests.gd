@@ -141,9 +141,9 @@ func check_main_lines(card: Button, member: Array) -> bool:
                 and weapon.text.ends_with(WEAPON) and weapon.get_visible_line_count() == 1
                 and armor.text.ends_with(ARMOR) and armor.get_visible_line_count() == 1
                 and weapon.position.y >= detail.get_rect().end.y - 0.5
-                and weapon.position.y == armor.position.y and weapon.get_rect().end.x < armor.position.x
+                and armor.position.y >= weapon.get_rect().end.y - 0.5
                 and Rect2(Vector2.ZERO, card.size).encloses(armor.get_rect()),
-            "%s: the first three lines are name, race and class, then weapon and armor: %s / %s / %s · %s" %
+            "%s: name, race and class, weapon and armor occupy separate lines: %s / %s / %s · %s" %
                 [member[0], title.text, detail.text, weapon.text, armor.text])
 
 
@@ -334,7 +334,7 @@ func run_checks() -> void:
     await settle()
     if not check_input(sidebar):
         return
-    # At large text the same four lines can sit under the fixed portrait.
+    # At large text the same five lines can sit under the fixed portrait.
     # The sidebar still scrolls to the acting member.
     root.size = Vector2i(1120, 800)
     if not require(root.get_node("DisplayLayout").set_text_size(200), "Double the text size"):

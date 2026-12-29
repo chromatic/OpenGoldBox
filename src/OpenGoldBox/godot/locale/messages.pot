@@ -1770,7 +1770,7 @@ msgstr ""
 msgid "Armor training"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/party_member_row.gd:211
+#: src/OpenGoldBox/godot/scenes/party_member_row.gd:250
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Armor: {armor}"
 msgstr ""
@@ -9252,7 +9252,7 @@ msgstr ""
 msgid "Leave the animal shape"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/party_member_row.gd:107
+#: src/OpenGoldBox/godot/scenes/party_member_row.gd:104
 msgid "Left-click to open Character Record"
 msgstr ""
 
@@ -13878,7 +13878,7 @@ msgstr ""
 msgid "Right-click the item to equip or unequip it."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/party_member_row.gd:109
+#: src/OpenGoldBox/godot/scenes/party_member_row.gd:106
 msgid "Right-click to open Inventory"
 msgstr ""
 
@@ -18664,7 +18664,7 @@ msgstr ""
 msgid "Weapon training"
 msgstr ""
 
-#: src/OpenGoldBox/combat_view.cpp:4657 src/OpenGoldBox/godot/scenes/party_member_row.gd:210
+#: src/OpenGoldBox/combat_view.cpp:4657 src/OpenGoldBox/godot/scenes/party_member_row.gd:247
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Weapon: {weapon}"
 msgstr ""

@@ -843,10 +843,10 @@ func check_party_cards(where: String) -> void:
 				or level_pattern.search(identity) != null or identity.contains("ale") \
 				or detail.get_visible_line_count() != 1 \
 				or weapon.get_visible_line_count() != 1 or armor.get_visible_line_count() != 1 \
-				or weapon.position.y != armor.position.y or weapon.position.y < detail.get_rect().end.y - 0.5 \
+				or armor.position.y < weapon.get_rect().end.y - 0.5 or weapon.position.y < detail.get_rect().end.y - 0.5 \
 				or status.position.y < armor.get_rect().end.y - 0.5 \
 				or not row.get_node("ArmorClass").text.begins_with("AC "):
-			bug("a party card " + where + " does not keep identity, equipment and conditions on lines two to four",
+			bug("a party card " + where + " does not keep identity, weapon, armor and conditions on separate lines",
 				" | ".join([identity, weapon.text, armor.text, status.text]))
 		var spare: String = row.get_tooltip(row.get_node("Detail").get_rect().get_center())
 		if spare != row.get_tooltip(row.portrait_rect().get_center()) or not spare.begins_with("HP "):

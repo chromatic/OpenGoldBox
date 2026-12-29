@@ -194,13 +194,13 @@ func check_roster_lines(card: Button) -> void:
         and weapon.text.ends_with(entry["weapon"]) and weapon.get_visible_line_count() == 1
         and armor.text.ends_with(entry["armor"]) and armor.get_visible_line_count() == 1
         and weapon.position.y >= detail.get_rect().end.y - 0.5
-        and weapon.position.y == armor.position.y and weapon.get_rect().end.x < armor.position.x
+        and armor.position.y >= weapon.get_rect().end.y - 0.5
         and status.position.y >= armor.get_rect().end.y - 0.5
         and Rect2(Vector2.ZERO, card.size).encloses(status.get_rect()),
         "Combat card has name, race and class, equipment, then its reserved condition line: " + title.text)
 
 
-# A condition that starts or ends changes the tooltip and the fourth line.
+# A condition that starts or ends changes the tooltip and the status line.
 func check_condition_follows(combat: Node, slot: int) -> void:
     var rows: ScrollContainer = combat.get_node("PartyRowsBounds")
     var card := rows.get_node("Cards/Member%d" % slot) as Button
@@ -208,17 +208,17 @@ func check_condition_follows(combat: Node, slot: int) -> void:
     var shown: Array = rows.get("_rows")
     var status: Label = card.get_node("Status")
     var reserved := status.get_rect()
-    require(status.text.is_empty(), "A healthy combatant has an empty fourth line")
+    require(status.text.is_empty(), "A healthy combatant has an empty status line")
     var poisoned := shown.duplicate(true)
     poisoned[slot]["vitals"] += "\nPoisoned"
     poisoned[slot]["status"] = PackedStringArray(["Poisoned"])
     rows.set_rows(poisoned)
     check_roster_lines(card)
     require(status.text == "Poisoned" and status.get_rect() == reserved,
-        "Poisoned uses the reserved fourth line without moving it")
+        "Poisoned uses the reserved status line without moving it")
     require(card.get_tooltip(portrait).contains("Poisoned"), "The portrait tells a new condition: " + card.get_tooltip(portrait))
     rows.set_rows(shown)
-    require(status.text.is_empty() and status.get_rect() == reserved, "The fourth line is cleared in place")
+    require(status.text.is_empty() and status.get_rect() == reserved, "The status line is cleared in place")
     require(not card.get_tooltip(portrait).contains("Poisoned"), "The portrait drops a condition that ends: " + card.get_tooltip(portrait))
 
 

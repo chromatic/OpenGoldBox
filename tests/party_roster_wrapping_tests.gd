@@ -45,7 +45,7 @@ func complete_rows_fit(list: ItemList, people: Array) -> bool:
                 or detail.get_visible_line_count() != 1 or detail.text != people[index]["identity"] \
                 or weapon.get_visible_line_count() != 1 or not weapon.text.ends_with(people[index]["weapon"]) \
                 or armor.get_visible_line_count() != 1 or not armor.text.ends_with(people[index]["armor"]) \
-                or weapon.position.y != armor.position.y or weapon.position.y < detail.get_rect().end.y - 0.5 \
+                or armor.position.y < weapon.get_rect().end.y - 0.5 or weapon.position.y < detail.get_rect().end.y - 0.5 \
                 or status.position.y < armor.get_rect().end.y - 0.5 \
                 or not Rect2(Vector2.ZERO, card.size).encloses(detail.get_rect()) \
                 or not Rect2(Vector2.ZERO, card.size).encloses(status.get_rect()) \
@@ -125,7 +125,7 @@ func run_checks() -> void:
     list.grab_focus()
     await settle()
     if not complete_rows_fit(list, people) or not list.get_v_scroll_bar().visible:
-        push_error("Large text must keep the four card lines and scroll through every member")
+        push_error("Large text must keep the five card lines and scroll through every member")
         quit(1)
         return
     for _index in range(7):

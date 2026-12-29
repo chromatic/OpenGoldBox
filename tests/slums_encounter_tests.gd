@@ -123,7 +123,8 @@ func check_leader() -> void:
     var weapon: Label = second.get_node("Weapon")
     var armor: Label = second.get_node("Armor")
     require(detail.get_visible_line_count() == 1 and second.get_node("ArmorClass").text.begins_with("AC ")
-        and not weapon.text.is_empty() and not armor.text.is_empty() and weapon.position.y == armor.position.y,
+        and not weapon.text.is_empty() and not armor.text.is_empty()
+        and armor.position.y >= weapon.get_rect().end.y - 0.5,
         "A party row lists identity, AC, weapon and armor: " + detail.text)
     require(second.get_tooltip(detail.get_rect().get_center()) == second.get_tooltip(second.portrait_rect().get_center()),
         "A card's details and portrait share one tooltip")
