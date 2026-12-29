@@ -115,6 +115,14 @@ Always adhere to the [C++ Core Guidelines by Stroustrup and Sutter](https://isoc
 
 Always adhere to the rules laid out in Scott Meyers' Effective Modern C++.
 
+Keep behavior that follows the same rules in one implementation. Before adding
+a specialized C++ path, look for existing code that does the same job and
+generalize it. Use parameters, data, or polymorphism to express genuine
+differences. Test contrasting cases through the shared path so they cannot
+drift independently. For ranged attacks, the weapon supplies projectile
+identity and art while the shared combat presenter handles flight, impact,
+defeat animation, and notifications.
+
 ## 8. Keep the Git Repository Tidy
 
 - Do a git pull from origin / main before working.

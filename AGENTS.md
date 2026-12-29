@@ -4,6 +4,13 @@
 - Do not represent ownership with raw pointers. Prefer value types and standard
   RAII containers; when pointer semantics are necessary, use `std::unique_ptr`
   by default and `std::shared_ptr` only for genuine shared ownership.
+- Keep behavior that follows the same rules in one implementation. Before
+  adding a specialized C++ path, look for existing code that does the same job
+  and generalize it. Use parameters, data, or polymorphism to express genuine
+  differences. Test contrasting cases through the shared path so they cannot
+  drift independently. For ranged attacks, the weapon supplies projectile
+  identity and art while the shared combat presenter handles flight, impact,
+  defeat animation, and notifications.
 - Work on a branch created from `origin/main`. Include only your own changes
   and complete relevant checks before committing.
 - Build the game and run its full test suite before pushing if and only if
