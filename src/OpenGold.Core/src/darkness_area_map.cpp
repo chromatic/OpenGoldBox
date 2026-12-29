@@ -53,20 +53,8 @@ void draw_over(Image &picture, const Image &marker, unsigned x, unsigned y)
 
 std::optional<Image> load_darkness_area_map_marker(const AreaFiles &files)
 {
-    constexpr auto name = "CURSOR.DAX";
     constexpr unsigned marker_record = 1;
-    if (!files.has_archive(name))
-    {
-        return std::nullopt;
-    }
-    const auto &records = files.archive(name).records;
-    const auto found = std::ranges::find(records, marker_record, &DaxRecord::id);
-    const auto picture = found == records.end() ? std::nullopt : decode_vga_picture(found->bytes);
-    if (!picture || picture->frames.empty())
-    {
-        return std::nullopt;
-    }
-    return vga_rgba(picture->frames.front(), vga_color_table(picture->palette), marker_see_through);
+    return first_vga_frame(files, "CURSOR.DAX", marker_record, marker_see_through);
 }
 
 } // namespace detail

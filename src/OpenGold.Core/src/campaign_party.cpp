@@ -996,21 +996,26 @@ MemberId CampaignParty::leader() const
     return 0;
 }
 
-void CampaignParty::make_leader(MemberId id)
+namespace
 {
-    if (std::find(state_.slots.begin(), state_.slots.end(), id) == state_.slots.end() || !id)
+void require_in_party(const PartyState &state, MemberId id)
+{
+    if (!id || std::ranges::find(state.slots, id) == state.slots.end())
     {
         throw std::runtime_error("Member is not in party");
     }
+}
+} // namespace
+
+void CampaignParty::make_leader(MemberId id)
+{
+    require_in_party(state_, id);
     state_.leader = id;
 }
 
 void CampaignParty::set_quick(MemberId id)
 {
-    if (std::find(state_.slots.begin(), state_.slots.end(), id) == state_.slots.end() || !id)
-    {
-        throw std::runtime_error("Member is not in party");
-    }
+    require_in_party(state_, id);
     edit(id).quick = true;
 }
 
@@ -3856,6 +3861,18 @@ void gain_experience(PartyMember &member, unsigned share)
 
     member.experience += share;
 }
+
+// Gives the member its share of `amount`; false when its state gets none.
+bool gain_experience_share(const rules::RulesModule &rules, PartyMember &member, unsigned amount)
+{
+    const auto &sheet = member.character.sheet();
+    if (!rules.receives_experience(sheet, member.vitals))
+    {
+        return false;
+    }
+    gain_experience(member, rules.experience_share(sheet, amount));
+    return true;
+}
 } // namespace
 
 void CampaignParty::award_experience(unsigned amount, std::string reward_id, MemberId only)
@@ -3888,14 +3905,7 @@ void CampaignParty::award_experience(unsigned amount, std::string reward_id,
     {
         if (id && std::ranges::find(recipients, id) != recipients.end())
         {
-            auto &member = member_in(next, id);
-            if (!rules_->receives_experience(member.character.sheet(), member.vitals))
-            {
-                continue;
-            }
-            const auto share = rules_->experience_share(member.character.sheet(), amount);
-            gain_experience(member, share);
-            awarded = true;
+            awarded |= gain_experience_share(*rules_, member_in(next, id), amount);
         }
     }
     // A fight that also killed every member awards no one, as the original's
@@ -3953,13 +3963,7 @@ void CampaignParty::grant_experience_shares(unsigned amount, std::span<const Mem
     auto next = state_;
     for (const auto id : recipients)
     {
-        auto &member = member_in(next, id);
-        if (!rules_->receives_experience(member.character.sheet(), member.vitals))
-        {
-            continue;
-        }
-        const auto share = rules_->experience_share(member.character.sheet(), amount);
-        gain_experience(member, share);
+        gain_experience_share(*rules_, member_in(next, id), amount);
     }
     state_ = std::move(next);
 }
@@ -6231,6 +6235,56 @@ std::optional<CoinExchange> CampaignParty::read_character(PartySlot slot, const 
     return settled.exchange;
 }
 
+namespace
+{
+// A rest the checkpoint holds open must have just been completed, by members of
+// the party; `kind` names it in the errors.
+void validate_rest_session(const PartyState &state, const ShortRestSession &rest,
+                           const std::set<MemberId> &active, const std::string &kind)
+{
+    const bool another_open = state.short_rest && &rest != &*state.short_rest;
+    if (another_open || !rest.ticket.session || rest.ticket.session >= state.next_rest_session ||
+        !rest.ticket.revision || rest.completed_minutes != state.time_minutes ||
+        rest.completed_subminute_milliseconds != state.subminute_milliseconds ||
+        rest.members.empty() || rest.members.size() > 8)
+    {
+        throw std::runtime_error("Invalid " + kind + " checkpoint");
+    }
+    std::set<MemberId> members;
+    for (const auto id : rest.members)
+    {
+        if (!active.contains(id) || !members.insert(id).second)
+        {
+            throw std::runtime_error("Invalid " + kind + " member");
+        }
+    }
+}
+
+// The members a rest gives choices to have finished it and not yet chosen.
+template <typename Edits>
+void validate_choice_rest(const PartyState &state, const ShortRestSession &rest,
+                          bool after_short_rest, Edits edits, const char *invalid)
+{
+    for (const auto id : rest.members)
+    {
+        const auto &m = *std::ranges::find(state.roster, id, &PartyMember::id);
+        // Only a Long Rest is recorded as the member's last rest.
+        const bool rested =
+            after_short_rest ||
+            (m.last_rest_minutes && *m.last_rest_minutes == rest.completed_minutes &&
+             m.last_rest_subminute_milliseconds == rest.completed_subminute_milliseconds);
+        if (!rested || std::ranges::any_of((m.character.*edits)(),
+                                           [&](const auto &edit)
+                                           {
+                                               return edit.rest_session >= rest.ticket.session;
+                                           }))
+        {
+            throw std::runtime_error(invalid);
+        }
+    }
+}
+} // namespace
+
 void CampaignParty::validate(const PartyState &state, NpcPositions npc_positions)
 {
     if (state.roster.size() > 128 || state.selected_slot.index >= 8 || !state.next_id ||
@@ -6328,96 +6382,24 @@ void CampaignParty::validate(const PartyState &state, NpcPositions npc_positions
     }
     if (state.spell_rest)
     {
-        const auto &rest = *state.spell_rest;
-        std::set<MemberId> members;
-        if (state.short_rest || !rest.ticket.session ||
-            rest.ticket.session >= state.next_rest_session || !rest.ticket.revision ||
-            rest.completed_minutes != state.time_minutes ||
-            rest.completed_subminute_milliseconds != state.subminute_milliseconds ||
-            rest.members.empty() || rest.members.size() > 8)
-        {
-            throw std::runtime_error("Invalid spell-choice rest checkpoint");
-        }
-        for (auto id : rest.members)
-        {
-            if (!active.contains(id) || !members.insert(id).second)
-            {
-                throw std::runtime_error("Invalid spell-choice rest member");
-            }
-            const auto &m = member_in(state, id);
-            // Only a Long Rest is recorded as the member's last rest.
-            const bool rested =
-                state.spells_after_short_rest ||
-                (m.last_rest_minutes && *m.last_rest_minutes == rest.completed_minutes &&
-                 m.last_rest_subminute_milliseconds == rest.completed_subminute_milliseconds);
-            if (!rested ||
-                std::any_of(m.character.spell_edits().begin(), m.character.spell_edits().end(),
-                            [&](const auto &e)
-                            {
-                                return e.rest_session >= rest.ticket.session;
-                            }))
-            {
-                throw std::runtime_error("Invalid completed-rest entitlement");
-            }
-        }
+        validate_rest_session(state, *state.spell_rest, active, "spell-choice rest");
+        validate_choice_rest(state, *state.spell_rest, state.spells_after_short_rest,
+                             &Character::spell_edits, "Invalid completed-rest entitlement");
     }
     if (state.training_rest)
     {
-        const auto &rest = *state.training_rest;
-        std::set<MemberId> members;
-        if (state.short_rest || !rest.ticket.session ||
-            rest.ticket.session >= state.next_rest_session || !rest.ticket.revision ||
-            rest.completed_minutes != state.time_minutes ||
-            rest.completed_subminute_milliseconds != state.subminute_milliseconds ||
-            rest.members.empty() || rest.members.size() > 8)
-        {
-            throw std::runtime_error("Invalid training-choice rest checkpoint");
-        }
-        if (state.spell_rest && state.spell_rest->ticket != rest.ticket)
+        validate_rest_session(state, *state.training_rest, active, "training-choice rest");
+        if (state.spell_rest && state.spell_rest->ticket != state.training_rest->ticket)
         {
             throw std::runtime_error("Rest choice tickets disagree");
         }
-        for (auto id : rest.members)
-        {
-            if (!active.contains(id) || !members.insert(id).second)
-            {
-                throw std::runtime_error("Invalid training-choice rest member");
-            }
-            const auto &m = member_in(state, id);
-            // Only a Long Rest is recorded as the member's last rest.
-            const bool rested =
-                state.training_after_short_rest ||
-                (m.last_rest_minutes && *m.last_rest_minutes == rest.completed_minutes &&
-                 m.last_rest_subminute_milliseconds == rest.completed_subminute_milliseconds);
-            if (!rested || std::any_of(m.character.training_edits().begin(),
-                                       m.character.training_edits().end(),
-                                       [&](const auto &e)
-                                       {
-                                           return e.rest_session >= rest.ticket.session;
-                                       }))
-            {
-                throw std::runtime_error("Invalid completed-rest training entitlement");
-            }
-        }
+        validate_choice_rest(state, *state.training_rest, state.training_after_short_rest,
+                             &Character::training_edits,
+                             "Invalid completed-rest training entitlement");
     }
     if (state.short_rest)
     {
-        const auto &rest = *state.short_rest;
-        std::set<MemberId> members;
-        if (!rest.ticket.session || rest.ticket.session >= state.next_rest_session ||
-            !rest.ticket.revision || rest.completed_minutes != state.time_minutes ||
-            rest.completed_subminute_milliseconds != state.subminute_milliseconds ||
-            rest.members.empty() || rest.members.size() > 8)
-        {
-            throw std::runtime_error("Invalid Short Rest checkpoint");
-        }
-        for (auto id : rest.members)
-        {
-            if (!active.contains(id) || !members.insert(id).second)
-            {
-                throw std::runtime_error("Invalid Short Rest member");
-            }
-        }
+        validate_rest_session(state, *state.short_rest, active, "Short Rest");
     }
 }
 

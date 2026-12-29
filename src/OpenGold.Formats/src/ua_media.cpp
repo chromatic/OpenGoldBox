@@ -1,6 +1,6 @@
 #include "opengold/ua_media.h"
 #include "opengold/vga_levels.h"
-#include "little_endian.h"
+#include "opengold/little_endian.h"
 #include "ua_detail.h"
 
 #include <algorithm>

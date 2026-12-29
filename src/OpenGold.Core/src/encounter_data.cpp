@@ -1,10 +1,9 @@
 #include "opengold/encounter_data.h"
-#include "json_document.h"
+#include "json_checks.h"
 #include "opengold/ecl_address.h"
 #include <algorithm>
 #include <array>
 #include <charconv>
-#include <cmath>
 #include <cstdio>
 #include <set>
 #include <stdexcept>
@@ -15,97 +14,23 @@ namespace opengold::por
 namespace
 {
 using detail::Json;
+using detail::JsonChecks;
 
 constexpr std::string_view conversions_format = "opengold-conversions-v1";
 constexpr std::string_view overrides_format = "opengold-encounter-overrides-v1";
 constexpr std::string_view chances_format = "opengold-encounter-chances-v1";
-constexpr double most_xp = 1'000'000;
+constexpr unsigned most_xp = 1'000'000;
 // More than a fight holds (56); the game stops loading at its limit.
-constexpr double most_loaded = 250;
-
-// Names the file, the entry and the problem.
-class Problems
-{
-  public:
-    explicit Problems(std::string file) : file_(std::move(file))
-    {
-    }
-
-    [[noreturn]] void reject(const std::string &where, std::string_view problem) const
-    {
-        throw std::runtime_error("data/encounters/" + file_ + ": " + where + ": " +
-                                 std::string(problem));
-    }
-
-    // A whole number in [low, high].
-    [[nodiscard]] unsigned whole(const Json &value, const std::string &where, std::string_view key,
-                                 double low, double high) const
-    {
-        const auto *number = std::get_if<double>(&value.value);
-        if (!number || *number != std::floor(*number) || *number < low || *number > high)
-        {
-            reject(where, std::string(key) + " must be a whole number from " +
-                              std::to_string(static_cast<long>(low)) + " to " +
-                              std::to_string(static_cast<long>(high)));
-        }
-        return static_cast<unsigned>(*number);
-    }
-
-    [[nodiscard]] unsigned whole_member(const Json &object, std::string_view key,
-                                        const std::string &where, double low, double high) const
-    {
-        const auto *found = object.find(key);
-        if (!found)
-        {
-            reject(where, "missing " + std::string(key));
-        }
-        return whole(*found, where, key, low, high);
-    }
-
-    // A member that may be left out.
-    [[nodiscard]] std::optional<unsigned> optional_whole(const Json &object, std::string_view key,
-                                                         const std::string &where, double low,
-                                                         double high) const
-    {
-        const auto *found = object.find(key);
-        return found ? std::optional(whole(*found, where, key, low, high)) : std::nullopt;
-    }
-
-    template <typename T>
-    [[nodiscard]] const T &member(const Json &object, std::string_view key,
-                                  const std::string &where) const
-    {
-        const auto *found = object.find(key);
-        const auto *value = found ? std::get_if<T>(&found->value) : nullptr;
-        if (!value)
-        {
-            reject(where, "missing or invalid " + std::string(key));
-        }
-        return *value;
-    }
-
-    void expect_format(const Json &document, std::string_view format) const
-    {
-        const auto *found = document.find("format");
-        if (!found || !std::holds_alternative<std::string>(found->value) ||
-            std::get<std::string>(found->value) != format)
-        {
-            reject("format", "must be " + std::string(format));
-        }
-    }
-
-  private:
-    std::string file_;
-};
+constexpr unsigned most_loaded = 250;
 
 std::pair<unsigned, EncounterConversion>
-read_creature(const Problems &problems, const Json &creature, const std::string &area)
+read_creature(const JsonChecks &problems, const Json &creature, const std::string &area)
 {
-    const auto record = problems.whole_member(creature, "record", area, 0, 255);
+    const auto record = problems.count_member(creature, "record", area, 0, 255);
     const auto where = area + ", record " + std::to_string(record);
     EncounterConversion conversion{problems.member<std::string>(creature, "definition", where),
-                                   problems.whole_member(creature, "fit_xp", where, 0, most_xp),
-                                   problems.whole_member(creature, "award_xp", where, 0, most_xp)};
+                                   problems.count_member(creature, "fit_xp", where, 0, most_xp),
+                                   problems.count_member(creature, "award_xp", where, 0, most_xp)};
     if (conversion.definition.empty())
     {
         problems.reject(where, "empty definition");
@@ -113,7 +38,7 @@ read_creature(const Problems &problems, const Json &creature, const std::string 
     return {record, std::move(conversion)};
 }
 
-AreaConversions read_area(const Problems &problems, const Json &entry, std::size_t index)
+AreaConversions read_area(const JsonChecks &problems, const Json &entry, std::size_t index)
 {
     auto where = "area " + std::to_string(index + 1);
     AreaConversions area;
@@ -121,13 +46,14 @@ AreaConversions read_area(const Problems &problems, const Json &entry, std::size
     where += " (" + area.name + ")";
     for (const auto &script : problems.member<Json::Array>(entry, "scripts", where))
     {
-        area.scripts.push_back(problems.whole(script, where, "scripts", 0, 255));
+        area.scripts.push_back(
+            static_cast<unsigned>(problems.whole(script, where, "scripts", 0, 255)));
     }
     if (area.scripts.empty())
     {
         problems.reject(where, "no scripts");
     }
-    area.bank = problems.whole_member(entry, "bank", where, 1, 255);
+    area.bank = problems.count_member(entry, "bank", where, 1, 255);
     std::set<unsigned> records;
     for (const auto &creature : problems.member<Json::Array>(entry, "creatures", where))
     {
@@ -143,7 +69,7 @@ AreaConversions read_area(const Problems &problems, const Json &entry, std::size
 
 std::vector<AreaConversions> read_conversions(const std::filesystem::path &folder)
 {
-    const Problems problems("conversions.json");
+    const JsonChecks problems("data/encounters/conversions.json");
     const auto document = detail::read_json_file(folder / "conversions.json", "encounter data");
     problems.expect_format(document, conversions_format);
     std::vector<AreaConversions> areas;
@@ -203,7 +129,7 @@ std::optional<EncounterSite> parse_site(std::string_view name)
     return EncounterSite{*bank, *script, static_cast<std::uint16_t>(*address)};
 }
 
-EncounterOverride read_override(const Problems &problems, const Json &entry, std::size_t index)
+EncounterOverride read_override(const JsonChecks &problems, const Json &entry, std::size_t index)
 {
     auto where = "override " + std::to_string(index + 1);
     const auto &name = problems.member<std::string>(entry, "site", where);
@@ -213,17 +139,13 @@ EncounterOverride read_override(const Problems &problems, const Json &entry, std
         problems.reject(where, "site must be like ECL5.DAX:7:0xA60D, not " + name);
     }
     where = site_name(*site);
-    const auto *original = entry.find("original");
-    if (!original || !std::holds_alternative<Json::Object>(original->value))
-    {
-        problems.reject(where, "missing or invalid original");
-    }
+    const auto &original = problems.object(entry, "original", where);
     EncounterOverride change{*site,
-                             problems.whole_member(*original, "record", where, 0, 255),
-                             problems.whole_member(*original, "count", where, 1, most_loaded),
-                             problems.optional_whole(entry, "record", where, 0, 255),
-                             problems.optional_whole(entry, "count", where, 1, most_loaded),
-                             problems.optional_whole(entry, "icon", where, 0, 255),
+                             problems.count_member(original, "record", where, 0, 255),
+                             problems.count_member(original, "count", where, 1, most_loaded),
+                             problems.optional_count(entry, "record", where, 0, 255),
+                             problems.optional_count(entry, "count", where, 1, most_loaded),
+                             problems.optional_count(entry, "icon", where, 0, 255),
                              problems.member<std::string>(entry, "reason", where)};
     if (!change.record && !change.count && !change.icon)
     {
@@ -243,7 +165,7 @@ std::vector<EncounterOverride> read_overrides(const std::filesystem::path &folde
     {
         return {};
     }
-    const Problems problems("overrides.json");
+    const JsonChecks problems("data/encounters/overrides.json");
     const auto document = detail::read_json_file(path, "encounter overrides");
     problems.expect_format(document, overrides_format);
     std::vector<EncounterOverride> overrides;
@@ -261,7 +183,7 @@ std::vector<EncounterOverride> read_overrides(const std::filesystem::path &folde
     return overrides;
 }
 
-ChanceOverride read_chance(const Problems &problems, const Json &entry, std::size_t index)
+ChanceOverride read_chance(const JsonChecks &problems, const Json &entry, std::size_t index)
 {
     auto where = "chance " + std::to_string(index + 1);
     const auto &name = problems.member<std::string>(entry, "site", where);
@@ -271,9 +193,9 @@ ChanceOverride read_chance(const Problems &problems, const Json &entry, std::siz
         problems.reject(where, "site must be like ECL2.DAX:20:0x9B60, not " + name);
     }
     where = site_name(*site);
-    ChanceOverride change{*site, problems.whole_member(entry, "operand", where, 0, 1),
-                          problems.whole_member(entry, "original", where, 0, 255),
-                          problems.whole_member(entry, "value", where, 0, 255),
+    ChanceOverride change{*site, problems.count_member(entry, "operand", where, 0, 1),
+                          problems.count_member(entry, "original", where, 0, 255),
+                          problems.count_member(entry, "value", where, 0, 255),
                           problems.member<std::string>(entry, "reason", where)};
     if (change.reason.empty())
     {
@@ -289,7 +211,7 @@ std::vector<ChanceOverride> read_chances(const std::filesystem::path &folder)
     {
         return {};
     }
-    const Problems problems("chances.json");
+    const JsonChecks problems("data/encounters/chances.json");
     const auto document = detail::read_json_file(path, "encounter chances");
     problems.expect_format(document, chances_format);
     std::vector<ChanceOverride> chances;

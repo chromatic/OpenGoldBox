@@ -71,13 +71,8 @@ CampaignParty::ItemConversion secret_items_for_darkness(const std::filesystem::p
         std::ranges::copy(item.name_components, item.raw.begin() + 47);
         item.raw[50] = static_cast<std::uint8_t>(item.magic_bonus);
         std::ranges::copy(item.effect_codes, item.raw.begin() + 60);
-        por::Equipment taken;
-        taken.base = tables->templates[item.type];
-        taken.bonuses = por::equipment_bonuses(item, taken.base);
-        taken.decoded_name = por::item_name(item, tables->words);
-        taken.unidentified_name = por::item_name(item, tables->words, item.hidden_name_words);
-        taken.stored = std::move(item);
-        return taken;
+        const auto &base = tables->templates[item.type];
+        return por::named_equipment(std::move(item), base, tables->words);
     };
 }
 

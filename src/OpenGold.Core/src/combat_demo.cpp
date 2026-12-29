@@ -20,7 +20,6 @@
 #include <fstream>
 #include <memory>
 #include <optional>
-#include <queue>
 #include <set>
 #include <span>
 #include <stdexcept>
@@ -222,12 +221,7 @@ std::string command_purpose(const Snapshot &state, const Command &command)
 {
     const auto unit_of = [&](EntityId id)
     {
-        const auto found = std::find_if(state.combatants.begin(), state.combatants.end(),
-                                        [&](const auto &unit)
-                                        {
-                                            return unit.id == id;
-                                        });
-        return found == state.combatants.end() ? nullptr : &*found;
+        return combat_geometry::find_combatant(state, id);
     };
     const auto *actor = unit_of(state.actor);
     auto purpose = (actor ? actor->name : std::string{}) + ": " + command.verb;
@@ -513,41 +507,7 @@ void CombatDemo::encounter(CampaignEncounter encounter, std::uint64_t seed)
                      {
                          return distance(a, origin) < distance(b, origin);
                      });
-    std::vector<bool> seen(board.terrain.size(), false);
-    std::queue<Cell> frontier;
-    frontier.push(cells.front());
-    seen[cells.front().y * board.width + cells.front().x] = true;
-    cells.clear();
-    while (!frontier.empty())
-    {
-        const auto p = frontier.front();
-        frontier.pop();
-        cells.push_back(p);
-        for (int y = -1; y <= 1; ++y)
-        {
-            for (int x = -1; x <= 1; ++x)
-            {
-                const Cell next{p.x + x, p.y + y};
-                if ((!x && !y) || board.at(next) == Terrain::obstacle)
-                {
-                    continue;
-                }
-                if (x && y &&
-                    (board.at({p.x + x, p.y}) == Terrain::obstacle ||
-                     board.at({p.x, p.y + y}) == Terrain::obstacle))
-                {
-                    continue;
-                }
-                const auto index = next.y * board.width + next.x;
-                if (seen[index])
-                {
-                    continue;
-                }
-                seen[index] = true;
-                frontier.push(next);
-            }
-        }
-    }
+    cells = combat_geometry::reach_from(board, {cells.front()}).squares;
     auto participants = impl_->campaign_->participants();
     if (encounter.champion)
     {

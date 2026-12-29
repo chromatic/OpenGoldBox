@@ -222,13 +222,9 @@ RolfTourSession load_dark_queen_campaign(const std::filesystem::path &folder)
         {
             throw EclError("Invalid Dark Queen item type");
         }
-        Equipment item;
-        item.stored = stored;
-        item.base = root->item_templates[stored.type];
-        item.bonuses = equipment_bonuses(stored, item.base);
-        item.decoded_name = item_name(stored, *words);
-        item.unidentified_name = item_name(stored, *words, stored.hidden_name_words);
-        root->item_definitions.emplace(static_cast<unsigned>(number + 1), std::move(item));
+        root->item_definitions.emplace(
+            static_cast<unsigned>(number + 1),
+            named_equipment(stored, root->item_templates[stored.type], *words));
     }
     for (std::size_t shop = 0; shop < dark_queen_shops::shop_first.size(); ++shop)
     {

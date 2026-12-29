@@ -1,4 +1,5 @@
 #include "dark_queen_campaign.h"
+#include "archive_io.h"
 #include "opengold/campaign_session.h"
 #include "opengold/buck_rogers_records.h"
 #include "opengold/buck_rogers_ship_fight.h"
@@ -206,29 +207,18 @@ std::vector<std::string> read_ending(std::span<const std::uint8_t> overlay,
     auto at = release.offset;
     for (std::size_t n = 0; n < release.strings; ++n)
     {
-        const std::size_t length = overlay[at];
-        if (length == 0 || at + 1 + length > overlay.size())
+        auto line = por::detail::read_printable_line(overlay, at);
+        if (!line)
         {
             return {};
         }
-        std::string line(overlay.begin() + static_cast<std::ptrdiff_t>(at) + 1,
-                         overlay.begin() + static_cast<std::ptrdiff_t>(at + 1 + length));
-        if (!std::all_of(line.begin(), line.end(),
-                         [](char c)
-                         {
-                             return c >= ' ' && c <= '~';
-                         }))
-        {
-            return {};
-        }
-        at += 1 + length;
-        if (line.starts_with("Press any key"))
+        if (line->starts_with("Press any key"))
         {
             continue;
         }
-        if (line.ends_with(more))
+        if (line->ends_with(more))
         {
-            line.erase(line.find_last_not_of(' ', line.size() - more.size() - 1) + 1);
+            line->erase(line->find_last_not_of(' ', line->size() - more.size() - 1) + 1);
         }
         if (lines == lines_a_screen)
         {
@@ -246,7 +236,7 @@ std::vector<std::string> read_ending(std::span<const std::uint8_t> overlay,
         {
             screen += ' ';
         }
-        screen += line;
+        screen += *line;
         ++lines;
     }
     return screens;

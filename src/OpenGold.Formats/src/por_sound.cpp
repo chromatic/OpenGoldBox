@@ -1,5 +1,5 @@
 #include "opengold/por_sound.h"
-#include "little_endian.h"
+#include "opengold/little_endian.h"
 #include "opengold/start_executable.h"
 
 #include <algorithm>

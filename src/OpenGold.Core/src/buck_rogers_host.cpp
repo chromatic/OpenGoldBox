@@ -3,6 +3,8 @@
 // their scripts read and write it (docs/PROJECT-REFERENCE.md, "Scripts"; the
 // game in the engine, B3).
 #include "opengold/rolf_tour.h"
+#include "archive_io.h"
+#include "opengold/little_endian.h"
 #include "opengold/buck_rogers_menu_service.h"
 #include "opengold/ship_service.h"
 #include "opengold/buck_rogers_characters.h"
@@ -52,12 +54,6 @@ constexpr std::size_t record_status = 212, record_side = 214, record_quickfight 
 [[nodiscard]] constexpr EclAddress cell(std::uint16_t offset) noexcept
 {
     return EclAddress(static_cast<std::uint16_t>(record_cell + offset));
-}
-
-[[nodiscard]] std::uint32_t read_u32(const std::vector<std::uint8_t> &bytes, std::size_t at)
-{
-    return bytes[at] | bytes[at + 1] << 8 | bytes[at + 2] << 16 |
-           static_cast<std::uint32_t>(bytes[at + 3]) << 24;
 }
 
 void write_u16(std::vector<std::uint8_t> &bytes, std::size_t at, unsigned value)
@@ -226,7 +222,7 @@ void BuckRogersHost::read_buck_rogers_character(TourHost &tour)
         const auto high = written(static_cast<std::uint16_t>(number + 2));
         if (low || high)
         {
-            const auto value = read_u32(bytes, number);
+            const auto value = format::read_u32(bytes, number);
             write_u16(bytes, number, low.value_or(static_cast<std::uint16_t>(value & 0xFFFF)));
             write_u16(bytes, number + 2u, high.value_or(static_cast<std::uint16_t>(value >> 16)));
         }
@@ -335,15 +331,6 @@ struct TeamPlace
     return original::status_of(creature) == original::BuckRogersStatus::okay;
 }
 
-[[nodiscard]] std::string upper(std::string text)
-{
-    for (auto &c : text)
-    {
-        c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
-    }
-    return text;
-}
-
 // Damage a script does to a member, kept in its record and told (eclmenu.pas
 // EclInflictDamage). Only a member who can act is hurt.
 void inflict_script_damage(TourHost &tour, TeamPlace &member, int harm)
@@ -359,7 +346,7 @@ void inflict_script_damage(TourHost &tour, TeamPlace &member, int harm)
     tour.campaign()->keep_game_record(member.id, original::encode_ground_record(member.record));
     tour.screen().dialogue = join_script_text(
         std::move(tour.screen().dialogue),
-        upper(creature.name) +
+        detail::upper_ascii(creature.name) +
             (dies ? " DIES." : " IS HIT FOR " + std::to_string(harm) + " POINTS OF DAMAGE."));
 }
 } // namespace
@@ -533,13 +520,13 @@ bool BuckRogersHost::handle_buck_rogers_host(TourHost &tour, EncounterHost &enco
         if (op == skill_check_with_text)
         {
             const auto &name = original::skill_definition(skill).name;
-            tour.screen().dialogue =
-                join_script_text(std::move(tour.screen().dialogue),
-                                 succeeded ? upper(roller.record.creature.name) + " SUCCEEDS AT " +
-                                                 upper(std::string(name)) + "."
-                                           : (whole_party ? std::string("THE TEAM")
-                                                          : upper(roller.record.creature.name)) +
-                                                 " FAILS AT " + upper(std::string(name)) + ".");
+            tour.screen().dialogue = join_script_text(
+                std::move(tour.screen().dialogue),
+                succeeded ? detail::upper_ascii(roller.record.creature.name) + " SUCCEEDS AT " +
+                                detail::upper_ascii(name) + "."
+                          : (whole_party ? std::string("THE TEAM")
+                                         : detail::upper_ascii(roller.record.creature.name)) +
+                                " FAILS AT " + detail::upper_ascii(name) + ".");
         }
         (void)current;
         reply = tour.character_reply(tour.selected_character());
@@ -558,7 +545,7 @@ bool BuckRogersHost::handle_buck_rogers_host(TourHost &tour, EncounterHost &enco
         {
             if (!whole_party && member.slot == tour.selected_character().index)
             {
-                gainer = upper(member.record.creature.name);
+                gainer = detail::upper_ascii(member.record.creature.name);
             }
             if ((whole_party || member.slot == tour.selected_character().index) &&
                 member.record.creature.enabled != 0)
@@ -1277,21 +1264,7 @@ void BuckRogersHost::configure_buck_rogers(TourHost &tour)
 std::string BuckRogersMenuService::buck_rogers_item_name(const PhlanResources &town,
                                                          const buck_rogers::Item &item)
 {
-    // Its words in reverse order (charhlp.pas PrintItemString).
-    std::string name;
-    const auto &words = town.buck_rogers_item_words;
-    for (const auto part : item.name_parts)
-    {
-        if (part != 0 && part < words.size())
-        {
-            name = words[part] + (name.empty() ? "" : " ") + name;
-        }
-    }
-    if (item.plus != 0)
-    {
-        name += (item.plus > 0 ? " +" : " ") + std::to_string(item.plus);
-    }
-    return name.empty() ? std::string("?") : name;
+    return original::item_name(item, town.buck_rogers_item_words);
 }
 
 void EncounterHost::stage_buck_rogers_creatures(TourHost &tour, const EclRequest &request)

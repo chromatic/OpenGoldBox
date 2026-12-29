@@ -1,5 +1,5 @@
 #include "opengold/ail_files.h"
-#include "little_endian.h"
+#include "opengold/little_endian.h"
 
 #include <algorithm>
 #include <charconv>

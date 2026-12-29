@@ -44,13 +44,8 @@ CampaignParty::ItemConversion champions_items_for_death_knights(const std::files
         {
             return std::nullopt;
         }
-        por::Equipment taken;
-        taken.base = tables->templates[item.type];
-        taken.bonuses = por::equipment_bonuses(item, taken.base);
-        taken.decoded_name = por::item_name(item, tables->words);
-        taken.unidentified_name = por::item_name(item, tables->words, item.hidden_name_words);
-        taken.stored = item;
-        return taken;
+        const auto &base = tables->templates[item.type];
+        return por::named_equipment(item, base, tables->words);
     };
 }
 

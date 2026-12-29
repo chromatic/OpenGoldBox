@@ -3,6 +3,7 @@
 
 #include "archive_io.h"
 #include "ua_event_fields.h"
+#include "opengold/little_endian.h"
 #include "opengold/original_spells.h"
 #include "opengold/directions.h"
 #include "opengold/encounter_formation.h"
@@ -96,11 +97,6 @@ void name_item(por::Equipment &item, std::span<const std::string> words)
     }
     item.decoded_name = por::item_name(item.stored, words);
     item.unidentified_name = por::item_name(item.stored, words, item.stored.hidden_name_words);
-}
-
-[[nodiscard]] std::uint16_t word_at(std::span<const std::uint8_t> bytes, std::size_t at)
-{
-    return static_cast<std::uint16_t>(bytes[at] | bytes[at + 1] << 8);
 }
 
 // A file of the design's folder, or else of the kit's first disk.
@@ -230,7 +226,7 @@ constexpr std::array<std::uint8_t, 7> original_races{2, 4, 1, 3, 5, 7, 0};
     // Platinum, gems and jewelry, which its load counts.
     for (std::size_t coin = 0; coin < 3; ++coin)
     {
-        record.wealth[4 + coin] = word_at(raw, 0x4C + 2 * coin);
+        record.wealth[4 + coin] = format::read_u16(raw, 0x4C + 2 * coin);
     }
     return record;
 }
@@ -389,7 +385,7 @@ original::Combatant monster_combatant(const Monster &monster, const DesignItems 
         progress.previous_max_hit_points = raw[0xB6];
         const auto xp = [&](std::size_t at)
         {
-            return word_at(raw, at) | (static_cast<unsigned>(word_at(raw, at + 2)) << 16);
+            return format::read_u32(raw, at);
         };
         progress.experience = xp(0x44);
         progress.previous_experience = xp(0x48);
@@ -1593,7 +1589,7 @@ void UaSession::take_loot(const rules::Snapshot &outcome)
         for (std::size_t coin = 0; coin < 3; ++coin)
         {
             treasure_wealth_[static_cast<std::size_t>(Coin::platinum) + coin] +=
-                word_at(monster.raw, 0x4C + 2 * coin);
+                format::read_u16(monster.raw, 0x4C + 2 * coin);
         }
         if (unit.equipment_destroyed)
         {
@@ -1630,7 +1626,7 @@ void UaSession::award_fight_experience(const rules::Snapshot &outcome)
         const auto fielded = fielded_monsters_.find(unit.id);
         if (fielded != fielded_monsters_.end() && brought_down(unit))
         {
-            total += word_at(read_monster(files_, fielded->second).raw, 0x54);
+            total += format::read_u16(read_monster(files_, fielded->second).raw, 0x54);
         }
     }
     auto standing = active_members();
@@ -1693,7 +1689,8 @@ std::optional<unsigned> UaSession::rest_encounter()
     constexpr std::size_t header_rest_encounters = 0x2E;
     const std::size_t at = header_rest_encounters + 4 * std::size_t{party_zone()};
     const auto &header = area_.area.header;
-    const unsigned interval = word_at(header, at), event = header[at + 2], chance = header[at + 3];
+    const unsigned interval = format::read_u16(header, at), event = header[at + 2],
+                   chance = header[at + 3];
     rest_ticks_ += 5;
     if (event == 0 || event > event_count)
     {
@@ -1731,7 +1728,7 @@ std::vector<unsigned> UaSession::due_step_events()
     for (std::size_t n = 0; n < step_counts_.size(); ++n)
     {
         const std::size_t at = header_step_events + 4 * n;
-        const unsigned steps = word_at(header, at), event = header[at + 2],
+        const unsigned steps = format::read_u16(header, at), event = header[at + 2],
                        zones_off = header[at + 3];
         if (event == 0 || event > event_count || ((zones_off >> zone) & 1U) != 0)
         {

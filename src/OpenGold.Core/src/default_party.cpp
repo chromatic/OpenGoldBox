@@ -1,7 +1,7 @@
 #include "opengold/default_party.h"
 
 #include "opengold/authored_items.h"
-#include "json_document.h"
+#include "json_checks.h"
 #include "opengold/buck_rogers_creation.h"
 #include "opengold/diagnostic_log.h"
 #include "opengold/dice.h"
@@ -9,7 +9,6 @@
 #include "opengold/pool_radiance.h"
 #include <algorithm>
 #include <array>
-#include <cmath>
 #include <stdexcept>
 #include <string_view>
 #include <utility>
@@ -21,74 +20,11 @@ namespace
 using detail::Json;
 
 // Reads one file, naming it, the member and the field in each error.
-class PartyReader
+class PartyReader : public detail::JsonChecks
 {
   public:
-    explicit PartyReader(std::filesystem::path file) : file_(std::move(file))
+    explicit PartyReader(const std::filesystem::path &file) : JsonChecks(file.filename().string())
     {
-    }
-
-    [[noreturn]] void reject(std::string_view where, std::string_view problem) const
-    {
-        throw std::runtime_error(file_.filename().string() + ": " + std::string(where) + ": " +
-                                 std::string(problem));
-    }
-
-    template <typename T>
-    const T &field(const Json &object, std::string_view key, std::string_view where) const
-    {
-        const auto *found = object.find(key);
-        const auto *value = found ? std::get_if<T>(&found->value) : nullptr;
-        if (!value)
-        {
-            reject(where, "missing or invalid " + std::string(key));
-        }
-        return *value;
-    }
-
-    [[nodiscard]] const std::string &text(const Json &object, std::string_view key,
-                                          std::string_view where) const
-    {
-        const auto &value = field<std::string>(object, key, where);
-        if (value.empty())
-        {
-            reject(where, "empty " + std::string(key));
-        }
-        return value;
-    }
-
-    [[nodiscard]] int whole(const Json &value, std::string_view where, int low, int high) const
-    {
-        const auto *number = std::get_if<double>(&value.value);
-        if (!number || *number != std::floor(*number) || *number < low || *number > high)
-        {
-            reject(where, "a whole number from " + std::to_string(low) + " to " +
-                              std::to_string(high) + " is needed");
-        }
-        return static_cast<int>(*number);
-    }
-
-    [[nodiscard]] int whole_field(const Json &object, std::string_view key, std::string_view where,
-                                  int low, int high) const
-    {
-        const auto *found = object.find(key);
-        if (!found)
-        {
-            reject(where, "missing " + std::string(key));
-        }
-        return whole(*found, std::string(where) + ", " + std::string(key), low, high);
-    }
-
-    // An object member, kept as the Json that holds it.
-    [[nodiscard]] const Json &object(const Json &parent, std::string_view key,
-                                     std::string_view where) const
-    {
-        const auto *found = parent.find(key);
-        if (!found || !std::holds_alternative<Json::Object>(found->value))
-        {
-            reject(where, "missing or invalid " + std::string(key));
-        }
-        return *found;
     }
 
     [[nodiscard]] std::array<int, 6> six(const Json &values, std::string_view where, int low,
@@ -102,7 +38,7 @@ class PartyReader
         std::array<int, 6> result{};
         for (std::size_t n = 0; n < array->size(); ++n)
         {
-            result[n] = whole((*array)[n], where, low, high);
+            result[n] = whole((*array)[n], where, "each number", low, high);
         }
         return result;
     }
@@ -138,14 +74,14 @@ class PartyReader
                                                  std::string_view where, bool typed) const
     {
         std::vector<DefaultItem> result;
-        for (const auto &entry : field<Json::Array>(object, key, where))
+        for (const auto &entry : member<Json::Array>(object, key, where))
         {
             DefaultItem item;
             item.name = text(entry, "name", where);
             const auto item_where = std::string(where) + ", item " + item.name;
             if (typed)
             {
-                item.type = whole_field(entry, "type", item_where, 0, 255);
+                item.type = whole_member(entry, "type", item_where, 0, 255);
             }
             else
             {
@@ -153,8 +89,7 @@ class PartyReader
             }
             if (entry.find("quantity"))
             {
-                item.quantity =
-                    static_cast<unsigned>(whole_field(entry, "quantity", item_where, 1, 255));
+                item.quantity = count_member(entry, "quantity", item_where, 1, 255);
             }
             if (const auto *readied = entry.find("readied"))
             {
@@ -174,7 +109,7 @@ class PartyReader
                                                   std::string_view where) const
     {
         std::vector<std::string> result;
-        for (const auto &spell : field<Json::Array>(entry, key, where))
+        for (const auto &spell : member<Json::Array>(entry, key, where))
         {
             const auto *id = std::get_if<std::string>(&spell.value);
             if (!id || id->empty())
@@ -186,17 +121,17 @@ class PartyReader
         return result;
     }
 
-    [[nodiscard]] por::CharacterAppearance appearance(const Json &member,
+    [[nodiscard]] por::CharacterAppearance appearance(const Json &entry,
                                                       std::string_view where) const
     {
         por::CharacterAppearance look;
-        const auto &portrait = object(member, "portrait", where);
-        look.portrait_head = static_cast<unsigned>(whole_field(portrait, "head", where, 0, 255));
-        look.portrait_body = static_cast<unsigned>(whole_field(portrait, "body", where, 1, 255));
-        const auto &icon = object(member, "combat_icon", where);
-        look.combat_head = static_cast<unsigned>(whole_field(icon, "head", where, 0, 13));
-        look.combat_body = static_cast<unsigned>(whole_field(icon, "body", where, 0, 31));
-        const auto &colors = field<Json::Array>(icon, "colors", where);
+        const auto &portrait = object(entry, "portrait", where);
+        look.portrait_head = count_member(portrait, "head", where, 0, 255);
+        look.portrait_body = count_member(portrait, "body", where, 1, 255);
+        const auto &icon = object(entry, "combat_icon", where);
+        look.combat_head = count_member(icon, "head", where, 0, 13);
+        look.combat_body = count_member(icon, "body", where, 0, 31);
+        const auto &colors = member<Json::Array>(icon, "colors", where);
         if (colors.size() != 2)
         {
             reject(where, "colors needs Color-1 and Color-2");
@@ -214,12 +149,12 @@ class PartyReader
                                                                std::string_view where) const
     {
         std::vector<DefaultSkillPoints> result;
-        for (const auto &spent : field<Json::Array>(entry, "skills", where))
+        for (const auto &spent : member<Json::Array>(entry, "skills", where))
         {
             DefaultSkillPoints points;
             points.skill = text(spent, "skill", where);
             points.points =
-                whole_field(spent, "points", std::string(where) + ", " + points.skill, 1, 255);
+                whole_member(spent, "points", std::string(where) + ", " + points.skill, 1, 255);
             result.push_back(std::move(points));
         }
         return result;
@@ -230,8 +165,8 @@ class PartyReader
                                                        std::string_view where) const
     {
         DefaultBuckRogersChoices result;
-        result.tech = whole_field(entry, "tech", where, 1, 25);
-        result.body_icon = static_cast<unsigned>(whole_field(entry, "body_icon", where, 0, 35));
+        result.tech = whole_member(entry, "tech", where, 1, 25);
+        result.body_icon = count_member(entry, "body_icon", where, 0, 35);
         if (entry.find("skills"))
         {
             result.skills = skill_points(entry, where);
@@ -296,8 +231,6 @@ class PartyReader
         return result;
     }
 
-  private:
-    std::filesystem::path file_;
 };
 
 // Rules that roll in place are the original's; the SRD's assign totals.
@@ -691,13 +624,9 @@ std::vector<DefaultPartyMember> load_default_party(const std::filesystem::path &
 {
     const PartyReader read(file);
     const auto document = detail::read_json_file(file, "default party");
-    const auto &format = read.field<std::string>(document, "format", "file");
-    if (format != "opengold-default-party-v1")
-    {
-        read.reject("format", "must be opengold-default-party-v1");
-    }
+    read.expect_format(document, "opengold-default-party-v1");
     std::vector<DefaultPartyMember> party;
-    for (const auto &entry : read.field<Json::Array>(document, "members", "file"))
+    for (const auto &entry : read.member<Json::Array>(document, "members", "file"))
     {
         DefaultPartyMember member;
         member.name = read.text(entry, "name", "member " + std::to_string(party.size() + 1));

@@ -3,12 +3,15 @@
 
 #include "archive_loader.h"
 
+#include <algorithm>
 #include <cstdint>
 #include "opengold/path_text.h"
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <map>
 #include <optional>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -91,6 +94,64 @@ std::filesystem::path find_archive(const std::filesystem::path &directory, std::
         throw Error(missing);
     }
     return *match;
+}
+
+// The folder's archives of a kind by name: `kind` and a number, as GEO1.DAX.
+// `what` names one in the error for two of the same name.
+template <class Error>
+std::map<std::string, std::filesystem::path>
+numbered_archives(const std::filesystem::path &directory, std::string_view kind,
+                  const std::string &what)
+{
+    constexpr std::string_view suffix = ".DAX";
+    std::map<std::string, std::filesystem::path> archives;
+    for (const auto &entry : std::filesystem::directory_iterator(directory))
+    {
+        if (!entry.is_regular_file())
+        {
+            continue;
+        }
+        const auto name = upper_ascii(path_text(entry.path().filename()));
+        if (!name.starts_with(kind) || !name.ends_with(suffix) ||
+            name.size() < kind.size() + suffix.size())
+        {
+            continue;
+        }
+        const auto number =
+            std::string_view(name).substr(kind.size(), name.size() - kind.size() - suffix.size());
+        if (number.find_first_not_of("0123456789") != std::string_view::npos)
+        {
+            continue;
+        }
+        if (!archives.emplace(name, entry.path()).second)
+        {
+            throw Error("Ambiguous " + what + " " + name);
+        }
+    }
+    return archives;
+}
+
+// A Pascal string of printable characters at `at`, which moves past it;
+// nothing when the bytes there hold none.
+inline std::optional<std::string> read_printable_line(std::span<const std::uint8_t> bytes,
+                                                      std::size_t &at)
+{
+    const std::size_t length = bytes[at];
+    if (length == 0 || at + 1 + length > bytes.size())
+    {
+        return std::nullopt;
+    }
+    const auto text = bytes.subspan(at + 1, length);
+    if (!std::ranges::all_of(text,
+                             [](std::uint8_t c)
+                             {
+                                 return c >= ' ' && c <= '~';
+                             }))
+    {
+        return std::nullopt;
+    }
+    at += 1 + length;
+    return std::string(text.begin(), text.end());
 }
 } // namespace opengold::por::detail
 #endif

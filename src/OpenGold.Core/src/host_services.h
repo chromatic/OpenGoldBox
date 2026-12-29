@@ -18,6 +18,7 @@
 namespace opengold::por
 {
 struct PhlanResources;
+struct TourSnapshot;
 }
 
 namespace opengold::por::host_services
@@ -38,6 +39,8 @@ using opengold::rules::Message;
 // BODY record.
 [[nodiscard]] Image close_up_portrait(const PhlanResources &resources, unsigned head_id,
                                       unsigned body_id);
+// Clears a town visit's words and choices, as the script runs on.
+void end_visit(TourSnapshot &shown);
 // The minute of the day on the campaign clock, which starts at noon.
 [[nodiscard]] std::uint64_t clock_minute_of_day(std::uint64_t minutes);
 } // namespace opengold::por::host_services

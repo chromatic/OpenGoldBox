@@ -1,6 +1,6 @@
 #include "opengold/death_knights_records.h"
 #include "opengold/late_records.h"
-#include "little_endian.h"
+#include "opengold/little_endian.h"
 #include "record_fields.h"
 
 #include <algorithm>

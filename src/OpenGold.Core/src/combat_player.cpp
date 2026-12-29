@@ -300,14 +300,9 @@ std::vector<Command> aimed_as_before(const rules::Snapshot &state,
                                      const std::vector<Command> &offered, Difficulty difficulty)
 {
     const bool finishing = ai_tuning::level(difficulty).finishes_downed;
-    const auto side_of = [&](EntityId id) -> const CombatantView *
+    const auto side_of = [&](EntityId id)
     {
-        const auto found = std::find_if(state.combatants.begin(), state.combatants.end(),
-                                        [&](const auto &a)
-                                        {
-                                            return a.id == id;
-                                        });
-        return found == state.combatants.end() ? nullptr : &*found;
+        return find_combatant(state, id);
     };
     const auto *active = side_of(state.actor);
     std::vector<Command> result;
@@ -353,19 +348,14 @@ Command choose_from(const rules::Snapshot &state, const std::vector<Command> &ev
         std::ranges::copy_if(every, std::back_inserter(kept), std::not_fn(given_up));
         return choose_from(state, kept, searching, difficulty, session);
     }
-    const auto active = std::find_if(state.combatants.begin(), state.combatants.end(),
-                                     [&](const auto &a)
-                                     {
-                                         return a.id == state.actor;
-                                     });
+    const auto *active = find_combatant(state, state.actor);
     const auto offered = aimed_as_before(state, every, difficulty);
     const auto hidden_enemy = [&](EntityId id)
     {
         return std::any_of(state.combatants.begin(), state.combatants.end(),
                            [&](const auto &a)
                            {
-                               return a.id == id && a.hidden && active != state.combatants.end() &&
-                                      a.side != active->side;
+                               return a.id == id && a.hidden && active && a.side != active->side;
                            });
     };
     if (std::none_of(state.combatants.begin(), state.combatants.end(),
@@ -413,11 +403,7 @@ Command choose_in_sight(const rules::Snapshot &state, const std::vector<Command>
     {
         throw std::runtime_error("No legal combat command");
     }
-    const auto &active = *std::find_if(state.combatants.begin(), state.combatants.end(),
-                                       [&](const auto &a)
-                                       {
-                                           return a.id == state.actor;
-                                       });
+    const auto &active = *find_combatant(state, state.actor);
     // The module orders its pending check choices by its default AI preference.
     if (!state.initiative_choices.empty() || state.effect_targeting ||
         state.optional_effect_choice || state.ability_check_choice)
@@ -585,13 +571,9 @@ Command choose_in_sight(const rules::Snapshot &state, const std::vector<Command>
             {
                 continue;
             }
-            const auto target = std::find_if(state.combatants.begin(), state.combatants.end(),
-                                             [&](const auto &a)
-                                             {
-                                                 return a.id == command.target;
-                                             });
-            if (target == state.combatants.end() || target->side == active.side ||
-                (target->hit_points <= 0 && !finishing) || (standing_in_reach && downed(*target)))
+            const auto *target = find_combatant(state, command.target);
+            if (!target || target->side == active.side || (target->hit_points <= 0 && !finishing) ||
+                (standing_in_reach && downed(*target)))
             {
                 continue;
             }
@@ -613,11 +595,7 @@ Command choose_in_sight(const rules::Snapshot &state, const std::vector<Command>
         {
             const auto harm_stopped = [&](const Command *command)
             {
-                const auto &target = *std::find_if(state.combatants.begin(), state.combatants.end(),
-                                                   [&](const auto &a)
-                                                   {
-                                                       return a.id == command->target;
-                                                   });
+                const auto &target = *find_combatant(state, command->target);
                 return command->expected_damage * harm_per_hit_point(target);
             };
             return *std::max_element(aims.begin(), aims.end(),
@@ -633,11 +611,7 @@ Command choose_in_sight(const rules::Snapshot &state, const std::vector<Command>
         // Above Normal the weakest of those it can reach.
         const auto view_of = [&](const Command *command)
         {
-            return &*std::find_if(state.combatants.begin(), state.combatants.end(),
-                                  [&](const auto &a)
-                                  {
-                                      return a.id == command->target;
-                                  });
+            return find_combatant(state, command->target);
         };
         return *std::min_element(aims.begin(), aims.end(),
                                  [&](const Command *a, const Command *b)
@@ -672,54 +646,19 @@ Command choose_in_sight(const rules::Snapshot &state, const std::vector<Command>
     {
         return p.y * board.width + p.x;
     };
-    std::vector<int> routes(board.terrain.size(), 10000);
-    std::queue<Cell> frontier;
+    std::vector<Cell> goals;
     for (const auto *enemy : in_view)
     {
         if (!walk_target || enemy == walk_target)
         {
-            for (const auto square : squares_of(*enemy))
-            {
-                if (board.contains(square))
-                {
-                    routes[index(square)] = 0;
-                    frontier.push(square);
-                }
-            }
+            std::ranges::copy(squares_of(*enemy), std::back_inserter(goals));
         }
     }
-    while (!frontier.empty())
-    {
-        const auto p = frontier.front();
-        frontier.pop();
-        for (int y = -1; y <= 1; ++y)
-        {
-            for (int x = -1; x <= 1; ++x)
-            {
-                const Cell next{p.x + x, p.y + y};
-                if ((!x && !y) || board.at(next) == Terrain::obstacle)
-                {
-                    continue;
-                }
-                if (x && y &&
-                    (board.at({p.x + x, p.y}) == Terrain::obstacle ||
-                     board.at({p.x, p.y + y}) == Terrain::obstacle))
-                {
-                    continue;
-                }
-                if (routes[index(next)] <= routes[index(p)] + 1)
-                {
-                    continue;
-                }
-                routes[index(next)] = routes[index(p)] + 1;
-                frontier.push(next);
-            }
-        }
-    }
+    const auto routes = combat_geometry::reach_from(board, goals).steps;
     // From the nearest of the squares the creature would fill there.
     const auto nearest = [&](Cell p)
     {
-        int steps = 10000;
+        int steps = combat_geometry::Reach::unreached;
         for (const auto square : squares_of(p, active.footprint))
         {
             if (board.contains(square))
@@ -753,20 +692,16 @@ Command choose_in_sight(const rules::Snapshot &state, const std::vector<Command>
         // side its first creature is on before it is cast.
         const auto side_of = [&](EntityId id)
         {
-            return std::find_if(state.combatants.begin(), state.combatants.end(),
-                                [&](const auto &a)
-                                {
-                                    return a.id == id;
-                                });
+            return find_combatant(state, id);
         };
         if (!targeting->repeats && !targeting->chosen.empty())
         {
-            const auto first = side_of(targeting->chosen.front());
+            const auto *first = side_of(targeting->chosen.front());
             for (const auto &command : offered)
             {
-                const auto other = side_of(command.target);
-                if (command.verb == targeting->verb && first != state.combatants.end() &&
-                    other != state.combatants.end() && other->side == first->side && !other->dead &&
+                const auto *other = side_of(command.target);
+                if (command.verb == targeting->verb && first && other &&
+                    other->side == first->side && !other->dead &&
                     std::find(targeting->chosen.begin(), targeting->chosen.end(), command.target) ==
                         targeting->chosen.end())
                 {
@@ -931,11 +866,7 @@ Command choose_in_sight(const rules::Snapshot &state, const std::vector<Command>
             {
                 continue;
             }
-            const auto &target = *std::find_if(state.combatants.begin(), state.combatants.end(),
-                                               [&](const auto &a)
-                                               {
-                                                   return a.id == command.target;
-                                               });
+            const auto &target = *find_combatant(state, command.target);
             // The lower share of its maximum, compared without division.
             if (target.side == active.side && is_hurt(target) &&
                 (!worst || static_cast<long long>(target.hit_points) * worst->max_hit_points <
@@ -984,11 +915,7 @@ Command choose_in_sight(const rules::Snapshot &state, const std::vector<Command>
     {
         if (!threatened && command.verb == "stabilize")
         {
-            const auto &target = *std::find_if(state.combatants.begin(), state.combatants.end(),
-                                               [&](const auto &a)
-                                               {
-                                                   return a.id == command.target;
-                                               });
+            const auto &target = *find_combatant(state, command.target);
             if (target.side == active.side)
             {
                 return command;
@@ -1028,11 +955,7 @@ Command choose_in_sight(const rules::Snapshot &state, const std::vector<Command>
     };
     const auto unit = [&](EntityId id) -> const CombatantView &
     {
-        return *std::find_if(state.combatants.begin(), state.combatants.end(),
-                             [&](const auto &a)
-                             {
-                                 return a.id == id;
-                             });
+        return *find_combatant(state, id);
     };
     const bool concentrating = shows(active, "Concentrating");
     // Moonbeam's 5-foot radius is the target's square and those around it, so
@@ -1265,12 +1188,8 @@ Command choose_in_sight(const rules::Snapshot &state, const std::vector<Command>
                                    return safe_area_target(state, active, command.spell, *enemy);
                                });
         }
-        const auto target = std::find_if(state.combatants.begin(), state.combatants.end(),
-                                         [&](const auto &a)
-                                         {
-                                             return a.id == command.target;
-                                         });
-        if (target == state.combatants.end() || shows_spell(*target, command.label))
+        const auto *target = find_combatant(state, command.target);
+        if (!target || shows_spell(*target, command.label))
         {
             return false;
         }
@@ -1279,7 +1198,7 @@ Command choose_in_sight(const rules::Snapshot &state, const std::vector<Command>
             return target->side == active.side && !target->dead;
         }
         return target->conscious &&
-               std::find(in_view.begin(), in_view.end(), &*target) != in_view.end();
+               std::find(in_view.begin(), in_view.end(), target) != in_view.end();
     };
     if (!in_view.empty())
     {
@@ -1348,11 +1267,7 @@ Command choose_in_sight(const rules::Snapshot &state, const std::vector<Command>
         {
             if (command.verb == verb)
             {
-                const auto &target = *std::find_if(state.combatants.begin(), state.combatants.end(),
-                                                   [&](const auto &a)
-                                                   {
-                                                       return a.id == command.target;
-                                                   });
+                const auto &target = *find_combatant(state, command.target);
                 if (target.side != active.side && target.hit_points == 0)
                 {
                     return command;
@@ -1367,11 +1282,7 @@ Command choose_in_sight(const rules::Snapshot &state, const std::vector<Command>
     // less than a second attack.
     const auto target_of = [&](const Command &command) -> const CombatantView &
     {
-        return *std::find_if(state.combatants.begin(), state.combatants.end(),
-                             [&](const auto &a)
-                             {
-                                 return a.id == command.target;
-                             });
+        return *find_combatant(state, command.target);
     };
     const bool alchemists_fire_follows = std::any_of(
         state.combatants.begin(), state.combatants.end(),
@@ -1599,11 +1510,7 @@ Command choose_in_sight(const rules::Snapshot &state, const std::vector<Command>
         (!enemy_beside || active.disengaged) && gap_to_enemies(active.cell) < keep_away_squares)
     {
         const auto target_id = aim(chosen_weapon)->target;
-        const auto &target = *std::find_if(state.combatants.begin(), state.combatants.end(),
-                                           [&](const auto &a)
-                                           {
-                                               return a.id == target_id;
-                                           });
+        const auto &target = *find_combatant(state, target_id);
         const auto steps_to = [&](Cell place)
         {
             return std::max(std::abs(place.x - active.cell.x), std::abs(place.y - active.cell.y));
@@ -1742,15 +1649,7 @@ Command choose_in_sight(const rules::Snapshot &state, const std::vector<Command>
                 }
             }
         }
-        const auto steps_between = [&](Cell from, Cell to)
-        {
-            return std::max(std::abs(from.x - to.x), std::abs(from.y - to.y)) == 1 &&
-                   (from.x == to.x || from.y == to.y ||
-                    (board.at({from.x, to.y}) != Terrain::obstacle &&
-                     board.at({to.x, from.y}) != Terrain::obstacle));
-        };
-        std::vector<int> around(board.terrain.size(), 10000);
-        std::queue<Cell> open;
+        std::vector<Cell> beside;
         for (int y = 0; y < board.height; ++y)
         {
             for (int x = 0; x < board.width; ++x)
@@ -1762,38 +1661,20 @@ Command choose_in_sight(const rules::Snapshot &state, const std::vector<Command>
                 }
                 for (const auto *enemy : in_view)
                 {
-                    for (const auto square : squares_of(*enemy))
+                    if ((!walk_target || enemy == walk_target) &&
+                        std::ranges::any_of(squares_of(*enemy),
+                                            [&](Cell square)
+                                            {
+                                                return combat_geometry::steps_between(board, place,
+                                                                                      square);
+                                            }))
                     {
-                        if ((!walk_target || enemy == walk_target) &&
-                            steps_between(place, square) && around[index(place)] != 0)
-                        {
-                            around[index(place)] = 0;
-                            open.push(place);
-                        }
+                        beside.push_back(place);
                     }
                 }
             }
         }
-        while (!open.empty())
-        {
-            const auto p = open.front();
-            open.pop();
-            for (int y = -1; y <= 1; ++y)
-            {
-                for (int x = -1; x <= 1; ++x)
-                {
-                    const Cell next{p.x + x, p.y + y};
-                    if (!board.contains(next) || board.at(next) == Terrain::obstacle ||
-                        blocked[index(next)] || !steps_between(p, next) ||
-                        around[index(next)] <= around[index(p)] + 1)
-                    {
-                        continue;
-                    }
-                    around[index(next)] = around[index(p)] + 1;
-                    open.push(next);
-                }
-            }
-        }
+        const auto around = combat_geometry::reach_from(board, beside, blocked).steps;
         const Command *best = nullptr;
         int fewest = around[index(active.cell)];
         for (const auto &command : offered)
@@ -2179,14 +2060,9 @@ bool area_risks_ally(const rules::Snapshot &state, const CombatantView &active,
 std::optional<Command> choose_item(const rules::Snapshot &state, const CombatantView &active,
                                    const std::vector<Command> &offered)
 {
-    const auto unit = [&](EntityId id) -> const CombatantView *
+    const auto unit = [&](EntityId id)
     {
-        const auto found = std::find_if(state.combatants.begin(), state.combatants.end(),
-                                        [&](const auto &a)
-                                        {
-                                            return a.id == id;
-                                        });
-        return found == state.combatants.end() ? nullptr : &*found;
+        return find_combatant(state, id);
     };
     // An item's area being aimed: set off where the drawn area holds an enemy
     // and no ally, else aimed at the next safe enemy, else given up.
@@ -2391,11 +2267,7 @@ Command choose_flee_command(const CombatSession &session, bool magic, Searching 
     const auto snapshot = session.shared_snapshot();
     const auto &state = *snapshot;
     const auto offered = session.legal_commands();
-    const auto active = std::find_if(state.combatants.begin(), state.combatants.end(),
-                                     [&](const auto &a)
-                                     {
-                                         return a.id == state.actor;
-                                     });
+    const auto *active = find_combatant(state, state.actor);
     const auto end = std::find_if(offered.begin(), offered.end(),
                                   [&](const auto &c)
                                   {
@@ -2404,8 +2276,7 @@ Command choose_flee_command(const CombatSession &session, bool magic, Searching 
     // Monsters, on either side, fight on by the difficulty and with their spells
     // unless they can run; a member who cannot flee, a reaction or a choice is
     // played as on Quick.
-    if (active == state.combatants.end() || active->side != Side::party ||
-        (is_ally(active->id) && !active->can_flee))
+    if (!active || active->side != Side::party || (is_ally(active->id) && !active->can_flee))
     {
         return choose_demo_command(session, searching, difficulty);
     }

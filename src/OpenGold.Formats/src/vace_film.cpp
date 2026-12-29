@@ -1,6 +1,6 @@
 #include "opengold/vace_film.h"
 
-#include "little_endian.h"
+#include "opengold/little_endian.h"
 
 #include <algorithm>
 #include <utility>

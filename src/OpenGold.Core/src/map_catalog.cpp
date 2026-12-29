@@ -12,32 +12,7 @@ MapCatalog MapCatalog::load(const std::filesystem::path &directory)
 {
     try
     {
-        std::map<std::string, std::filesystem::path> archives;
-        for (const auto &entry : std::filesystem::directory_iterator(directory))
-        {
-            if (!entry.is_regular_file())
-            {
-                continue;
-            }
-            auto name = detail::upper_ascii(path_text(entry.path().filename()));
-            if (!name.starts_with("GEO") || !name.ends_with(".DAX"))
-            {
-                continue;
-            }
-            const auto bank = name.substr(3, name.size() - 7);
-            if (!std::all_of(bank.begin(), bank.end(),
-                             [](char c)
-                             {
-                                 return c >= '0' && c <= '9';
-                             }))
-            {
-                continue;
-            }
-            if (!archives.emplace(name, entry.path()).second)
-            {
-                throw MapError("Ambiguous map archive " + name);
-            }
-        }
+        const auto archives = detail::numbered_archives<MapError>(directory, "GEO", "map archive");
         MapCatalog catalog;
         for (const auto &[name, path] : archives)
         {

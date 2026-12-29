@@ -17,32 +17,7 @@ EclCatalog EclCatalog::load(const std::filesystem::path &directory, GoldBoxGame 
 {
     try
     {
-        std::map<std::string, std::filesystem::path> files;
-        for (const auto &entry : std::filesystem::directory_iterator(directory))
-        {
-            if (!entry.is_regular_file())
-            {
-                continue;
-            }
-            auto name = detail::upper_ascii(path_text(entry.path().filename()));
-            if (!name.starts_with("ECL") || !name.ends_with(".DAX"))
-            {
-                continue;
-            }
-            const auto digits = name.substr(3, name.size() - 7);
-            if (!std::all_of(digits.begin(), digits.end(),
-                             [](char c)
-                             {
-                                 return c >= '0' && c <= '9';
-                             }))
-            {
-                continue;
-            }
-            if (!files.emplace(name, entry.path()).second)
-            {
-                throw EclError("Ambiguous script archive " + name);
-            }
-        }
+        const auto files = detail::numbered_archives<EclError>(directory, "ECL", "script archive");
         EclCatalog catalog;
         for (const auto &[name, path] : files)
         {

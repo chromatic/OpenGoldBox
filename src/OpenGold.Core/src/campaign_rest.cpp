@@ -953,7 +953,7 @@ void CampaignParty::require_rest_ticket(RestTicket ticket) const
     }
 }
 
-std::vector<rules::HitDieResult> CampaignParty::heal_with_hit_dice(RestTicket ticket, MemberId id)
+void CampaignParty::require_rest_member(RestTicket ticket, MemberId id) const
 {
     require_rest_ticket(ticket);
     const auto &session = *state_.short_rest;
@@ -965,6 +965,11 @@ std::vector<rules::HitDieResult> CampaignParty::heal_with_hit_dice(RestTicket ti
     {
         throw std::runtime_error("Rest revision exhausted");
     }
+}
+
+std::vector<rules::HitDieResult> CampaignParty::heal_with_hit_dice(RestTicket ticket, MemberId id)
+{
+    require_rest_member(ticket, id);
     auto next = state_;
     auto &m = member_in(next, id);
     // Spending until full or out of dice is the only sensible choice, so one
@@ -994,16 +999,7 @@ std::vector<rules::HitDieResult> CampaignParty::heal_with_hit_dice(RestTicket ti
 rules::Message CampaignParty::recover_rest_choice(RestTicket ticket, MemberId id,
                                                   std::string_view choice)
 {
-    require_rest_ticket(ticket);
-    const auto &session = *state_.short_rest;
-    if (std::find(session.members.begin(), session.members.end(), id) == session.members.end())
-    {
-        throw std::runtime_error("Member did not complete this Short Rest");
-    }
-    if (ticket.revision == std::numeric_limits<std::uint64_t>::max())
-    {
-        throw std::runtime_error("Rest revision exhausted");
-    }
+    require_rest_member(ticket, id);
     const auto *resources = rules_->rest_resources();
     if (!resources)
     {

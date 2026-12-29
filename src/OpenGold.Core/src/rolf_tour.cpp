@@ -67,27 +67,17 @@ std::vector<std::string> read_closing_story(std::span<const std::uint8_t> overla
     std::size_t lines = 0;
     for (auto at = story_offset; lines < story_lines;)
     {
-        const std::size_t length = overlay[at];
-        if (length == 0 || at + 1 + length > overlay.size())
+        const auto line = detail::read_printable_line(overlay, at);
+        if (!line)
         {
             return {};
         }
-        const std::string line(overlay.begin() + at + 1, overlay.begin() + at + 1 + length);
-        if (!std::all_of(line.begin(), line.end(),
-                         [](char c)
-                         {
-                             return c >= ' ' && c <= '~';
-                         }))
-        {
-            return {};
-        }
-        at += 1 + length;
-        if (line == "FINAL")
+        if (*line == "FINAL")
         {
             pages.emplace_back();
             continue;
         }
-        pages.back() += (pages.back().empty() ? "" : " ") + line;
+        pages.back() += (pages.back().empty() ? "" : " ") + *line;
         ++lines;
     }
     return pages;
@@ -143,6 +133,29 @@ void fix_pool_scripts(PhlanResources &town)
 }
 } // namespace
 
+// The player's instruction at a site the encounter data names; `reject` throws
+// for a site their scripts do not have.
+template <typename Reject>
+EclInstruction instruction_at(const PhlanResources &town, const EncounterSite &site,
+                              const Reject &reject)
+{
+    const auto bank = town.script_banks.find(site.script);
+    if (bank == town.script_banks.end() || bank->second != site.bank)
+    {
+        reject("no area script of bank " + std::to_string(site.bank));
+    }
+    std::optional<EclInstruction> instruction;
+    try
+    {
+        instruction = town.programs.at(site.script)->instruction(site.address);
+    }
+    catch (const std::exception &)
+    {
+        reject("no instruction at this address");
+    }
+    return *instruction;
+}
+
 // The area scripts with data/encounters/chances.json's numbers read in place
 // of the original's, each checked against the player's script: a RANDOM's
 // range, a number a COMPARE tests, or a SAVE to the rest check's cells, written
@@ -158,26 +171,13 @@ void apply_chances(const EncounterData &encounters, PhlanResources &town)
                            problem);
         };
         const auto &site = chance.site;
-        const auto bank = town.script_banks.find(site.script);
-        if (bank == town.script_banks.end() || bank->second != site.bank)
-        {
-            reject("no area script of bank " + std::to_string(site.bank));
-        }
-        std::optional<EclInstruction> instruction;
-        try
-        {
-            instruction = town.programs.at(site.script)->instruction(site.address);
-        }
-        catch (const std::exception &)
-        {
-            reject("no instruction at this address");
-        }
-        if (!is_chance_operand(*instruction, chance.operand))
+        const auto instruction = instruction_at(town, site, reject);
+        if (!is_chance_operand(instruction, chance.operand))
         {
             reject("operand " + std::to_string(chance.operand) +
                    " is no RANDOM range, COMPARE number or SAVE of the rest check");
         }
-        const auto &original = instruction->operands.at(chance.operand);
+        const auto &original = instruction.operands.at(chance.operand);
         if (!is_written(original) || original.value != chance.original)
         {
             reject("the player's script has no " + std::to_string(chance.original) + " here");
@@ -242,21 +242,8 @@ std::map<EncounterSite, EncounterOverride> checked_overrides(const EncounterData
                            problem);
         };
         const auto &site = change.site;
-        const auto bank = town.script_banks.find(site.script);
-        if (bank == town.script_banks.end() || bank->second != site.bank)
-        {
-            reject("no area script of bank " + std::to_string(site.bank));
-        }
-        std::optional<EclInstruction> instruction;
-        try
-        {
-            instruction = town.programs.at(site.script)->instruction(site.address);
-        }
-        catch (const std::exception &)
-        {
-            reject("no instruction at this address");
-        }
-        const auto loads = written_load_monster(*instruction);
+        const auto instruction = instruction_at(town, site, reject);
+        const auto loads = written_load_monster(instruction);
         if (!loads || loads->record != change.original_record ||
             loads->count != change.original_count)
         {

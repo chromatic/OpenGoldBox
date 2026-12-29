@@ -57,6 +57,18 @@ Equipment catalog_equipment(std::size_t index, ItemRecord record, const ItemTemp
 }
 } // namespace
 
+Equipment named_equipment(ItemRecord item, const ItemTemplate &base,
+                          std::span<const std::string> words)
+{
+    Equipment equipment;
+    equipment.base = base;
+    equipment.bonuses = equipment_bonuses(item, base);
+    equipment.decoded_name = item_name(item, words);
+    equipment.unidentified_name = item_name(item, words, item.hidden_name_words);
+    equipment.stored = std::move(item);
+    return equipment;
+}
+
 EquipmentBonuses equipment_bonuses(const ItemRecord &item, const ItemTemplate &base)
 {
     EquipmentBonuses b;

@@ -28,18 +28,21 @@ constexpr std::array<std::pair<std::string_view, TrainingHall>, 4> script_halls{
      {"CLERICS ", TrainingHall::clerics},
      {"MAGIC USERS ", TrainingHall::magic_users},
      {"THIEVES ", TrainingHall::thieves}}};
+
+template <std::size_t Count>
+std::optional<TrainingHall>
+hall_of(const std::array<std::pair<std::string_view, TrainingHall>, Count> &halls,
+        std::string_view name)
+{
+    const auto found =
+        std::ranges::find(halls, name, &std::pair<std::string_view, TrainingHall>::first);
+    return found == halls.end() ? std::nullopt : std::optional(found->second);
+}
 } // namespace
 
 std::optional<TrainingHall> training_hall_for_class(std::string_view class_id)
 {
-    for (const auto &[id, hall] : class_halls)
-    {
-        if (id == class_id)
-        {
-            return hall;
-        }
-    }
-    return {};
+    return hall_of(class_halls, class_id);
 }
 
 bool trains_any(TrainingHall hall, std::span<const std::string> class_ids)
@@ -68,14 +71,7 @@ std::vector<std::string_view> hall_classes(TrainingHall hall)
 
 std::optional<TrainingHall> training_hall_named(std::string_view script_name)
 {
-    for (const auto &[name, hall] : script_halls)
-    {
-        if (name == script_name)
-        {
-            return hall;
-        }
-    }
-    return {};
+    return hall_of(script_halls, script_name);
 }
 
 std::uint32_t experience_session_fee(unsigned level)

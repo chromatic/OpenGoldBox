@@ -1,6 +1,6 @@
 #include "opengold/dark_queen_records.h"
 
-#include "little_endian.h"
+#include "opengold/little_endian.h"
 #include "record_fields.h"
 #include "ua_detail.h"
 

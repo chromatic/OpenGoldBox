@@ -108,6 +108,27 @@ CharacterCreator::CharacterCreator(std::shared_ptr<const CharacterRules> creatio
     fill_species(draft_, CharacterDraft{}, {});
 }
 
+namespace
+{
+// A new body is offered no skill, cantrip or spell the character keeps.
+void leave_out_held(TrainingChoiceGroup &group, const std::set<std::string, std::less<>> &held)
+{
+    std::erase_if(group.options,
+                  [&](const auto &option)
+                  {
+                      return held.contains("skill:" + option.id) ||
+                             held.contains("cantrip:" + option.id) ||
+                             held.contains("spell:" + option.id);
+                  });
+}
+
+bool is_filled(const TrainingChoiceGroup &group, const CharacterDraft &draft)
+{
+    const auto found = draft.training.find(group.id);
+    return !group.count || (found != draft.training.end() && found->second.size() == group.count);
+}
+} // namespace
+
 std::vector<TrainingChoiceGroup> CharacterCreator::training_options() const
 {
     auto groups = rules_->training_options(draft_);
@@ -117,13 +138,7 @@ std::vector<TrainingChoiceGroup> CharacterCreator::training_options() const
         {
             if (group.id.starts_with("species:") && !group.id.ends_with(":kept"))
             {
-                std::erase_if(group.options,
-                              [&](const auto &option)
-                              {
-                                  return held_.contains("skill:" + option.id) ||
-                                         held_.contains("cantrip:" + option.id) ||
-                                         held_.contains("spell:" + option.id);
-                              });
+                leave_out_held(group, held_);
             }
         }
     }
@@ -366,13 +381,7 @@ void CharacterCreator::fill_species(CharacterDraft &candidate, const CharacterDr
             {
                 if (!group.id.ends_with(":kept"))
                 {
-                    std::erase_if(group.options,
-                                  [&](const auto &option)
-                                  {
-                                      return held_.contains("skill:" + option.id) ||
-                                             held_.contains("cantrip:" + option.id) ||
-                                             held_.contains("spell:" + option.id);
-                                  });
+                    leave_out_held(group, held_);
                 }
             }
         }
@@ -898,8 +907,7 @@ bool CharacterCreator::species_complete() const
         {
             continue;
         }
-        const auto found = draft_.training.find(group.id);
-        if (group.count && (found == draft_.training.end() || found->second.size() != group.count))
+        if (!is_filled(group, draft_))
         {
             return false;
         }
@@ -926,8 +934,7 @@ bool CharacterCreator::training_complete() const
         {
             continue;
         }
-        const auto found = draft_.training.find(group.id);
-        if (group.count && (found == draft_.training.end() || found->second.size() != group.count))
+        if (!is_filled(group, draft_))
         {
             return false;
         }

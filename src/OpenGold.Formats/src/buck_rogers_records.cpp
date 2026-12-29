@@ -1,5 +1,5 @@
 #include "opengold/buck_rogers_records.h"
-#include "little_endian.h"
+#include "opengold/little_endian.h"
 #include "record_fields.h"
 
 #include <algorithm>

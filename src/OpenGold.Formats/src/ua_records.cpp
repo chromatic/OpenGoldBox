@@ -1,5 +1,5 @@
 #include "opengold/ua_formats.h"
-#include "little_endian.h"
+#include "opengold/little_endian.h"
 #include "ua_detail.h"
 
 #include <algorithm>

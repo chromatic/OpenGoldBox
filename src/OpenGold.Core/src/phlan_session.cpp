@@ -884,14 +884,9 @@ EclHostReply RolfTourSession::character_reply(PartySlot slot) const
                             (slot.index == ecl_scanned_slots || slot == selected_character());
         buck_rogers_.add_buck_rogers_record(*this, failed ? selected_character() : slot, reply,
                                              failed);
-        const auto &slots = campaign_->state().slots;
         reply.writes.push_back(
             {game_cell(ecl_party_size),
-             static_cast<std::uint16_t>(std::ranges::count_if(slots,
-                                                              [](MemberId id)
-                                                              {
-                                                                  return id != MemberId{};
-                                                              }))});
+             static_cast<std::uint16_t>(script_member_index(PartySlot{ecl_scanned_slots}))});
         return reply;
     }
     if (campaign_)
@@ -1044,14 +1039,9 @@ EclHostReply RolfTourSession::character_reply(PartySlot slot) const
         }
         // The party's size, which the scripts loop over member by member
         // (Tyranthraxus's vote) and test before a companion joins.
-        const auto &slots = campaign_->state().slots;
         reply.writes.push_back(
             {game_cell(ecl_party_size),
-             static_cast<std::uint16_t>(std::ranges::count_if(slots,
-                                                              [](MemberId id)
-                                                              {
-                                                                  return id != MemberId{};
-                                                              }))});
+             static_cast<std::uint16_t>(script_member_index(PartySlot{ecl_scanned_slots}))});
         // The record's allegiance byte: 0x81 for a member fighting for the
         // monsters (the original's hostile and computer-controlled), else 0.
         if (const auto id = slot.index < 8 ? campaign_->state().slots[slot.index] : MemberId{};
@@ -1184,12 +1174,7 @@ std::optional<std::size_t> RolfTourSession::staged_monster_index(unsigned index)
     {
         return std::nullopt;
     }
-    const auto &slots = campaign_->state().slots;
-    const auto party_size = static_cast<unsigned>(std::ranges::count_if(slots,
-                                                                        [](MemberId id)
-                                                                        {
-                                                                            return id != MemberId{};
-                                                                        }));
+    const auto party_size = script_member_index(PartySlot{ecl_scanned_slots});
     if (index < party_size || index - party_size >= encounters_.staged_enemies().size())
     {
         return std::nullopt;
@@ -3740,7 +3725,13 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         // every memorized one the water ruins (ECL2:2 0x9263); Ascore's
         // locked door only asks whether anyone could cast Knock, which
         // stays memorized (ECL6:20 0x8549).
-        if (krynn_game(game()) || game() == GoldBoxGame::secret_of_the_silver_blades ||
+        // Curse's asks for Find Traps (22): at the Shrine of Bane's altar
+        // (ECL4:33 0x8E2A) and the dead elf's pouch (ECL4:34 0x879F). As its
+        // EclSpell, every member is searched and nothing is spent: the
+        // script's own write into the member's spells spends it
+        // (read_character).
+        const bool curse = game() == GoldBoxGame::curse_of_the_azure_bonds;
+        if (curse || krynn_game(game()) || game() == GoldBoxGame::secret_of_the_silver_blades ||
             game() == GoldBoxGame::gateway_to_the_savage_frontier)
         {
             read_character();
@@ -3748,6 +3739,10 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
             const auto wanted =
                 original::spell_id(original::canonical_spell(static_cast<int>(arg(0)), game()));
             std::uint16_t place = 255, slot = 0;
+            if (curse)
+            {
+                found_spell_.reset();
+            }
             const auto &slots = campaign_->state().slots;
             for (std::size_t n = 0; n < slots.size(); ++n)
             {
@@ -3761,42 +3756,11 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
                 if (!wanted.empty() && found != spells.end())
                 {
                     place = static_cast<std::uint16_t>(found - spells.begin());
+                    if (curse)
+                    {
+                        found_spell_ = FoundSpell{PartySlot{slot}, place};
+                    }
                     break;
-                }
-            }
-            reply.writes.push_back({address_arg(1), place});
-            // The caster as LOAD CHARACTER would name it (EclSpell).
-            reply.writes.push_back(
-                {address_arg(2), static_cast<std::uint16_t>(script_member_index(PartySlot{slot}))});
-            break;
-        }
-        // Curse's asks for Find Traps (22): at the Shrine of Bane's altar
-        // (ECL4:33 0x8E2A) and the dead elf's pouch (ECL4:34 0x879F). As its
-        // EclSpell, every member is searched and nothing is spent: the
-        // script's own write into the member's spells spends it
-        // (read_character).
-        if (game() == GoldBoxGame::curse_of_the_azure_bonds)
-        {
-            read_character();
-            reply = character_reply(selected_character_);
-            const auto wanted =
-                original::spell_id(original::canonical_spell(static_cast<int>(arg(0)), game()));
-            std::uint16_t place = 255, slot = 0;
-            found_spell_.reset();
-            const auto &slots = campaign_->state().slots;
-            for (std::size_t n = 0; n < slots.size() && !found_spell_; ++n)
-            {
-                if (!slots[n])
-                {
-                    continue;
-                }
-                slot = static_cast<std::uint16_t>(n);
-                const auto spells = campaign_->memorized_spells(slots[n]);
-                const auto found = std::ranges::find(spells, wanted);
-                if (!wanted.empty() && found != spells.end())
-                {
-                    place = static_cast<std::uint16_t>(found - spells.begin());
-                    found_spell_ = FoundSpell{PartySlot{slot}, place};
                 }
             }
             reply.writes.push_back({address_arg(1), place});

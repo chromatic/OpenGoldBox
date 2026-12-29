@@ -1,6 +1,6 @@
 #include "opengold/vga_picture.h"
 #include "opengold/vga_levels.h"
-#include "little_endian.h"
+#include "opengold/little_endian.h"
 
 #include <algorithm>
 #include <cstring>

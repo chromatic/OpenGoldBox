@@ -7,7 +7,7 @@
 #include <optional>
 #include <span>
 
-#include "little_endian.h"
+#include "opengold/little_endian.h"
 #include "opengold/pool_radiance.h"
 
 // The fields every Gold Box game's creature records keep the same way, read

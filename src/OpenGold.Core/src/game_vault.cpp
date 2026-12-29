@@ -1,4 +1,5 @@
 #include "opengold/town_service_host.h"
+#include "host_services.h"
 #include "opengold/authored_items.h"
 #include "opengold/vault_service.h"
 
@@ -388,12 +389,7 @@ void VaultService::leave_vault(TownServiceHost &host)
         throw EclError("Vault reply rejected");
     }
     vault_visit_.reset();
-    host.screen().host_dialogue.clear();
-    host.screen().host_choices.clear();
-    host.screen().choices.clear();
-    host.screen().dialogue.clear();
-    host.screen().phase = TourPhase::running;
-    ++host.screen().revision;
+    host_services::end_visit(host.screen());
 }
 
 bool VaultService::choose_at_vault(TownServiceHost &host, std::size_t choice)

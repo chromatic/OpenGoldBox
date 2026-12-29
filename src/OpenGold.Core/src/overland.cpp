@@ -1,4 +1,5 @@
 #include "opengold/overland.h"
+#include "opengold/little_endian.h"
 #include <algorithm>
 #include <initializer_list>
 #include <optional>
@@ -21,11 +22,6 @@ constexpr std::size_t gateway_terrain_count = 65;
 // from, and what each turns them into.
 constexpr std::size_t healing_tiles_offset = 0x0900, healing_from_offset = 0x091D;
 constexpr std::array<std::size_t, 2> healing_tile_counts{11, 18};
-
-std::uint16_t word_at(std::span<const std::uint8_t> image, std::size_t at)
-{
-    return static_cast<std::uint16_t>(image[at] | image[at + 1] << 8);
-}
 
 bool in(std::uint8_t tile, std::initializer_list<std::pair<int, int>> ranges)
 {
@@ -738,8 +734,8 @@ std::optional<OverlandWorld> read_overland_world(std::span<const std::uint8_t> i
     for (std::size_t k = 0; k < world.landmarks.size(); ++k)
     {
         const auto entry = data + landmark_offset + k * 6;
-        world.landmarks[k] = {word_at(image, entry), word_at(image, entry + 2),
-                              word_at(image, entry + 4)};
+        world.landmarks[k] = {format::read_u16(image, entry), format::read_u16(image, entry + 2),
+                              format::read_u16(image, entry + 4)};
     }
     for (std::size_t mode = 0; mode < world.window_start.size(); ++mode)
     {

@@ -1163,6 +1163,7 @@ class CampaignParty
     // spells its gear no longer gives slots for (forget_spells_lost_with_gear).
     void remove_items(MemberId id, std::span<const std::uint64_t> items);
     void require_rest_ticket(RestTicket ticket) const;
+    void require_rest_member(RestTicket ticket, MemberId id) const;
     void elapse_rest(PartyState &state, std::span<const MemberId> members, std::uint64_t rested,
                      std::uint64_t remaining) const;
     void short_rest_benefits(PartyState &state, const std::vector<MemberId> &members) const;

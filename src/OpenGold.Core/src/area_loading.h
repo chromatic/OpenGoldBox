@@ -170,6 +170,12 @@ load_wall_art(const AreaFiles &files, unsigned disk, const std::array<unsigned, 
 // Pools of Darkness's marker of the party's square on its area map: CURSOR
 // record 1 in the colors it sets, color 13 see-through; nothing without the
 // file (darkness_area_map.cpp).
+// The first frame of a VGA picture record in its own colors, `clear` see-through;
+// nothing when the archive or the picture is missing.
+[[nodiscard]] std::optional<Image> first_vga_frame(const AreaFiles &files,
+                                                   const std::string &archive, unsigned record,
+                                                   std::optional<std::uint8_t> clear);
+
 [[nodiscard]] std::optional<Image> load_darkness_area_map_marker(const AreaFiles &files);
 // Draws `marker` over `picture` with its top-left corner at (x, y), leaving
 // the picture's pixels under the marker's clear ones (darkness_area_map.cpp).

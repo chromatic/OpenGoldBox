@@ -220,12 +220,7 @@ bool TempleService::choose_at_temple(TownServiceHost &host, std::size_t choice)
             throw EclError("Temple reply rejected");
         }
         temple_visit_.reset();
-        host.screen().host_dialogue.clear();
-        host.screen().host_choices.clear();
-        host.screen().choices.clear();
-        host.screen().dialogue.clear();
-        host.screen().phase = TourPhase::running;
-        ++host.screen().revision;
+        host_services::end_visit(host.screen());
         return true;
     }
     case TempleChoice::Kind::back:

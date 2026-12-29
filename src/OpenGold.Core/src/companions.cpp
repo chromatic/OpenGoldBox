@@ -1,8 +1,7 @@
 #include "opengold/companions.h"
-#include "json_document.h"
+#include "json_checks.h"
 #include <algorithm>
 #include <array>
-#include <cmath>
 #include <set>
 #include <stdexcept>
 #include <string_view>
@@ -152,82 +151,37 @@ Character advanced(const rules::CharacterRules &creation, const rules::RulesModu
 
 using detail::Json;
 
-[[noreturn]] void reject(const std::string &where, std::string_view problem)
+const detail::JsonChecks &checks()
 {
-    throw std::runtime_error("data/companions/companions.json: " + where + ": " +
-                             std::string(problem));
-}
-
-template <typename T>
-const T &member(const Json &object, std::string_view key, const std::string &where)
-{
-    const auto *found = object.find(key);
-    const auto *value = found ? std::get_if<T>(&found->value) : nullptr;
-    if (!value)
-    {
-        reject(where, "missing or invalid " + std::string(key));
-    }
-    return *value;
-}
-
-const std::string &text(const Json &object, std::string_view key, const std::string &where)
-{
-    const auto &value = member<std::string>(object, key, where);
-    if (value.empty())
-    {
-        reject(where, "empty " + std::string(key));
-    }
-    return value;
-}
-
-// A whole number in [low, high].
-int whole(const Json &value, const std::string &where, std::string_view key, int low, int high)
-{
-    const auto *number = std::get_if<double>(&value.value);
-    if (!number || *number != std::floor(*number) || *number < low || *number > high)
-    {
-        reject(where, std::string(key) + " must be a whole number from " + std::to_string(low) +
-                          " to " + std::to_string(high));
-    }
-    return static_cast<int>(*number);
-}
-
-int whole_member(const Json &object, std::string_view key, const std::string &where, int low,
-                 int high)
-{
-    const auto *found = object.find(key);
-    if (!found)
-    {
-        reject(where, "missing " + std::string(key));
-    }
-    return whole(*found, where, key, low, high);
+    static const detail::JsonChecks reader("data/companions/companions.json");
+    return reader;
 }
 
 rules::Ability ability(const Json &object, std::string_view key, const std::string &where)
 {
     static constexpr std::array<std::string_view, 6> names{
         "strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"};
-    const auto &name = member<std::string>(object, key, where);
+    const auto &name = checks().member<std::string>(object, key, where);
     const auto found = std::find(names.begin(), names.end(), name);
     if (found == names.end())
     {
-        reject(where, std::string(key) + " names no ability: " + name);
+        checks().reject(where, std::string(key) + " names no ability: " + name);
     }
     return rules::all_abilities[static_cast<std::size_t>(found - names.begin())];
 }
 
 NewItem read_item(const Json &item, const std::string &where)
 {
-    NewItem result{text(item, "key", where), text(item, "name", where)};
+    NewItem result{checks().text(item, "key", where), checks().text(item, "name", where)};
     const auto item_where = where + ", item " + result.definition_id;
     if (item.find("quantity"))
     {
         result.quantity =
-            static_cast<std::uint32_t>(whole_member(item, "quantity", item_where, 1, 255));
+            static_cast<std::uint32_t>(checks().whole_member(item, "quantity", item_where, 1, 255));
     }
     if (item.find("original_type"))
     {
-        result.original_type = whole_member(item, "original_type", item_where, 0, 255);
+        result.original_type = checks().whole_member(item, "original_type", item_where, 0, 255);
     }
     return result;
 }
@@ -236,39 +190,35 @@ CompanionDefinition read_companion(const Json &entry, std::size_t index)
 {
     auto where = "companion " + std::to_string(index + 1);
     CompanionDefinition companion;
-    companion.name = text(entry, "name", where);
+    companion.name = checks().text(entry, "name", where);
     where += " (" + companion.name + ")";
-    companion.bank = static_cast<unsigned>(whole_member(entry, "bank", where, 1, 255));
-    companion.record = static_cast<unsigned>(whole_member(entry, "record", where, 0, 255));
-    companion.race = text(entry, "race", where);
-    companion.gender = text(entry, "gender", where);
-    companion.character_class = text(entry, "class", where);
-    companion.alignment = text(entry, "alignment", where);
-    companion.background = text(entry, "background", where);
-    const auto &rolled = member<Json::Array>(entry, "rolled", where);
+    companion.bank = checks().count_member(entry, "bank", where, 1, 255);
+    companion.record = checks().count_member(entry, "record", where, 0, 255);
+    companion.race = checks().text(entry, "race", where);
+    companion.gender = checks().text(entry, "gender", where);
+    companion.character_class = checks().text(entry, "class", where);
+    companion.alignment = checks().text(entry, "alignment", where);
+    companion.background = checks().text(entry, "background", where);
+    const auto &rolled = checks().member<Json::Array>(entry, "rolled", where);
     if (rolled.size() != companion.rolled.size())
     {
-        reject(where, "rolled needs six scores");
+        checks().reject(where, "rolled needs six scores");
     }
     for (std::size_t n = 0; n < rolled.size(); ++n)
     {
-        companion.rolled[n] = whole(rolled[n], where, "rolled", 3, 18);
+        companion.rolled[n] = checks().whole(rolled[n], where, "rolled", 3, 18);
     }
-    const auto *increase = entry.find("background_increase");
-    if (!increase || !std::holds_alternative<Json::Object>(increase->value))
-    {
-        reject(where, "missing or invalid background_increase");
-    }
-    companion.plus_two = ability(*increase, "plus_two", where);
-    companion.plus_one = ability(*increase, "plus_one", where);
+    const auto &increase = checks().object(entry, "background_increase", where);
+    companion.plus_two = ability(increase, "plus_two", where);
+    companion.plus_one = ability(increase, "plus_one", where);
     if (companion.plus_two == companion.plus_one)
     {
-        reject(where, "the background raises two different abilities");
+        checks().reject(where, "the background raises two different abilities");
     }
     // The SRD classes' highest level (character_class.cpp).
     constexpr int highest_level = 15;
-    companion.level = whole_member(entry, "level", where, 1, highest_level);
-    for (const auto &item : member<Json::Array>(entry, "items", where))
+    companion.level = checks().whole_member(entry, "level", where, 1, highest_level);
+    for (const auto &item : checks().member<Json::Array>(entry, "items", where))
     {
         companion.items.push_back(read_item(item, where));
     }
@@ -279,25 +229,21 @@ CompanionDefinition read_companion(const Json &entry, std::size_t index)
 std::vector<CompanionDefinition> load_companions(const std::filesystem::path &folder)
 {
     const auto document = detail::read_json_file(folder / "companions.json", "companion data");
-    const auto *format = document.find("format");
-    if (!format || !std::holds_alternative<std::string>(format->value) ||
-        std::get<std::string>(format->value) != "opengold-companions-v1")
-    {
-        reject("format", "must be opengold-companions-v1");
-    }
+    checks().expect_format(document, "opengold-companions-v1");
     std::vector<CompanionDefinition> companions;
     std::set<std::pair<unsigned, unsigned>> records;
     // A named place, not a temporary: GCC 16 would take the reference into
     // document for one into the temporary string.
     const std::string file_where = "file";
-    const auto &entries = member<Json::Array>(document, "companions", file_where);
+    const auto &entries = checks().member<Json::Array>(document, "companions", file_where);
     for (std::size_t index = 0; index < entries.size(); ++index)
     {
         auto companion = read_companion(entries[index], index);
         if (!records.insert({companion.bank, companion.record}).second)
         {
-            reject(companion.name, "MON" + std::to_string(companion.bank) + "CHA " +
-                                       std::to_string(companion.record) + " has two companions");
+            checks().reject(companion.name, "MON" + std::to_string(companion.bank) + "CHA " +
+                                                std::to_string(companion.record) +
+                                                " has two companions");
         }
         companions.push_back(std::move(companion));
     }

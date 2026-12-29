@@ -1123,7 +1123,7 @@ class Session final : public CombatSession
     // in place of any it had, with its Hit Points as Temporary Hit Points.
     void take_beast_shape(const Actor &caster, Actor &target, std::string_view verb,
                           const std::string &spell_id, detail::EffectKind kind);
-    // Reports a spell taking hold: "{name} gains Bless."
+    // Reports a spell taking hold: that the target gains it.
     void log_spell_gained(const Actor &target, std::string_view spell);
     // Gives a lasting benefit, ending an earlier one of the same kind.
     void renew_spell_benefit(const Actor &caster, Actor &target, const detail::SpellDef &spell,
@@ -1856,7 +1856,7 @@ class Session final : public CombatSession
     // The living casters bonded to `target` by Warding Bond within 60 feet.
     [[nodiscard]] std::vector<EntityId> bonds_on(const Actor &target) const;
     void damage(Actor &target, int amount, bool critical = false);
-    // Reports the damage a creature is about to take: "{name} takes 7 Fire damage."
+    // Reports the damage a creature is about to take: its amount and type.
     void log_damage(const Actor &target, int amount, detail::DamageType type);
     int heal(Actor &target, int amount); // Returns the Hit Points restored.
     void resolve_smite(Actor &a, std::string_view verb);

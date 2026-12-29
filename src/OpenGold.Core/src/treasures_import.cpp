@@ -1,12 +1,12 @@
 #include "opengold/treasures_import.h"
 
 #include "area_loading.h"
+#include "archive_io.h"
 #include "opengold/por_sound.h"
 #include "opengold/treasures_texts.h"
 
 #include <algorithm>
 #include <array>
-#include <cctype>
 #include <memory>
 #include <stdexcept>
 
@@ -25,16 +25,6 @@ struct ImportTables
     std::array<std::uint8_t, 127> types{};
     std::vector<por::ItemTemplate> templates;
 };
-
-std::string upper(std::string text)
-{
-    std::ranges::transform(text, text.begin(),
-                           [](unsigned char c)
-                           {
-                               return static_cast<char>(std::toupper(c));
-                           });
-    return text;
-}
 
 ImportTables read_tables(const std::filesystem::path &folder)
 {
@@ -89,10 +79,10 @@ std::optional<std::uint8_t> treasures_word(const ImportTables &tables, std::uint
     {
         return std::nullopt;
     }
-    const auto wanted = upper(tables.gateway_words[word]);
+    const auto wanted = por::detail::upper_ascii(tables.gateway_words[word]);
     for (std::size_t own = 1; own < tables.treasures_words.size(); ++own)
     {
-        if (upper(tables.treasures_words[own]) == wanted)
+        if (por::detail::upper_ascii(tables.treasures_words[own]) == wanted)
         {
             return static_cast<std::uint8_t>(own);
         }
@@ -135,14 +125,8 @@ CampaignParty::ItemConversion gateway_items_for_treasures(const std::filesystem:
         item.raw[type_byte] = item.type;
         std::ranges::copy(item.name_components, item.raw.begin() + first_word_byte);
         item.raw[readied_byte] = 0;
-        por::Equipment taken;
-        taken.base = tables->templates[item.type];
-        taken.bonuses = por::equipment_bonuses(item, taken.base);
-        taken.decoded_name = por::item_name(item, tables->treasures_words);
-        taken.unidentified_name =
-            por::item_name(item, tables->treasures_words, item.hidden_name_words);
-        taken.stored = std::move(item);
-        return taken;
+        const auto &base = tables->templates[item.type];
+        return por::named_equipment(std::move(item), base, tables->treasures_words);
     };
 }
 

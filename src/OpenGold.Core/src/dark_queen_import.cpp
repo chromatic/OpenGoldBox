@@ -68,13 +68,8 @@ death_knights_items_for_dark_queen(const std::filesystem::path &folder)
         item.raw[46] = item.type;
         std::ranges::copy(item.name_components, item.raw.begin() + 47);
         std::ranges::copy(item.effect_codes, item.raw.begin() + 60);
-        por::Equipment taken;
-        taken.stored = item;
-        taken.base = tables->types[item.type];
-        taken.bonuses = por::equipment_bonuses(item, taken.base);
-        taken.decoded_name = por::item_name(item, tables->words);
-        taken.unidentified_name = por::item_name(item, tables->words, item.hidden_name_words);
-        return taken;
+        const auto &base = tables->types[item.type];
+        return por::named_equipment(item, base, tables->words);
     };
 }
 } // namespace opengold

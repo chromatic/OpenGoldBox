@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -52,5 +53,10 @@ struct Equipment
     [[nodiscard]] std::string label() const;
     void identify(std::uint8_t mask = 7) noexcept;
 };
+
+// A stored item with its type's template, its bonuses and the names `words`
+// give it.
+[[nodiscard]] Equipment named_equipment(ItemRecord item, const ItemTemplate &base,
+                                        std::span<const std::string> words);
 } // namespace opengold::por
 #endif

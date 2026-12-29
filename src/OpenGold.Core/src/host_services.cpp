@@ -1,4 +1,5 @@
 #include "host_services.h"
+#include "opengold/tour_snapshot.h"
 #include "opengold/phlan_resources.h"
 
 namespace opengold::por
@@ -49,6 +50,16 @@ Image close_up_portrait(const PhlanResources &resources, unsigned head_id, unsig
     rgba.insert(rgba.end(), body->second.rgba.begin(), body->second.rgba.end());
     portrait.rgba = std::move(rgba);
     return portrait;
+}
+
+void end_visit(TourSnapshot &shown)
+{
+    shown.host_dialogue.clear();
+    shown.host_choices.clear();
+    shown.choices.clear();
+    shown.dialogue.clear();
+    shown.phase = TourPhase::running;
+    ++shown.revision;
 }
 
 std::uint64_t clock_minute_of_day(std::uint64_t minutes)

@@ -632,6 +632,23 @@ DistrictWalls load_wall_art(const AreaFiles &files, unsigned disk,
     return with_new_art_when_shown(std::move(keyed), new_wall_art);
 }
 
+std::optional<Image> first_vga_frame(const AreaFiles &files, const std::string &archive,
+                                     unsigned record, std::optional<std::uint8_t> clear)
+{
+    if (!files.has_archive(archive))
+    {
+        return std::nullopt;
+    }
+    const auto &records = files.archive(archive).records;
+    const auto found = std::ranges::find(records, record, &DaxRecord::id);
+    const auto picture = found == records.end() ? std::nullopt : decode_vga_picture(found->bytes);
+    if (!picture || picture->frames.empty())
+    {
+        return std::nullopt;
+    }
+    return vga_rgba(picture->frames.front(), vga_color_table(picture->palette), clear);
+}
+
 namespace
 {
 
@@ -664,31 +681,15 @@ WallArtSet decode_vga_wall_set(const AreaFiles &files, unsigned set, unsigned di
     walls.originals.resize(walls.appearances.size());
     // Its backdrops: BACK1's picture of the set's number indoors, and the
     // daytime sky (SKYGRND 1), drawn through color 13, elsewhere.
-    const auto backdrop = [&files](const std::string &name, unsigned record,
-                                   std::optional<std::uint8_t> clear) -> std::optional<Image>
-    {
-        if (!files.has_archive(name))
-        {
-            return std::nullopt;
-        }
-        const auto &records = files.archive(name).records;
-        const auto found = std::ranges::find(records, record, &DaxRecord::id);
-        const auto picture =
-            found == records.end() ? std::nullopt : decode_vga_picture(found->bytes);
-        if (!picture || picture->frames.empty())
-        {
-            return std::nullopt;
-        }
-        return vga_rgba(picture->frames.front(), vga_color_table(picture->palette), clear);
-    };
     constexpr unsigned daytime_sky = 1;
-    walls.indoor_backdrop = backdrop("BACK" + number + ".DAX", set, std::nullopt);
+    walls.indoor_backdrop = first_vga_frame(files, "BACK" + number + ".DAX", set, std::nullopt);
     // The Buck Rogers games' backdrop out of doors is their disk's BACK
     // picture 80h past the set's (view3d.pas LoadBackdrop), drawn over the
     // sky's color as the original blits it (BlitTileClipped).
-    walls.sky_backdrop = is_buck_rogers(files.game())
-                             ? backdrop("BACK" + number + ".DAX", set + 0x80, see_through)
-                             : backdrop("SKYGRND.DAX", daytime_sky, see_through);
+    walls.sky_backdrop =
+        is_buck_rogers(files.game())
+            ? first_vga_frame(files, "BACK" + number + ".DAX", set + 0x80, see_through)
+            : first_vga_frame(files, "SKYGRND.DAX", daytime_sky, see_through);
     return walls;
 }
 
