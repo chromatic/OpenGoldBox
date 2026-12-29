@@ -1,18 +1,17 @@
 extends Container
 
 # The minimap's key: a color swatch, a letter and a name for each kind of
-# place, in three columns as wide as their names need. A name of several words
-# breaks between them when that makes room, and the key may widen the map's
-# column. Where three columns still do not fit, as with large text in a small
-# window, the entries fill each line in turn.
+# place, in three equal columns across the map. A name of several words
+# breaks between them when that makes room. If the map is too narrow for
+# three equal columns, the entries fill each line in turn.
 const SYMBOLS := ["S", "T", "C", "I", "V", "H", "G"]
 const COLUMNS := 3
-# The widest the key makes the map's column: enough for English in the smallest
-# window, and little enough that the party's cards still stand two to a row.
-const MOST_WIDTH := 455.0
+# Limit how wide the legend can make the sidebar so party cards can stay two to a row.
+const MOST_WIDTH := 475.0
 
 var _names: Array[String] = []
 var _in_columns := true
+@onready var _map: Control = %MapBounds
 
 
 func _ready() -> void:
@@ -32,6 +31,7 @@ func _ready() -> void:
         caption.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
         entry.add_child(caption)
         add_child(entry)
+    _map.resized.connect(queue_sort)
     _update_labels()
 
 
@@ -40,8 +40,11 @@ func _notification(what: int) -> void:
         _update_labels()
     elif what == NOTIFICATION_SORT_CHILDREN:
         _place_entries()
-    elif (what == NOTIFICATION_RESIZED or what == NOTIFICATION_THEME_CHANGED) and is_node_ready():
-        _fit()
+    elif is_node_ready():
+        if what == NOTIFICATION_THEME_CHANGED:
+            _fit.call_deferred()
+        elif what == NOTIFICATION_RESIZED:
+            _update_layout()
 
 
 func _update_labels() -> void:
@@ -60,6 +63,10 @@ func _fit() -> void:
     if _columns_width() > MOST_WIDTH:
         _in_columns = false
         _write_names(false)
+    _update_layout()
+
+
+func _update_layout() -> void:
     update_minimum_size()
     queue_sort()
 
@@ -86,40 +93,53 @@ func _column_widths() -> Array[float]:
 
 
 func _columns_width() -> float:
-    var width := _gap("h_separation") * (COLUMNS - 1)
-    for column: float in _column_widths():
-        width += column
-    return width
+    var widest: float = _column_widths().max()
+    return widest * COLUMNS + _gap("h_separation") * (COLUMNS - 1)
 
 
 func _get_minimum_size() -> Vector2:
     var width := 0.0
     var height := 0.0
-    for place: Rect2 in _places():
+    # The sidebar uses this height to size the map. Measure using the
+    # legend's width so the map's height cannot feed back into its own layout.
+    for place: Rect2 in _places(size.x):
         width = maxf(width, place.size.x)
         height = maxf(height, place.end.y)
     return Vector2(_columns_width() if _in_columns else width, height)
 
 
-# Where each entry stands.
-func _places() -> Array[Rect2]:
+func _places(available: float) -> Array[Rect2]:
     var places: Array[Rect2] = []
     var widths := _column_widths()
+    var gap := _gap("h_separation")
+    var column_width := (available - gap * (COLUMNS - 1)) / COLUMNS
+    var column_starts := [0.0, gap + column_width + (column_width - widths[1]) * 0.5,
+        available - widths[2]]
     var at := Vector2.ZERO
     var row_height := 0.0
+    var row_count := 0
     for index in get_child_count():
         var entry := _entry_size(index)
-        var ends_row := index % COLUMNS == 0 if _in_columns else at.x + entry.x > size.x
+        var column := index % COLUMNS
+        var ends_row := column == 0 if _in_columns else (
+            row_count == 2 or at.x + entry.x > available)
         if ends_row and index > 0:
             at = Vector2(0.0, at.y + row_height + _gap("v_separation"))
             row_height = 0.0
+            row_count = 0
+        if _in_columns:
+            at.x = column_starts[column]
         places.append(Rect2(at, entry))
         row_height = maxf(row_height, entry.y)
-        at.x += (widths[index % COLUMNS] if _in_columns else entry.x) + _gap("h_separation")
+        at.x += entry.x + gap
+        row_count += 1
     return places
 
 
 func _place_entries() -> void:
-    var places := _places()
+    var available := size.x
+    if _in_columns and is_instance_valid(_map):
+        available = maxf(_columns_width(), minf(available, _map.size.x))
+    var places := _places(available)
     for index in places.size():
         fit_child_in_rect(get_child(index) as Control, places[index])

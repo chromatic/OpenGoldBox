@@ -64,16 +64,26 @@ func check_minimap_legend(scene: Control, grow_text: bool) -> void:
                 return fail("Minimap legend swatches need space from the preceding entry")
         elif absf(place.position.y - previous.end.y - 2.0) > 0.5:
             return fail("Minimap legend rows stand two pixels apart: %s %s" % [previous, place])
+    var map := rect(scene, "MapBounds")
+    var widest: float = places.map(func(place: Rect2) -> float: return place.size.x).max()
+    var column_span: float = 3 * widest + 2 * float(legend.get_theme_constant("h_separation"))
     if grow_text:
+        var layout := "map=%s legend=%s minimum=%s column span=%s entries=%s" % [
+            map, legend.get_global_rect(), legend.get_combined_minimum_size(), column_span, places]
         display.set_text_size(100)
         await settle()
         if is_equal_approx(places[2].position.y, places[0].position.y):
-            return fail("Large minimap legend text should wrap at the narrow window size")
-    else:
+            return fail("Large minimap legend text should wrap at the narrow window size: " + layout)
+    elif map.size.x >= column_span:
         for index in places.size():
             if not is_equal_approx(places[index].position.x, places[index % 3].position.x) \
                     or not is_equal_approx(places[index].position.y, places[index - index % 3].position.y):
                 return fail("The minimap legend must stand in three columns: %s" % [places])
+        var middle := places[1].merge(places[4])
+        if absf(places[0].position.x - map.position.x) > 1.0 \
+                or absf(middle.get_center().x - map.get_center().x) > 1.0 \
+                or absf(places[5].end.x - map.end.x) > 1.0:
+            return fail("The minimap legend columns must align with the map's left, center and right: %s %s" % [map, places])
         if (scene.get_node("%PartyList/Rows") as GridContainer).columns != 2:
             return fail("The minimap legend must leave the party two columns")
     for card: Button in cards:

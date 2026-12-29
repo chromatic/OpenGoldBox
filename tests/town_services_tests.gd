@@ -231,8 +231,20 @@ func check_landmark_offer(x: int, y: int, party: String) -> void:
 	const FIGHTERS := "Fighter, Barbarian, Paladin, Ranger"
 	const THIEVES := "Rogue, Bard, Monk"
 	match Vector2i(x, y):
-		Vector2i(6, 1): await check_offer(x, y, 5, "Training Halls",
-			"Trains: Cleric, Druid, Wizard, Sorcerer, Warlock, " + FIGHTERS + ", " + THIEVES)
+		Vector2i(6, 1):
+			await check_offer(x, y, 5, "Training Halls",
+				"Trains: Cleric, Druid, Wizard, Sorcerer, Warlock, " + FIGHTERS + ", " + THIEVES)
+			var map: Rect2 = (town().get_node("%MapBounds") as Control).get_global_rect()
+			var legend: Container = town().get_node("%MinimapLegend")
+			var shops: Control = legend.get_child(0)
+			var temples: Control = legend.get_child(1)
+			var taverns: Control = legend.get_child(4)
+			var training: Label = legend.get_child(5).get_child(1)
+			var middle := temples.get_global_rect().merge(taverns.get_global_rect())
+			if training.text != "H Training" or absf(training.get_global_rect().end.x - map.end.x) > 1.0 \
+					or absf(shops.get_global_rect().position.x - map.position.x) > 1.0 \
+					or absf(middle.get_center().x - map.get_center().x) > 1.0:
+				bug("the legend columns do not span New Phlan's minimap evenly", str(map))
 		Vector2i(8, 0): await check_offer(x, y, 5, "Fighters' Hall", "Trains: " + FIGHTERS)
 		Vector2i(9, 0): await check_offer(x, y, 5, "Thieves' Hall", "Trains: " + THIEVES)
 		Vector2i(0, 4): await check_offer(x, y, 6, "West Gate", "Destination: Slums")
