@@ -1,4 +1,5 @@
 #include "opengold/save_file.h"
+#include "require.h"
 
 #include <algorithm>
 #include <atomic>
@@ -22,13 +23,7 @@ namespace opengold
 {
 namespace
 {
-void require(bool ok, const char *message)
-{
-    if (!ok)
-    {
-        throw std::runtime_error(message);
-    }
-}
+using opengold::detail::require;
 
 class TemporaryFile
 {

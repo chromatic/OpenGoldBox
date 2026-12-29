@@ -1,4 +1,5 @@
 #include "opengold/campaign_save.h"
+#include "require.h"
 #include "opengold/authored_items.h"
 #include "opengold/buck_rogers_combat.h"
 #include "opengold/diagnostic_log.h"
@@ -149,13 +150,7 @@ bool matrix_venus_arrival(const por::EclProgram &program, unsigned script, unsig
     return false;
 }
 
-void require(bool ok, const char *message)
-{
-    if (!ok)
-    {
-        throw std::runtime_error(message);
-    }
-}
+using opengold::detail::require;
 
 // Whether `left` could be what remains of the creatures' original `gear` after
 // a fight (DIFF-1): each item is one of the original items' kinds, each kind

@@ -1,5 +1,6 @@
 #include "opengold/companions.h"
 #include "json_checks.h"
+#include "training_picks.h"
 #include <algorithm>
 #include <array>
 #include <set>
@@ -18,29 +19,6 @@ rules::AbilityRoll roll_of(int score)
     const int high = std::min(6, score - 2);
     const int middle = std::min(6, score - high - 1);
     return {{high, middle, score - high - middle, 1}, 3};
-}
-
-// Each training group's first offered choices, refreshed after each group so
-// a later group sees the choices before it, as the character pool chooses.
-void choose_training(const rules::CharacterRules &creation, rules::CharacterDraft &draft)
-{
-    for (const auto &requested : creation.training_options(draft))
-    {
-        const auto current = creation.training_options(draft);
-        const auto group = std::find_if(current.begin(), current.end(),
-                                        [&](const auto &g)
-                                        {
-                                            return g.id == requested.id;
-                                        });
-        if (group == current.end() || group->options.size() < group->count)
-        {
-            throw std::runtime_error("Incomplete companion training options");
-        }
-        for (unsigned n = 0; n < group->count; ++n)
-        {
-            draft.training[group->id].push_back(group->options[n].id);
-        }
-    }
 }
 
 // The listed spells each of the draft's spell choices offers, in the list's
@@ -267,7 +245,7 @@ Character build_companion(const CompanionDefinition &definition,
     }
     draft.adjustment =
         adjustment(creation, draft.background, definition.plus_two, definition.plus_one);
-    choose_training(creation, draft);
+    detail::pick_training(creation, draft, 0, "companion");
     if (!definition.spells.empty())
     {
         choose_spells(creation, draft, definition.spells);

@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "archive_io.h"
+#include "require.h"
 #include "opengold/game_census.h"
 #include "opengold/path_text.h"
 
@@ -40,13 +41,7 @@ inline std::vector<std::uint8_t> read_bytes(const std::filesystem::path &path)
     return por::detail::read_named_file(path, path_text(path));
 }
 
-inline void require(bool decoded, const char *why)
-{
-    if (!decoded)
-    {
-        throw std::runtime_error(why);
-    }
-}
+using opengold::detail::require;
 
 class RowBuilder
 {

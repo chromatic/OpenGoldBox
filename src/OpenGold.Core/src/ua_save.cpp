@@ -2,6 +2,7 @@
 // game). The campaign save keeps the party; this is the rest of a game in
 // progress, the session's own state, as text the campaign save carries.
 #include "opengold/ua_session.h"
+#include "require.h"
 
 #include <iomanip>
 #include <locale>
@@ -13,13 +14,7 @@ namespace opengold::ua
 namespace
 {
 
-void require(bool ok, const char *message)
-{
-    if (!ok)
-    {
-        throw std::runtime_error(message);
-    }
-}
+using opengold::detail::require;
 
 // The events done, four to a hexadecimal digit, the first in the top bit.
 std::string hex_bits(const std::vector<bool> &bits)

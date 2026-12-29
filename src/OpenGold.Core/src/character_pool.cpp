@@ -1,4 +1,5 @@
 #include "opengold/authored_items.h"
+#include "training_picks.h"
 #include "opengold/diagnostic_log.h"
 #include "opengold/character_pool.h"
 #include "opengold/dice.h"
@@ -270,27 +271,8 @@ std::vector<Character> character_pool(const rules::CharacterRules &rules,
                         }
                     }
                 }
-                // Presets include deterministic authored choices. Refresh each group's
-                // options after its prerequisites, including skills before Expertise.
-                const auto groups = rules.training_options(d);
-                for (const auto &requested : groups)
-                {
-                    const auto current = rules.training_options(d);
-                    const auto group = std::find_if(current.begin(), current.end(),
-                                                    [&](const auto &g)
-                                                    {
-                                                        return g.id == requested.id;
-                                                    });
-                    if (group == current.end() || group->options.size() < group->count)
-                    {
-                        throw std::runtime_error("Incomplete preset training options");
-                    }
-                    for (unsigned n = 0; n < group->count; ++n)
-                    {
-                        d.training[group->id].push_back(
-                            group->options[(name_index + n) % group->options.size()].id);
-                    }
-                }
+                // Presets include deterministic authored choices.
+                detail::pick_training(rules, d, name_index, "preset");
                 const auto cantrips = rules.cantrip_options(d);
                 if (cantrips.count)
                 {
