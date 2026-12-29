@@ -196,32 +196,89 @@ void CharacterCreationView::open_saves(bool saving)
     required_node<SaveSlots>(*this, "SaveSlots").open(saving);
 }
 
-void CharacterCreationView::quick_save()
+void CharacterCreationView::connect_exploration(RolfTourView &town)
+{
+    auto *sheet = &required_node<TownSheetDialog>(*this, "TownSheet");
+    town.connect("party_member_selected",
+                 presentation::guarded(sheet, &TownSheetDialog::show_member));
+    town.connect("level_up_requested",
+                 presentation::guarded(this, &CharacterCreationView::open_advancement));
+    town.connect("reincarnation_requested",
+                 presentation::guarded(this, &CharacterCreationView::open_reincarnation));
+    town.connect("save_requested", presentation::guarded(this, &CharacterCreationView::open_saves));
+    town.connect("game_shown", presentation::guarded(this, &CharacterCreationView::bank_winners));
+    town.connect("menu_requested",
+                 presentation::guarded(this, &CharacterCreationView::open_game_menu));
+    town.connect("options_requested",
+                 presentation::guarded(this, &CharacterCreationView::open_game_options));
+    town.connect(
+        "exploration_refreshed",
+        presentation::guarded(this, &CharacterCreationView::refresh_exploration_save_buttons));
+    required_node<Button>(town, "%QuickSave")
+        .connect("pressed", presentation::guarded(this, &CharacterCreationView::quick_save));
+    required_node<Button>(town, "%QuickLoad")
+        .connect("pressed", presentation::guarded(this, &CharacterCreationView::quick_load));
+}
+
+void CharacterCreationView::refresh_exploration_save_buttons()
+{
+    auto *town = Object::cast_to<RolfTourView>(get_node_or_null("CampaignTown"));
+    if (!town || !town->is_visible_in_tree())
+    {
+        return;
+    }
+    const auto update = [&](const char *name, const String &blocker)
+    {
+        auto &button = required_node<Button>(*town, name);
+        button.set_disabled(!blocker.is_empty());
+        const String previous = button.get_meta("quick_blocker", String());
+        if (previous != blocker)
+        {
+            button.set_tooltip_text(blocker);
+            button.set_meta("quick_blocker", blocker);
+        }
+    };
+    update("%QuickSave", quick_save_blocker());
+    update("%QuickLoad", quick_load_blocker());
+}
+
+String CharacterCreationView::quick_save_blocker() const
 {
     if (settings::exit_only_save())
     {
-        show_note(i18n::text(N_("Exit-Only Save is enabled.")));
-        return;
+        return i18n::text(N_("Exit-Only Save is enabled."));
     }
-    if (!can_save_campaign())
+    return can_save_campaign() ? String() : i18n::text(N_("The game cannot be saved now."));
+}
+
+String CharacterCreationView::quick_load_blocker() const
+{
+    if (!may_load())
     {
-        show_note(i18n::text(N_("The game cannot be saved now.")));
+        return i18n::text(N_("The game cannot be loaded now."));
+    }
+    return std::filesystem::exists(quick_save_file(application_settings(*this).chosen_game()))
+               ? String()
+               : i18n::text(N_("There is no quick save."));
+}
+
+void CharacterCreationView::quick_save()
+{
+    if (const auto blocker = quick_save_blocker(); !blocker.is_empty())
+    {
+        show_note(blocker);
         return;
     }
     save_campaign(quick_save_file(application_settings(*this).chosen_game()));
     show_note(i18n::text(N_("Quick saved.")));
+    refresh_exploration_save_buttons();
 }
 
 void CharacterCreationView::quick_load()
 {
-    if (!may_load())
+    if (const auto blocker = quick_load_blocker(); !blocker.is_empty())
     {
-        show_note(i18n::text(N_("The game cannot be loaded now.")));
-        return;
-    }
-    if (!std::filesystem::exists(quick_save_file(application_settings(*this).chosen_game())))
-    {
-        show_note(i18n::text(N_("There is no quick save.")));
+        show_note(blocker);
         return;
     }
     auto &dialog = required_node<Window>(*this, "QuickLoad");
@@ -602,21 +659,7 @@ void CharacterCreationView::load_campaign_bytes(const std::string &bytes,
         town->set_name("CampaignTown");
         town->hide();
         town->campaign_party(replacement, RolfTourView::Entry::saved_campaign);
-        auto *sheet = &required_node<TownSheetDialog>(*this, "TownSheet");
-        town->connect("party_member_selected",
-                      presentation::guarded(sheet, &TownSheetDialog::show_member));
-        town->connect("level_up_requested",
-                      presentation::guarded(this, &CharacterCreationView::open_advancement));
-        town->connect("reincarnation_requested",
-                      presentation::guarded(this, &CharacterCreationView::open_reincarnation));
-        town->connect("save_requested",
-                      presentation::guarded(this, &CharacterCreationView::open_saves));
-        town->connect("game_shown",
-                      presentation::guarded(this, &CharacterCreationView::bank_winners));
-        town->connect("menu_requested",
-                      presentation::guarded(this, &CharacterCreationView::open_game_menu));
-        town->connect("options_requested",
-                      presentation::guarded(this, &CharacterCreationView::open_game_options));
+        connect_exploration(*town);
         presentation::attach_child(*this, std::move(owned));
     }
     // All decoding, resource loading and character validation completed above.

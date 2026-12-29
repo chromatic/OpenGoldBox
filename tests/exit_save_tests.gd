@@ -68,6 +68,11 @@ func run_checks() -> void:
     require(menu.get_node("Menu/Save").disabled and menu.get_node("Menu/QuickSave").disabled,
         "Enabling Exit-Only Save immediately disables both save controls")
     await press("GameMenu/Menu/Resume")
+    var quick_save: Button = town().get_node("%QuickSave")
+    var quick_load: Button = town().get_node("%QuickLoad")
+    require(quick_save.disabled and quick_save.tooltip_text.contains("Exit-Only Save is enabled."),
+        "Exploration Quick Save is disabled and explains the restriction")
+    require(not quick_load.disabled, "Exit-Only Save still lets players load their existing slot")
     await key(KEY_F5)
     var exit_path := named_save("Exit save")
     require(note() == "Exit-Only Save is enabled." and

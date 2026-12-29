@@ -161,6 +161,35 @@ func turn_right() -> void:
 	await press("CampaignTown/%Right")
 	require(location() != before, "Turning must change the view: " + location())
 
+func check_exploration_buttons() -> void:
+	var actions: HFlowContainer = town().get_node("%ExplorationActions")
+	var order: Array[StringName] = []
+	for child in actions.get_children():
+		order.append(child.name)
+	var start := order.find(&"Search")
+	require(start >= 0 and order.slice(start, start + 4) == [&"Search", &"QuickLoad", &"QuickSave", &"Wait"],
+		"Exploration controls put Quick Load then Quick Save between Search and Wait")
+	var load: Button = town().get_node("%QuickLoad")
+	var save: Button = town().get_node("%QuickSave")
+	require(load.text == "Quick Load" and save.text == "Quick Save", "Quick buttons have clean action labels")
+	require(load.tooltip_text.begins_with("Key: F9") and save.tooltip_text == "Key: F5",
+		"The buttons expose the same keys as the game menu")
+	require(load.disabled and load.tooltip_text.contains("There is no quick save.") and not save.disabled,
+		"Only Quick Load is disabled when there is no quick save, with an explanation")
+	var previous_size := root.size
+	var display := root.get_node("DisplayLayout")
+	root.size = Vector2i(1120, 800)
+	display.set_text_size(200)
+	await settle()
+	require(actions.get_line_count() > 1, "The enlarged action bar wraps")
+	for name in ["Search", "QuickLoad", "QuickSave", "Wait"]:
+		var button: Button = town().get_node("%" + name)
+		require(button.is_visible_in_tree() and root.get_visible_rect().encloses(button.get_global_rect()),
+			name + " remains reachable in the wrapped exploration controls")
+	display.set_text_size(100)
+	root.size = previous_size
+	await settle()
+
 func run_checks() -> void:
 	if not game_files_here():
 		print("Skipped: " + folder + "'s files are not here.")
@@ -170,24 +199,25 @@ func run_checks() -> void:
 	await settle()
 	await reach_exploring()
 	await reach_saving()
+	await check_exploration_buttons()
 	# Before any quick save, F9 says there is none.
 	await key(KEY_F9)
 	require(not quick_dialog().visible, "With no quick save, F9 must not ask to load")
 	require(note() == "There is no quick save.", "F9 must say there is no quick save: " + note())
-	# F5 saves at once; F9 asks, and Cancel keeps the game as it is.
+	# The exploration buttons share the slot and confirmation used by the keys.
 	var saved_view := location()
-	await key(KEY_F5)
-	require(FileAccess.file_exists(quick_save_file()), "F5 must write the quick save")
-	require(note() == "Quick saved.", "F5 must say it saved: " + note())
+	await press("CampaignTown/%QuickSave")
+	require(FileAccess.file_exists(quick_save_file()), "Quick Save writes the per-game slot")
+	require(note() == "Quick saved.", "Quick Save confirms the save: " + note())
 	await turn_right()
 	var turned_view := location()
-	await key(KEY_F9)
-	require(quick_dialog().visible, "F9 must ask before it loads")
+	await press("CampaignTown/%QuickLoad")
+	require(quick_dialog().visible, "Quick Load asks before it loads")
 	await press("QuickLoad/Cancel")
 	require(not quick_dialog().visible and town().visible and location() == turned_view, "Cancel must keep the game as it is")
-	await key(KEY_F9)
+	await press("CampaignTown/%QuickLoad")
 	await confirm_quick_load()
-	require(location() == saved_view, "F9 must put the party back where F5 saved: " + location() + " not " + saved_view)
+	require(location() == saved_view, "Quick Load puts the party back where the button saved: " + location())
 	# The menu's Quick save replaces the quick save without asking, and its
 	# Quick load loads it.
 	await turn_right()

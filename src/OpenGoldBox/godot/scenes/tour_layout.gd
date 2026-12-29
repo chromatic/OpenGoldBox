@@ -24,6 +24,8 @@ func _ready() -> void:
     theme_changed.connect(_fit_controls, CONNECT_DEFERRED)
     _fit_controls.call_deferred()
     var actions: HFlowContainer = get_node("%ExplorationActions")
+    for button: Button in actions.get_children():
+        button.visibility_changed.connect(_fit_action_buttons, CONNECT_DEFERRED)
     actions.resized.connect(_fit_action_buttons, CONNECT_DEFERRED)
     actions.get_parent().get_parent().resized.connect(_fit_action_buttons, CONNECT_DEFERRED)
     theme_changed.connect(_fit_action_buttons, CONNECT_DEFERRED)
@@ -42,7 +44,8 @@ func _ready() -> void:
 func _fit_action_buttons() -> void:
     var actions: HFlowContainer = get_node("%ExplorationActions")
     # Menu stands on its own line under the actions, at their size.
-    var buttons: Array[Node] = actions.get_children()
+    var buttons: Array[Node] = actions.get_children().filter(func(button: Button) -> bool:
+        return button.visible)
     buttons.append(get_node("%Menu"))
     var width := 0.0
     for button: Button in buttons:

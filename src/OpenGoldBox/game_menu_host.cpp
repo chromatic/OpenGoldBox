@@ -272,6 +272,7 @@ void CharacterCreationView::game_menu_closed()
     if (auto *town = Object::cast_to<RolfTourView>(get_node_or_null("CampaignTown")))
     {
         town->apply_settings();
+        refresh_exploration_save_buttons();
     }
 }
 

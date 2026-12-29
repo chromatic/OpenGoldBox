@@ -4131,16 +4131,14 @@ exploration. Select an existing slot or enter a new name. Overwriting requires
 confirmation and retains a previous version; loading always asks before replacing
 the current campaign. The load list also offers previous versions for recovery.
 
-**Quick save** (F5, or the in-game menu under the Menu button) saves at once to
-the game's one quick save, replacing the last without asking (its previous
-version is kept, as for any overwrite). **Quick load** (F9, or the menu) loads
-it without the load screen, after the same question a load asks; with no quick
-save it says so. Both are allowed only where Save game and Load game are;
-elsewhere, in a fight too, the screen in view says the game cannot be saved
-or loaded now. Each
-game has its own quick save, a named save like the others (its file name is
-`Quick save`), which the load screen lists as "Quick save" in the player's
-language.
+During exploration, **Quick Load** and **Quick Save** sit between **Search** and
+**Wait**. Hover over either button to see its shortcut. **Quick Save** (F5)
+writes the game's quick save at once and keeps the previous version. **Quick
+Load** (F9) asks before restoring that save. Both actions are also available from
+the in-game menu. They follow the same restrictions as regular saving and
+loading. The exploration button explains why it is disabled, including when the
+game has no quick save to load. Each game has its own quick save slot, listed in
+the load screen as "Quick save" in the player's language.
 
 Loading returns to the party roster. **Begin Adventuring** resumes the saved town
 position, facing, visited map and script state. A save made before first entering

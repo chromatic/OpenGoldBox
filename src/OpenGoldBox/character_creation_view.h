@@ -33,6 +33,8 @@ class RolfTourSession;
 struct BuckRogersTraining;
 } // namespace opengold::por
 
+class RolfTourView;
+
 // The creation wizard, party panel, save/load and drag-and-drop stay in this
 // class on purpose: they all read and write its creator, campaign and party
 // state. The parts with state of their own are separate classes (Effective
@@ -352,8 +354,11 @@ class CharacterCreationView : public godot::Control
     bool campaign_defeated_{}, defeat_check_{};
     unsigned defeat_check_stage_{}, defeat_check_frames_{};
     void open_saves(bool saving);
-    // F5 and the menu's Quick save write the game's quick save at once; F9
-    // and Quick load load it after the load's confirmation.
+    void connect_exploration(RolfTourView &town);
+    void refresh_exploration_save_buttons();
+    [[nodiscard]] godot::String quick_save_blocker() const;
+    [[nodiscard]] godot::String quick_load_blocker() const;
+    // The exploration controls, menu and shortcuts all use the same quick slot.
     void quick_save();
     void quick_load();
     void confirm_quick_load();

@@ -1650,25 +1650,8 @@ void CharacterCreationView::party_action(PartyAction action)
                             save_checkpoint_check(name);
                         });
                 }
-                town->connect("save_requested",
-                              presentation::guarded(this, &CharacterCreationView::open_saves));
-                town->connect("game_shown",
-                              presentation::guarded(this, &CharacterCreationView::bank_winners));
                 winner_capture_ = opengold::WinnerCapture();
-                town->connect("menu_requested",
-                              presentation::guarded(this, &CharacterCreationView::open_game_menu));
-                town->connect(
-                    "options_requested",
-                    presentation::guarded(this, &CharacterCreationView::open_game_options));
-                auto *sheet = &required_node<TownSheetDialog>(*this, "TownSheet");
-                town->connect("party_member_selected",
-                              presentation::guarded(sheet, &TownSheetDialog::show_member));
-                town->connect(
-                    "level_up_requested",
-                    presentation::guarded(this, &CharacterCreationView::open_advancement));
-                town->connect(
-                    "reincarnation_requested",
-                    presentation::guarded(this, &CharacterCreationView::open_reincarnation));
+                connect_exploration(*town);
                 presentation::attach_child(*this, std::move(owned));
             }
             town->show();

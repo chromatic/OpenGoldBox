@@ -161,6 +161,22 @@ toggle_mode = true
 text = "Search"
 metadata/key_hint = "S"
 
+[node name="QuickLoad" type="Button" parent="Layout/Page/Body/SceneColumn/ExplorationActions"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+text = "Quick Load"
+metadata/key_hint = "F9"
+
+[node name="QuickSave" type="Button" parent="Layout/Page/Body/SceneColumn/ExplorationActions"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+text = "Quick Save"
+metadata/key_hint = "F5"
+
 [node name="Wait" type="Button" parent="Layout/Page/Body/SceneColumn/ExplorationActions"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 36)

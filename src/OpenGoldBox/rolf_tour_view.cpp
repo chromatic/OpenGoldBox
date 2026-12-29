@@ -483,6 +483,7 @@ void RolfTourView::_bind_methods()
     ADD_SIGNAL(MethodInfo("game_shown", PropertyInfo(Variant::BOOL, "game_won")));
     // The Menu button: the host opens the in-game menu.
     ADD_SIGNAL(MethodInfo("menu_requested"));
+    ADD_SIGNAL(MethodInfo("exploration_refreshed"));
     // The solar map's Change: the host opens the Options.
     ADD_SIGNAL(MethodInfo("options_requested"));
     ADD_SIGNAL(MethodInfo("party_member_selected", PropertyInfo(Variant::INT, "slot")));
@@ -4069,6 +4070,11 @@ void RolfTourView::refresh()
     {
         required_node<Button>(*this, name).set_visible(!reading && !on_solar_map());
     }
+    for (const char *name : {"%QuickLoad", "%QuickSave"})
+    {
+        required_node<Button>(*this, name)
+            .set_visible(embedded_party_ && completed && !on_solar_map());
+    }
     required_node<Button>(*this, "%QuestItems").set_visible(dax() && dax()->can_view_quest_items());
     // Pressed while Search mode is on, whether the button or S turned it on.
     required_node<Button>(*this, "%Search").set_pressed_no_signal(s.searching);
@@ -4379,6 +4385,7 @@ void RolfTourView::refresh()
     speaker.set_visible(!speaker.get_text().is_empty());
     dialogue_box.call("read_passage", reading);
     show_party_rows();
+    emit_signal("exploration_refreshed");
     required_node<Control>(*this, "TourVisuals").queue_redraw();
     // Marked shown only once everything above succeeded, so a failed refresh
     // is tried again on the next frame (Effective C++ Item 29).
