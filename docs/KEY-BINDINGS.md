@@ -81,7 +81,7 @@ specializations when their buttons have focus.
 | Down or Numpad 2 | Turn around in place. |
 | Left / Right or Numpad 4 / 6 | Turn left / right. |
 | L | Look. |
-| T | Wait. |
+| W | Wait. |
 | S | Toggle Search. Each step searches the surroundings and takes ten extra minutes. |
 | C | Camp. |
 | M | Open **Cast / Use** when available. |

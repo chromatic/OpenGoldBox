@@ -1999,7 +1999,7 @@ under the Original rules ([Modify Character](#docs-original-rules-legacy-modify-
 | F5 | Quick save: save the game to its quick save at once, replacing the last one. Also on the party screen; only where Save game is allowed; elsewhere, in a fight too, the screen says the game cannot be saved now. |
 | F9 | Quick load: load the game's quick save, after asking. Also on the party screen; only where Load game is allowed; elsewhere, in a fight too, the screen says the game cannot be loaded now. |
 | C | Camp: rest, and use Cast / Use. |
-| T | Wait: choose how many hours to spend in place. The dialog shows the current time and when the wait will end. |
+| W | Wait: choose how many hours to spend in place. The dialog shows the current time and when the wait will end. |
 | M | Cast menu: cast a spell or use a feature outside combat (the original's Magic menu). |
 | I | *The Dark Queen of Krynn* only: show the party's quest items, as the **Quest items** button does. |
 | V | View: open the selected member's character sheet. Escape or Close returns to exploring. |

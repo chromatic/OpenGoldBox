@@ -53,6 +53,10 @@ func check_wait(hour: int, minute: String) -> void:
     var start := clock()
     var position_and_facing := start.substr(0, start.length() - 5)
     var dialog: Window = current_scene.get_node(WAIT)
+    var wait_button: Button = current_scene.get_node("CampaignTown/%Wait")
+    require(wait_button.tooltip_text.contains("Key: W"), "The Wait tooltip shows W")
+    await press_key(KEY_T, root)
+    require(not dialog.visible, "T no longer opens Wait in exploration")
     await press("CampaignTown/%Wait")
     require(dialog.visible and dialog.exclusive, "The toolbar opens a modal wait dialog")
     var current: Label = dialog.get_node("Content/Current")
@@ -64,11 +68,11 @@ func check_wait(hour: int, minute: String) -> void:
             "Waiting more than a day previews the day rollover: " + projected.text)
     await press(WAIT + "/Content/Actions/Cancel")
     require(not dialog.visible and clock() == start, "Cancel preserves the clock, position and facing")
-    await press_key(KEY_T, root)
-    require(dialog.visible and hours.value == 1, "Plain T opens the same dialog with a fresh duration")
+    await press_key(KEY_W, root)
+    require(dialog.visible and hours.value == 1, "Plain W opens the same dialog with a fresh duration")
     await press_key(KEY_ESCAPE, root)
     require(not dialog.visible and clock() == start, "Escape cancels Wait")
-    await press_key(KEY_T, root)
+    await press_key(KEY_W, root)
     hours.value = 24 - hour
     await process_frame
     require(projected.text.contains("00:" + minute) and projected.text.ends_with("tomorrow"),
@@ -76,7 +80,7 @@ func check_wait(hour: int, minute: String) -> void:
     await press(WAIT + "/Content/Actions/Confirm")
     require(not dialog.visible and clock() == position_and_facing + "00:" + minute,
             "Confirm advances to midnight and keeps position and facing: " + clock())
-    await press_key(KEY_T, root)
+    await press_key(KEY_W, root)
     hours.value = 7
     await process_frame
     require(projected.text.contains("07:" + minute) and projected.text.ends_with("today"),
@@ -84,8 +88,8 @@ func check_wait(hour: int, minute: String) -> void:
     await press(WAIT + "/Content/Actions/Confirm")
     require(clock() == position_and_facing + "07:" + minute, "Confirm also works within the same day")
     await press("CampaignTown/%Menu")
-    await press_key(KEY_T, root)
-    require(not dialog.visible, "T does not open Wait over the game menu")
+    await press_key(KEY_W, root)
+    require(not dialog.visible, "W does not open Wait over the game menu")
     await press("GameMenu/Menu/Resume")
 
 func run_checks() -> void:

@@ -3073,7 +3073,7 @@ void RolfTourView::respond_to_input(const Ref<InputEvent> &event)
     case Key::KEY_C:
         camp();
         break;
-    case Key::KEY_T:
+    case Key::KEY_W:
         if (key->is_ctrl_pressed() || key->is_meta_pressed() || key->is_alt_pressed() ||
             key->is_shift_pressed() || !can_wait())
         {
