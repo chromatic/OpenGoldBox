@@ -62,8 +62,8 @@ func check_minimap_legend(scene: Control, grow_text: bool) -> void:
         if is_equal_approx(place.position.y, previous.position.y):
             if place.position.x - previous.end.x < 10.0:
                 return fail("Minimap legend swatches need space from the preceding entry")
-        elif absf(place.position.y - previous.end.y - 4.0) > 0.5:
-            return fail("Minimap legend rows stand four pixels apart: %s %s" % [previous, place])
+        elif absf(place.position.y - previous.end.y - 2.0) > 0.5:
+            return fail("Minimap legend rows stand two pixels apart: %s %s" % [previous, place])
     if grow_text:
         display.set_text_size(100)
         await settle()

@@ -754,7 +754,7 @@ autowrap_mode = 3
 layout_mode = 2
 size_flags_vertical = 8
 mouse_filter = 2
-theme_type_variation = &"MinimapLegendGap"
+theme_type_variation = &"DialogueActionFlow"
 
 [node name="Progress" type="Label" parent="Layout/Page/Body/Main/DialogueBounds/DialogueRows/DialogueBottom/Actions"]
 unique_name_in_owner = true
