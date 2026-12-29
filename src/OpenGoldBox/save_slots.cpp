@@ -116,6 +116,11 @@ std::filesystem::path exit_save_file(opengold::GoldBoxGame game)
     return campaign_save_directory(game) / (encoded("Exit save") + ".ogs");
 }
 
+std::filesystem::path autosave_file(opengold::GoldBoxGame game)
+{
+    return campaign_save_directory(game) / (encoded("Autosave") + ".ogs");
+}
+
 std::filesystem::path winning_party_file(opengold::GoldBoxGame game)
 {
     // A player's save is named by its name's hexadecimal digits, which a
@@ -243,9 +248,13 @@ void SaveSlots::open(bool saving)
         const auto exit_save = character_saves_
                                    ? std::filesystem::path()
                                    : exit_save_file(application_settings(*this).chosen_game());
+        const auto autosave = character_saves_
+                                  ? std::filesystem::path()
+                                  : autosave_file(application_settings(*this).chosen_game());
         if (saving && !exit_save.empty())
         {
             std::erase(paths_, exit_save);
+            std::erase(paths_, autosave);
         }
         const auto quick_save = character_saves_
                                     ? std::filesystem::path()
@@ -264,6 +273,7 @@ void SaveSlots::open(bool saving)
             auto base = backup ? p.stem() : p;
             auto name = base == quick_save  ? i18n::text(N_("Quick save"))
                         : base == exit_save ? i18n::text(N_("Exit save"))
+                        : base == autosave  ? i18n::text(N_("Autosave"))
                         : base == winning_party
                             ? i18n::text(N_("Winning party"))
                             : String::utf8(decoded(opengold::path_text(base.stem())).c_str());
@@ -325,10 +335,17 @@ void SaveSlots::act()
                 throw std::runtime_error("Enter a save name of at most 120 UTF-8 bytes.");
             }
             path = directory_ / (encoded(name) + ".ogs");
-            if (!character_saves_ &&
-                path == exit_save_file(application_settings(*this).chosen_game()))
+            if (!character_saves_)
             {
-                throw std::runtime_error(N_("Choose another name. Exit save is reserved."));
+                const auto game = application_settings(*this).chosen_game();
+                if (path == exit_save_file(game))
+                {
+                    throw std::runtime_error(N_("Choose another name. Exit save is reserved."));
+                }
+                if (path == autosave_file(game))
+                {
+                    throw std::runtime_error(N_("Choose another name. Autosave is reserved."));
+                }
             }
         }
         else

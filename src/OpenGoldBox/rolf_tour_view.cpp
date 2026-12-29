@@ -1240,6 +1240,17 @@ void RolfTourView::apply_step_times()
     }
 }
 
+std::optional<std::tuple<unsigned, bool, bool>> RolfTourView::autosave_map() const
+{
+    if (!is_visible_in_tree() || !is_processing() || !session_ || !can_leave() ||
+        required_node<Control>(*this, "InventoryPanel").is_visible())
+    {
+        return std::nullopt;
+    }
+    const auto &map = session_->snapshot();
+    return std::tuple{map.area_id, map.overland, map.solar_map};
+}
+
 void RolfTourView::apply_settings()
 {
     if (campaign_)

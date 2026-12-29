@@ -843,6 +843,34 @@ bool save_original_combat_art(bool original)
     return save("art", "combat", original ? "original" : "new");
 }
 
+AutosaveSettings autosave_settings()
+{
+    AutosaveSettings value;
+    value.map_changes = read("save", "autosave_map_changes").to_lower() == "on";
+    value.timed = read("save", "autosave_timed").to_lower() == "on";
+    const auto minutes = read("save", "autosave_interval_minutes").to_int();
+    if (std::ranges::find(autosave_intervals_minutes, minutes) != autosave_intervals_minutes.end())
+    {
+        value.interval_minutes = static_cast<int>(minutes);
+    }
+    return value;
+}
+
+bool save_map_autosave(bool enabled)
+{
+    return save("save", "autosave_map_changes", enabled ? "on" : "off");
+}
+
+bool save_timed_autosave(bool enabled)
+{
+    return save("save", "autosave_timed", enabled ? "on" : "off");
+}
+
+bool save_autosave_interval(int minutes)
+{
+    return save("save", "autosave_interval_minutes", String::num_int64(minutes));
+}
+
 bool exit_only_save()
 {
     return read("save", "exit_only").to_lower() == "on";

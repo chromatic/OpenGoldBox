@@ -23,6 +23,7 @@
 [[nodiscard]] std::filesystem::path quick_save_file(opengold::GoldBoxGame game);
 // The dedicated slot written on graceful exit when Exit-Only Save is active.
 [[nodiscard]] std::filesystem::path exit_save_file(opengold::GoldBoxGame game);
+[[nodiscard]] std::filesystem::path autosave_file(opengold::GoldBoxGame game);
 // The game's winning party, banked at its win for the series' next game
 // (opengold::WinnerCapture). Its name is no player's save name, so it never
 // replaces one; the load screen lists it under its translated name.

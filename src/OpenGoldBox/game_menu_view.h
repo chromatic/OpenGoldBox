@@ -53,6 +53,10 @@ class GameMenuView : public godot::Control
     bool may_save_{};
     void refresh_save_controls();
     void exit_only_save_toggled(bool enabled);
+    void map_autosave_toggled(bool enabled);
+    void timed_autosave_toggled(bool enabled);
+    void autosave_interval_selected(std::int64_t index);
+    void refresh_autosave_options();
     void close_options();
     void show_section(std::int64_t section);
     void build_options();

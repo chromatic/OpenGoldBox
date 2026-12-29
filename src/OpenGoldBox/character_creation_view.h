@@ -1,6 +1,8 @@
 #ifndef OPENGOLD_CHARACTER_CREATION_VIEW_H
 #define OPENGOLD_CHARACTER_CREATION_VIEW_H
 #include "character_sheet_data.h"
+#include "application_settings.h"
+#include <tuple>
 #include "opengold/buck_rogers_rules.h"
 #include "opengold/character_creator.h"
 #include "opengold/campaign_party.h"
@@ -357,7 +359,7 @@ class CharacterCreationView : public godot::Control
     // A short note on the party screen and, while exploring, on the
     // exploration screen.
     void show_note(const godot::String &note);
-    void save_campaign(const std::filesystem::path &path);
+    void save_campaign(const std::filesystem::path &path, bool announce = true);
     void load_campaign(const std::filesystem::path &path);
     // The winner bank: as the exploration screen shows the game, banks its
     // party at its win beside the game's saves (winning_party_file).
@@ -456,6 +458,12 @@ class CharacterCreationView : public godot::Control
     [[nodiscard]] bool can_save_campaign() const;
     [[nodiscard]] bool may_load() const;
     void game_menu_closed();
+    void refresh_autosave_settings();
+    void update_autosave(double delta);
+    settings::AutosaveSettings autosave_;
+    bool autosave_blocked_{};
+    double autosave_elapsed_{};
+    std::optional<std::tuple<unsigned, bool, bool>> last_autosave_map_;
     // The town's walls and a fight's creatures take the new art setting.
     void art_changed();
     void new_art_changed();

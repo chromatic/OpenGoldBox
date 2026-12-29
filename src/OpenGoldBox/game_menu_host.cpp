@@ -21,6 +21,7 @@ using presentation::required_node;
 
 void CharacterCreationView::attach_game_menu()
 {
+    refresh_autosave_settings();
     auto owned = presentation::instantiate_scene("res://scenes/game_menu.tscn");
     auto *menu = Object::cast_to<GameMenuView>(owned.get());
     if (!menu)
@@ -258,6 +259,7 @@ void CharacterCreationView::volume_changed()
 
 void CharacterCreationView::game_menu_closed()
 {
+    refresh_autosave_settings();
     for (const auto &paused : paused_)
     {
         if (auto *node = get_node_or_null(paused.node))

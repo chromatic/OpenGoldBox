@@ -336,7 +336,61 @@ void CharacterCreationView::save_before_exit()
     save_campaign(exit_save_file(application_settings(*this).chosen_game()));
 }
 
-void CharacterCreationView::save_campaign(const std::filesystem::path &path)
+void CharacterCreationView::refresh_autosave_settings()
+{
+    const auto current = settings::autosave_settings();
+    const bool blocked = settings::exit_only_save();
+    if (current != autosave_ || blocked != autosave_blocked_)
+    {
+        autosave_ = current;
+        autosave_blocked_ = blocked;
+        autosave_elapsed_ = 0;
+        last_autosave_map_.reset();
+    }
+}
+
+void CharacterCreationView::update_autosave(double delta)
+{
+    if (autosave_blocked_ || (!autosave_.map_changes && !autosave_.timed))
+    {
+        return;
+    }
+    const auto *town = Object::cast_to<RolfTourView>(get_node_or_null("CampaignTown"));
+    const auto map = town ? town->autosave_map() : std::nullopt;
+    if (!map || !can_save_campaign())
+    {
+        return;
+    }
+    const bool changed_maps = last_autosave_map_ && map != last_autosave_map_;
+    last_autosave_map_ = map;
+    if (autosave_.timed)
+    {
+        autosave_elapsed_ += delta;
+    }
+    const bool interval_elapsed =
+        autosave_.timed && autosave_elapsed_ >= autosave_.interval_minutes * 60.0;
+    if (!(autosave_.map_changes && changed_maps) && !interval_elapsed)
+    {
+        return;
+    }
+    // The two triggers can fire on the same frame. A single saved state meets both.
+    if (interval_elapsed)
+    {
+        autosave_elapsed_ = 0;
+    }
+    try
+    {
+        save_campaign(autosave_file(application_settings(*this).chosen_game()), false);
+    }
+    catch (const std::exception &failure)
+    {
+        log_diagnostic(LogPriority::warning, "save", failure.what());
+        show_note(
+            i18n::format(N_("Autosave failed: {error}"), {{"error", i18n::text(failure.what())}}));
+    }
+}
+
+void CharacterCreationView::save_campaign(const std::filesystem::path &path, bool announce)
 {
     if (campaign_defeated_)
     {
@@ -353,8 +407,11 @@ void CharacterCreationView::save_campaign(const std::filesystem::path &path)
     {
         write_dialogue_history(path, String());
     }
-    error_ = i18n::text("Campaign saved.");
-    refresh_party();
+    if (announce)
+    {
+        error_ = i18n::text("Campaign saved.");
+        refresh_party();
+    }
 }
 
 void CharacterCreationView::bank_winners(bool game_won)
@@ -574,6 +631,8 @@ void CharacterCreationView::load_campaign_bytes(const std::string &bytes,
                 std::chrono::high_resolution_clock::now().time_since_epoch().count()));
     }
     campaign_ = std::move(replacement);
+    autosave_elapsed_ = 0;
+    last_autosave_map_.reset();
     winner_capture_ = opengold::WinnerCapture(won_already);
     choice.keep();
     if (next_portraits)

@@ -235,6 +235,53 @@ void GameMenuView::exit_only_save_toggled(bool enabled)
             .set_pressed_no_signal(settings::exit_only_save());
     }
     refresh_save_controls();
+    refresh_autosave_options();
+}
+
+void GameMenuView::refresh_autosave_options()
+{
+    const auto saved = settings::autosave_settings();
+    const bool restricted = settings::exit_only_save();
+    auto &location =
+        required_node<Button>(*this, "Options/Gameplay/Scroll/Page/Choices/MapAutosave");
+    auto &timed =
+        required_node<Button>(*this, "Options/Gameplay/Scroll/Page/Choices/TimedAutosave");
+    auto &interval =
+        required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/AutosaveInterval");
+    location.set_pressed_no_signal(saved.map_changes);
+    timed.set_pressed_no_signal(saved.timed);
+    location.set_disabled(restricted);
+    timed.set_disabled(restricted);
+    interval.set_disabled(restricted || !saved.timed);
+    interval.clear();
+    for (int minutes : settings::autosave_intervals_minutes)
+    {
+        interval.add_item(minutes < 60
+                              ? i18n::plural("{count} minute", "{count} minutes", minutes)
+                              : i18n::plural("{count} hour", "{count} hours", minutes / 60));
+    }
+    const auto &choices = settings::autosave_intervals_minutes;
+    interval.select(
+        static_cast<int>(std::ranges::find(choices, saved.interval_minutes) - choices.begin()));
+}
+
+void GameMenuView::map_autosave_toggled(bool enabled)
+{
+    settings::save_map_autosave(enabled);
+    refresh_autosave_options();
+}
+
+void GameMenuView::timed_autosave_toggled(bool enabled)
+{
+    settings::save_timed_autosave(enabled);
+    refresh_autosave_options();
+}
+
+void GameMenuView::autosave_interval_selected(std::int64_t index)
+{
+    settings::save_autosave_interval(
+        settings::autosave_intervals_minutes.at(static_cast<std::size_t>(index)));
+    refresh_autosave_options();
 }
 
 void GameMenuView::open_options()
@@ -261,6 +308,7 @@ void GameMenuView::open_options()
     }
     required_node<Button>(*this, "Options/Gameplay/Scroll/Page/Choices/ExitOnlySave")
         .set_pressed_no_signal(settings::exit_only_save());
+    refresh_autosave_options();
     // SpinBoxes, which the game's Godot class list leaves out: called by name.
     required_node<Control>(*this, "Options/Gameplay/Scroll/Page/Choices/Challenge")
         .call("set_value_no_signal", settings::encounter_challenge());
@@ -417,6 +465,13 @@ void GameMenuView::build_options()
 {
     required_node<Button>(*this, "Options/Gameplay/Scroll/Page/Choices/ExitOnlySave")
         .connect("toggled", presentation::guarded(this, &GameMenuView::exit_only_save_toggled));
+    required_node<Button>(*this, "Options/Gameplay/Scroll/Page/Choices/MapAutosave")
+        .connect("toggled", presentation::guarded(this, &GameMenuView::map_autosave_toggled));
+    required_node<Button>(*this, "Options/Gameplay/Scroll/Page/Choices/TimedAutosave")
+        .connect("toggled", presentation::guarded(this, &GameMenuView::timed_autosave_toggled));
+    required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/AutosaveInterval")
+        .connect("item_selected",
+                 presentation::guarded(this, &GameMenuView::autosave_interval_selected));
     auto &difficulty =
         required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/Difficulty");
     difficulty.connect("item_selected",

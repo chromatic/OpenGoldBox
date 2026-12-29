@@ -1892,7 +1892,7 @@ void CharacterCreationView::capture(const char *name)
     }
 }
 
-void CharacterCreationView::_process(double)
+void CharacterCreationView::_process(double delta)
 {
     if (equipment_art_check_)
     {
@@ -1962,6 +1962,7 @@ void CharacterCreationView::_process(double)
         {
             update_party_navigation();
             refresh_advancement_arrows();
+            update_autosave(delta);
         }
         if (expedition_check_)
         {

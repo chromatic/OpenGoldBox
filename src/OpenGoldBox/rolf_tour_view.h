@@ -71,6 +71,7 @@ class RolfTourView : public godot::Control
         return !session_ || session_->can_leave();
     }
 
+    [[nodiscard]] std::optional<std::tuple<unsigned, bool, bool>> autosave_map() const;
     [[nodiscard]] bool can_save() const
     {
         const auto *town = saved_session();

@@ -180,6 +180,19 @@ std::filesystem::path vault_folder();
 // [gear] auto_equip: "off" leaves gained gear in the pack; otherwise a better
 // weapon, armor, shield or worn item goes on (EQUIP-1). unidentified_magic: "equip" lets
 // auto-equip put on an unidentified magic item; otherwise it stays packed.
+struct AutosaveSettings
+{
+    bool map_changes{};
+    bool timed{};
+    int interval_minutes{5};
+    bool operator==(const AutosaveSettings &) const = default;
+};
+
+inline constexpr std::array autosave_intervals_minutes{1, 5, 10, 15, 30, 60, 120, 240};
+AutosaveSettings autosave_settings();
+bool save_map_autosave(bool enabled);
+bool save_timed_autosave(bool enabled);
+bool save_autosave_interval(int minutes);
 bool exit_only_save();
 bool save_exit_only_save(bool enabled);
 bool auto_equip();

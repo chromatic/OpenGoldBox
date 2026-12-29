@@ -363,6 +363,62 @@ autowrap_mode = 3
 theme_type_variation = &"LabelMuted"
 text = "Save the campaign only when exiting the game."
 
+[node name="MapAutosaveLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+custom_minimum_size = Vector2(220, 0)
+size_flags_horizontal = 0
+autowrap_mode = 3
+text = "Autosave when changing maps"
+
+[node name="MapAutosave" type="CheckBox" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+size_flags_horizontal = 0
+accessibility_name = "Autosave when changing maps"
+
+[node name="MapAutosaveNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 3
+theme_type_variation = &"LabelMuted"
+text = "Save after arriving on a new map."
+
+[node name="TimedAutosaveLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+custom_minimum_size = Vector2(220, 0)
+size_flags_horizontal = 0
+autowrap_mode = 3
+text = "Autosave at a time interval"
+
+[node name="TimedAutosave" type="CheckBox" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+size_flags_horizontal = 0
+accessibility_name = "Autosave at a time interval"
+
+[node name="TimedAutosaveNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 3
+theme_type_variation = &"LabelMuted"
+text = "Count time spent exploring."
+
+[node name="AutosaveIntervalLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+custom_minimum_size = Vector2(220, 0)
+size_flags_horizontal = 0
+autowrap_mode = 3
+text = "Autosave interval"
+
+[node name="AutosaveInterval" type="OptionButton" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+size_flags_horizontal = 0
+custom_minimum_size = Vector2(180, 40)
+
+[node name="AutosaveIntervalNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 3
+theme_type_variation = &"LabelMuted"
+
 [node name="AIMovementPauseLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
 custom_minimum_size = Vector2(220, 0)

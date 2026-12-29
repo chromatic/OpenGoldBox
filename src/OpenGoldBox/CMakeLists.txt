@@ -1063,6 +1063,12 @@ if(OPENGOLD_BUILD_TESTS)
         "-DARGS=--game=POOLRAD\;--rules=srd\;--default-party"
         "-DRESTART_ARGS=--verify-exit-save"
         "-DRESTART_EXPECTED=Exit save restored")
+    opengold_settings_check(autosave autosave_tests "Map and timed autosave triggers passed"
+        "-DARGS=--gate-fixture=${CMAKE_BINARY_DIR}/expedition-fixtures/west-gate.ogs"
+        "-DRESTART_ARGS=--verify-autosave"
+        "-DRESTART_EXPECTED=Autosave preferences and destination restored")
+    set_tests_properties(opengold_godot_autosave PROPERTIES
+        FIXTURES_REQUIRED "godot_project;expedition_fixtures")
     opengold_settings_check(quick_save_pool quick_save_tests "Quick save passed: POOLRAD"
         "-DARGS=--game=POOLRAD\;--rules=srd\;--default-party")
     opengold_settings_check(quick_save_curse quick_save_tests "Quick save passed: CURSE"
