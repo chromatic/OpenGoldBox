@@ -11903,6 +11903,10 @@ msgstr "Miembros del grupo"
 msgid "Party weight"
 msgstr "Factor de daño a aliados"
 
+#: src/OpenGoldBox/rolf_tour_view.cpp:3306
+msgid "Pass through"
+msgstr "Pasar de largo"
+
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Passenger Docks"
 msgstr "Muelles de pasajeros"

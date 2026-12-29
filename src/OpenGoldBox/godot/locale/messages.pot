@@ -11903,6 +11903,10 @@ msgstr ""
 msgid "Party weight"
 msgstr ""
 
+#: src/OpenGoldBox/rolf_tour_view.cpp:3306
+msgid "Pass through"
+msgstr ""
+
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Passenger Docks"
 msgstr ""

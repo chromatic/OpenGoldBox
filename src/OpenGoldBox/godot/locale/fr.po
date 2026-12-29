@@ -11903,6 +11903,10 @@ msgstr "Liste du groupe"
 msgid "Party weight"
 msgstr "Poids du groupe"
 
+#: src/OpenGoldBox/rolf_tour_view.cpp:3306
+msgid "Pass through"
+msgstr "Traverser"
+
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Passenger Docks"
 msgstr "Quais des passagers"

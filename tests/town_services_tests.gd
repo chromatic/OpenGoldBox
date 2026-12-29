@@ -406,7 +406,25 @@ func check_shop_units() -> void:
 		bug("switching units changed the shop", buyer_label.text)
 	checked_units = true
 
+func check_decline_shop() -> void:
+	var approach := party_place()
+	if not await enter(func() -> bool: return choices().has("YES") and choices().has("NO")):
+		bug("the shopkeeper did not offer to show the stock", dialogue())
+		return
+	if not await choose("NO"):
+		bug("the shopkeeper's offer cannot be declined", dialogue())
+		return
+	await leave_place()
+	var expected := [approach[0], OPPOSITE.get(approach[1], "")]
+	if not exploring() or shopping() or party_place() != expected:
+		bug("declining to browse did not leave the party outside facing away",
+			str(party_place()) + " instead of " + str(expected))
+
 func check_shop(x: int, y: int, party: String) -> void:
+	if Vector2i(x, y) == Vector2i(12, 10):
+		await check_decline_shop()
+		if not await load_fixture("shop-12-10.ogs"):
+			return
 	var door_side := party_place()
 	if not await enter(shopping):
 		bug("the shop does not open", "(" + str(x) + "," + str(y) + ") dialogue '" + dialogue() + "'")

@@ -78,6 +78,11 @@ class ShopService
     bool buy(TownServiceHost &host, std::uint64_t ticket, std::size_t item);
     bool leave_shop(TownServiceHost &host, std::uint64_t ticket);
 
+    void leave_after_script(PartyPose inside) noexcept
+    {
+        left_shop_pose_ = inside;
+    }
+
     // Where the party stood when it left a shop since the last call, if it
     // did: once the shop's script ends, the party stands outside its door.
     [[nodiscard]] std::optional<PartyPose> take_left_shop_pose() noexcept

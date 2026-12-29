@@ -418,7 +418,7 @@ void shopping_tests()
 
 std::size_t peaceful_choice(const TourSnapshot &s)
 {
-    for (const auto *safe : {"NO", "LEAVE", "RUN", "GO", "NONE", "EXIT"})
+    for (const auto *safe : {"Pass through", "NO", "LEAVE", "RUN", "GO", "NONE", "EXIT"})
     {
         for (std::size_t n = 0; n < s.choices.size(); ++n)
         {

@@ -398,7 +398,7 @@ bool ShopService::leave_shop(TownServiceHost &host, std::uint64_t ticket)
     }
     host.select_character(selected);
     shop_request_ = 0;
-    left_shop_pose_ = shop_pose;
+    leave_after_script(shop_pose);
     host.screen().continue_ticket = 0;
     host.screen().phase = TourPhase::running;
     ++host.screen().revision;
@@ -408,6 +408,32 @@ bool ShopService::leave_shop(TownServiceHost &host, std::uint64_t ticket)
 void RolfTourSession::step_out_of_shop()
 {
     bind_pose(doorstep_for(snapshot_.pose));
+}
+
+bool RolfTourSession::shop_browse_offer() const
+{
+    return snapshot_.choices.size() >= 2 && snapshot_.choices[0] == "YES" &&
+           snapshot_.choices[1] == "NO" &&
+           std::ranges::any_of(shop_service_.shops(),
+                               [this](const ShopSite &shop)
+                               {
+                                   return standing_at(shop.archive, shop.record, shop.markers);
+                               });
+}
+
+bool RolfTourSession::shop_has_passage() const
+{
+    const auto &cell = map_.at(snapshot_.pose.x, snapshot_.pose.y);
+    unsigned exits = 0;
+    for (std::size_t direction = 0; direction < cell.walls.size(); ++direction)
+    {
+        const auto door = cell.doors[direction];
+        if (door == 1 || (!door && !cell.walls[direction]))
+        {
+            ++exits;
+        }
+    }
+    return exits > 1;
 }
 
 PartyPose RolfTourSession::doorstep_for(PartyPose inside) const

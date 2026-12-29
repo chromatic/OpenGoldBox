@@ -646,6 +646,8 @@ class RolfTourSession final : private TourHost
     std::optional<ServiceExit> service_exit_;
     [[nodiscard]] std::optional<ServiceExit> service_entrance() const;
     [[nodiscard]] PartyPose doorstep_for(PartyPose inside) const;
+    [[nodiscard]] bool shop_browse_offer() const;
+    [[nodiscard]] bool shop_has_passage() const;
 
     // Teleport's map and spot, waiting for the map's entry script to finish.
     std::optional<TeleportArrival> teleport_arrival_;

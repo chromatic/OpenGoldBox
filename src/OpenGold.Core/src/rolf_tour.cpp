@@ -1671,6 +1671,12 @@ void RolfTourSession::advance(double seconds)
                     announce_spokesman();
                 }
                 snapshot_.choices = std::move(request.choices);
+                // Some shop rooms connect to other places. Keep that route open
+                // when declining the shopkeeper's offer sends the party outside.
+                if (snapshot_.choices.size() == 2 && shop_browse_offer() && shop_has_passage())
+                {
+                    snapshot_.choices.push_back("Pass through");
+                }
                 rune_scroll_.clear();
                 menu_request_ = request.id;
                 snapshot_.continue_ticket = ++next_ticket_;

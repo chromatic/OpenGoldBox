@@ -3148,9 +3148,17 @@ bool RolfTourSession::choose(std::uint64_t ticket, std::size_t choice)
         const auto &pending = machine_.pending_request();
         const bool engine_prompt =
             pending && pending->instruction && pending->instruction->opcode == 45;
-        if (!machine_.resume(menu_request_, choice))
+        const bool shop_offer = shop_browse_offer();
+        const bool pass_through =
+            shop_offer && choice == 2 && snapshot_.choices[choice] == "Pass through";
+        const bool declined_shop_offer = shop_offer && choice == 1;
+        if (!machine_.resume(menu_request_, pass_through ? 1 : choice))
         {
             return false;
+        }
+        if (declined_shop_offer)
+        {
+            shop_service_.leave_after_script(snapshot_.pose);
         }
         if (game() == GoldBoxGame::countdown_to_doomsday)
         {

@@ -1472,7 +1472,7 @@ std::size_t peaceful(const por::TourSnapshot &s)
     {
         return 2;
     }
-    for (const auto *safe : {"NO", "LEAVE", "RUN", "GO", "NONE", "EXIT"})
+    for (const auto *safe : {"Pass through", "NO", "LEAVE", "RUN", "GO", "NONE", "EXIT"})
     {
         for (std::size_t n = 0; n < s.choices.size(); ++n)
         {
@@ -2531,6 +2531,19 @@ Expedition create_party(const std::filesystem::path &directory,
     return {party, std::move(town)};
 }
 
+void walk_into_shop(por::RolfTourSession &town, const std::shared_ptr<CampaignParty> &party,
+                    unsigned x, unsigned y)
+{
+    walk_to(town, party, x, y,
+            [=](const por::TourSnapshot &s)
+            {
+                return s.pose.x == x && s.pose.y == y && !s.choices.empty() &&
+                               s.choices.front() == "YES"
+                           ? std::size_t{0}
+                           : peaceful(s);
+            });
+}
+
 // The general store at (15,8) sells the original's oil and the gear its
 // data/shops record adds (Torch, Acid, Alchemist's Fire, Magic Ink), all converting to SRD items.
 void general_store_gear(const std::filesystem::path &directory)
@@ -2538,15 +2551,7 @@ void general_store_gear(const std::filesystem::path &directory)
     auto trip = create_party(directory);
     auto &[party, town] = trip;
     party->make_leader(party->state().slots[2]);
-    walk_to(town, party, 15, 8);
-    face(town, party, 0);
-    route_explore(town, por::ExplorationCommand::look);
-    settle(town, party,
-           [](const por::TourSnapshot &s)
-           {
-               return s.dialogue.find("CAN I SHOW") != std::string::npos ? std::size_t{0}
-                                                                         : peaceful(s);
-           });
+    walk_into_shop(town, party, 15, 8);
     check(town.snapshot().phase == por::TourPhase::shopping, "The general store opens");
     check(party->selected() == party->leader(), "The leader deals with the shopkeeper");
     const auto &stock = town.shop_stock();
@@ -2598,13 +2603,7 @@ void general_store_gear(const std::filesystem::path &directory)
 void buy_and_equip(Expedition &trip)
 {
     auto &[party, town] = trip;
-    walk_to(town, party, 13, 8);
-    route_explore(town, por::ExplorationCommand::look);
-    settle(town, party,
-           [](const por::TourSnapshot &s)
-           {
-               return s.dialogue.find("SHOP") != std::string::npos ? std::size_t{0} : peaceful(s);
-           });
+    walk_into_shop(town, party, 13, 8);
     check(town.snapshot().phase == por::TourPhase::shopping, "The arms shop opens");
     const auto &stock = town.shop_stock();
     check(std::none_of(stock.begin(), stock.end(),
@@ -9189,19 +9188,13 @@ void walk_to_earned_arms_shop(Expedition &trip)
         check(town.wait_for(std::chrono::hours{until_morning}),
               "The party waits until morning to visit the arms shop");
     }
-    walk_to(town, party, 13, 8);
+    walk_into_shop(town, party, 13, 8);
 }
 
 void buy_earned_gear(Expedition &trip, bool armor_upgrade = false)
 {
     auto &[party, town] = trip;
     walk_to_earned_arms_shop(trip);
-    check(route_explore(town, por::ExplorationCommand::look), "The original arms shop opens");
-    settle(town, party,
-           [](const por::TourSnapshot &s)
-           {
-               return s.dialogue.find("SHOP") != std::string::npos ? std::size_t{0} : peaceful(s);
-           });
     check(town.snapshot().phase == por::TourPhase::shopping,
           "The earned party enters the arms shop");
     for (unsigned slot = 0; slot < 6; ++slot)
@@ -9306,12 +9299,6 @@ void sell_earned_spares(Expedition &trip, bool training_funds = false)
 {
     auto &[party, town] = trip;
     walk_to_earned_arms_shop(trip);
-    check(route_explore(town, por::ExplorationCommand::look), "The party visits its arms merchant");
-    settle(town, party,
-           [](const por::TourSnapshot &s)
-           {
-               return s.dialogue.find("SHOP") != std::string::npos ? std::size_t{0} : peaceful(s);
-           });
     check(town.snapshot().phase == por::TourPhase::shopping, "The merchant opens for earned sales");
     const SaleMarket market{town.shop_stock(), town.town_stock()};
     std::vector<std::pair<MemberId, std::uint64_t>> all_spares;
@@ -10871,11 +10858,12 @@ void installed_first_expedition(const std::filesystem::path &executable,
         written_fixtures.insert("OPENGOLD_TOWN_SERVICE_FIXTURES");
     }
     // The game's shop list is checked by tests/shop_disclosure_tests.gd from a
-    // separate party standing outside the jeweler at (8,10).
+    // separate party facing the jeweler's door from the adjacent shop.
     if (const auto *fixture = std::getenv("OPENGOLD_SHOP_FIXTURE"))
     {
         auto shopper = create_party(directory);
-        walk_to(shopper.town, shopper.party, 8, 10);
+        check(walk_to_door(shopper.town, shopper.party, 8, 10, "jeweler"),
+              "The party reaches the jeweler's door");
         write_campaign_file(fixture, encode_campaign(*shopper.party, &shopper.town, assets));
         written_fixtures.insert("OPENGOLD_SHOP_FIXTURE");
     }

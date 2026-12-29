@@ -22,7 +22,7 @@ const ShopSite *phlan_shop_serving(const por::TourSnapshot &state,
                                    const std::vector<ShopSite> &shops)
 {
     const bool greeting = state.phase == por::TourPhase::awaiting_continue &&
-                          state.choices.size() == 2 && state.dialogue.starts_with("THE SHOP");
+                          state.choices.size() >= 2 && state.dialogue.starts_with("THE SHOP");
     if (state.area_id != 0 || !state.tour_finished ||
         (state.phase != por::TourPhase::shopping && !greeting))
     {

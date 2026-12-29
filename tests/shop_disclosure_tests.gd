@@ -31,7 +31,7 @@ func label(name: String) -> String:
     return town().get_node("%" + name).text
 
 func open_shop() -> void:
-    await press("CampaignTown/%Look")
+    await press("CampaignTown/%Forward")
     for prompt in range(40):
         if town().get_node("%LeaveShop").visible: return
         var choices: ItemList = town().get_node("%Choices")
@@ -55,7 +55,7 @@ func run_checks() -> void:
         await press("Party")
         await press("PartyPanel/Load"); await open_slot(SLOT)
         await press("PartyPanel/ActionRow2/Explore")
-        require(label("Coordinates").contains(" 8, 10 "), "The party stands outside the jeweler")
+        require(label("Coordinates").contains(" 9, 10 "), "The party stands outside the jeweler")
         await open_shop()
         var stock: ItemList = town().get_node("%Choices")
         var marker := "cannot use this item" if locale == "en" else "no puede usar este objeto"

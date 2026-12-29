@@ -3303,7 +3303,7 @@ String rest_notice(const std::string &resource, const std::string &text)
 // Choices the campaign host adds use the engine catalog; the rest are original.
 String choice_label(const std::string &resource, const std::string &choice)
 {
-    for (const auto *host : {N_("Bash"), N_("Pick"), N_("Knock"), N_("Exit")})
+    for (const auto *host : {N_("Bash"), N_("Pick"), N_("Knock"), N_("Exit"), N_("Pass through")})
     {
         if (choice == host)
         {
