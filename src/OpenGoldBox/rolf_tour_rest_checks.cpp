@@ -152,6 +152,8 @@ void RolfTourView::check_mastery_rest_controls()
             }
             start_camp_check_session("mastery rest controls");
             camp();
+            presentation::required_node<Button>(*this, "InnRestDialog/Content/Actions/CampActions")
+                .emit_signal("pressed");
             auto *picker = &presentation::required_node<Window>(*this, "RestDialog");
             presentation::required_node<OptionButton>(*picker, "Kind").select(1);
             presentation::required_node<OptionButton>(*picker, "Kind")

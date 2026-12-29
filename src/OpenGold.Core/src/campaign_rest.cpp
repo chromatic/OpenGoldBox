@@ -208,16 +208,11 @@ std::chrono::minutes CampaignParty::proposed_healing_rest() const
     return std::chrono::minutes{longest * day_minutes};
 }
 
-unsigned CampaignParty::cast_inn_healing_spells()
+unsigned CampaignParty::cast_rest_healing(std::span<const MemberId> casters)
 {
     unsigned spells = 0;
-    for (const auto &info : rest_info(RestKind::long_rest))
+    for (const auto caster : casters)
     {
-        if (info.denial != RestDenial::none)
-        {
-            continue;
-        }
-        const auto caster = info.id;
         for (;;)
         {
             const auto missing_hp = [this](MemberId id)
@@ -232,8 +227,9 @@ unsigned CampaignParty::cast_inn_healing_spells()
                                            : rules_->hit_point_maximum(sheet, patient.vitals) -
                                                  patient.vitals.hit_points;
             };
-            const auto patient = *std::ranges::max_element(state_.slots, {}, missing_hp);
-            if (missing_hp(patient) <= 0)
+            auto patients = state_.slots;
+            std::ranges::stable_sort(patients, std::greater{}, missing_hp);
+            if (missing_hp(patients.front()) <= 0)
             {
                 return spells;
             }
@@ -244,19 +240,30 @@ unsigned CampaignParty::cast_inn_healing_spells()
                 {
                     continue;
                 }
-                try
+                for (const auto patient : patients)
                 {
-                    if (use_camp_action(caster, patient, action.id).worked)
+                    if (missing_hp(patient) <= 0)
                     {
-                        ++spells;
-                        cast = true;
                         break;
                     }
+                    try
+                    {
+                        if (use_camp_action(caster, patient, action.id).worked)
+                        {
+                            ++spells;
+                            cast = true;
+                            break;
+                        }
+                    }
+                    catch (const std::runtime_error &)
+                    {
+                        // Some spells refuse individual targets, for example
+                        // Prayer of Healing after the same target used it.
+                    }
                 }
-                catch (const std::runtime_error &)
+                if (cast)
                 {
-                    // The eligible targets depend on the spell. For example,
-                    // Prayer of Healing cannot affect those just healed by it.
+                    break;
                 }
             }
             if (!cast)
@@ -301,7 +308,15 @@ InnRestResult CampaignParty::prepare_inn_rest(const InnRestRequest &request, uns
         }
         advance_time(ceil<minutes>(milliseconds{wait}));
     }
-    const auto casts = request.use_healing_spells ? cast_inn_healing_spells() : 0U;
+    std::vector<MemberId> casters;
+    for (const auto &info : rest_info(RestKind::long_rest))
+    {
+        if (info.denial == RestDenial::none)
+        {
+            casters.push_back(info.id);
+        }
+    }
+    const auto casts = request.use_healing_spells ? cast_rest_healing(casters) : 0U;
     auto duration = request.until_healed
                         ? (flexible ? proposed_healing_rest()
                                     : minutes{rules_->long_rest_policy().duration_minutes})
@@ -440,6 +455,244 @@ std::optional<RestResult> CampaignParty::rest_for(RestKind kind,
     }
     state_ = std::move(next);
     return result;
+}
+
+bool CampaignParty::needs_rest_healing() const
+{
+    return std::ranges::any_of(state_.slots,
+                               [this](MemberId id)
+                               {
+                                   return id && !member(id).vitals.dead &&
+                                          member(id).vitals.hit_points < hit_point_maximum(id);
+                               });
+}
+
+rules::SpellChoices CampaignParty::camp_healing_preparation(const PartyMember &caster) const
+{
+    constexpr auto context = rules::SpellChoiceContext::long_rest;
+    const auto worn = sheet_as_worn(caster);
+    const auto options = rules_->spell_choice_options(worn, context);
+    rules::SpellChoices choice{{}, caster.character.sheet().prepared_spells};
+    std::vector<std::string> candidates;
+    for (const auto &option : options.preparation)
+    {
+        candidates.push_back(option.id);
+    }
+    for (const auto &group : options.class_preparation)
+    {
+        for (const auto &option : group.preparation)
+        {
+            candidates.push_back(option.id + group.tag);
+        }
+    }
+    for (const auto &id : candidates)
+    {
+        if (std::ranges::find(*choice.prepared, id) != choice.prepared->end())
+        {
+            continue;
+        }
+        auto single = worn;
+        auto vitals = caster.vitals;
+        single.prepared_spells = {id};
+        if (rules_->rests_any_length())
+        {
+            rules_->end_rest(vitals, single);
+        }
+        else
+        {
+            rules_->recover(vitals, single);
+        }
+        const auto base = id.substr(0, id.find_first_of("#@"));
+        const auto actions = rules_->camp_actions(single, vitals);
+        const bool heals = std::ranges::any_of(
+            actions,
+            [&](const rules::CampAction &action)
+            {
+                return action.healing_spell && (action.id == "cast:" + base || action.id == base ||
+                                                action.id.starts_with(base + "_"));
+            });
+        if (!heals)
+        {
+            continue;
+        }
+        auto candidate = choice;
+        candidate.prepared->push_back(id);
+        const auto fits = [&](const rules::SpellChoices &asked)
+        {
+            try
+            {
+                auto trial = worn;
+                rules_->validate_rest_preparations(trial, asked, context);
+                rules_->apply_spell_choices(trial, asked, context,
+                                            rules::ChoiceCompleteness::complete);
+                return true;
+            }
+            catch (const std::runtime_error &)
+            {
+                return false;
+            }
+        };
+        if (fits(candidate))
+        {
+            choice = std::move(candidate);
+        }
+        else
+        {
+            // If this is the first healing spell, free one preparation slot.
+            // Later candidates never replace a healing choice already made.
+            for (std::size_t at = choice.prepared->size();
+                 at > 0 && *choice.prepared == caster.character.sheet().prepared_spells; --at)
+            {
+                auto replacement = choice;
+                (*replacement.prepared)[at - 1] = id;
+                if (fits(replacement))
+                {
+                    choice = std::move(replacement);
+                    break;
+                }
+            }
+        }
+    }
+    return choice;
+}
+
+InnRestResult CampaignParty::perform_camp_rest(const InnRestRequest &request,
+                                               unsigned minute_of_day,
+                                               std::optional<std::chrono::minutes> interrupted)
+{
+    editable();
+    using namespace std::chrono;
+    constexpr minutes shortest{5}, longest{100 * day_minutes - 5};
+    if (state_.spell_rest || state_.short_rest || state_.training_rest ||
+        (!request.until_healed && (request.duration < shortest || request.duration > longest)) ||
+        minute_of_day >= day_minutes || request.wake_minute.value_or(0) >= day_minutes)
+    {
+        throw std::runtime_error("Choose a valid rest duration and wake time.");
+    }
+    const auto start = state_.time_minutes;
+    const bool flexible = rules_->rests_any_length();
+    if (!flexible && interrupted)
+    {
+        advance_time(*interrupted);
+        return {*interrupted, 0, false, needs_rest_healing()};
+    }
+
+    std::vector<MemberId> casters;
+    for (const auto &info : rest_info(RestKind::long_rest))
+    {
+        if (info.denial == RestDenial::none)
+        {
+            casters.push_back(info.id);
+        }
+    }
+    unsigned spells = request.use_healing_spells ? cast_rest_healing(casters) : 0;
+    const bool prepare_for_healing = request.use_healing_spells && needs_rest_healing();
+    minutes prepare{};
+    std::map<MemberId, rules::SpellChoices> choices;
+    for (const auto id : casters)
+    {
+        const auto &resting = member(id);
+        auto &choice = choices[id];
+        choice = prepare_for_healing
+                     ? camp_healing_preparation(resting)
+                     : rules::SpellChoices{{}, resting.character.sheet().prepared_spells};
+        prepare = std::max(prepare, preparation(resting, choice));
+    }
+    const auto minimum = flexible ? shortest : minutes{rules_->long_rest_policy().duration_minutes};
+    // Finish the preparation first. Only then decide how much natural healing
+    // is still needed, since that depends on what the spells actually heal.
+    const auto first =
+        std::max({minimum, prepare, request.until_healed ? shortest : request.duration});
+    const auto duration = interrupted ? *interrupted : std::min(first, longest);
+    const auto rested = rest_for(RestKind::long_rest, duration);
+    if (!rested)
+    {
+        advance_time(duration);
+    }
+    if (interrupted && state_.spell_rest)
+    {
+        interrupt_rest_at(*interrupted);
+    }
+    while (state_.spell_rest)
+    {
+        const auto id = state_.spell_rest->members.front();
+        choose_spells(id, choices.at(id));
+    }
+    if (request.use_healing_spells && rested)
+    {
+        spells += cast_rest_healing(rested->members);
+    }
+    if (!interrupted)
+    {
+        auto extra =
+            request.until_healed && flexible && rested ? proposed_healing_rest() : minutes{};
+        if (request.wake_minute)
+        {
+            const auto finish =
+                (minute_of_day + state_.time_minutes - start + extra.count()) % day_minutes;
+            extra += minutes{(*request.wake_minute + day_minutes - finish) % day_minutes};
+        }
+        if (extra > minutes::zero())
+        {
+            if (flexible && rested)
+            {
+                elapse_rest(state_, rested->members, state_.time_minutes - start, extra.count());
+            }
+            else
+            {
+                elapse(state_, extra);
+            }
+            if (state_.training_rest)
+            {
+                state_.training_rest->completed_minutes = state_.time_minutes;
+                state_.training_rest->completed_subminute_milliseconds =
+                    state_.subminute_milliseconds;
+            }
+        }
+    }
+    const auto elapsed = state_.time_minutes - start;
+    if (rested)
+    {
+        last_rest_minutes_ = elapsed;
+    }
+    return {minutes{elapsed}, spells, rested.has_value(), needs_rest_healing()};
+}
+
+InnRestResult CampaignParty::preview_camp_rest(const InnRestRequest &request,
+                                               unsigned minute_of_day)
+{
+    auto before = state_;
+    const auto last = last_rest_minutes_;
+    try
+    {
+        const auto result = perform_camp_rest(request, minute_of_day, std::nullopt);
+        state_ = std::move(before);
+        last_rest_minutes_ = last;
+        return result;
+    }
+    catch (...)
+    {
+        state_ = std::move(before);
+        last_rest_minutes_ = last;
+        throw;
+    }
+}
+
+InnRestResult CampaignParty::rest_at_camp(const InnRestRequest &request, unsigned minute_of_day,
+                                          std::optional<std::chrono::minutes> interrupted)
+{
+    auto before = state_;
+    const auto last = last_rest_minutes_;
+    try
+    {
+        return perform_camp_rest(request, minute_of_day, interrupted);
+    }
+    catch (...)
+    {
+        state_ = std::move(before);
+        last_rest_minutes_ = last;
+        throw;
+    }
 }
 
 void CampaignParty::interrupt_rest_at(std::chrono::minutes since_start)

@@ -58,6 +58,11 @@ class ExplorationSession
         (void)automatic_healing;
         return false;
     }
+
+    virtual bool camp_with_options(const InnRestRequest &)
+    {
+        return false;
+    }
     // The player left the camp without resting.
     virtual void decline_camp() = 0;
     [[nodiscard]] virtual unsigned inn_clock_minute() const = 0;
@@ -186,6 +191,11 @@ class DaxExplorationSession final : public ExplorationSession
     bool camp_for(std::chrono::minutes length, bool automatic_healing) override
     {
         return session_.camp(length, automatic_healing);
+    }
+
+    bool camp_with_options(const InnRestRequest &request) override
+    {
+        return session_.camp_with_options(request);
     }
 
     void decline_camp() override

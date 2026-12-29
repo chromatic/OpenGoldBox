@@ -304,8 +304,9 @@ func run_checks() -> void:
 		"The romance's scene comes as the camp opens, before its dialog: " + scene)
 	await press("CampaignTown/%Continue")
 	for wait in range(20):
-		if dialog.visible: break
+		if town().get_node("InnRestDialog").visible: break
 		await settle(4)
+	await press("CampaignTown/InnRestDialog/Content/Actions/CampActions")
 	require(dialog.visible, "Camp opens the camp dialog after the scene")
 	for button in ["Start", "Fix", "Crown", "Finish"]:
 		var shown: Button = dialog.get_node(button)
@@ -321,8 +322,9 @@ func run_checks() -> void:
 	var hurt := party_hp()
 	await press("CampaignTown/%Camp")
 	for wait in range(20):
-		if dialog.visible: break
+		if town().get_node("InnRestDialog").visible: break
 		await settle(4)
+	await press("CampaignTown/InnRestDialog/Content/Actions/CampActions")
 	require(dialog.visible and not dialogue().contains("PALADIN"), "Camp opens the camp dialog again, the scene told once")
 	await press("CampaignTown/RestDialog/Fix")
 	await play_on()

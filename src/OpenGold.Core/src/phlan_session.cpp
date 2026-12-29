@@ -2427,11 +2427,12 @@ void RolfTourSession::finish_event()
             }
             synchronize_clock();
         }
-        else if (inn_rest_)
+        else if (inn_rest_ || camp_rest_)
         {
             const auto clock = game_clock();
             const auto minute = 60 * clock.hour + clock.minute;
-            const auto plan = campaign_->preview_inn_rest(*inn_rest_, minute);
+            const auto plan = camp_rest_ ? campaign_->preview_camp_rest(*camp_rest_, minute)
+                                         : campaign_->preview_inn_rest(*inn_rest_, minute);
             const auto broken = camp_service_.rest_interruption(
                 interval, chance, static_cast<unsigned>(plan.duration.count()),
                 [this](unsigned sides)
@@ -2440,23 +2441,56 @@ void RolfTourSession::finish_event()
                 });
             if (broken)
             {
-                campaign_->advance_time(std::chrono::minutes{*broken});
+                if (camp_rest_)
+                {
+                    (void)campaign_->rest_at_camp(*camp_rest_, minute,
+                                                  std::chrono::minutes{*broken});
+                    for (const auto &write : character_reply(selected_character_).writes)
+                    {
+                        machine_.bind_variable(write.address, write.value);
+                    }
+                }
+                else
+                {
+                    campaign_->advance_time(std::chrono::minutes{*broken});
+                }
                 synchronize_clock();
                 interrupt_camp();
                 return;
             }
-            const auto result = campaign_->rest_at_inn(*inn_rest_, minute);
-            const rules::Message line =
-                !result.recovered
-                    ? rules::
-                          Message{"The party rests, but no one can benefit from another Long Rest.",
-                                  {}}
-                : result.injured
-                    ? rules::Message{"Inn rest complete. Some party members still need healing.",
-                                     {}}
-                    : rules::Message{"Inn rest complete. The party is fully healed.", {}};
-            log_diagnostic(LogPriority::info, "camp", rules::english(line));
-            snapshot_.inn_rest_notice = line;
+            const auto result = camp_rest_ ? campaign_->rest_at_camp(*camp_rest_, minute)
+                                           : campaign_->rest_at_inn(*inn_rest_, minute);
+            const auto line = [&]() -> rules::Message
+            {
+                if (!result.recovered)
+                {
+                    return {"The party rests, but no one can benefit from another Long Rest.", {}};
+                }
+                if (camp_rest_)
+                {
+                    return result.injured
+                               ? rules::
+                                     Message{"Camp rest complete. Some party members still need healing.",
+                                             {}}
+                               : rules::Message{"Camp rest complete. The party is fully healed.",
+                                                {}};
+                }
+                return result.injured
+                           ? rules::
+                                 Message{"Inn rest complete. Some party members still need healing.",
+                                         {}}
+                           : rules::Message{"Inn rest complete. The party is fully healed.", {}};
+            }();
+            if (camp_rest_)
+            {
+                add_camp_line(rules::english(line));
+                snapshot_.host_dialogue = {line};
+            }
+            else
+            {
+                log_diagnostic(LogPriority::info, "camp", rules::english(line));
+                snapshot_.inn_rest_notice = line;
+            }
             for (const auto &write : character_reply(selected_character_).writes)
             {
                 machine_.bind_variable(write.address, write.value);
@@ -2523,13 +2557,16 @@ void RolfTourSession::finish_event()
     const bool ending_inn_rest =
         (event_stage_ == EventStage::pre_camp || event_stage_ == EventStage::camp_interrupted) &&
         std::exchange(inn_rest_, std::nullopt).has_value();
+    const bool ending_camp_rest =
+        (event_stage_ == EventStage::pre_camp || event_stage_ == EventStage::camp_interrupted) &&
+        std::exchange(camp_rest_, std::nullopt).has_value();
     encounters_.end_meeting(snapshot_);
     if (event_stage_ == EventStage::camp_interrupted && rest_warded_)
     {
         rest_warded_ = false;
         snapshot_.dialogue += (snapshot_.dialogue.empty() ? "" : "\n") +
                               std::string("The Magic Circle keeps the creatures away.");
-        if (!ending_inn_rest)
+        if (!ending_inn_rest && !ending_camp_rest)
         {
             if (const auto rested = camp_service_.camp_rest(*this))
             {

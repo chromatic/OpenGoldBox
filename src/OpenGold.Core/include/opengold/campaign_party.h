@@ -812,6 +812,9 @@ class CampaignParty
     // Whole days required by the members able to regain hit points by resting.
     [[nodiscard]] std::chrono::minutes proposed_healing_rest() const;
     InnRestResult preview_inn_rest(const InnRestRequest &request, unsigned minute_of_day);
+    InnRestResult preview_camp_rest(const InnRestRequest &request, unsigned minute_of_day);
+    InnRestResult rest_at_camp(const InnRestRequest &request, unsigned minute_of_day,
+                               std::optional<std::chrono::minutes> interrupted = std::nullopt);
     InnRestResult rest_at_inn(const InnRestRequest &request, unsigned minute_of_day);
 
     // How long, from its start, the last rest whose spells were chosen went
@@ -1171,7 +1174,11 @@ class CampaignParty
     [[nodiscard]] std::optional<RestResult> rest_for(RestKind kind,
                                                      std::optional<std::chrono::minutes> length);
     InnRestResult prepare_inn_rest(const InnRestRequest &request, unsigned minute_of_day);
-    unsigned cast_inn_healing_spells();
+    [[nodiscard]] rules::SpellChoices camp_healing_preparation(const PartyMember &) const;
+    [[nodiscard]] bool needs_rest_healing() const;
+    InnRestResult perform_camp_rest(const InnRestRequest &, unsigned minute_of_day,
+                                    std::optional<std::chrono::minutes> interrupted);
+    unsigned cast_rest_healing(std::span<const MemberId> casters);
     // The member's preparation for its scribing (pending_scribing) and its
     // memorizing of `choices`, for rules that rest any length.
     [[nodiscard]] std::chrono::minutes preparation(const PartyMember &member,

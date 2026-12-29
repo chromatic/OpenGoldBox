@@ -1,5 +1,7 @@
 #include "forwarding_module.h"
 #include "opengold/campaign_save.h"
+#include "opengold/original.h"
+#include "opengold/original_spells.h"
 #include "opengold/srd5.h"
 #include "test_support.h"
 #include <algorithm>
@@ -843,6 +845,89 @@ void safe_camp_profile()
     }
 }
 
+void camp_prepares_its_healing()
+{
+    using namespace std::chrono;
+    constexpr auto game = GoldBoxGame::pool_of_radiance;
+    const auto make = [&](const InnRestRequest &request, unsigned chance, bool memorized)
+    {
+        auto creation = std::shared_ptr(original::character_rules(original::default_aging, game));
+        auto party = std::make_shared<CampaignParty>(original::rules_module(), creation, game);
+        CharacterDraft draft;
+        draft.race = "human";
+        draft.gender = "female";
+        draft.character_class = "cleric";
+        draft.alignment = "lawful_good";
+        draft.name = "Healer";
+        RandomState rng{55};
+        creation->roll_in_place(draft, rng);
+        const auto caster = party->add_pc(Character(*creation, draft, {}));
+        draft.name = "Wounded fighter";
+        draft.character_class = "fighter";
+        creation->roll_in_place(draft, rng);
+        const auto patient = party->add_pc(Character(*creation, draft, {}));
+        if (memorized)
+        {
+            (void)party->rest(minutes{300}, false);
+            party->choose_spells(caster, {{}, std::vector{original::spell_id(3)}});
+        }
+        const auto actions = party->camp_actions(caster);
+        check(std::ranges::any_of(actions, &CampAction::healing_spell) == memorized,
+              "The healer starts with the intended Cure Light Wounds preparation");
+        auto state = party->checkpoint();
+        const auto maximum = party->hit_point_maximum(patient);
+        state.roster.back().vitals.hit_points = maximum - 1;
+        party->restore(state);
+
+        auto script = camp_script(1, chance);
+        auto resources = std::make_shared<por::PhlanResources>();
+        resources->programs[0] = script;
+        por::RolfTourSession town(por::GeoMap{}, std::move(script), std::array<Image, 3>{}, 0x9914,
+                                  por::WallArtSet{}, resources);
+        town.campaign_party(party);
+        settle(town);
+        const auto clock = town.game_clock();
+        const auto before = 60 * clock.hour + clock.minute;
+        const auto time_at_start = party->state().time_minutes;
+        const auto preview = party->preview_camp_rest(request, before);
+        check(party->state().time_minutes == time_at_start &&
+                  party->member(patient).vitals.hit_points == maximum - 1,
+              "Opening a preview neither prepares a spell nor heals nor advances time");
+        check(town.camp_with_options(request), "The exploration session accepts Camp rest options");
+        settle(town);
+        const auto elapsed = party->state().time_minutes - time_at_start;
+        const bool healed = party->member(patient).vitals.hit_points == maximum;
+        if (chance)
+        {
+            check(elapsed == 5 && !healed && party->memorized_spells(caster).empty() &&
+                      town.snapshot().dialogue.find("interrupted") != std::string::npos,
+                  "The camp's first check interrupts preparation before it can heal");
+        }
+        else
+        {
+            check(elapsed == static_cast<std::uint64_t>(preview.duration.count()) &&
+                      healed == request.use_healing_spells,
+                  "Camp completes at the previewed time and uses healing only when enabled");
+            if (request.use_healing_spells && !memorized)
+            {
+                check(elapsed > 5 && elapsed < 24 * 60 && preview.healing_spells > 0,
+                      "An unprepared cleric takes time to memorize and cast before a full day");
+            }
+            if (request.wake_minute)
+            {
+                const auto waking = town.game_clock();
+                check(60 * waking.hour + waking.minute == *request.wake_minute,
+                      "Camp wakes at the requested local time");
+            }
+        }
+    };
+    make({.duration = minutes{5}}, 0, false);
+    make({.until_healed = true, .use_healing_spells = true}, 0, false);
+    make({.duration = minutes{5}, .use_healing_spells = true}, 0, true);
+    make({.duration = minutes{5}, .wake_minute = 8 * 60}, 0, false);
+    make({.until_healed = true, .use_healing_spells = true}, 100, false);
+}
+
 // The Slums street profile checks every 24 five-minute steps (two hours) with a
 // 24% chance, and the step count carries over between rests.
 void slums_street_profile()
@@ -1064,6 +1149,7 @@ int main()
         watch_interruption_and_rollback();
         inn_interruption_leaves_resources_spent();
         safe_camp_profile();
+        camp_prepares_its_healing();
         slums_street_profile();
         camp_interruptions_survive_reload();
         long_check_interval_survives_reload();

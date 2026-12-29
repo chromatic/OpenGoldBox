@@ -1260,7 +1260,7 @@ func check_refusal() -> void:
 # street fights the watch on the combat screen.
 func check_watch() -> void:
 	await press("CampaignTown/%Camp")
-	if not await press("CampaignTown/RestDialog/Start"):
+	if not await press("CampaignTown/InnRestDialog/Content/Actions/Confirm"):
 		bug("the camp cannot start", "")
 		return
 	seen_text = ""

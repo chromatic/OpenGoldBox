@@ -4,6 +4,8 @@
   "The party is incapacitated. Defeat.",
   "Inn rest complete. Some party members still need healing.",
   "Inn rest complete. The party is fully healed.",
+  "Camp rest complete. Some party members still need healing.",
+  "Camp rest complete. The party is fully healed.",
   "The party rests, but no one can benefit from another Long Rest.",
   "{name} is defeated.",
   "{name} falls unconscious.",

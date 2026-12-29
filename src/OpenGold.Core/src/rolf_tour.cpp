@@ -920,6 +920,7 @@ void RolfTourSession::reset_run()
     seen_areas_.clear();
     camp_service_.restart();
     inn_rest_.reset();
+    camp_rest_.reset();
     const auto revision = snapshot_.revision + 1;
     snapshot_ = {};
     snapshot_.revision = revision;
@@ -1026,6 +1027,7 @@ void RolfTourSession::start_opening()
 void RolfTourSession::fail(std::string diagnostic)
 {
     inn_rest_.reset();
+    camp_rest_.reset();
     if (snapshot_.tour_finished && event_checkpoint_ && !closed_way_.empty())
     {
         auto message = std::exchange(closed_way_, {});
@@ -2047,6 +2049,16 @@ bool RolfTourSession::start_inn_rest(const InnRestRequest &request)
     begin_event(EventTrigger::camp);
     advance(0);
     return true;
+}
+
+bool RolfTourSession::camp_with_options(const InnRestRequest &request)
+{
+    if (!can_camp())
+    {
+        return false;
+    }
+    camp_rest_ = request;
+    return start_camp(RestKind::long_rest, std::nullopt);
 }
 
 void RolfTourSession::decline_inn_rest()

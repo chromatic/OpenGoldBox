@@ -459,6 +459,7 @@ class RolfTourView : public godot::Control
     void wait_input(const godot::Ref<godot::InputEvent> &event);
     void setup_inn_rest();
     void show_inn_rest();
+    void show_rest_options(bool camp);
     void update_inn_rest();
     void confirm_inn_rest();
     void close_inn_rest();
@@ -466,6 +467,8 @@ class RolfTourView : public godot::Control
     [[nodiscard]] opengold::InnRestRequest inn_rest_request() const;
     // The camp dialog, once the camp's opening is done (camp()).
     void show_camp_dialog();
+    void show_camp_actions();
+    bool rest_options_in_camp_{};
     void setup_rest();
     void check_rest_controls();
     void check_mastery_rest_controls();

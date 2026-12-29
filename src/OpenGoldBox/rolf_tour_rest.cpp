@@ -108,13 +108,23 @@ void RolfTourView::setup_inn_rest()
     auto &confirm = required_node<Button>(content, "Actions/Confirm");
     confirm.set_text(i18n::text(N_("Rest")));
     confirm.connect("pressed", presentation::guarded(this, &RolfTourView::confirm_inn_rest));
+    auto &camp_actions = required_node<Button>(content, "Actions/CampActions");
+    camp_actions.connect("pressed", presentation::guarded(this, &RolfTourView::show_camp_actions));
 }
 
 void RolfTourView::show_inn_rest()
 {
+    show_rest_options(false);
+}
+
+void RolfTourView::show_rest_options(bool camp)
+{
     using presentation::required_node;
     auto &window = required_node<Window>(*this, "InnRestDialog");
+    rest_options_in_camp_ = camp;
+    window.set_title(i18n::text(camp ? N_("Rest at camp") : N_("Rest at the inn")));
     auto &content = required_node<Control>(window, "Content");
+    required_node<Button>(content, "Actions/CampActions").set_visible(camp);
     auto &mode = required_node<OptionButton>(content, "Mode");
     mode.select(1);
     const auto set_number = [&](const char *name, std::int64_t value)
@@ -148,15 +158,16 @@ void RolfTourView::show_inn_rest()
         const auto time = format_adventure_clock(hour, 0, format, game);
         hours.add_item(String(time.c_str()));
     }
-    const auto opening = session_->snapshot().inn_shop_open_minute;
+    const auto opening = camp ? std::nullopt : session_->snapshot().inn_shop_open_minute;
     const auto morning = opening.value_or(8U * 60);
     hours.select(static_cast<int>(morning / 60));
     set_number("WakeTime/Minute", morning % 60);
     const auto time = format_adventure_clock(morning / 60, morning % 60, format, game);
-    required_node<Label>(content, "Opening")
-        .set_text(i18n::format(opening ? N_("Shops open at {time}.")
-                                       : N_("Default wake time: {time} (no shop schedule)."),
-                               {{"time", String(time.c_str())}}));
+    auto &notice = required_node<Label>(content, "Opening");
+    notice.set_visible(!camp);
+    notice.set_text(i18n::format(opening ? N_("Shops open at {time}.")
+                                         : N_("Default wake time: {time} (no shop schedule)."),
+                                 {{"time", String(time.c_str())}}));
     update_inn_rest();
     window.popup_centered();
     required_node<Button>(content, "Actions/Confirm").grab_focus();
@@ -186,7 +197,8 @@ opengold::InnRestRequest RolfTourView::inn_rest_request() const
 
 void RolfTourView::update_inn_rest()
 {
-    if (!session_ || !campaign_ || !session_->snapshot().inn_rest_offered)
+    if (!session_ || !campaign_ ||
+        (!rest_options_in_camp_ && !session_->snapshot().inn_rest_offered))
     {
         return;
     }
@@ -214,7 +226,8 @@ void RolfTourView::update_inn_rest()
         preview.set_text(i18n::text(N_("Choose at least five minutes of rest.")));
         return;
     }
-    const auto plan = campaign_->preview_inn_rest(request, now);
+    const auto plan = rest_options_in_camp_ ? campaign_->preview_camp_rest(request, now)
+                                            : campaign_->preview_inn_rest(request, now);
     const auto finish = now + static_cast<unsigned>(plan.duration.count());
     const auto days = finish / (24 * 60);
     confirm.set_disabled(false);
@@ -236,7 +249,8 @@ void RolfTourView::confirm_inn_rest()
     }
     const auto request = inn_rest_request();
     if ((request.until_healed || request.duration >= std::chrono::minutes{5}) && session_ &&
-        session_->start_inn_rest(request))
+        (rest_options_in_camp_ ? session_->camp_with_options(request)
+                               : session_->start_inn_rest(request)))
     {
         window.hide();
         refresh();
@@ -248,7 +262,14 @@ void RolfTourView::close_inn_rest()
     presentation::required_node<Window>(*this, "InnRestDialog").hide();
     if (session_)
     {
-        session_->decline_inn_rest();
+        if (rest_options_in_camp_)
+        {
+            session_->decline_camp();
+        }
+        else
+        {
+            session_->decline_inn_rest();
+        }
         refresh();
     }
 }
@@ -371,9 +392,16 @@ void RolfTourView::camp()
 
 void RolfTourView::show_camp_dialog()
 {
+    show_rest_options(true);
+}
+
+void RolfTourView::show_camp_actions()
+{
+    presentation::required_node<Window>(*this, "InnRestDialog").hide();
     rest_save_open_ = false;
     rest_result_ = String();
     auto *w = &presentation::required_node<Window>(*this, "RestDialog");
+    w->set_title(i18n::text(N_("Camp actions")));
     const bool any_length = campaign_->rule_module().rests_any_length();
     if (any_length)
     {
@@ -1110,6 +1138,22 @@ void RolfTourView::check_rest_controls()
             }
         };
         auto *w = &presentation::required_node<Window>(*this, "RestDialog");
+        const auto open_actions = [&]
+        {
+            camp();
+            auto &options = presentation::required_node<Window>(*this, "InnRestDialog");
+            check(options.is_visible() && !w->is_visible() && !options.has_node("Members"),
+                  "Camp opens the party rest options without asking for a character");
+            check(
+                presentation::required_node<OptionButton>(options, "Content/Mode").get_selected() ==
+                        1 &&
+                    presentation::required_node<CheckBox>(options, "Content/Heal").is_pressed() &&
+                    presentation::required_node<CheckBox>(options, "Content/WakeTime/Wake")
+                        .is_pressed(),
+                "The party can rest fully healed with healing spells and a wake time");
+            presentation::required_node<Button>(options, "Content/Actions/CampActions")
+                .emit_signal("pressed");
+        };
         if (rest_check_stage_ == 0)
         {
             check(campaign_ && campaign_->selected(),
@@ -1138,7 +1182,7 @@ void RolfTourView::check_rest_controls()
             }
             campaign_->restore(std::move(state));
             start_camp_check_session("rest controls");
-            camp();
+            open_actions();
             check(w->is_visible(), "Camp opens the Rest picker");
             presentation::required_node<OptionButton>(*w, "Kind").select(0);
             presentation::required_node<OptionButton>(*w, "Kind").emit_signal("item_selected", 0);
@@ -1196,7 +1240,7 @@ void RolfTourView::check_rest_controls()
             w->emit_signal("window_input", escape);
             check(!campaign_->state().short_rest && !w->is_visible(),
                   "Escape finishes committed spending and closes the window");
-            camp();
+            open_actions();
             presentation::required_node<OptionButton>(*w, "Kind").select(1);
             presentation::required_node<OptionButton>(*w, "Kind").emit_signal("item_selected", 1);
             presentation::required_node<Button>(*w, "Start").emit_signal("pressed");
@@ -1205,7 +1249,7 @@ void RolfTourView::check_rest_controls()
         }
         else if (rest_check_stage_ == 36)
         {
-            camp();
+            open_actions();
             presentation::required_node<OptionButton>(*w, "Kind").select(1);
             presentation::required_node<OptionButton>(*w, "Kind").emit_signal("item_selected", 1);
             check(presentation::required_node<Button>(*w, "Start").is_disabled(),
@@ -1244,7 +1288,7 @@ void RolfTourView::check_rest_controls()
             }
             campaign_->restore(std::move(state));
             start_camp_check_session("arcane UI camp");
-            camp();
+            open_actions();
             auto *kind = &presentation::required_node<OptionButton>(*w, "Kind");
             kind->select(0);
             kind->emit_signal("item_selected", 0);
@@ -1280,7 +1324,7 @@ void RolfTourView::check_rest_controls()
                     check(pool.remaining == 1, "Declining recovery preserves its use");
                 }
             }
-            camp();
+            open_actions();
             presentation::required_node<Button>(*w, "Start").emit_signal("pressed");
             check(
                 presentation::required_node<OptionButton>(*w, "RecoveryChoice").get_item_count() ==
@@ -1365,7 +1409,7 @@ void RolfTourView::check_rest_controls()
         else if (rest_check_stage_ == 84)
         {
             presentation::required_node<Button>(*w, "Finish").emit_signal("pressed");
-            camp();
+            open_actions();
             presentation::required_node<Button>(*w, "Start").emit_signal("pressed");
             check(presentation::required_node<Button>(*w, "Recover").is_disabled(),
                   "A second Short Rest does not refresh Arcane Recovery");
@@ -1393,7 +1437,7 @@ void RolfTourView::check_rest_controls()
             }
             draft.name = "Second Wizard";
             campaign_->add_pc(opengold::Character(*campaign_->character_rules(), draft, {}));
-            camp();
+            open_actions();
             presentation::required_node<OptionButton>(*w, "Kind").select(1);
             presentation::required_node<OptionButton>(*w, "Kind").emit_signal("item_selected", 1);
             presentation::required_node<Button>(*w, "Start").emit_signal("pressed");
@@ -1474,7 +1518,7 @@ void RolfTourView::check_rest_controls()
                 {}};
             const auto id =
                 campaign_->add_pc(opengold::Character(*campaign_->character_rules(), draft, {}));
-            camp();
+            open_actions();
             presentation::required_node<OptionButton>(*w, "Kind").select(1);
             presentation::required_node<OptionButton>(*w, "Kind").emit_signal("item_selected", 1);
             presentation::required_node<Button>(*w, "Start").emit_signal("pressed");
@@ -1500,7 +1544,7 @@ void RolfTourView::check_rest_controls()
             }
             campaign_->restore(std::move(state));
             rest_member_ = id;
-            camp();
+            open_actions();
             auto *action = &presentation::required_node<OptionButton>(*w, "UseAction");
             auto *target = &presentation::required_node<OptionButton>(*w, "UseTarget");
             check(action->is_visible() && action->get_item_count() >= 2 &&

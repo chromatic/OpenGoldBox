@@ -115,6 +115,7 @@ func run_checks() -> void:
 
 	var hurt := party_hp()
 	await press("CampaignTown/%Camp")
+	await press("CampaignTown/InnRestDialog/Content/Actions/CampActions")
 	var dialog: Window = town().get_node("RestDialog")
 	for wait in range(20):
 		if dialog.visible: break
