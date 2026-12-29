@@ -4559,11 +4559,11 @@ void Session::equip_best(Fighter &f, std::optional<std::size_t> preferred)
 
 // Compare the first legal shot or swing with each gear setup the player
 // could ready this turn. Keep the original enemy and companion AI intact.
-bool Session::equip_for_quick(Fighter &f)
+std::optional<Cell> Session::equip_for_quick(Fighter &f)
 {
     if (!f.record || f.side != Side::party || f.numbers.morale >= non_player || f.fleeing)
     {
-        return false;
+        return std::nullopt;
     }
     constexpr std::uint8_t weapon_slot = 0, shield_slot = 1;
     const auto held = held_now(f);
@@ -4612,12 +4612,13 @@ bool Session::equip_for_quick(Fighter &f)
                                         !item.carried.type.has(weapon_property::fires_ammunition);
                              }))
     {
-        return false;
+        return std::nullopt;
     }
     const auto reach = grid_for(f).reachable(f.half_moves);
     std::optional<std::size_t> preferred;
     EntityId best_target{};
-    std::tuple<bool, int, bool, bool> best_score{};
+    Cell best_approach = f.cell;
+    std::tuple<bool, int, bool, int> best_score{};
     const auto consider = [&](Fighter armed, std::optional<std::size_t> candidate)
     {
         if (armed.attacks() <= 0)
@@ -4631,8 +4632,9 @@ bool Session::equip_for_quick(Fighter &f)
             {
                 continue;
             }
-            const auto check_from = [&](Cell cell, bool moved)
+            const auto check_from = [&](Cell cell, int move_cost)
             {
+                const bool moved = move_cost > 0;
                 armed.cell = cell;
                 const auto verb = attack_verb(armed, other);
                 if (!verb || (moved && *verb != "melee") || !sees(board_, armed, other))
@@ -4659,15 +4661,16 @@ bool Session::equip_for_quick(Fighter &f)
                     }
                 }
                 const auto score =
-                    std::tuple{!moved && *verb == "melee", chance, !candidate, !moved};
+                    std::tuple{!moved && *verb == "melee", chance, !candidate, -move_cost};
                 if (!best_target || score > best_score)
                 {
                     best_score = score;
                     best_target = other.id;
                     preferred = candidate;
+                    best_approach = cell;
                 }
             };
-            check_from(f.cell, false);
+            check_from(f.cell, 0);
             if (std::get<0>(best_score) ||
                 (armed.numbers.missile && !armed.numbers.missile->throwable))
             {
@@ -4680,9 +4683,9 @@ bool Session::equip_for_quick(Fighter &f)
                      x <= other.cell.x + other.footprint.width; ++x)
                 {
                     const Cell from{x, y};
-                    if (from != f.cell && board_.contains(from) && reach.cost_to(from))
+                    if (const auto cost = reach.cost_to(from); cost && *cost > 0)
                     {
-                        check_from(from, true);
+                        check_from(from, *cost);
                     }
                 }
             }
@@ -4742,7 +4745,7 @@ bool Session::equip_for_quick(Fighter &f)
     }
     if (!best_target)
     {
-        return false;
+        return std::nullopt;
     }
     if (!preferred && equipped != held.end())
     {
@@ -4750,11 +4753,11 @@ bool Session::equip_for_quick(Fighter &f)
     }
     if (!preferred)
     {
-        return false;
+        return std::nullopt;
     }
     equip_best(f, preferred);
     f.lock = best_target;
-    return true;
+    return best_approach;
 }
 
 // Youth (Secret's item power 63, SpellYouth): its user becomes 1d4+1 years

@@ -74,7 +74,8 @@ void Session::ai_turn(Fighter &f, bool magic, bool accurate_weapons)
     {
         return;
     }
-    if (!f.ground && !(accurate_weapons && equip_for_quick(f)))
+    auto attack_from = accurate_weapons && !f.ground ? equip_for_quick(f) : std::nullopt;
+    if (!f.ground && !attack_from)
     {
         equip_best(f);
     }
@@ -89,10 +90,12 @@ void Session::ai_turn(Fighter &f, bool magic, bool accurate_weapons)
         {
             return;
         }
-        if (ai_move_attack(f, accurate_weapons))
+        if (ai_move_attack(f, accurate_weapons, attack_from))
         {
             return;
         }
+        // The chosen enemy fell. Its approach square is no longer useful.
+        attack_from.reset();
     }
 }
 
@@ -305,7 +308,7 @@ void Session::finish_round(Fighter &f)
 // step or an attack on an enemy within its weapon's reach. A fleeing creature
 // spends its movement running first. True when its turn is done; false when
 // it downed its target with attacks left, and locks onto another.
-bool Session::ai_move_attack(Fighter &f, bool accurate_weapons)
+bool Session::ai_move_attack(Fighter &f, bool accurate_weapons, std::optional<Cell> attack_from)
 {
     if (f.ground)
     {
@@ -359,7 +362,8 @@ bool Session::ai_move_attack(Fighter &f, bool accurate_weapons)
                     finish_round(f);
                     return true;
                 }
-                if (!ai_step(f, last_direction, stuck))
+                const bool quick_approach = attack_from && !f.fleeing && !missile_in_hand(f);
+                if (!ai_step(f, last_direction, stuck, quick_approach, attack_from))
                 {
                     return true;
                 }
@@ -525,7 +529,7 @@ bool Session::darkness_balks(const Fighter &f, const Fighter &moved) const
 // departure from the original, whose AI a wall could leave with no way to
 // fight or get away for good, so a fight no side could end went on forever
 // (docs/PROJECT-REFERENCE.md).
-std::optional<Session::Route> Session::route_to_enemy(const Fighter &f) const
+std::optional<Session::Route> Session::route_to_enemy(const Fighter &f, bool quick) const
 {
     constexpr int unlimited = 1'000'000;
     const auto reach = grid_for(f).reachable(unlimited);
@@ -547,7 +551,7 @@ std::optional<Session::Route> Session::route_to_enemy(const Fighter &f) const
             for (const auto &o : fighters_)
             {
                 if (o.side != f.side && o.able() && can_target(f, o) && distance(moved, o) <= 1 &&
-                    (!require_clear_attack || sees(board_, moved, o)))
+                    (!quick || can_be_hurt(o)) && (!require_clear_attack || sees(board_, moved, o)))
                 {
                     best_cost = cost;
                     best = moved.cell;
@@ -581,7 +585,8 @@ std::optional<Session::Route> Session::route_to_enemy(const Fighter &f) const
 // changes pattern, then drops its lock, then stops; a creature the computer
 // plays that has not fought this turn takes the shortest way to an enemy
 // instead of stopping (route_to_enemy). False when it cannot go on.
-bool Session::ai_step(Fighter &f, int &last_direction, int &stuck)
+bool Session::ai_step(Fighter &f, int &last_direction, int &stuck, bool quick_approach,
+                      std::optional<Cell> attack_from)
 {
     const bool lone_mage =
         level_in(f.numbers.class_levels, ClassSlot::magic_user) > 0 &&
@@ -593,6 +598,31 @@ bool Session::ai_step(Fighter &f, int &last_direction, int &stuck)
     if (f.half_moves / 2 <= 0 || f.initiative <= 0 || !npc_dares_step(f) ||
         (lone_mage && !f.fleeing))
     {
+        finish_round(f);
+        return false;
+    }
+    if (quick_approach)
+    {
+        // Weapon choice scored a swing from a reachable square. Take the
+        // route to that square before falling back to the closest enemy.
+        if (attack_from && f.cell != *attack_from)
+        {
+            const auto path = grid_for(f).reachable(f.half_moves).path_to(*attack_from);
+            if (!path.empty())
+            {
+                const int direction = direction_toward(f.cell, path.front());
+                bool edge = false;
+                if (can_step(f, direction, edge))
+                {
+                    return take_ai_step(f, direction, last_direction);
+                }
+            }
+        }
+        if (const auto route = route_to_enemy(f, true))
+        {
+            f.lock = route->target;
+            return take_ai_step(f, route->direction, last_direction);
+        }
         finish_round(f);
         return false;
     }

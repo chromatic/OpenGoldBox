@@ -13879,6 +13879,93 @@ void quick_ranks_original_weapons_by_accuracy()
     }
 }
 
+void quick_dwarf_reaches_the_kobold_after_switching_weapons()
+{
+    using rules::Side;
+    namespace bit = por::item_property;
+    constexpr int sword_type = 36, bow_type = 43;
+    constexpr rules::Cell start{2, 2}, target{7, 2};
+    auto record = kobold_record();
+    record.name = "Dwarf";
+    record.race = 1; // Dwarf in the Pool record.
+    record.character_class = static_cast<std::uint8_t>(original::Profession::fighter_thief);
+    record.levels.fighter = record.levels.thief = 1;
+    record.item_limit = 255;
+    record.base_movement = 6;
+    record.base_thac0 = 19;
+    record.current.hit_points_raw = record.max_hit_points = 100;
+
+    std::vector<por::ItemTemplate> types(bow_type + 1);
+    auto &blade = types[sword_type];
+    blade.hands = 1;
+    blade.class_restrictions = 255;
+    blade.small_medium_damage = blade.large_damage = {1, 8, 0};
+    auto &launcher = types[bow_type];
+    launcher.hands = 2;
+    launcher.class_restrictions = 255;
+    launcher.range = 8;
+    launcher.rate_of_fire = 2;
+    launcher.properties = bit::fires_arrows | bit::fires_ammunition | bit::dexterity_missile;
+    launcher.small_medium_damage = launcher.large_damage = {1, 6, 0};
+
+    for (const bool bow_better : {false, true})
+    {
+        por::ItemRecord sword;
+        sword.type = sword_type;
+        sword.magic_bonus = bow_better ? 0 : 3;
+        por::ItemRecord bow;
+        bow.type = bow_type;
+        bow.magic_bonus = bow_better ? 3 : 0;
+        bow.readied_raw = 1;
+        sword.stack_size = bow.stack_size = 1;
+        sword.write_item_fields();
+        bow.write_item_fields();
+        const std::array<original::CarriedItem, 2> gear{{{sword, blade}, {bow, launcher}}};
+        auto dwarf = original::combatant_from_record(record, gear);
+        dwarf.initiative_bonus = 20;
+        for (std::uint64_t seed = 1; seed <= 32; ++seed)
+        {
+            auto fight = arrange(
+                {{"Dwarf", Side::party, start, dwarf},
+                 {"Kobold", Side::opposition, target, creature(100)}},
+                seed, {}, 100, GoldBoxGame::pool_of_radiance, false, false,
+                [&](rules::Encounter &encounter)
+                {
+                    auto &member = encounter.participants.front();
+                    member.character_record = original::encode_fight_record(record);
+                    member.inventory = {{7, por::original_item_key(sword), 1, -1, "Long sword"},
+                                        {8, por::original_item_key(bow), 1, 0, "Long bow"}};
+                },
+                types);
+            auto &session = *fight.session;
+            until_turn_of(session, "Dwarf");
+            check(session.submit(choose_quick_command(session, false)), "Take a Quick turn");
+            const auto state = session.snapshot();
+            const auto &after = view_of(state, "Dwarf");
+            const auto diagnostic =
+                " at seed " + std::to_string(seed) + " with " + after.weapon_in_hand + " at (" +
+                std::to_string(after.cell.x) + ", " + std::to_string(after.cell.y) + ") and " +
+                std::to_string(session.projectile_cues().size()) + " projectile cues";
+            if (bow_better)
+            {
+                check(after.cell == start && !session.projectile_cues().empty(),
+                      "Quick keeps and shoots the more accurate bow" + diagnostic);
+            }
+            else
+            {
+                check(after.weapon_in_hand == por::original_item_key(sword) &&
+                          std::max(std::abs(after.cell.x - target.x),
+                                   std::abs(after.cell.y - target.y)) == 1 &&
+                          session.projectile_cues().empty() &&
+                          (logged(session, "{attacker} hits {name} for {damage}.", "Dwarf") ||
+                           logged(session, "{attacker} misses {name}.", "Dwarf")),
+                      "Quick readies the more accurate sword, closes the open distance and swings" +
+                          diagnostic);
+            }
+        }
+    }
+}
+
 // The fight the original rules' combat view check plays (tests/
 // original_combat_view_tests.gd): a magic-user's Fire Shield coming due,
 // its flames to choose, and a Delayed Blast Fireball to cast.
@@ -15605,6 +15692,7 @@ int main()
         a_blast_waits();
         write_view_fixture();
         quick_ranks_original_weapons_by_accuracy();
+        quick_dwarf_reaches_the_kobold_after_switching_weapons();
         sleep_takes_the_weak();
         sleep_follows_the_native_budget_and_target_order();
         charm_person_turns_a_foe();
