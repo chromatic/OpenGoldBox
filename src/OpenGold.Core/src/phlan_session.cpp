@@ -2573,6 +2573,8 @@ void RolfTourSession::finish_event()
             synchronize_clock();
         }
     }
+    const bool requested_memorization =
+        (inn_rest_ && inn_rest_->until_memorized) || (camp_rest_ && camp_rest_->until_memorized);
     const bool ending_inn_rest =
         (event_stage_ == EventStage::pre_camp || event_stage_ == EventStage::camp_interrupted) &&
         std::exchange(inn_rest_, std::nullopt).has_value();
@@ -2599,6 +2601,14 @@ void RolfTourSession::finish_event()
     {
         snapshot_.dialogue += (snapshot_.dialogue.empty() ? "" : "\n") +
                               std::string("The rest was interrupted. Rest again to recover.");
+    }
+    if (event_stage_ == EventStage::camp_interrupted && requested_memorization && campaign_)
+    {
+        const auto pending = campaign_->unfinished_spell_preparation();
+        if (!pending.empty())
+        {
+            snapshot_.dialogue += "\nSpells still to memorize\n" + pending;
+        }
     }
     // A clock the event's script set is the campaign's before anything saves.
     synchronize_clock();

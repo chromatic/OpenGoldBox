@@ -3,6 +3,7 @@
 #include "opengold/dice.h"
 #include <algorithm>
 #include <limits>
+#include <utility>
 
 namespace opengold
 {
@@ -11,6 +12,17 @@ namespace
 constexpr std::uint64_t day_minutes = 24 * 60;
 // Native health fits in a word, the most points a healing rest can need.
 constexpr unsigned healing_rest_days = std::numeric_limits<std::uint16_t>::max();
+
+std::chrono::minutes rest_until_clock(unsigned starting_minute, std::chrono::minutes elapsed,
+                                      std::optional<unsigned> wake_minute)
+{
+    if (!wake_minute)
+    {
+        return {};
+    }
+    const auto finish = (starting_minute + elapsed.count()) % day_minutes;
+    return std::chrono::minutes{(*wake_minute + day_minutes - finish) % day_minutes};
+}
 
 rules::RestPolicy policy(const rules::RestRules &rules, RestKind kind)
 {
@@ -161,6 +173,37 @@ std::chrono::minutes CampaignParty::proposed_rest() const
         }
     }
     return longest.count() > 0 ? longest : std::chrono::minutes{day_minutes};
+}
+
+std::string CampaignParty::unfinished_spell_preparation() const
+{
+    std::string result;
+    for (const auto &info : rest_info(RestKind::long_rest))
+    {
+        if (info.denial != RestDenial::none)
+        {
+            continue;
+        }
+        const auto &resting = member(info.id);
+        const auto &sheet = resting.character.sheet();
+        const auto choices = planned_rest_spells(resting);
+        const auto missing = rules_->memorizing_anew(sheet, resting.vitals, choices);
+        if (missing.empty())
+        {
+            continue;
+        }
+        const auto offered = spell_choice_options(info.id).preparation;
+        result += (result.empty() ? "" : "\n") + sheet.name + " — ";
+        bool first = true;
+        for (const auto &spell : missing)
+        {
+            const auto &id = choices.prepared->at(spell.entry);
+            const auto name = std::ranges::find(offered, id, &rules::CreationChoice::id);
+            result += (std::exchange(first, false) ? "" : ", ") +
+                      (name == offered.end() ? id : name->label);
+        }
+    }
+    return result;
 }
 
 std::chrono::minutes CampaignParty::proposed_healing_rest() const
@@ -321,7 +364,7 @@ InnRestResult CampaignParty::prepare_inn_rest(const InnRestRequest &request, uns
                         ? (flexible ? proposed_healing_rest()
                                     : minutes{rules_->long_rest_policy().duration_minutes})
                         : request.duration;
-    if (flexible)
+    if (flexible && request.until_memorized)
     {
         // A stay includes the time needed to relearn the current selection.
         for (const auto &info : rest_info(RestKind::long_rest))
@@ -335,12 +378,7 @@ InnRestResult CampaignParty::prepare_inn_rest(const InnRestRequest &request, uns
     }
     duration = std::max(duration, minutes{5});
     duration += minutes{state_.time_minutes - starting};
-    if (request.wake_minute)
-    {
-        // Find the first requested clock time at or after the planned finish.
-        const auto finish = (minute_of_day + duration.count()) % day_minutes;
-        duration += minutes{(*request.wake_minute + day_minutes - finish) % day_minutes};
-    }
+    duration += rest_until_clock(minute_of_day, duration, request.wake_minute);
     return {.duration = duration, .healing_spells = casts};
 }
 
@@ -373,6 +411,10 @@ InnRestResult CampaignParty::rest_at_inn(const InnRestRequest &request, unsigned
         if (!result.recovered)
         {
             advance_time(remaining);
+        }
+        if (rules_->rests_any_length() && state_.spell_rest)
+        {
+            state_.spell_rest->interrupted_minutes = static_cast<std::uint64_t>(remaining.count());
         }
         while (state_.spell_rest)
         {
@@ -583,68 +625,127 @@ InnRestResult CampaignParty::perform_camp_rest(const InnRestRequest &request,
             casters.push_back(info.id);
         }
     }
-    unsigned spells = request.use_healing_spells ? cast_rest_healing(casters) : 0;
-    const bool prepare_for_healing = request.use_healing_spells && needs_rest_healing();
-    minutes prepare{};
-    std::map<MemberId, rules::SpellChoices> choices;
+    std::map<MemberId, rules::SpellChoices> plans;
     for (const auto id : casters)
     {
-        const auto &resting = member(id);
-        auto &choice = choices[id];
-        choice =
-            prepare_for_healing ? camp_healing_preparation(resting) : planned_rest_spells(resting);
-        prepare = std::max(prepare, preparation(resting, choice));
+        plans.emplace(id, planned_rest_spells(member(id)));
     }
+    unsigned spells = request.use_healing_spells ? cast_rest_healing(casters) : 0;
+    const bool prepare_for_healing = request.use_healing_spells && needs_rest_healing();
+    auto choices = plans;
+    if (prepare_for_healing)
+    {
+        for (const auto id : casters)
+        {
+            choices.at(id) = camp_healing_preparation(member(id));
+        }
+    }
+    const auto preparation_time = [&](const std::map<MemberId, rules::SpellChoices> &selections)
+    {
+        minutes time{};
+        for (const auto &[id, choice] : selections)
+        {
+            time = std::max(time, preparation(member(id), choice));
+        }
+        return time;
+    };
+    const auto finish_preparing = [&](const std::map<MemberId, rules::SpellChoices> &selections)
+    {
+        if (flexible && state_.spell_rest)
+        {
+            // A timed rest and an interruption both stop preparation at the
+            // end of the time actually spent. Completed copies still count.
+            state_.spell_rest->interrupted_minutes = state_.spell_rest->rested_minutes;
+        }
+        while (state_.spell_rest)
+        {
+            const auto id = state_.spell_rest->members.front();
+            choose_spells(id, selections.at(id));
+        }
+    };
+    const auto time_left = [&]
+    {
+        return interrupted
+                   ? std::max(minutes::zero(), *interrupted - minutes{state_.time_minutes - start})
+                   : minutes::max();
+    };
     const auto minimum = flexible ? shortest : minutes{rules_->long_rest_policy().duration_minutes};
-    // Finish the preparation first. Only then decide how much natural healing
-    // is still needed, since that depends on what the spells actually heal.
-    const auto first =
-        std::max({minimum, prepare, request.until_healed ? shortest : request.duration});
-    const auto duration = interrupted ? *interrupted : std::min(first, longest);
+    const auto prepare = (request.until_memorized || prepare_for_healing)
+                             ? preparation_time(choices)
+                             : minutes::zero();
+    auto first = std::clamp(std::max(prepare, request.until_healed ? shortest : request.duration),
+                            minimum, longest);
+    // Without a healing spell to prepare and cast partway through the rest,
+    // all requested rest time can be used for the chosen spells.
+    const bool preview_recovery_now = flexible && !prepare_for_healing;
+    if (preview_recovery_now)
+    {
+        if (request.until_healed)
+        {
+            first = std::max(first, proposed_healing_rest());
+        }
+        first += rest_until_clock(minute_of_day, minutes{state_.time_minutes - start} + first,
+                                  request.wake_minute);
+    }
+    const auto duration = std::min(first, time_left());
     const auto rested = rest_for(RestKind::long_rest, duration);
     if (!rested)
     {
         advance_time(duration);
     }
-    if (interrupted && state_.spell_rest)
-    {
-        interrupt_rest_at(*interrupted);
-    }
-    while (state_.spell_rest)
-    {
-        const auto id = state_.spell_rest->members.front();
-        choose_spells(id, choices.at(id));
-    }
+    finish_preparing(choices);
     if (request.use_healing_spells && rested)
     {
         spells += cast_rest_healing(rested->members);
     }
-    if (!interrupted)
+    if (flexible && request.until_memorized && prepare_for_healing && rested &&
+        time_left() > minutes::zero())
     {
-        auto extra =
-            request.until_healed && flexible && rested ? proposed_healing_rest() : minutes{};
-        if (request.wake_minute)
+        // The camp may have temporarily prepared cures, then used them.
+        // Finish the chosen plans without granting a second rest's benefits.
+        std::vector<MemberId> preparing;
+        for (const auto id : rested->members)
         {
-            const auto finish =
-                (minute_of_day + state_.time_minutes - start + extra.count()) % day_minutes;
-            extra += minutes{(*request.wake_minute + day_minutes - finish) % day_minutes};
+            if (spell_choice_options(id).may_prepare)
+            {
+                preparing.push_back(id);
+            }
         }
-        if (extra > minutes::zero())
+        if (!preparing.empty())
         {
-            if (flexible && rested)
-            {
-                elapse_rest(state_, rested->members, state_.time_minutes - start, extra.count());
-            }
-            else
-            {
-                elapse(state_, extra);
-            }
-            if (state_.training_rest)
-            {
-                state_.training_rest->completed_minutes = state_.time_minutes;
-                state_.training_rest->completed_subminute_milliseconds =
-                    state_.subminute_milliseconds;
-            }
+            const auto more = std::min(preparation_time(plans), time_left());
+            elapse_rest(state_, rested->members, state_.time_minutes - start, more.count());
+            state_.spell_rest = ShortRestSession{
+                new_ticket(state_), state_.time_minutes, state_.subminute_milliseconds,
+                std::move(preparing), static_cast<std::uint64_t>(more.count())};
+            state_.spells_after_short_rest = false;
+            finish_preparing(plans);
+        }
+    }
+    auto extra = interrupted ? time_left() : minutes{};
+    if (!interrupted && !preview_recovery_now)
+    {
+        if (request.until_healed && flexible && rested)
+        {
+            extra = proposed_healing_rest();
+        }
+        extra += rest_until_clock(minute_of_day, minutes{state_.time_minutes - start} + extra,
+                                  request.wake_minute);
+    }
+    if (extra > minutes::zero())
+    {
+        if (flexible && rested)
+        {
+            elapse_rest(state_, rested->members, state_.time_minutes - start, extra.count());
+        }
+        else
+        {
+            elapse(state_, extra);
+        }
+        if (state_.training_rest)
+        {
+            state_.training_rest->completed_minutes = state_.time_minutes;
+            state_.training_rest->completed_subminute_milliseconds = state_.subminute_milliseconds;
         }
     }
     const auto elapsed = state_.time_minutes - start;

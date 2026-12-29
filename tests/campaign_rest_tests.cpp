@@ -871,6 +871,10 @@ void camp_prepares_its_healing()
             (void)party->rest(minutes{300}, false);
             party->choose_spells(caster, {{}, std::vector{original::spell_id(3)}});
         }
+        if (request.until_memorized)
+        {
+            party->set_spell_plan(caster, {original::spell_id(3)});
+        }
         const auto actions = party->camp_actions(caster);
         check(std::ranges::any_of(actions, &CampAction::healing_spell) == memorized,
               "The healer starts with the intended Cure Light Wounds preparation");
@@ -913,6 +917,11 @@ void camp_prepares_its_healing()
                 check(elapsed > 5 && elapsed < 24 * 60 && preview.healing_spells > 0,
                       "An unprepared cleric takes time to memorize and cast before a full day");
             }
+            if (request.until_memorized)
+            {
+                check(party->memorized_spells(caster) == std::vector{original::spell_id(3)},
+                      "The chosen healing spell is memorized again after casting it");
+            }
             if (request.wake_minute)
             {
                 const auto waking = town.game_clock();
@@ -924,8 +933,90 @@ void camp_prepares_its_healing()
     make({.duration = minutes{5}}, 0, false);
     make({.until_healed = true, .use_healing_spells = true}, 0, false);
     make({.duration = minutes{5}, .use_healing_spells = true}, 0, true);
+    make({.duration = minutes{5}, .use_healing_spells = true, .until_memorized = true}, 0, false);
     make({.duration = minutes{5}, .wake_minute = 8 * 60}, 0, false);
     make({.until_healed = true, .use_healing_spells = true}, 100, false);
+}
+
+void rest_until_spells_are_memorized()
+{
+    using namespace std::chrono;
+    constexpr auto game = GoldBoxGame::pool_of_radiance;
+    auto creation = std::shared_ptr(original::character_rules(original::default_aging, game));
+    CampaignParty party(original::rules_module(), creation, game);
+    RandomState random{55};
+    const auto add = [&](std::string name, std::string profession)
+    {
+        CharacterDraft draft;
+        draft.name = std::move(name);
+        draft.race = "human";
+        draft.gender = "female";
+        draft.character_class = std::move(profession);
+        draft.alignment = "lawful_good";
+        creation->roll_in_place(draft, random);
+        return party.add_pc(Character(*creation, draft, {}));
+    };
+    const auto priest = add("Healer", "cleric");
+    const auto wizard = add("Sleep caster", "magic_user");
+    party.award_experience(2501, "preparation test");
+    party.advance(wizard, party.default_advancement(wizard));
+    const auto cure = original::spell_id(3);
+    const auto sleep = std::string("magic_user:sleep");
+    party.set_spell_plan(priest, {cure});
+    party.set_spell_plan(wizard, {sleep, sleep + "#2"});
+    const auto before = party.checkpoint();
+    const auto check_full_plan = [&]
+    {
+        check(party.memorized_spells(priest) == std::vector{cure} &&
+                  party.memorized_spells(wizard) == std::vector{sleep, sleep},
+              "Both casters finish their planned copies");
+    };
+    for (const bool camp : {true, false})
+    {
+        const auto rest = [&](bool until_memorized)
+        {
+            const InnRestRequest request{.duration = minutes{5},
+                                         .until_memorized = until_memorized};
+            const auto time = party.state().time_minutes;
+            const auto projected =
+                camp ? party.preview_camp_rest(request, 0) : party.preview_inn_rest(request, 0);
+            check(party.state().time_minutes == time, "The preview leaves time unchanged");
+            const auto actual =
+                camp ? party.rest_at_camp(request, 0) : party.rest_at_inn(request, 0);
+            check(actual.duration == projected.duration,
+                  "The preview agrees with the committed rest");
+            return actual.duration;
+        };
+        party.restore(before);
+        check(rest(false) == minutes{5} && party.memorized_spells(priest).empty() &&
+                  party.memorized_spells(wizard).empty(),
+              "With the option off, five minutes never grants unfinished spells");
+        party.restore(before);
+        check(rest(true) == minutes{270}, "The slower caster decides how long both rests last");
+        check_full_plan();
+        check(rest(true) == minutes{5}, "A fully prepared party does not reserve more time");
+        check_full_plan();
+        auto hurt = party.checkpoint();
+        hurt.roster[1].vitals.hit_points = party.hit_point_maximum(wizard) - 1;
+        party.restore(std::move(hurt));
+        party.use_camp_action(priest, wizard, "cast:cleric:cure_light_wounds");
+        check(rest(true) == minutes{255}, "Only the spent copy needs to be prepared again");
+        check_full_plan();
+    }
+    party.restore(before);
+    const InnRestRequest wake{.duration = minutes{5}, .wake_minute = 300};
+    check(party.rest_at_camp(wake, 0).duration == minutes{300},
+          "The wake time extends a timed camp");
+    check_full_plan();
+    party.restore(before);
+    const InnRestRequest request{.duration = minutes{5}, .until_memorized = true};
+    const auto interrupted = party.rest_at_camp(request, 0, minutes{255});
+    check(party.unfinished_spell_preparation().find("Sleep") != std::string::npos,
+          "The missed copy remains in the character’s preparation plan");
+    check(interrupted.duration == minutes{255} &&
+              party.memorized_spells(priest) == std::vector{cure} &&
+              party.memorized_spells(wizard) == std::vector{sleep},
+          "An interruption grants the copies that finished and leaves the last copy pending");
 }
 
 // The Slums street profile checks every 24 five-minute steps (two hours) with a
@@ -1150,6 +1241,7 @@ int main()
         inn_interruption_leaves_resources_spent();
         safe_camp_profile();
         camp_prepares_its_healing();
+        rest_until_spells_are_memorized();
         slums_street_profile();
         camp_interruptions_survive_reload();
         long_check_interval_survives_reload();

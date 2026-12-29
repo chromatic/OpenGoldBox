@@ -3292,6 +3292,7 @@ String rest_notice(const std::string &resource, const std::string &text)
          N_("Eight hours passed; no one can benefit from another Long Rest so soon."),
          N_("Rest denied: no active member is eligible."),
          N_("The rest was interrupted. Rest again to recover."),
+         N_("Spells still to memorize"),
          N_("Your camp is attacked!"),
          N_("The monsters go on their way."),
          N_("You get away."),

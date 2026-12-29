@@ -93,8 +93,9 @@ void RolfTourView::setup_inn_rest()
     {
         required_node<Range>(content, path).connect("value_changed", update);
     }
-    for (const auto &[path, label] :
-         {std::pair{"Heal", N_("Use spells for healing")}, {"WakeTime/Wake", N_("Wake at")}})
+    for (const auto &[path, label] : {std::pair{"Heal", N_("Use spells for healing")},
+                                      {"Memorize", N_("Rest until spells are memorized")},
+                                      {"WakeTime/Wake", N_("Wake at")}})
     {
         auto &check = required_node<CheckBox>(content, path);
         check.set_text(i18n::text(label));
@@ -147,6 +148,7 @@ void RolfTourView::show_rest_options(bool camp)
     set_number("Duration/Hours", duration % day / 60);
     set_number("Duration/Minutes", duration % 60);
     required_node<CheckBox>(content, "Heal").set_pressed_no_signal(true);
+    required_node<CheckBox>(content, "Memorize").set_pressed_no_signal(false);
     required_node<CheckBox>(content, "WakeTime/Wake").set_pressed_no_signal(true);
     auto &hours = required_node<OptionButton>(content, "WakeTime/Hour");
     hours.clear();
@@ -185,7 +187,8 @@ opengold::InnRestRequest RolfTourView::inn_rest_request() const
         .duration = std::chrono::minutes{24 * 60 * value("Duration/Days") +
                                          60 * value("Duration/Hours") + value("Duration/Minutes")},
         .until_healed = required_node<OptionButton>(content, "Mode").get_selected() == 1,
-        .use_healing_spells = required_node<CheckBox>(content, "Heal").is_pressed()};
+        .use_healing_spells = required_node<CheckBox>(content, "Heal").is_pressed(),
+        .until_memorized = required_node<CheckBox>(content, "Memorize").is_pressed()};
     if (required_node<CheckBox>(content, "WakeTime/Wake").is_pressed())
     {
         const auto hour = required_node<OptionButton>(content, "WakeTime/Hour").get_selected();
@@ -230,11 +233,14 @@ void RolfTourView::update_inn_rest()
     const auto finish = now + static_cast<unsigned>(plan.duration.count());
     const auto days = finish / (24 * 60);
     confirm.set_disabled(false);
-    preview.set_text(
+    const auto waking =
         i18n::format(days == 0   ? N_("Wake at {time} today")
                      : days == 1 ? N_("Wake at {time} tomorrow")
                                  : N_("Wake at {time} in {days} days"),
-                     {{"time", formatted(finish)}, {"days", String::num_uint64(days)}}));
+                     {{"time", formatted(finish)}, {"days", String::num_uint64(days)}});
+    const auto elapsed = static_cast<int>(plan.duration.count());
+    preview.set_text(waking + String(" · ") +
+                     i18n::plural("{count} minute", "{count} minutes", elapsed));
 }
 
 void RolfTourView::confirm_inn_rest()

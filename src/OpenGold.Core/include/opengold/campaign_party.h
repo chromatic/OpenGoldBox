@@ -95,6 +95,7 @@ struct InnRestRequest
     std::chrono::minutes duration{std::chrono::hours{8}};
     bool until_healed{};
     bool use_healing_spells{};
+    bool until_memorized{};
     std::optional<unsigned> wake_minute; // minutes since local midnight
 };
 
@@ -818,6 +819,7 @@ class CampaignParty
     // the spells its members cast (camp.pas, RestForSpellPrep), or a day
     // when there is none to make.
     [[nodiscard]] std::chrono::minutes proposed_rest() const;
+    [[nodiscard]] std::string unfinished_spell_preparation() const;
     // Whole days required by the members able to regain hit points by resting.
     [[nodiscard]] std::chrono::minutes proposed_healing_rest() const;
     InnRestResult preview_inn_rest(const InnRestRequest &request, unsigned minute_of_day);

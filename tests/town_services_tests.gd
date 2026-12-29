@@ -1312,7 +1312,7 @@ func use_service(service: String, party: String) -> void:
 # --- Inns -------------------------------------------------------------------
 
 func asks_to_stay() -> bool:
-	return choices().has("YES") and choices().has("NO") and dialogue().contains("10 gp")
+	return choices().has("YES") and choices().has("NO") and dialogue().contains("Do you want to stay?")
 
 func inn_dialog() -> Window:
 	return town().get_node("InnRestDialog")
@@ -1334,6 +1334,15 @@ func check_inn_controls(change_options: bool) -> void:
 	var spells: CheckBox = window.get_node("Content/Heal")
 	if not spells.button_pressed:
 		bug("the inn does not enable healing spells by default", "")
+	var memorize := window.get_node_or_null("Content/Memorize") as CheckBox
+	if not memorize or not memorize.visible or memorize.button_pressed or memorize.text != "Rest until spells are memorized":
+		bug("the inn does not show the default-off memorization option", "")
+	else:
+		memorize.button_pressed = true
+		await settle()
+		if not spells.button_pressed or not window.get_node("Content/Projected").text.contains("minutes"):
+			bug("the inn memorization option must preserve healing and preview the elapsed time", "")
+		memorize.button_pressed = false
 	var wake: CheckBox = window.get_node("Content/WakeTime/Wake")
 	var hours: OptionButton = window.get_node("Content/WakeTime/Hour")
 	var minutes: SpinBox = window.get_node("Content/WakeTime/Minute")
@@ -1354,6 +1363,43 @@ func check_inn_controls(change_options: bool) -> void:
 	await settle()
 	if not hours.disabled or not window.get_node("Content/Duration").visible:
 		bug("the inn cannot switch to timed rest without a wake time", dialogue())
+
+# Toggle the actual rest control with both casters starting without any
+# memorized spells. Once they've rested, the same choice adds no time.
+func check_memorization_preview(expected: int) -> void:
+	var content := inn_dialog().get_node("Content")
+	var mode: OptionButton = content.get_node("Mode")
+	mode.select(0)
+	mode.item_selected.emit(0)
+	content.get_node("WakeTime/Wake").button_pressed = false
+	content.get_node("Heal").button_pressed = false
+	for part in ["Days", "Hours", "Minutes"]:
+		content.get_node("Duration/" + part).value = 5 if part == "Minutes" else 0
+	await settle()
+	var projected: Label = content.get_node("Projected")
+	var memorize: CheckBox = content.get_node("Memorize")
+	if memorize.button_pressed or not projected.text.ends_with("5 minutes"):
+		bug("the default-off rest checkbox must respect the requested five minutes", projected.text)
+	memorize.button_pressed = true
+	await settle()
+	if not projected.text.ends_with("%d minutes" % expected):
+		bug("the preview must account for the planned spell copies", projected.text)
+
+func check_inn_memorization() -> void:
+	place = Vector2i(4, 12)
+	await press("CampaignTown/%Camp")
+	await check_memorization_preview(270)
+	await press("CampaignTown/InnRestDialog/Content/Actions/Cancel")
+	if not await enter_inn():
+		bug("the two casters must be able to enter the inn", dialogue())
+		return
+	await choose("YES")
+	await check_memorization_preview(270)
+	await press("CampaignTown/InnRestDialog/Content/Actions/Confirm")
+	await answer_until_street()
+	await press("CampaignTown/%Camp")
+	await check_memorization_preview(5)
+	await press("CampaignTown/InnRestDialog/Content/Actions/Cancel")
 
 func check_inn(x: int, y: int, party: String) -> void:
 	place = Vector2i(x, y)
@@ -1514,6 +1560,14 @@ func check_refusal() -> void:
 # street fights the watch on the combat screen.
 func check_watch() -> void:
 	await press("CampaignTown/%Camp")
+	var memorize := inn_dialog().get_node_or_null("Content/Memorize") as CheckBox
+	if not memorize or not memorize.visible or memorize.button_pressed:
+		bug("camp does not show the same default-off memorization option", "")
+	else:
+		memorize.button_pressed = true
+		await settle()
+		if not inn_dialog().get_node("Content/Heal").button_pressed:
+			bug("camp spell memorization changes automatic healing", "")
 	if not await press("CampaignTown/InnRestDialog/Content/Actions/Confirm"):
 		bug("the camp cannot start", "")
 		return
@@ -1610,6 +1664,9 @@ func run() -> void:
 			continue
 		if kind == "office":
 			await check_clerk()
+			continue
+		if kind == "inn" and party == "memorize":
+			await check_inn_memorization()
 			continue
 		check_health_bars()
 		if file == files[0]:

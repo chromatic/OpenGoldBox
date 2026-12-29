@@ -548,9 +548,13 @@ void planned_spell_preparation_roundtrips()
         decode_campaign(bytes, *creation, party.rule_module(), "spell-plan", nullptr).party);
     check(party.spell_plan(member) == planned && party.memorized_spells(member).empty(),
           "Loading retains the spell plan independently of current memorization");
-    const auto rest = party.rest_at_camp({.duration = minutes{5}}, 0);
+    const auto short_rest = party.rest_at_camp({.duration = minutes{5}}, 0);
+    check(short_rest.duration == minutes{5} && party.memorized_spells(member).empty() &&
+              party.spell_plan(member) == planned,
+          "With the checkbox off, a short rest retains the saved plan for later");
+    const auto rest = party.rest_at_camp({.duration = minutes{5}, .until_memorized = true}, 5);
     check(rest.duration > minutes{5} && party.memorized_spells(member) == planned,
-          "Camp spends the proper preparation time and memorizes the saved plan");
+          "With the checkbox on, Camp extends the rest and memorizes the saved plan");
 }
 
 void roundtrip(const std::filesystem::path &directory)

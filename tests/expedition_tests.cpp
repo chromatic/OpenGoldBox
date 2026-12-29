@@ -10898,6 +10898,38 @@ void write_town_service_fixtures(const std::filesystem::path &directory,
                           (who.empty() ? std::string{} : "-" + who) + ".ogs";
         write_campaign_file(folder / name, encode_campaign(*party, &town, assets));
     };
+    {
+        auto party =
+            new_campaign_party({GameRules::Set::original, original::default_aging}, rules_files());
+        RandomState random{55};
+        const auto add_caster = [&](std::string name, std::string profession)
+        {
+            rules::CharacterDraft draft;
+            draft.name = std::move(name);
+            draft.race = "human";
+            draft.gender = "female";
+            draft.character_class = std::move(profession);
+            draft.alignment = "lawful_good";
+            party->character_rules()->roll_in_place(draft, random);
+            return party->add_pc(Character(*party->character_rules(), draft, {}));
+        };
+        const auto priest = add_caster("Healer", "cleric");
+        const auto wizard = add_caster("Sleep caster", "magic_user");
+        party->award_experience(2501, "inn-preparation-fixture");
+        party->advance(wizard, party->default_advancement(wizard));
+        party->set_spell_plan(priest, {original::spell_id(3)});
+        party->set_spell_plan(wizard, {"magic_user:sleep", "magic_user:sleep#2"});
+        party->add_coins(Coin::gold, 1000);
+        auto town =
+            por::RolfTourSession::load(directory, repository_encounters(), {}, game_monsters());
+        use_shop_data(town);
+        town.campaign_party(party);
+        settle(town, party);
+        check(walk_to_door(town, party, 4, 12, "inn spell preparation"),
+              "The original rules spellcasters reach the inn");
+        write_campaign_file(folder / "inn-4-12-memorize.ogs",
+                            encode_campaign(*party, &town, assets));
+    }
     auto probe = create_party(directory);
     {
         auto [party, town] = create_party(directory);

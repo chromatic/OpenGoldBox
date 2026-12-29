@@ -58,6 +58,9 @@ max_value = 59.0
 [node name="Heal" type="CheckBox" parent="Content"]
 layout_mode = 2
 
+[node name="Memorize" type="CheckBox" parent="Content"]
+layout_mode = 2
+
 [node name="WakeTime" type="HBoxContainer" parent="Content"]
 layout_mode = 2
 theme_override_constants/separation = 12
