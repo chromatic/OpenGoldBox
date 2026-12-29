@@ -128,15 +128,22 @@ func check_leader() -> void:
     require(second.get_tooltip(detail.get_rect().get_center()) == second.get_tooltip(second.portrait_rect().get_center()),
         "A card's details and portrait share one tooltip")
     # The SRD rules also count a feature's uses, which are no condition.
-    require(second.get_tooltip(Vector2.ONE).begins_with("HP ") and not second.get_tooltip(Vector2.ONE).contains("\n")
+    var hover_lines: PackedStringArray = second.get_tooltip(Vector2.ONE).split("\n")
+    require(hover_lines.size() == 3 and hover_lines[0].begins_with("HP ")
+        and hover_lines[1] == "Left-click to open Character Record"
+        and hover_lines[2] == "Right-click to open Inventory"
         and second.get_node("Status").text.is_empty(),
-        "A healthy member's tooltip has its hit points alone, and its status line is blank: " + second.get_tooltip(Vector2.ONE))
+        "A healthy member's tooltip has its HP and click hints, with a blank status line")
     var sheet: Window = current_scene.get_node("TownSheet")
-    # One click chooses the member services go to; a double click opens the sheet.
-    second.pressed.emit(); await settle()
-    require(not sheet.visible and second.theme_type_variation == &"SelectedMemberRow"
-        and first.theme_type_variation != &"SelectedMemberRow", "A click selects the member without opening the sheet")
-    second.emit_signal("opened"); await settle()
+    for pressed in [true, false]:
+        var click := InputEventMouseButton.new()
+        click.button_index = MOUSE_BUTTON_LEFT
+        click.pressed = pressed
+        click.position = detail.get_global_rect().get_center()
+        root.push_input(click, true)
+    await settle()
+    require(second.theme_type_variation == &"SelectedMemberRow"
+        and first.theme_type_variation != &"SelectedMemberRow", "A text click selects its member")
     var make: Button = sheet.get_node("MakeLeader")
     require(sheet.visible and not make.disabled, "A member's sheet offers Make leader")
     # The portrait opens the sheet at the top right, beside the name, and
@@ -303,17 +310,17 @@ func check_combat_record() -> void:
         "A combat card can be clicked inside the roster viewport: " + str(viewport))
     var slot := int(str(card.name).trim_prefix("Member"))
     var member_name: String = roster.get("_rows")[slot]["name"]
-    var mouse := InputEventMouseButton.new()
-    mouse.button_index = MOUSE_BUTTON_LEFT
-    mouse.pressed = true
-    mouse.double_click = true
-    mouse.position = click_area.get_center()
-    root.push_input(mouse, true)
+    for pressed in [true, false]:
+        var mouse := InputEventMouseButton.new()
+        mouse.button_index = MOUSE_BUTTON_LEFT
+        mouse.pressed = pressed
+        mouse.position = click_area.get_center()
+        root.push_input(mouse, true)
     await settle()
     var record: Window = current_scene.get_node("TownSheet")
     require(record.visible and not combat.is_processing_input(), "A combat card opens its record and pauses input")
     require(record.get_node("Text").get_parsed_text().contains(member_name),
-        "The double click opens the visible card's character")
+        "One left click opens the visible card's character")
     await press("TownSheet/Inventory")
     var inventory: Window = record.get_node("CombatInventory")
     var item_tree: Tree = inventory.get_node("%Items")

@@ -25,6 +25,7 @@ const LINE_PITCH := 0.9
 # they select the member, and V opens the sheet.
 var accept_opens_sheet := true
 var _card := {}
+var _record_pressed := false
 var _party_slot := -1
 # Where a member dragged over the card would land: above it (-1), below it
 # (1) or not here (0).
@@ -97,11 +98,20 @@ func mark_hovered(hovered: bool) -> void:
 
 # Anywhere on the card, the hit points and conditions.
 func _get_tooltip(_at_position: Vector2) -> String:
-    return _card.get("vitals", "")
+    return _hover_text()
+
+
+func _hover_text() -> String:
+    var lines := PackedStringArray([_card.get("vitals", "")])
+    if _card.get("record_click", true):
+        lines.append(tr("Left-click to open Character Record"))
+    if _card.get("inventory_click", true):
+        lines.append(tr("Right-click to open Inventory"))
+    return "\n".join(lines)
 
 
 func _make_custom_tooltip(_for_text: String) -> Object:
-    return MemberTooltip.telling(func() -> String: return _card.get("vitals", ""))
+    return MemberTooltip.telling(_hover_text)
 
 
 func _title() -> String:
@@ -264,20 +274,29 @@ func _layout_card() -> void:
     queue_redraw()
 
 
-# A double click opens the member's sheet. So do Enter and Space on the
-# selected member, outside a fight; on another member they select it, as a
-# click does.
+# On release a click opens the record. A press may become a roster drag.
 func _gui_input(event: InputEvent) -> void:
     var click := event as InputEventMouseButton
-    if click and click.pressed and click.button_index == MOUSE_BUTTON_RIGHT:
-        accept_event()
-        inventory_requested.emit()
-    elif click and click.double_click and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
-        accept_event()
-        opened.emit()
+    if click:
+        if click.button_index == MOUSE_BUTTON_RIGHT and click.pressed and request_inventory():
+            accept_event()
+        elif click.button_index == MOUSE_BUTTON_LEFT and _card.get("record_click", true):
+            var open := _record_pressed and not click.pressed and Rect2(Vector2.ZERO, size).has_point(click.position)
+            _record_pressed = click.pressed
+            accept_event()
+            if open:
+                opened.emit()
     elif accept_opens_sheet and event.is_action_pressed("ui_accept") and theme_type_variation == &"SelectedMemberRow":
         accept_event()
         opened.emit()
+
+
+# The roster ItemList handles the pointer for its overlaid cards.
+func request_inventory() -> bool:
+    if not _card.get("inventory_click", true):
+        return false
+    inventory_requested.emit()
+    return true
 
 
 func set_reorder_slot(slot: int) -> void:
@@ -316,6 +335,8 @@ func _drop_data(_position: Vector2, data: Variant) -> void:
 
 
 func _notification(what: int) -> void:
+    if what == NOTIFICATION_DRAG_BEGIN or what == NOTIFICATION_MOUSE_EXIT:
+        _record_pressed = false
     if what == NOTIFICATION_DRAG_END or what == NOTIFICATION_MOUSE_EXIT:
         mark_drop(0)
 

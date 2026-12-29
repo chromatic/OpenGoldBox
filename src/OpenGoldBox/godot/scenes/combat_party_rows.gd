@@ -6,6 +6,7 @@ extends ScrollContainer
 # sidebar has, the list scrolls and keeps the acting member in view.
 signal member_selected(slot: int)
 signal member_opened(slot: int)
+signal member_inventory_requested(slot: int)
 
 const CARD := preload("res://scenes/party_member_row.gd")
 const SLOTS := 8
@@ -26,6 +27,7 @@ func _ready() -> void:
         card.accept_opens_sheet = false
         card.pressed.connect(member_selected.emit.bind(slot))
         card.opened.connect(_open.bind(slot))
+        card.inventory_requested.connect(member_inventory_requested.emit.bind(slot))
         card.hide()
         cards.add_child(card)
         _cards.append(card)

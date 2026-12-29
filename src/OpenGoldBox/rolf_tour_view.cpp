@@ -4263,12 +4263,12 @@ void RolfTourView::show_party_rows()
             portraits_ = PortraitCatalog::load(application_settings(*this));
         }
         const auto &m = campaign_->member(id);
-        button->call("set_reorder_slot", embedded_party_ && session_->can_leave() &&
-                                                 !campaign_->in_combat() && m.npc_source.empty()
+        const bool may_act = embedded_party_ && session_ && session_->can_leave();
+        button->call("set_reorder_slot", may_act && !campaign_->in_combat() && m.npc_source.empty()
                                              ? static_cast<int>(slot)
                                              : -1);
         auto *arrow = &required_node<Button>(*button, "Advance");
-        arrow->set_visible(embedded_party_ && campaign_->can_advance(id) && session_->can_leave());
+        arrow->set_visible(may_act && campaign_->can_advance(id));
         arrow->set_tooltip_text(i18n::format(
             "Level up {name}", {{"name", String::utf8(m.character.sheet().name.c_str())}}));
         auto card = presentation::party_card(
@@ -4277,6 +4277,10 @@ void RolfTourView::show_party_rows()
         card["selected"] = slot == selected;
         card["leader"] = id == campaign_->leader();
         card["hostile"] = session_ && session_->turns_on_party(id);
+        const auto phase = session_ ? session_->snapshot().phase : TourPhase::completed;
+        card["record_click"] = phase != TourPhase::shopping && phase != TourPhase::treasure &&
+                               !required_node<Control>(*this, "CastPanel").is_visible();
+        card["inventory_click"] = slot == selected || (session_ && session_->can_select_member());
         button->call("show_member", card);
         if (slot == selected && shown_selected_slot_ != slot)
         {

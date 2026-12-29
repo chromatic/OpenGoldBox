@@ -61,15 +61,14 @@ func combat() -> Control:
 func in_combat() -> bool:
 	return combat() != null and combat().is_visible_in_tree()
 
-func click_combat_card(card: Button, double_click := false) -> void:
+func click_combat_card(card: Button, button := MOUSE_BUTTON_LEFT) -> void:
 	var point := root.get_final_transform() * card.get_global_rect().get_center()
 	for down in [true, false]:
 		var event := InputEventMouseButton.new()
 		event.position = point
 		event.global_position = point
-		event.button_index = MOUSE_BUTTON_LEFT
+		event.button_index = button
 		event.pressed = down
-		event.double_click = down and double_click
 		root.push_input(event)
 	await settle()
 
@@ -291,14 +290,18 @@ func check_fight() -> void:
 		"Close returns to the fight with the keyboard on View")
 	var first_card: Button = cards[0]
 	await click_combat_card(first_card)
-	require(not dialog().visible and combat().selected_character_id() == before[1],
-		"A single click selects the party member without opening the record")
-	await tap(KEY_2)
-	await click_combat_card(first_card, true)
 	require(dialog().visible and combat().selected_character_id() == before[1]
 		and shown_text().contains(first_card.get_node("Name").text),
-		"Double-click selects and opens the clicked member's record")
+		"A single left click selects and opens the clicked member's record")
 	dialog().get_node("Close").pressed.emit(); await settle()
+	await tap(KEY_2)
+	await click_combat_card(first_card, MOUSE_BUTTON_RIGHT)
+	var clicked_inventory: Window = combat().get_node_or_null("CombatInventory")
+	require(clicked_inventory != null and clicked_inventory.visible and not dialog().visible
+		and clicked_inventory.title.contains(first_card.accessibility_name.trim_prefix("★ ")),
+		"Right click opens the clicked member's inventory even when someone else is selected")
+	await tap(KEY_ESCAPE)
+	require(not clicked_inventory.visible, "Closing the clicked inventory returns to combat")
 	# Opened in the smallest window with the largest text.
 	await resize(1120, 800, 200)
 	view.grab_focus(); await settle()

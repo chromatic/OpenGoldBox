@@ -6,6 +6,8 @@ extends ItemList
 # search and the dragging; each card lies over its row and only shows.
 const CARD := preload("res://scenes/party_member_row.gd")
 const MemberTooltip := preload("res://scenes/member_tooltip.gd")
+
+signal card_inventory_requested(row: int)
 # The cards by row.
 var _cards: Array[Button] = []
 # The height each was given.
@@ -49,6 +51,7 @@ func _card_of(member: int) -> Button:
         card.focus_mode = FOCUS_NONE
         add_child(card)
         card.minimum_size_changed.connect(_refit.bind(card))
+        card.inventory_requested.connect(func() -> void: card_inventory_requested.emit(_cards.find(card)))
     return card
 
 
@@ -112,6 +115,10 @@ func _place_cards() -> void:
 func _gui_input(event: InputEvent) -> void:
     if event is InputEventMouseMotion:
         _hover(get_item_at_position(event.position, true))
+    elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+        var row := get_item_at_position(event.position, true)
+        if row >= 0 and row < _cards.size() and _cards[row].request_inventory():
+            accept_event()
 
 
 func _hover(row: int) -> void:

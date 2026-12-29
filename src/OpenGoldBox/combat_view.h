@@ -386,6 +386,8 @@ class CombatView : public godot::Control
     void begin_throw();
     void open_combat_actions();
     void open_inventory(bool acting);
+    void open_party_inventory(int slot);
+    void open_member_inventory(opengold::rules::EntityId member);
     void standalone_inventory_action(std::int64_t member, std::int64_t item, std::int64_t index);
     std::vector<opengold::rules::Command> standalone_inventory_;
     std::optional<opengold::rules::Command> inventory_target_;

@@ -405,6 +405,7 @@ class CharacterCreationView : public godot::Control
     // `text` on the text sheet.
     void show_party_sheet(bool character_sheet, const godot::String &text);
     void open_party_inventory();
+    void open_roster_inventory(std::int64_t row);
     void refresh_party_inventory(opengold::MemberId member);
     void use_party_inventory_item(std::int64_t item);
     void choose_inventory_strategy(std::int64_t index);

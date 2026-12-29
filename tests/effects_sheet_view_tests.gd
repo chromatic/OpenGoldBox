@@ -204,7 +204,11 @@ func check_party_screen() -> void:
     await settle()
     require(roster().is_selected(2) and current_scene.get_node("PartyPanel/CharacterSheet").sheet_text().contains("DEAD"),
         "A click on a card opens that member's record")
-    require(roster()._get_tooltip(at) == member(2).get_tooltip(Vector2.ZERO), "Hovering a card tells the member's state")
+    var card: Button = roster().call("card_at", 2)
+    var hover := roster()._get_tooltip(card.get_rect().get_center())
+    require(hover == card.get_tooltip(Vector2.ZERO) and hover.contains("Dead")
+        and hover.contains("Left-click to open Character Record"),
+        "The roster hover includes the selected member's state and record shortcut: " + hover)
 
 
 func run_checks() -> void:

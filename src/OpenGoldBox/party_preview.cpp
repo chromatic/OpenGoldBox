@@ -118,6 +118,8 @@ void CharacterCreationView::setup_party()
     auto *roster = &required_node<ItemList>(*this, "PartyPanel/Roster");
     roster->connect("item_selected",
                     presentation::guarded(this, &CharacterCreationView::party_selected));
+    roster->connect("card_inventory_requested",
+                    presentation::guarded(this, &CharacterCreationView::open_roster_inventory));
     roster->set_drag_forwarding(
         presentation::guarded(this, &CharacterCreationView::drag_member),
         presentation::guarded(this, &CharacterCreationView::can_drop_member),
@@ -756,6 +758,7 @@ void CharacterCreationView::refresh_party()
         card["id"] = static_cast<std::int64_t>(m.id);
         card["name"] = name;
         card["leader"] = leader;
+        card["inventory_click"] = !campaign_defeated_;
         members.push_back(card);
     }
     list->call("show_members", members);
@@ -874,6 +877,15 @@ void CharacterCreationView::show_party_sheet(bool character_sheet, const String 
     // The same member again keeps the sheet's place and the keyboard's.
     sheet.call(party_sheet_member_ == m.id ? "refresh" : "present", data);
     party_sheet_member_ = m.id;
+}
+
+void CharacterCreationView::open_roster_inventory(std::int64_t row)
+{
+    if (row >= 0 && std::cmp_less(row, roster_rows().size()) && !campaign_defeated_)
+    {
+        party_selected(row);
+        open_party_inventory();
+    }
 }
 
 void CharacterCreationView::open_party_inventory()

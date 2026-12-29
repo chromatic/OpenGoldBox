@@ -118,12 +118,12 @@ func inspect_loaded(sheets: Dictionary) -> void:
 		for slot in range(6):
 			var member: Button = town.get_node("%PartyList/Rows/Member" + str(slot))
 			require(member.is_visible_in_tree() and not member.disabled, "The member row is available")
-			# This existing row opens its sheet on a double-click, not selection.
-			var click := InputEventMouseButton.new()
-			click.button_index = MOUSE_BUTTON_LEFT
-			click.double_click = true
-			click.pressed = true
-			member.call("_gui_input", click)
+			for pressed in [true, false]:
+				var click := InputEventMouseButton.new()
+				click.button_index = MOUSE_BUTTON_LEFT
+				click.pressed = pressed
+				click.position = member.size * 0.5
+				member.call("_gui_input", click)
 			await settle()
 			var sheet: Window = current_scene.get_node("TownSheet")
 			require(sheet.visible, "The ordinary exploration member sheet opens")

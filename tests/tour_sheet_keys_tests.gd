@@ -69,8 +69,7 @@ func run_checks() -> void:
 	await tap(KEY_ESCAPE)
 	require(not sheet().visible and root.gui_get_focus_owner() == replay, "Escape returns the keyboard to Replay tour")
 
-	# A click focuses the row without showing it: Enter then goes on with the
-	# text, as before.
+	# The same record opens from a single mouse click.
 	var click_at := root.get_final_transform() * row().get_global_rect().get_center()
 	for pressed in [true, false]:
 		var click := InputEventMouseButton.new()
@@ -80,8 +79,8 @@ func run_checks() -> void:
 		click.global_position = click_at
 		root.push_input(click)
 	await settle()
-	require(row().has_focus() and not row().has_focus(true), "A click focuses the row without showing the focus")
-	await tap(KEY_ENTER)
-	require(not sheet().visible, "Enter after a click on the row does not open the sheet")
+	require(sheet().visible, "A single left click opens the selected member's record")
+	await tap(KEY_ESCAPE)
+	require(not sheet().visible, "Escape closes the clicked record")
 	print("Tour sheet keys passed")
 	quit(0)

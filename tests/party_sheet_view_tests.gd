@@ -43,6 +43,20 @@ func pick(row: int) -> String:
 	roster.select(row); roster.item_selected.emit(row); await settle(12)
 	return page().sheet_text()
 
+func click_card(row: int, button: MouseButton) -> void:
+	var roster: ItemList = panel().get_node("Roster")
+	var card: Control = roster.card_at(row)
+	var position := root.get_final_transform() * card.get_global_rect().get_center()
+	for pressed in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = button
+		event.pressed = pressed
+		event.position = position
+		event.global_position = position
+		root.push_input(event)
+	await settle()
+
+
 func resize(width: int, height: int, percent := 100) -> void:
 	root.size = Vector2i(width, height)
 	require(root.get_node("DisplayLayout").set_text_size(percent), "The text size is set")
@@ -235,12 +249,20 @@ func run_checks() -> void:
 	await settle()
 
 	# Another member: every section is that member's.
-	var second: String = await pick(1)
+	await click_card(1, MOUSE_BUTTON_LEFT)
+	var second: String = page().sheet_text()
 	for shown in ["Hit points 27 / 27", "Fighter 3 8,001 4,000", "Shield readied"]:
 		require(second.contains(shown), "The second member's sheet shows " + shown + ":\n" + second)
 	for other in ["Mira", "Bartholomew", "Human · Male", "Thief skills", "Magic-user spells", "Magic Missile", "per class"]:
 		require(not second.contains(other), "Nothing of the first member stays on the second's sheet: " + other + "\n" + second)
 
+	await click_card(0, MOUSE_BUTTON_RIGHT)
+	var clicked_inventory: Window = panel().get_node("InventoryModal")
+	require(clicked_inventory.visible and page().sheet_text() == sheet,
+		"Right-click opens the other member's inventory and selects its record")
+	clicked_inventory.close()
+	await settle()
+	await click_card(1, MOUSE_BUTTON_LEFT)
 	# The panel's actions work as before and the sheet follows them.
 	await make_roster_leader(); await settle()
 	require(roster.get_item_text(1).begins_with("★ Bartholomew") and page().sheet_text() == second, "Make leader moves the star and keeps the member's sheet")

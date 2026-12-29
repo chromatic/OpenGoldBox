@@ -1014,6 +1014,9 @@ void CombatView::_ready()
         .connect("member_selected", presentation::guarded(this, &CombatView::select_party_slot));
     required_node<Control>(*this, "PartyRowsBounds")
         .connect("member_opened", presentation::guarded(this, &CombatView::view_party_slot));
+    required_node<Control>(*this, "PartyRowsBounds")
+        .connect("member_inventory_requested",
+                 presentation::guarded(this, &CombatView::open_party_inventory));
     for (const auto &[node, verb] : action_buttons)
     {
         required_node<Button>(*this, node)
@@ -2366,8 +2369,24 @@ void CombatView::open_inventory(bool acting)
     {
         return;
     }
+    open_member_inventory(acting || !selected_ ? demo_.snapshot().actor : selected_);
+}
+
+void CombatView::open_party_inventory(int slot)
+{
+    if (campaign_ && slot >= 0 && std::cmp_less(slot, campaign_->state().slots.size()))
+    {
+        open_member_inventory(campaign_->state().slots[slot]);
+    }
+}
+
+void CombatView::open_member_inventory(EntityId member)
+{
+    if (!demo_ || !demo_->has_combat() || !member)
+    {
+        return;
+    }
     const auto &state = demo_.snapshot();
-    const EntityId member = acting || !selected_ ? state.actor : selected_;
     const auto unit = std::ranges::find(state.combatants, member, &CombatantView::id);
     if (unit == state.combatants.end() || unit->side != rules::Side::party)
     {

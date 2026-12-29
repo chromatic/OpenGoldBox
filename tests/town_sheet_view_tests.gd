@@ -425,7 +425,8 @@ func check_portrait() -> void:
 	require(picture != null and picture.focus_mode == Control.FOCUS_ALL and picture.tooltip_text == "Change portrait",
 		"The portrait is a control named by its tooltip")
 	var hover: String = picture.get_tooltip(picture.size / 2)
-	require(hover == member(0).get_tooltip(Vector2.ONE), "The sheet's portrait tells what the card does: " + hover)
+	require(member(0).get_tooltip(Vector2.ONE).begins_with(hover + "\n"),
+		"The sheet's portrait tells the same HP and conditions as the card: " + hover)
 	var tooltip: Control = picture._make_custom_tooltip(hover)
 	require(tooltip.theme_type_variation == &"MemberTooltip" and tooltip.get_child(0).text == hover,
 		"The sheet's portrait has the card's tooltip")

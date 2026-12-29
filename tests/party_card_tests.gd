@@ -114,7 +114,7 @@ func check_cards(sidebar: ScrollContainer) -> bool:
         for spot: Vector2 in [portrait.get_center(), bar.get_center(), title.get_rect().get_center(),
                 armor.get_rect().get_center(), detail.position + Vector2(4, 4)]:
             var hover := card.get_tooltip(spot)
-            if not require(hover == vitals_of(member),
+            if not require(hover == tooltip_of(vitals_of(member)),
                     "%s: the whole card tells hit points and conditions: %s" % [member[0], hover]):
                 return false
         if not check_status(card, member) or not check_tooltip(card, member):
@@ -124,6 +124,10 @@ func check_cards(sidebar: ScrollContainer) -> bool:
 
 func vitals_of(member: Array) -> String:
     return "HP %d / %d\n%s" % [member[2], member[3], EFFECTS] if member[0] != "Durin" else "HP 5 / 7"
+
+
+func tooltip_of(vitals: String) -> String:
+    return vitals + "\nLeft-click to open Character Record\nRight-click to open Inventory"
 
 
 func check_main_lines(card: Button, member: Array) -> bool:
@@ -195,7 +199,7 @@ func check_tooltip(card: Button, member: Array) -> bool:
     root.add_child(tooltip)
     var words: Label = tooltip.get_child(0)
     var background: StyleBoxFlat = tooltip.get_theme_stylebox("panel")
-    var ok := require(words.text == vitals_of(member), "%s: the tooltip's words: %s" % [member[0], words.text]) \
+    var ok := require(words.text == tooltip_of(vitals_of(member)), "%s: the tooltip's words: %s" % [member[0], words.text]) \
             and require(is_equal_approx(background.bg_color.a, 0.8), "The background is 80% opaque: " + str(background.bg_color)) \
             and require(words.get_theme_color("font_color").a == 1 and tooltip.modulate.a == 1 and words.modulate.a == 1,
                 "The words are opaque")
@@ -225,7 +229,7 @@ func check_hover(sidebar: ScrollContainer) -> bool:
     sidebar.set_rows(changed)
     await settle()
     var open := await open_tooltip()
-    return require(open != null and open.get_child(0).text == "HP 2 / 7", "An open tooltip follows the member")
+    return require(open != null and open.get_child(0).text == tooltip_of("HP 2 / 7"), "An open tooltip follows the member")
 
 
 func point_at(place: Vector2) -> void:
@@ -256,13 +260,19 @@ func check_input(sidebar: ScrollContainer) -> bool:
     sidebar.select_number(8)
     if not require(selected == [7] and not sidebar.select_number(9), "Number keys count the cards: %s" % [selected]):
         return false
-    var click := InputEventMouseButton.new()
-    click.button_index = MOUSE_BUTTON_LEFT
-    click.pressed = true
-    click.double_click = true
-    click.position = cards[1].get_global_transform() * (cards[1].portrait_rect() as Rect2).get_center()
-    root.push_input(click, true)
-    if not require(selected == [7, 1] and opened == [1], "A double click selects and opens: %s %s" % [selected, opened]):
+    var inventory := []
+    sidebar.member_inventory_requested.connect(func(slot: int) -> void: inventory.append(slot))
+    for local: Vector2 in [cards[1].portrait_rect().get_center(), cards[1].get_node("Detail").get_rect().get_center()]:
+        for button in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+            for pressed in [true, false]:
+                var click := InputEventMouseButton.new()
+                click.button_index = button
+                click.pressed = pressed
+                click.position = cards[1].get_global_transform() * local
+                root.push_input(click, true)
+    if not require(selected == [7, 1, 1] and opened == [1, 1] and inventory == [1, 1],
+            "Portrait and text left-click opens one record, right-click opens one inventory: %s %s %s" %
+            [selected, opened, inventory]):
         return false
     cards[2].theme_type_variation = &"SelectedMemberRow"
     cards[2].grab_focus()
@@ -271,7 +281,7 @@ func check_input(sidebar: ScrollContainer) -> bool:
         enter.keycode = KEY_ENTER
         enter.pressed = pressed
         root.push_input(enter)
-    return require(selected == [7, 1, 2] and opened == [1], "Enter selects in a fight and opens nothing: %s %s" % [selected, opened])
+    return require(selected == [7, 1, 1, 2] and opened == [1, 1], "Enter selects in a fight and opens nothing: %s %s" % [selected, opened])
 
 
 # Test two adjacent authored sizes at the most demanding display setting.
