@@ -4785,25 +4785,23 @@ void CombatView::refresh()
                           : s.outcome == Outcome::fled  ? N_("Your party flees the battle.")
                                                         : N_("Party incapacitated / defeat"));
     }
-    if (player && last_actor_ && last_actor_ != s.actor)
+    const bool tracking_turn = loaded && !resolving_spell && !s.reaction_pending;
+    if (tracking_turn && last_actor_ && last_actor_ != s.actor && (campaign_ || player))
+    {
+        selected_ = {};
+    }
+    // A party turn selects its actor, including a member on Quick. An enemy
+    // turn starts without an inspected party member.
+    if (computer || (player && (!selected_ || s.free_movement || s.effect_targeting)))
     {
         selected_ = s.actor;
     }
-    if ((!selected_ || s.free_movement || s.effect_targeting) && player)
-    {
-        selected_ = s.actor;
-    }
-    else if (!selected_ && loaded && campaign_)
+    else if (!selected_ && !last_actor_ && loaded && campaign_)
     {
         // The party record is reachable even before the first member acts.
         selected_ = campaign_->selected();
     }
-    // The highlight follows a member the computer plays, so the player sees who acts.
-    if (computer)
-    {
-        selected_ = s.actor;
-    }
-    if (loaded && !resolving_spell)
+    if (tracking_turn)
     {
         last_actor_ = s.actor;
     }

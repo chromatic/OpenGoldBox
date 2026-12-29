@@ -332,6 +332,57 @@ func check_combat_record() -> void:
     await press("TownSheet/Close")
     require(combat.is_processing_input() and not combat.is_processing(), "Closing the record restores combat input and processing")
 
+func outlined_cells(combat: Control, kind: String) -> Array:
+    return combat.battlefield_visuals()["overlays"].filter(func(overlay: Dictionary) -> bool:
+        return overlay["kind"] == kind).map(func(overlay: Dictionary) -> Vector2i:
+        return overlay["cell"])
+
+func check_turn_selection() -> void:
+    var combat: Control = current_scene.get_node("CampaignCombat")
+    var roster: ScrollContainer = combat.get_node("PartyRowsBounds")
+    var end_turn: Button = combat.get_node("%End")
+    combat.set_process(true)
+    for frame in range(2400):
+        if end_turn.is_visible_in_tree() and not end_turn.disabled:
+            break
+        await process_frame
+    combat.set_process(false)
+    require(end_turn.is_visible_in_tree() and not end_turn.disabled, "Reach a controlled party turn")
+    var cards := roster.get_node("Cards").get_children().filter(func(node: Node) -> bool:
+        return node is Button and node.visible and node.name != "Member%d" % int(roster.get("_acting_slot")))
+    require(cards.size() >= 2, "There are other party members to inspect")
+    var first: Button = cards[0]
+    var second: Button = cards[1]
+    first.pressed.emit()
+    await settle()
+    var first_cell: Vector2i = combat.selected_character_cell()
+    require(outlined_cells(combat, "selected").has(first_cell) and
+        first.theme_type_variation == &"SelectedMemberRow", "Selecting a party member outlines their square and card")
+    second.pressed.emit()
+    await settle()
+    var second_cell: Vector2i = combat.selected_character_cell()
+    require(second_cell != first_cell and outlined_cells(combat, "selected") == [second_cell] and
+        first.theme_type_variation != &"SelectedMemberRow" and second.theme_type_variation == &"SelectedMemberRow",
+        "Both selection outlines move to the newly selected party member")
+    # Stop animation processing while ending turns so the enemy turn can be inspected before it acts.
+    for attempt in range(8):
+        var acting_slot: int = roster.get("_acting_slot")
+        var card: Button = first if first.name != "Member%d" % acting_slot else second
+        card.pressed.emit()
+        await settle()
+        await press("CampaignCombat/%End")
+        var next_slot: int = roster.get("_acting_slot")
+        require(outlined_cells(combat, "selected").is_empty() and
+            (card.theme_type_variation != &"SelectedMemberRow" or card.name == "Member%d" % next_slot),
+            "The inspected member's outline clears at the turn boundary")
+        var active_cells := outlined_cells(combat, "acting")
+        if next_slot < 0:
+            require(active_cells.is_empty(), "The enemy turn has no acting party square")
+            return
+        require(next_slot != acting_slot and active_cells.has(combat.selected_character_cell()),
+            "The acting square moves to the next party member")
+    require(false, "Ending the party turns reaches an enemy turn")
+
 func run_checks() -> void:
     require(not fixture.is_empty(), "--slums-fixture required")
     var path := slot_path(SLOT)
@@ -360,6 +411,7 @@ func run_checks() -> void:
     check_starting_ranks()
     await check_combat_record()
     await check_combat_art()
+    await check_turn_selection()
     await lose_the_fight()
     var log: String = current_scene.get_node("CampaignCombat/%Log").get_parsed_text()
     require(not log.contains(tr("A: next action | Space: use | Z: spell slot | Enter: end turn")), "A finished fight shows no key hints")
