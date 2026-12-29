@@ -1656,6 +1656,13 @@ opengold::MemberId RolfTourView::inventory_holder() const
     return return_to_inventory_sheet_ ? return_to_inventory_sheet_ : campaign_->selected();
 }
 
+void RolfTourView::set_inventory_status(const String &message)
+{
+    auto &status = required_node<Label>(*this, "InventoryPanel/%Status");
+    status.set_text(message);
+    status.set_visible(!message.is_empty());
+}
+
 void RolfTourView::refresh_inventory()
 {
     auto *items = &required_node<ItemList>(*this, "InventoryPanel/%Items");
@@ -1767,8 +1774,7 @@ void RolfTourView::refresh_inventory()
     spell.set_visible(campaign_->identifier().has_value());
     spell.set_disabled(!items->get_item_count());
     required_node<Button>(*this, "InventoryPanel/%UseItem").hide();
-    required_node<Label>(*this, "InventoryPanel/%Status")
-        .set_text(i18n::text(N_("Inventory is empty. Visit a shop to buy equipment.")));
+    set_inventory_status(i18n::text(N_("Inventory is empty. Visit a shop to buy equipment.")));
     if (items->get_item_count())
     {
         inventory_selected(0);
@@ -1855,13 +1861,12 @@ void RolfTourView::inventory_selected(std::int64_t index)
                       !campaign_->scroll_actions(m.id, item.id).empty()));
     try
     {
-        required_node<Label>(*this, "InventoryPanel/%Status")
-            .set_text(i18n::text(campaign_->rule_module().equipment_note(
-                m.character.sheet(), opengold::rules_definition(m, items[index]))));
+        set_inventory_status(i18n::text(campaign_->rule_module().equipment_note(
+            m.character.sheet(), opengold::rules_definition(m, items[index]))));
     }
     catch (const std::exception &e)
     {
-        required_node<Label>(*this, "InventoryPanel/%Status").set_text(i18n::text(e.what()));
+        set_inventory_status(i18n::text(e.what()));
     }
 }
 
@@ -1925,7 +1930,7 @@ void RolfTourView::change_stack(bool halve)
     }
     catch (const std::exception &e)
     {
-        required_node<Label>(*this, "InventoryPanel/%Status").set_text(i18n::text(e.what()));
+        set_inventory_status(i18n::text(e.what()));
     }
 }
 
@@ -2030,9 +2035,8 @@ void RolfTourView::trade_item_to(std::int64_t slot)
         if (campaign_->trade_loses_scribing(donor, item) && trade_warned_ != chosen)
         {
             trade_warned_ = chosen;
-            required_node<Label>(*this, "InventoryPanel/%Status")
-                .set_text(i18n::text(N_(
-                    "This scroll is marked for scribing. Choose the recipient again to trade it.")));
+            set_inventory_status(i18n::text(
+                N_("This scroll is marked for scribing. Choose the recipient again to trade it.")));
             return;
         }
         dax_session().trade_item(donor, item, recipient);
@@ -2041,7 +2045,7 @@ void RolfTourView::trade_item_to(std::int64_t slot)
     }
     catch (const std::exception &e)
     {
-        required_node<Label>(*this, "InventoryPanel/%Status").set_text(i18n::text(e.what()));
+        set_inventory_status(i18n::text(e.what()));
     }
 }
 
@@ -2076,25 +2080,23 @@ void RolfTourView::equip_item(bool equip, bool swap)
         // An alignment-bound sword refuses a wielder of another alignment (#267).
         if (burn)
         {
-            required_node<Label>(*this, "InventoryPanel/%Status")
-                .set_text(presentation::burn_notice(*campaign_, id, burn->damage));
+            set_inventory_status(presentation::burn_notice(*campaign_, id, burn->damage));
             return;
         }
         if (equip && campaign_->rule_module().stones_wielder(picked.item.definition_id))
         {
-            required_node<Label>(*this, "InventoryPanel/%Status")
-                .set_text(i18n::format(N_("{name} turns to stone."), {{"name", member_name(id)}}));
+            set_inventory_status(
+                i18n::format(N_("{name} turns to stone."), {{"name", member_name(id)}}));
             return;
         }
-        required_node<Label>(*this, "InventoryPanel/%Status")
-            .set_text(equip ? i18n::text("Equipped.") + " " +
-                                  i18n::text(campaign_->rule_module().equipment_note(
-                                      campaign_->member(id).character.sheet(), definition))
-                            : i18n::text("Item unequipped."));
+        set_inventory_status(equip ? i18n::text("Equipped.") + " " +
+                                         i18n::text(campaign_->rule_module().equipment_note(
+                                             campaign_->member(id).character.sheet(), definition))
+                                   : i18n::text("Item unequipped."));
     }
     catch (const std::exception &e)
     {
-        required_node<Label>(*this, "InventoryPanel/%Status").set_text(i18n::text(e.what()));
+        set_inventory_status(i18n::text(e.what()));
     }
 }
 
@@ -2110,14 +2112,14 @@ void RolfTourView::identify_item()
         required_node<ItemList>(*this, "InventoryPanel/%Items").select(picked.row);
         refresh();
         const auto name = campaign_->member(id).character.inventory().find(item)->get().name;
-        required_node<Label>(*this, "InventoryPanel/%Status")
-            .set_text(i18n::format(revealed ? N_("The shop identifies it: {item}.")
-                                            : N_("The shop learns nothing new about {item}."),
-                                   {{"item", i18n::text(name)}}));
+        set_inventory_status(i18n::format(revealed
+                                              ? N_("The shop identifies it: {item}.")
+                                              : N_("The shop learns nothing new about {item}."),
+                                          {{"item", i18n::text(name)}}));
     }
     catch (const std::exception &e)
     {
-        required_node<Label>(*this, "InventoryPanel/%Status").set_text(i18n::text(e.what()));
+        set_inventory_status(i18n::text(e.what()));
     }
 }
 
@@ -2141,11 +2143,10 @@ void RolfTourView::give_up_item(bool sell)
         const auto item = picked.item.id;
         const auto label = inventory_label(m, picked.item);
         const auto name = String::utf8(m.character.sheet().name.c_str());
-        auto &status = required_node<Label>(*this, "InventoryPanel/%Status");
         if (!sell && drop_warned_ != item)
         {
             drop_warned_ = item;
-            status.set_text(
+            set_inventory_status(
                 i18n::format(N_("{item} will be gone for good. Press Drop again to drop it."),
                              {{"item", label}}));
             return;
@@ -2180,12 +2181,12 @@ void RolfTourView::give_up_item(bool sell)
             inventory_selected(next);
         }
         refresh();
-        status.set_text(done);
+        set_inventory_status(done);
     }
     catch (const std::exception &e)
     {
         drop_warned_.reset();
-        required_node<Label>(*this, "InventoryPanel/%Status").set_text(i18n::text(e.what()));
+        set_inventory_status(i18n::text(e.what()));
     }
 }
 
@@ -2195,7 +2196,6 @@ void RolfTourView::undo_shop_sale()
     {
         return;
     }
-    auto &status = required_node<Label>(*this, "InventoryPanel/%Status");
     try
     {
         const auto &sale = shop_sales_.back();
@@ -2216,11 +2216,11 @@ void RolfTourView::undo_shop_sale()
             inventory_selected(row);
         }
         refresh();
-        status.set_text(message);
+        set_inventory_status(message);
     }
     catch (const std::exception &e)
     {
-        status.set_text(i18n::text(e.what()));
+        set_inventory_status(i18n::text(e.what()));
     }
 }
 
@@ -2326,11 +2326,11 @@ void RolfTourView::use_inventory_item()
         }
         refresh_inventory();
         refresh();
-        required_node<Label>(*this, "InventoryPanel/%Status").set_text(result);
+        set_inventory_status(result);
     }
     catch (const std::exception &e)
     {
-        required_node<Label>(*this, "InventoryPanel/%Status").set_text(i18n::text(e.what()));
+        set_inventory_status(i18n::text(e.what()));
     }
 }
 
@@ -2406,15 +2406,14 @@ void RolfTourView::cast_identify()
         refresh();
         const auto name = campaign_->member(holder).character.inventory().find(item)->get().name;
         const auto caster_name = member_name(*caster);
-        required_node<Label>(*this, "InventoryPanel/%Status")
-            .set_text(i18n::format(
-                revealed ? N_("{name} casts Identify: {item}.")
-                         : N_("{name} casts Identify and learns nothing new about {item}."),
-                {{"name", caster_name}, {"item", i18n::text(name)}}));
+        set_inventory_status(i18n::format(
+            revealed ? N_("{name} casts Identify: {item}.")
+                     : N_("{name} casts Identify and learns nothing new about {item}."),
+            {{"name", caster_name}, {"item", i18n::text(name)}}));
     }
     catch (const std::exception &e)
     {
-        required_node<Label>(*this, "InventoryPanel/%Status").set_text(i18n::text(e.what()));
+        set_inventory_status(i18n::text(e.what()));
     }
 }
 

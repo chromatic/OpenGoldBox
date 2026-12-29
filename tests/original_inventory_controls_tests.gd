@@ -145,6 +145,7 @@ func check_shop_trade(town: Node, rows: Node) -> void:
     var items: ItemList = panel.get_node("%Items")
     var mage: Button = rows.get_node("Member2")
     var unarmored_ac := int(mage.get_node("ArmorClass").text.trim_prefix("AC "))
+    await check_full_pack_layout(panel, rows.get_node("Member1"))
     rows.get_node("Member0").emit_signal("inventory_requested")
     await settle()
     await check_recipient_colors(panel, items, rows)
@@ -180,6 +181,46 @@ func check_shop_trade(town: Node, rows: Node) -> void:
             await trade_bracers(panel, items, bracers, 0)
         await press(panel.get_node("%Close"))
     await check_armor_swap(panel, items, rows.get_node("Member0"))
+
+func check_full_pack_layout(panel: Control, member: Button) -> void:
+    member.emit_signal("inventory_requested")
+    await settle()
+    var items: ItemList = panel.get_node("%Items")
+    var status: Label = panel.get_node("%Status")
+    var actions: Control = panel.get_node("%OriginalActions")
+    var drop: Button = panel.get_node("%Drop")
+    require(panel.is_visible_in_tree() and items.item_count == 16,
+        "Open the character inventory with a full pack")
+    var display := root.get_node("DisplayLayout")
+    var saved_size := root.size
+    var saved_text_size: int = display.percent
+    for view in [[Vector2i(1920, 1080), 100], [Vector2i(1120, 800), 200]]:
+        root.size = view[0]
+        display.set_text_size(view[1])
+        await settle()
+        var gap: int = items.get_parent().get_theme_constant("separation")
+        require(status.text.is_empty() and actions.is_visible_in_tree() and
+            absf(actions.get_global_rect().position.y - items.get_global_rect().end.y - gap) <= 1.0,
+            "An empty status leaves exactly one inventory row gap at %s%% text" % view[1])
+        if view[1] == 200:
+            require(items.get_v_scroll_bar().is_visible_in_tree(),
+                "The full inventory scrolls at enlarged text size")
+        await press(drop)
+        require(status.is_visible_in_tree() and status.text.contains("Press Drop again") and
+            status.get_global_rect().end.y <= actions.get_global_rect().position.y and
+            root.get_visible_rect().grow(1).encloses(drop.get_global_rect()),
+            "Drop confirmation stays readable and the actions fit at %s%% text" % view[1])
+        var next_row := 1 if items.get_selected_items()[0] == 0 else 0
+        items.select(next_row)
+        items.item_selected.emit(next_row)
+        await settle()
+        require(items.item_count == 16 and status.text.is_empty() and
+            absf(actions.get_global_rect().position.y - items.get_global_rect().end.y - gap) <= 1.0,
+            "Selecting another item clears the drop warning and gives its space back to the list")
+    root.size = saved_size
+    display.set_text_size(saved_text_size)
+    await settle()
+    await press(panel.get_node("%Close"))
 
 func check_armor_swap(panel: Control, items: ItemList, fighter: Button) -> void:
     fighter.emit_signal("inventory_requested")

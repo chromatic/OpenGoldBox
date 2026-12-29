@@ -544,6 +544,7 @@ class RolfTourView : public godot::Control
     void inventory();
     [[nodiscard]] opengold::MemberId inventory_holder() const;
     void refresh_inventory();
+    void set_inventory_status(const godot::String &message);
     void inventory_selected(std::int64_t index);
     void inventory_input(const godot::Ref<godot::InputEvent> &event);
     void inventory_strategy_selected(std::int64_t index);

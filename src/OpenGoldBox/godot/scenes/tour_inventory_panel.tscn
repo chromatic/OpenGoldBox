@@ -37,6 +37,7 @@ script = ExtResource("1_rows")
 
 [node name="Status" type="Label" parent="Margin/Rows"]
 unique_name_in_owner = true
+visible = false
 custom_minimum_size = Vector2(0, 68)
 layout_mode = 2
 autowrap_mode = 2
