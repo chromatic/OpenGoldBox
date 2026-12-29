@@ -126,8 +126,8 @@ func take_treasure() -> String:
 		else: list.select(0)
 		await press("CampaignTown/%Continue")
 		var left: int = table.call("item_count") if combat_loot else list.item_count
-		# An item too heavy for the member is refused and stays in the pile.
-		if dialogue().contains("cannot carry that much weight"):
+		# A refused item stays in the pile and the game reports why.
+		if dialogue().contains("Too heavy to carry") or dialogue().contains("Inventory is full"):
 			if left != before:
 				bug("a refused item leaves the treasure", item)
 			continue

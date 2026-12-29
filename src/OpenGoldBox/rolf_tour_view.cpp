@@ -1426,17 +1426,15 @@ void RolfTourView::take_treasure(std::int64_t item)
     }
     const auto label = String::utf8(dax_session().treasure_pile()[item].label().c_str());
     const auto taker = member_name(campaign_->selected());
+    treasure_leave_warned_ = false;
     if (dax_session().take_treasure(s.continue_ticket, static_cast<std::size_t>(item)))
     {
-        treasure_leave_warned_ = false;
         treasure_notice_ =
             i18n::format(N_("{name} takes {item}."), {{"name", taker}, {"item", label}});
     }
     else
     {
-        // The item would take the member past what it can carry.
-        treasure_notice_ =
-            i18n::format(N_("{name} cannot carry that much weight."), {{"name", taker}});
+        treasure_notice_ = i18n::text(s.diagnostic);
     }
 }
 

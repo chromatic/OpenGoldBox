@@ -65,12 +65,14 @@ namespace
 {
 // A Godot check runs this binary only for the save fixtures its environment
 // names; once each is written, the rest of the expedition need not run.
-constexpr std::array<const char *, 13> fixture_variables{
-    "OPENGOLD_SHOP_FIXTURE",        "OPENGOLD_HALL_FIXTURE",      "OPENGOLD_ORIGINAL_HALL_FIXTURE",
-    "OPENGOLD_REST_CHOICE_FIXTURE", "OPENGOLD_OHLO_FIXTURE",      "OPENGOLD_OHLO_ACCEPTED_FIXTURE",
-    "OPENGOLD_SLUMS_FIXTURES",      "OPENGOLD_KUTO_WELL_FIXTURE", "OPENGOLD_KUTO_NORRIS_FIXTURE",
-    "OPENGOLD_GATE_FIXTURE",        "OPENGOLD_WHOLE_MAP_FIXTURE", "OPENGOLD_TOWN_SERVICE_FIXTURES",
-    "OPENGOLD_SLUMS_EVENT_FIXTURES"};
+constexpr std::array<const char *, 14> fixture_variables{
+    "OPENGOLD_SHOP_FIXTURE",          "OPENGOLD_HALL_FIXTURE",
+    "OPENGOLD_ORIGINAL_HALL_FIXTURE", "OPENGOLD_REST_CHOICE_FIXTURE",
+    "OPENGOLD_OHLO_FIXTURE",          "OPENGOLD_OHLO_ACCEPTED_FIXTURE",
+    "OPENGOLD_SLUMS_FIXTURES",        "OPENGOLD_KUTO_WELL_FIXTURE",
+    "OPENGOLD_KUTO_NORRIS_FIXTURE",   "OPENGOLD_GATE_FIXTURE",
+    "OPENGOLD_WHOLE_MAP_FIXTURE",     "OPENGOLD_TOWN_SERVICE_FIXTURES",
+    "OPENGOLD_SLUMS_EVENT_FIXTURES",  "OPENGOLD_SLUMS_TREASURE_FIXTURE"};
 std::set<std::string, std::less<>> written_fixtures;
 
 bool requested_fixtures_written()
@@ -10977,6 +10979,43 @@ void write_town_service_fixtures(const std::filesystem::path &directory,
     }
 }
 
+// Slums' north-west cache (ECL2:20 AB2F, ITEM2:41) before the party enters.
+void write_slums_treasure_fixture(const std::filesystem::path &directory,
+                                  const std::filesystem::path &fixture, const std::string &assets)
+{
+    auto party = original_fighters(directory);
+    auto town = por::RolfTourSession::load(directory, repository_encounters(), {}, game_monsters());
+    town.campaign_party(party);
+    settle(town, party);
+    walk_to(town, party, 0, 4);
+    step(town, party, 3);
+    check(town.snapshot().area_id == 20 && town.map().at(0, 0).event_number() == 12,
+          "The party reaches the Slums map with its original cache");
+    test::TourAccess::place(town, {1, 0, por::MapDirection::west});
+
+    // One member has room, one has a full pack, and one can carry no more weight.
+    const auto full = party->state().slots[1];
+    const auto burdened = party->state().slots[2];
+    por::Equipment supplies;
+    supplies.stored.type = 8;
+    supplies.base = town.resources()->item_templates.at(supplies.stored.type);
+    supplies.stored.stored_name = "Dagger";
+    supplies.stored.weight = 1;
+    supplies.stored.write_item_fields();
+    while (party->member(full).character.inventory().items().size() < 16)
+    {
+        party->take_item(full, supplies);
+    }
+    supplies.stored.weight = static_cast<std::uint16_t>(party->carrying_capacity(burdened) * 10 -
+                                                        party->carried_weight(burdened) / 10);
+    supplies.stored.write_item_fields();
+    party->take_item(burdened, supplies);
+    check(party->carried_weight(full) < party->carrying_capacity(full) * 100 - 500 &&
+              party->carried_weight(burdened) == party->carrying_capacity(burdened) * 100,
+          "The fixture separates pack capacity from carrying weight");
+    write_campaign_file(fixture, encode_campaign(*party, &town, assets));
+}
+
 void installed_first_expedition(const std::filesystem::path &executable,
                                 const std::filesystem::path &directory)
 {
@@ -10989,6 +11028,15 @@ void installed_first_expedition(const std::filesystem::path &executable,
         arrivals.start(std::filesystem::path(area_events) / "arrivals", assets);
     }
 
+    if (const auto *fixture = std::getenv("OPENGOLD_SLUMS_TREASURE_FIXTURE"))
+    {
+        write_slums_treasure_fixture(directory, fixture, assets);
+        written_fixtures.insert("OPENGOLD_SLUMS_TREASURE_FIXTURE");
+        if (requested_fixtures_written())
+        {
+            return;
+        }
+    }
     if (const auto *fixtures = std::getenv("OPENGOLD_SLUMS_EVENT_FIXTURES"))
     {
         write_slums_event_fixtures(directory, fixtures, assets);
