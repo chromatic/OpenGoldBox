@@ -152,6 +152,7 @@ void ShopService::enter_shop(TownServiceHost &host, std::uint64_t request,
     host.screen().continue_ticket = host.new_ticket();
     host.screen().choices.clear();
     host.screen().diagnostic.clear();
+    host.screen().shop_purchase.reset();
     ++host.screen().revision;
 }
 
@@ -174,6 +175,7 @@ void ShopService::step_back(TownServiceHost &host)
     shown.host_choices.clear();
     shown.choices.clear();
     shown.diagnostic.clear();
+    shown.shop_purchase.reset();
     shown.phase = TourPhase::shopping;
     shown.continue_ticket = host.new_ticket();
     ++shown.revision;
@@ -241,17 +243,28 @@ bool ShopService::buy(TownServiceHost &host, std::uint64_t ticket, std::size_t i
         return false;
     }
     const auto &offered = treasure_[item];
+    host.screen().shop_purchase.reset();
     host.log_player("buys " + offered.label() + " (item " + std::to_string(item + 1) + " of " +
                     std::to_string(treasure_.size()) + ")");
-    if (host.campaign())
+    if (auto *party = host.campaign())
     {
         host.screen().gear_changes.clear();
         const auto before = host.held_items();
         try
         {
-            host.campaign()->purchase(host.campaign()->selected(), offered,
-                                      price(offered, host.campaign()));
-            host.screen().diagnostic = "Bought " + offered.label();
+            const auto buyer = party->selected();
+            const auto label = offered.label();
+            const auto quantity = std::max(1u, static_cast<unsigned>(offered.stored.stack_size));
+            const auto prefix = std::to_string(quantity) + " ";
+            ShopPurchaseNotice notice{
+                .buyer = party->member(buyer).character.sheet().name,
+                .item = label.starts_with(prefix) ? label.substr(prefix.size()) : label,
+                .quantity = quantity,
+                .price = price(offered, party),
+                .revision = host.screen().revision + 1};
+            party->purchase(buyer, offered, notice.price);
+            host.screen().shop_purchase = std::move(notice);
+            host.screen().diagnostic = "Bought " + label;
         }
         catch (const std::exception &e)
         {

@@ -291,6 +291,7 @@ class RolfTourView : public godot::Control
     float footstep_full_volume_{};
     godot::String error_;
     std::uint64_t shown_revision_{}, checked_ticket_{};
+    std::uint64_t shown_shop_purchase_{};
     unsigned played_footsteps_{}, played_thunder_{}, played_script_sounds_{}, check_frames_{},
         check_prompts_{};
     // Whether the last snapshot shown had just won the game (its film, if

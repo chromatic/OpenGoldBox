@@ -889,6 +889,7 @@ void RolfTourView::restart()
         played_music_starts_ = 0;
         music_.reset();
         shown_revision_ = 0;
+        shown_shop_purchase_ = 0;
         session_->advance(0);
     }
     catch (const std::exception &error)
@@ -4229,7 +4230,20 @@ void RolfTourView::refresh()
     }
     else if (shopping)
     {
-        passage = i18n::text(s.diagnostic) + gear_change_notices(s);
+        if (s.shop_purchase && campaign_)
+        {
+            const auto &receipt = *s.shop_purchase;
+            passage = i18n::format(N_("Bought {item} x{quantity} for {buyer} ({price} total)."),
+                                   {{"item", i18n::text(receipt.item)},
+                                    {"quantity", receipt.quantity},
+                                    {"buyer", String::utf8(receipt.buyer.c_str())},
+                                    {"price", shop_amount(*campaign_, receipt.price)}});
+        }
+        else
+        {
+            passage = i18n::text(s.diagnostic);
+        }
+        passage += gear_change_notices(s);
     }
     if (answer && !s.diagnostic.empty())
     {
@@ -4291,7 +4305,9 @@ void RolfTourView::refresh()
     if ((!fight_waits_on_picture_ || !s.dialogue.empty()) &&
         (!on_solar_map() || reading || !s.dialogue.empty()))
     {
-        dialogue_box.call("show_passage", passage);
+        const auto receipt = in_shop && s.shop_purchase ? s.shop_purchase->revision : 0;
+        dialogue_box.call("show_passage", passage, receipt && receipt != shown_shop_purchase_);
+        shown_shop_purchase_ = receipt;
     }
     show_solar_map(s, reading);
     auto &speaker = required_node<Label>(*this, "%Speaker");

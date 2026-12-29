@@ -99,6 +99,14 @@ struct LootTaken
     std::vector<std::string> items; // Each item's name as the party knows it.
 };
 
+// A completed purchase, retained while the shop displays its receipt.
+struct ShopPurchaseNotice
+{
+    std::string buyer, item;
+    unsigned quantity{};
+    std::uint64_t price{}, revision{};
+};
+
 // One check made against a locked door, for the player's log.
 struct DoorCheck
 {
@@ -174,6 +182,7 @@ struct TourSnapshot
     MapKnowledge seen; // Persistent map knowledge: visited or visible in a shown 3D view.
     std::vector<CoinPayment> payments; // This event's payments; cleared when the next begins.
     std::vector<LootTaken> loot_taken; // This event's loot; cleared when the next begins.
+    std::optional<ShopPurchaseNotice> shop_purchase;
     // What auto-equip (EQUIP-1) put on from this event's loot, or from the
     // last purchase while shopping; cleared with the loot and at each purchase.
     std::vector<opengold::GearChange> gear_changes;

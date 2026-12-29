@@ -54,11 +54,11 @@ func set_history_limit(bytes: int) -> void:
     _remove_paragraphs(removed, previous_count)
 
 
-func show_passage(passage: String) -> void:
-    if passage == _current:
+func show_passage(passage: String, new_entry := false) -> void:
+    if passage == _current and not new_entry:
         return
     var addition := passage
-    if not _current.is_empty() and passage.begins_with(_current + "\n"):
+    if not new_entry and not _current.is_empty() and passage.begins_with(_current + "\n"):
         addition = passage.substr(_current.length() + 1)
     _current = passage
     if addition.is_empty():

@@ -469,6 +469,8 @@ func check_shop(x: int, y: int, party: String) -> void:
 		await check_shop_units()
 	await check_filter(stock)
 	await check_shop_inventory_shortcut()
+	if Vector2i(x, y) == Vector2i(12, 10):
+		await check_repeat_purchase(stock)
 	if party == "poor":
 		await buy(0, stock[0], false)
 	else:
@@ -834,6 +836,29 @@ func buyer() -> Array:
 	var found := buyer_pattern.search(town().get_node("%Speaker").text)
 	return [found.get_string(1), int(found.get_string(2)), int(found.get_string(3))] if found else ["", -1, -1]
 
+func purchase_line(shown: String, recipient: String, paid: int) -> String:
+	var name := shown.get_slice(" / ", 0)
+	var prefix := name.get_slice(" ", 0)
+	var quantity := 1
+	if prefix.is_valid_int():
+		quantity = int(prefix)
+		name = name.trim_prefix(prefix + " ")
+	return "Bought %s x%d for %s (%d gp total)." % [name, quantity, recipient, paid]
+
+func check_repeat_purchase(stock: Array) -> void:
+	var index := stock.find_custom(func(item: String) -> bool:
+		return item.to_lower().contains("vial of holy water"))
+	if index < 0:
+		bug("the repeat purchase fixture has no holy water", str(stock))
+		return
+	var log: RichTextLabel = town().get_node("%Dialogue")
+	var line := purchase_line(stock[index], buyer()[0], 25)
+	var before := str(log.call("history_text")).count(line)
+	await buy(index, stock[index], true)
+	await buy(index, stock[index], true)
+	if str(log.call("history_text")).count(line) != before + 2:
+		bug("the log did not record both identical purchases separately", line)
+
 # Buys the item at `index` for a member who can carry it, trying the next
 # member while the shop says it is too heavy, or with `affordable` false
 # checks the purchase is refused with nothing spent.
@@ -870,6 +895,8 @@ func buy(index: int, shown: String, affordable: bool, by_double_click := false) 
 		bug("an item costs other than its price", shown + ": gold " + str(before[1]) + " -> " + str(after[1]))
 	if after[0] != before[0] or after[2] < before[2] or not dialogue().begins_with("Bought"):
 		bug("a bought item does not reach the buyer", shown + ": " + str(before) + " -> " + str(after) + " '" + dialogue() + "'")
+	if not dialogue().begins_with(purchase_line(shown, before[0], before[1] - after[1])):
+		bug("a purchase message omits its recipient, quantity or actual price", dialogue())
 	if dialogue().contains(" equips "):
 		auto_equipped += 1
 

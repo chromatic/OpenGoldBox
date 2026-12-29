@@ -171,8 +171,8 @@ func _fit_height() -> void:
     custom_minimum_size.y = ceilf(preferred)
 
 
-func show_passage(passage: String) -> void:
-    _dialogue.call("show_passage", passage)
+func show_passage(passage: String, new_entry := false) -> void:
+    _dialogue.call("show_passage", passage, new_entry)
     if _choosing:
         _prompt.text = passage
 
