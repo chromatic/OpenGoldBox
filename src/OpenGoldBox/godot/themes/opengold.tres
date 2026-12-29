@@ -620,6 +620,7 @@ OpenGoldMetrics/constants/sheet_portrait_size = 300
 OpenGoldMetrics/constants/sheet_portrait_gap = 24
 OpenGoldMetrics/constants/startup_fade_duration_ms = 600
 OpenGoldMetrics/constants/combat_quick_font_size = 12
+OpenGoldMetrics/constants/combat_scrollbar_thickness = 15
 OpenGoldMetrics/constants/combat_marker_font_size = 20
 OpenGoldMetrics/constants/combat_marker_digit_advance = 11
 OpenGoldMetrics/constants/combat_sprite_fit_percent = 90

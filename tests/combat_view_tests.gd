@@ -167,6 +167,14 @@ func run_checks() -> void:
     var vbar := scroll.get_v_scroll_bar()
     require(hbar.is_visible_in_tree() and vbar.is_visible_in_tree(),
         "The zoomed battlefield can scroll on both axes")
+    require(hbar.size.y == 15.0 and vbar.size.x == hbar.size.y,
+        "Both battlefield scrollbars are 15 pixels thick: horizontal %s, vertical %s" % [hbar.size.y, vbar.size.x])
+    root.size = Vector2i(1120, 800)
+    await settle()
+    require(hbar.is_visible_in_tree() and vbar.is_visible_in_tree() and hbar.size.y == 15.0 and vbar.size.x == hbar.size.y,
+        "The battlefield scrollbars stay matched after resizing")
+    root.size = Vector2i(1920, 1080)
+    await settle()
     for style in ["scroll", "grabber", "grabber_highlight", "grabber_pressed"]:
         require(hbar.get_theme_stylebox(style) == vbar.get_theme_stylebox(style),
             "The battlefield scrollbars share their %s colors and borders" % style)

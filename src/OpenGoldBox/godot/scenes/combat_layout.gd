@@ -10,7 +10,13 @@ const CHOICES := [&"InitiativeChoice", &"OptionalEffect", &"NickAttack", &"Attac
 
 
 func _ready() -> void:
-    _scroll().get_h_scroll_bar().theme_type_variation = &"CombatHorizontalScrollBar"
+    var battlefield := _scroll()
+    var hbar := battlefield.get_h_scroll_bar()
+    var vbar := battlefield.get_v_scroll_bar()
+    var thickness := _view().get_theme_constant("combat_scrollbar_thickness", "OpenGoldMetrics")
+    hbar.theme_type_variation = &"CombatHorizontalScrollBar"
+    hbar.custom_minimum_size.y = thickness
+    vbar.custom_minimum_size.x = thickness
     var log_view := _view().get_node("%Log") as RichTextLabel
     var fit_log := func() -> void:
         var font := log_view.get_theme_font("normal_font")
@@ -25,7 +31,7 @@ func _ready() -> void:
     status.minimum_size_changed.connect(fit_decision_area, CONNECT_DEFERRED)
     commands.minimum_size_changed.connect(fit_decision_area, CONNECT_DEFERRED)
     _view().resized.connect(fit_decision_area, CONNECT_DEFERRED)
-    _scroll().resized.connect(_resize, CONNECT_DEFERRED)
+    battlefield.resized.connect(_resize, CONNECT_DEFERRED)
     fit_decision_area.call_deferred()
     get_window().size_changed.connect(_resize, CONNECT_DEFERRED)
     get_window().dpi_changed.connect(_resize, CONNECT_DEFERRED)
