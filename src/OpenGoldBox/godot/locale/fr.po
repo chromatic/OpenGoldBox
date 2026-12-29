@@ -3746,7 +3746,7 @@ msgstr "Choisir ce qu’on laissera dans le coffre."
 msgid "Choose what to take from the vault."
 msgstr "Choisir ce qu’on emportera du coffre."
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4233
+#: src/OpenGoldBox/rolf_tour_view.cpp:4225
 msgid "Choose what to take."
 msgstr "Choisir ce qu’on veut prendre."
 
@@ -3889,7 +3889,7 @@ msgstr "Diadème en or"
 msgid "City Hall"
 msgstr "Hôtel de ville"
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:48 src/OpenGoldBox/rolf_tour_view.cpp:4556
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:48 src/OpenGoldBox/rolf_tour_view.cpp:4548
 msgid "Civic"
 msgstr "Bâtiments publics"
 
@@ -4769,7 +4769,7 @@ msgstr "Effet de Reine Noire "
 msgid "Dark gray"
 msgstr "Gris foncé"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4174
+#: src/OpenGoldBox/rolf_tour_view.cpp:4166
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Dark red: {name} is not trained to use it, or cannot use it."
 msgstr "Rouge foncé: {name} n’est pas entraîné à l’utiliser, ou ne peut pas l’utiliser."
@@ -4994,12 +4994,12 @@ msgstr "Difficulté du scénario"
 msgid "Desired Class(es)"
 msgstr "Classes souhaitées"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4450
+#: src/OpenGoldBox/rolf_tour_view.cpp:4442
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Destination: {places}"
 msgstr "Destination : {places}"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4451
+#: src/OpenGoldBox/rolf_tour_view.cpp:4443
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Destinations: {places}"
 msgstr "Destinations : {places}"
@@ -6522,7 +6522,7 @@ msgstr "Chance de terminer le combat"
 msgid "Fighter"
 msgstr "Guerrier"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4257
+#: src/OpenGoldBox/rolf_tour_view.cpp:4249
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Fighter / Level 1 / HP {current}/{maximum}\n{gold} gp / {items}"
 msgstr "Guerrier / Niveau 1 / PV {current}/{maximum}\n{gold} po / {items}"
@@ -8503,7 +8503,7 @@ msgstr "Sorcellerie innée (2 points de sorcellerie)"
 msgid "Innate spells"
 msgstr "Sorts innés"
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:48 src/OpenGoldBox/rolf_tour_view.cpp:4557
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:48 src/OpenGoldBox/rolf_tour_view.cpp:4549
 msgid "Inns"
 msgstr "Auberges"
 
@@ -9310,7 +9310,7 @@ msgstr "Niveau maximal du jeu atteint"
 msgid "Level up"
 msgstr "Monter de niveau"
 
-#: src/OpenGoldBox/level_up_view.cpp:98 src/OpenGoldBox/rolf_tour_view.cpp:4342
+#: src/OpenGoldBox/level_up_view.cpp:98 src/OpenGoldBox/rolf_tour_view.cpp:4334
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Level up {name}"
 msgstr "Faire monter {name} de niveau"
@@ -10964,7 +10964,7 @@ msgstr "Niveau neuf"
 msgid "No"
 msgstr "Non"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4191
+#: src/OpenGoldBox/rolf_tour_view.cpp:4183
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "No Armor Class improvement for {name}."
 msgstr "Aucune amélioration de la classe d’armure pour {name}."
@@ -11989,7 +11989,7 @@ msgstr "Rage persistante : récupérer toutes les utilisations de rage"
 msgid "Persistent Rage: when Initiative is rolled, regain every Rage use, once per Long Rest. Your Rage needs no extending."
 msgstr "Rage persistante : lorsque l’initiative est lancée, récupérez chaque utilisation de Rage, une fois par repos long. Votre Rage n’a pas besoin d’être prolongée."
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4285
+#: src/OpenGoldBox/rolf_tour_view.cpp:4277
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Personal credits {credits} / Pooled credits {pool}"
 msgstr "Crédits personnels {credits} / Crédits en commun {pool}"
@@ -14729,7 +14729,7 @@ msgstr "Boutique / achat pour {name} / groupe {funds}, charge {carried}/{capacit
 msgid "Shop / select an item"
 msgstr "Magasin / sélectionner un objet"
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:48 src/OpenGoldBox/rolf_tour_view.cpp:4556
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:48 src/OpenGoldBox/rolf_tour_view.cpp:4548
 msgid "Shops"
 msgstr "Boutiques"
 
@@ -16140,7 +16140,7 @@ msgstr "Cible le lanceur."
 msgid "Targets {count}"
 msgstr "Cibles {count}"
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:48 src/OpenGoldBox/rolf_tour_view.cpp:4557
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:48 src/OpenGoldBox/rolf_tour_view.cpp:4549
 msgid "Taverns"
 msgstr "Tavernes"
 
@@ -16197,7 +16197,7 @@ msgstr "Temple de Baine, pâté de maisons du temple"
 msgid "Temple of Tyr"
 msgstr "Temple de Tyr"
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:48 src/OpenGoldBox/rolf_tour_view.cpp:4556
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:48 src/OpenGoldBox/rolf_tour_view.cpp:4548
 msgid "Temples"
 msgstr "Temples"
 
@@ -16727,7 +16727,7 @@ msgstr "Le groupe compte déjà huit membres."
 msgid "The party already has six player characters."
 msgstr "Le groupe compte déjà six personnages joueurs."
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4185
+#: src/OpenGoldBox/rolf_tour_view.cpp:4177
 msgid "The party cannot afford this item."
 msgstr "Le groupe ne peut pas acheter cet objet."
 
@@ -17118,7 +17118,7 @@ msgstr "Il n’y a pas de sauvegarde rapide."
 msgid "There is still booty left. Go back and claim it?"
 msgstr "Il reste du butin. Voulez-vous retourner le chercher ?"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4218
+#: src/OpenGoldBox/rolf_tour_view.cpp:4210
 msgid "There is still treasure here. Leave it behind, or take more?"
 msgstr "Il reste du butin. Voulez-vous le laisser sur place ou en prendre davantage ?"
 
@@ -17490,7 +17490,7 @@ msgstr "S’entraîner"
 msgid "Train {name}"
 msgstr "Entraîner {name}"
 
-#: src/OpenGoldBox/character_creation_view.cpp:71 src/OpenGoldBox/creation_sheet.cpp:140 src/OpenGoldBox/godot/scenes/combat_demo.tscn:98 src/OpenGoldBox/godot/scenes/minimap_legend.gd:49 src/OpenGoldBox/rolf_tour_view.cpp:4557 src/OpenGoldBox/training_control.cpp:62
+#: src/OpenGoldBox/character_creation_view.cpp:71 src/OpenGoldBox/creation_sheet.cpp:140 src/OpenGoldBox/godot/scenes/combat_demo.tscn:98 src/OpenGoldBox/godot/scenes/minimap_legend.gd:49 src/OpenGoldBox/rolf_tour_view.cpp:4549 src/OpenGoldBox/training_control.cpp:62
 msgid "Training"
 msgstr "Entraînement"
 
@@ -17556,7 +17556,7 @@ msgstr "Maîtrise des armes de guerre et des armures lourdes."
 msgid "Training with Martial weapons and Medium armor."
 msgstr "Maîtrise des armes de guerre et des armures intermédiaires."
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4441
+#: src/OpenGoldBox/rolf_tour_view.cpp:4433
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Trains: {classes}"
 msgstr "Forme : {classes}"
@@ -17573,7 +17573,7 @@ msgstr "Charge dévastatrice"
 msgid "Transmuted Spell"
 msgstr "Sort transmuté"
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:49 src/OpenGoldBox/rolf_tour_view.cpp:4558
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:49 src/OpenGoldBox/rolf_tour_view.cpp:4550
 msgid "Travel"
 msgstr "Déplacements"
 
@@ -19572,7 +19572,7 @@ msgstr[1] "sur {count} récupérés"
 msgid "orange"
 msgstr "orange"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4291
+#: src/OpenGoldBox/rolf_tour_view.cpp:4283
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "party {funds}"
 msgstr "groupe {funds}"
@@ -20073,7 +20073,7 @@ msgstr[1] "{count} heures restantes"
 msgid "{count} hours"
 msgstr "{count} heures"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4261 src/OpenGoldBox/rolf_tour_view.cpp:4279
+#: src/OpenGoldBox/rolf_tour_view.cpp:4253 src/OpenGoldBox/rolf_tour_view.cpp:4271
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{count} item"
 msgid_plural "{count} items"
@@ -20378,15 +20378,10 @@ msgstr "{item} ({game})"
 msgid "{item} / sells for {offer}"
 msgstr "{item} / se vend pour {offer}"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4111
+#: src/OpenGoldBox/rolf_tour_view.cpp:4103
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{item} / {price}"
 msgstr "{item} / {price}"
-
-#: src/OpenGoldBox/rolf_tour_view.cpp:4111
-#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
-msgid "{item} / {price} / cannot be equipped"
-msgstr "{item} / {price} / impossible à équiper"
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
@@ -20498,12 +20493,12 @@ msgstr "{name}"
 msgid "{name} (beyond Raise Dead)"
 msgstr "{name} (au-delà du Rappel à la vie)"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4425
+#: src/OpenGoldBox/rolf_tour_view.cpp:4417
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} ({category})"
 msgstr "{name} ({category})"
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4275
+#: src/OpenGoldBox/rolf_tour_view.cpp:4267
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} / HP {current}/{maximum} / {items}"
 msgstr "{name} / PV {current}/{maximum} / {items}"
@@ -20913,7 +20908,7 @@ msgstr "{name} ne peut pas se régénérer ce tour-ci."
 msgid "{name} cannot train here."
 msgstr "{name} ne peut pas s’entraîner ici."
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4179
+#: src/OpenGoldBox/rolf_tour_view.cpp:4171
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} cannot use this item."
 msgstr "{name} ne peut pas utiliser cet objet."

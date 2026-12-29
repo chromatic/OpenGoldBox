@@ -399,7 +399,7 @@ func check_shop(x: int, y: int, party: String) -> void:
 			listed.append(line.replace(",", "").to_lower())
 		for offering in expected:
 			var want: String = (offering["name"] + " / " + str(int(offering["price_gp"])) + " gp").to_lower()
-			var at := listed.find_custom(func(shown: String) -> bool: return shown.begins_with(want))
+			var at := listed.find(want)
 			if at < 0:
 				bug("a shop item differs from its record", record["id"] + ": no '" + want + "'")
 			else:
