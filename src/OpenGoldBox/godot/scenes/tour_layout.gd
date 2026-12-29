@@ -192,9 +192,6 @@ func _scroll_to_shown_card() -> void:
 
 # The first half of the party starts in front. Show the ranks down the
 # columns, or stack the same two groups when the roster is narrow.
-const CARD_HEIGHT := 128.0
-
-
 func fit_party_columns() -> void:
     var party: ScrollContainer = get_node("%PartyList")
     var rows: GridContainer = party.get_node("Rows")
@@ -231,16 +228,7 @@ func fit_party_columns() -> void:
             rows.move_child(shown[index], index)
     var coordinates: Label = get_node("%Coordinates")
     front.custom_minimum_size.y = coordinates.get_minimum_size().y
-    var ranks_height := front.get_combined_minimum_size().y
-    if rear.visible:
-        var rear_height := rear.get_combined_minimum_size().y
-        ranks_height = maxf(ranks_height, rear_height) if rows.columns == 2 else ranks_height + rear_height
-    # The dialogue is below the same eight-slot roster with or without hirelings.
-    var row_count := 4 if rows.columns == 2 else 8
-    var gap := rows.get_theme_constant("v_separation")
-    var fitted := floorf((party.size.y - ranks_height - gap * row_count) / maxi(1, row_count))
     for index in members.size():
         var card := members[index]
-        card.set_preferred_height(clampf(fitted, 0.0, CARD_HEIGHT))
         card.focus_previous = card.get_path_to(members[index - 1]) if index > 0 else NodePath()
         card.focus_next = card.get_path_to(members[index + 1]) if index + 1 < members.size() else NodePath()

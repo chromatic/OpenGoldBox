@@ -16,7 +16,6 @@ var _cards: Array[Button] = []
 var _order: Array[int] = []
 var _acting_slot := -1
 var _actor_scroll_pending := false
-var _fit_pending := false
 @onready var cards: VBoxContainer = $Cards
 
 
@@ -27,12 +26,10 @@ func _ready() -> void:
         card.accept_opens_sheet = false
         card.pressed.connect(member_selected.emit.bind(slot))
         card.opened.connect(_open.bind(slot))
-        card.resized.connect(_fit_later)
         card.hide()
         cards.add_child(card)
         _cards.append(card)
-    resized.connect(_resize)
-    theme_changed.connect(_fit_later)
+    resized.connect(_show_actor)
     var zoom: Control = get_parent().get_node("ZoomButtons")
     zoom.resized.connect(_fit_below.bind(zoom))
     _fit_below(zoom)
@@ -80,42 +77,9 @@ func set_rows(rows: Array) -> void:
     if _order.is_empty():
         scroll_vertical = 0
         queue_sort()
-    _fit_later()
     if acting_slot != _acting_slot:
         _acting_slot = acting_slot
         _show_actor()
-
-
-func _resize() -> void:
-    _fit_later()
-    _show_actor()
-
-
-func _fit_later() -> void:
-    if not _fit_pending:
-        _fit_pending = true
-        _fit.call_deferred()
-
-
-# Shares the height among eight cards, whoever is in the party, so that
-# hirelings who join find room. A long name or class makes its card taller;
-# every portrait then narrows alike, by up to a line of text, so that fewer
-# lines wrap.
-func _fit() -> void:
-    _fit_pending = false
-    if _order.is_empty():
-        return
-    var gaps := cards.get_theme_constant("separation") * (SLOTS - 1)
-    var least: float = _cards[_order[0]].narrowest_height()
-    var height := maxf(least, floorf((size.y - gaps) / SLOTS))
-    while true:
-        var total := gaps + height * (SLOTS - _order.size())
-        for slot in _order:
-            _cards[slot].set_preferred_height(height)
-            total += _cards[slot].custom_minimum_size.y
-        if total <= size.y or height <= least:
-            return
-        height = maxf(least, height - 2)
 
 
 func _show_actor() -> void:

@@ -82,7 +82,6 @@ func check_minimap_legend(scene: Control, grow_text: bool) -> void:
 
 func check_ranks(scene: Control) -> void:
     var rows: GridContainer = scene.get_node("%PartyList/Rows")
-    var six_member_height := 0.0
     for count: int in [6, 8]:
         for index in range(8):
             (rows.get_node("Member%d" % index) as Button).visible = index < count
@@ -93,11 +92,9 @@ func check_ranks(scene: Control) -> void:
         var front: Label = rows.get_node("FrontRank")
         var rear: Label = rows.get_node("RearRank")
         var half := count >> 1
-        var member_height: float = rows.get_node("Member0").get("_preferred_height")
-        if count == 6:
-            six_member_height = member_height
-        elif not is_equal_approx(six_member_height, member_height):
-            fail("The exploration roster must reserve two hireling slots")
+        var portrait: Rect2 = rows.get_node("Member0").portrait_rect()
+        if portrait.size != Vector2(120, 120):
+            fail("The exploration portrait stays at its approved size with %d members" % count)
             return
         if not front.visible or not rear.visible:
             fail("A populated party must label both ranks")

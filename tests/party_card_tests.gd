@@ -8,6 +8,7 @@ const CARD := preload("res://scenes/party_member_row.gd")
 const MEMBER_TOOLTIP := preload("res://scenes/member_tooltip.gd")
 # A buff and an ailment, which all but Durin have.
 const EFFECTS := "Poisoned\nBless (3 rounds left)"
+const APPROVED_PORTRAIT := Vector2(120, 120)
 # More than one line of the sidebar holds.
 const MANY := ["Bless", "Protection from Evil", "Mirror Image", "Resist Fire", "Invisible", "Blinded", "Slow Poison"]
 const PARTY := [
@@ -93,7 +94,7 @@ func check_cards(sidebar: ScrollContainer) -> bool:
         var detail: Label = card.get_node("Detail")
         var share := clampf(float(member[2]) / member[3], 0, 1)
         if not require(card.get_script() == CARD, "The sidebar lists the shared card") \
-                or not require(portrait == first.portrait_rect() and portrait.size.x == portrait.size.y,
+                or not require(portrait == first.portrait_rect() and portrait.size == APPROVED_PORTRAIT,
                     "%s: portraits share one square, whatever the text's height: %s" % [member[0], portrait]) \
                 or not require(bar.position.x > portrait.end.x and bar.position.y == portrait.position.y
                     and bar.size.y == portrait.size.y and bar.end.x < title.position.x,
@@ -132,6 +133,8 @@ func status_of(member: Array) -> PackedStringArray:
             return []
         "Gimli":
             return ["Downed", "Poisoned", "Bless"]
+        "Robert":
+            return ["Unconscious"]
         "Jane the Bold":
             return ["Dead"]
         "Cestus":
@@ -147,13 +150,22 @@ func check_status(card: Button, member: Array) -> bool:
     var names := status_of(member)
     var width := line.get_theme_font("font").get_string_size(line.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
         line.get_theme_font_size("font_size")).x
-    if not require(line.get_line_count() == 1 and line.size.y >= card.line_height() and width <= line.size.x
+    var status_font: Font = line.get_theme_font("font")
+    if not require(status_font is FontVariation and status_font.variation_embolden > 0.0
+                and line.get_theme_color("font_color") == card.get_theme_color("score_negative", "OpenGoldPalette"),
+                "%s: the bottom status line is bold red" % member[0]):
+        return false
+    if not require(line.get_line_count() == 1 and width <= line.size.x
                 and line.position.y >= detail.get_rect().end.y - 0.5
                 and Rect2(Vector2.ZERO, card.size).encloses(line.get_rect()),
-            "%s: the status has a line of its own: %s in %s" % [member[0], line.get_rect(), card.size]):
+            "%s: '%s' is %.1f px at %d, rendered across %d lines in %s of card %s" %
+                [member[0], line.text, width, line.get_theme_font_size("font_size"),
+                line.get_line_count(), line.get_rect(), card.size]):
         return false
-    if names != PackedStringArray(MANY):
+    if names.size() <= 1:
         return require(line.text == ", ".join(names), "%s: the status line: '%s'" % [member[0], line.text])
+    if line.text == ", ".join(names):
+        return require(names != PackedStringArray(MANY), "Many effects overflow the status line")
     var told := line.text.trim_suffix(", …").split(", ")
     return require(line.text.ends_with(", …") and told.size() < names.size() and told == names.slice(0, told.size()),
         "%s: whole names, then an ellipsis: '%s'" % [member[0], line.text])
@@ -244,6 +256,20 @@ func check_input(sidebar: ScrollContainer) -> bool:
     return require(selected == [7, 1, 2] and opened == [1], "Enter selects in a fight and opens nothing: %s %s" % [selected, opened])
 
 
+# Test two adjacent authored sizes at the most demanding display setting.
+# This measurement never changes the labels on the cards.
+func check_status_size(card: Button) -> bool:
+    var status: Label = card.get_node("Status")
+    var font := status.get_theme_font("font")
+    var scale := root.size.x / 1920.0
+    var actual := status.get_theme_font_size("font_size")
+    var larger := roundi(16 * 2 / scale)
+    var fits := func(size: int) -> bool:
+        return ["Downed", "Unconscious"].all(func(label: String) -> bool:
+            return font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= status.size.x)
+    return require(actual == roundi(15 * 2 / scale) and fits.call(actual) and not fits.call(larger),
+        "15 is the largest whole reference size that fits both status labels")
+
 func run_checks() -> void:
     root.size = Vector2i(1920, 1080)
     await settle()
@@ -252,15 +278,13 @@ func run_checks() -> void:
     var sidebar := add_sidebar()
     if not check_one_card():
         return
-    # Six members leave the room two hirelings need; eight fill it.
+    # The sidebar may scroll a full party. Its available height does not set
+    # the dimensions of the shared card.
     for count: int in [6, 8]:
         sidebar.set_rows(party_rows(count, portrait))
         await settle()
         var cards := shown_cards(sidebar)
-        if not require(cards.size() == count and not sidebar.get_v_scroll_bar().visible
-                and sidebar.get_global_rect().encloses(cards[-1].get_global_rect()),
-                "%d members fit the sidebar without scrolling: the last ends at %s in %s" %
-                [count, cards[-1].get_global_rect().end.y, sidebar.get_global_rect()]):
+        if not require(cards.size() == count, "The sidebar contains all %d members" % count):
             return
         if not require(sidebar.get_node("Cards").get_children().all(func(node: Node) -> bool: return node is Button),
                 "The sidebar has no rank headings"):
@@ -282,8 +306,8 @@ func run_checks() -> void:
     await settle()
     if not check_input(sidebar):
         return
-    # At large text in the smallest window the text goes under the portrait,
-    # whole, and the list scrolls to the acting member.
+    # At large text the sidebar can wrap details under the fixed portrait
+    # and scroll to the acting member.
     root.size = Vector2i(1120, 800)
     if not require(root.get_node("DisplayLayout").set_text_size(200), "Double the text size"):
         return
@@ -293,9 +317,17 @@ func run_checks() -> void:
     await settle()
     for card: Button in shown_cards(sidebar):
         var detail: Label = card.get_node("Detail")
-        if not require(detail.position.y >= card.portrait_rect().end.y and detail.position.x + detail.size.x <= card.size.x
-                and card.size.y >= detail.get_rect().end.y and not detail.text.contains("Dwarf"),
-                "Large text stands under the portrait: %s in %s" % [detail.get_rect(), card.size]):
+        if not require(card.portrait_rect().size == APPROVED_PORTRAIT
+                and detail.position.x + detail.size.x <= card.size.x
+                and card.size.y >= detail.get_rect().end.y
+                and detail.text.begins_with(card.get("_card").identity),
+                "Large text preserves the portrait and all details: %s in %s" % [detail.get_rect(), card.size]):
+            return
+    if not check_status_size(shown_cards(sidebar)[1]):
+        return
+    for index in [0, 1]:
+        var card: Button = shown_cards(sidebar)[index]
+        if not check_status(card, PARTY[index]):
             return
     var actor: Button = shown_cards(sidebar)[7]
     if not require(sidebar.get_global_rect().encloses(actor.get_global_transform() * (actor.health_rect() as Rect2)),

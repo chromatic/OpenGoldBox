@@ -28,10 +28,17 @@ func fight_until_one_falls(combat: Control) -> int:
 # The fight's cards are the party screen's own (#1260), with the fight's facts.
 func check_shared_card(combat: Control) -> void:
     var roster: ItemList = current_scene.get_node("PartyPanel/Roster")
+    var exploration: Control = current_scene.get_node("CampaignTown")
     for slot in roster.item_count:
         var here: Button = combat.get_node("PartyRowsBounds/Cards/Member%d" % slot)
         var there: Button = roster.call("card_at", slot)
-        require(here.get_script() == there.get_script(), "One card in the fight and on the party screen")
+        var exploring: Button = exploration.get_node("%%PartyList/Rows/Member%d" % slot)
+        require(here.get_script() == there.get_script() and here.get_script() == exploring.get_script(),
+            "Combat, exploration and character creation use the same card")
+        require(here.portrait_rect().size == Vector2(120, 120)
+                and here.portrait_rect() == there.portrait_rect()
+                and here.portrait_rect() == exploring.portrait_rect(),
+            "All three screens keep the exploration portrait dimensions")
         for fact in ["name", "identity", "gear"]:
             require(here.get("_card")[fact] == there.get("_card")[fact], "Member %d has the same %s" % [slot, fact])
 
@@ -45,6 +52,11 @@ func run_checks() -> void:
     var sidebar: ScrollContainer = combat.get_node("PartyRowsBounds")
     sidebar.member_opened.emit(slot)
     var card: Dictionary = sidebar.get("_rows")[slot]
+    var fallen_card: Button = sidebar.get_node("Cards/Member%d" % slot)
+    var status: Label = fallen_card.get_node("Status")
+    var detail: Label = fallen_card.get_node("Detail")
+    require(status.text.begins_with(card["status"][0]) and status.position.y >= detail.get_rect().end.y,
+        "The fallen member's status appears after armor on the bottom line")
     await settle()
     var record: Window = current_scene.get_node("TownSheet")
     require(record.visible and fighting(), "The record opens during the fight")

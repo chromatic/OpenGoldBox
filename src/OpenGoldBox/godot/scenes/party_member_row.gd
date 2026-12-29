@@ -11,22 +11,20 @@ signal inventory_requested
 signal member_reordered(source: int, destination: int)
 
 const MemberTooltip := preload("res://scenes/member_tooltip.gd")
-const PORTRAIT_SIDE := 128.0
+const PORTRAIT_SIDE := 120.0
 const PORTRAIT_GAP := 10.0
 const HEALTH_GAP := 4.0
 const HEALTH_WIDTH := 8.0
 # Beside the portrait the text needs this many times its font size; in less,
 # as in the combat sidebar at large text sizes, it goes under the portrait.
 const NARROWEST_TEXT := 5.0
-# The lines stand closer than the font's own spacing, so that eight cards of
-# five lines fit the combat sidebar.
+# Keep the approved spacing between lines in every roster.
 const LINE_PITCH := 0.9
 
 # Whether Enter and Space on the selected member open its sheet. In a fight
 # they select the member, and V opens the sheet.
 var accept_opens_sheet := true
 var _card := {}
-var _preferred_height := 0.0
 var _party_slot := -1
 # Where a member dragged over the card would land: above it (-1), below it
 # (1) or not here (0).
@@ -44,6 +42,7 @@ func _ready() -> void:
     _text = _add_label("Detail")
     _text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     _status = _add_label("Status")
+    _status.theme_type_variation = &"PartyStatus"
     _status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
     resized.connect(_layout_card)
     theme_changed.connect(format_card, CONNECT_DEFERRED)
@@ -105,15 +104,15 @@ func format_card() -> void:
     var font := FontVariation.new()
     font.base_font = get_theme_font("font")
     font.spacing_bottom = roundi(line_height() - font.base_font.get_height(font_size))
-    for label: Label in [_name_label, _armor_class, _text, _status]:
+    for label: Label in [_name_label, _armor_class, _text]:
         label.add_theme_font_override("font", font)
         label.add_theme_font_size_override("font_size", font_size)
         label.add_theme_constant_override("line_spacing", 0)
     _name_label.add_theme_color_override("font_color", _name_color())
     _name_label.text = _title()
     _armor_class.text = _card.get("armor_class", "")
-    for label: Label in [_text, _status]:
-        label.add_theme_color_override("font_color", get_theme_color("combat_detail", "OpenGoldPalette"))
+    _text.add_theme_color_override("font_color", get_theme_color("combat_detail", "OpenGoldPalette"))
+    _status.add_theme_color_override("font_color", get_theme_color("score_negative", "OpenGoldPalette"))
     _layout_card()
 
 
@@ -125,14 +124,12 @@ func _name_color() -> Color:
     return get_theme_color("combat_name", "OpenGoldPalette")
 
 
-# Quick mode, race and class, weapon and armor. Under the portrait, at large
-# text sizes, race and class give their room to the equipment.
-func _lines(under_portrait: bool) -> String:
+# Quick mode, race and class, weapon and armor.
+func _lines() -> String:
     var lines := PackedStringArray()
     if _card.get("quick", false):
         lines.append(_card["quick_text"])
-    if not under_portrait:
-        lines.append(_card.get("identity", ""))
+    lines.append(_card.get("identity", ""))
     lines.append(_card.get("gear", ""))
     return "\n".join(lines)
 
@@ -154,27 +151,9 @@ func line_height() -> float:
     return roundf(get_theme_font("font").get_height(get_theme_font_size("font_size")) * LINE_PITCH)
 
 
-# The height of the name and four lines of text. A list that asks for less
-# narrows the portrait, which leaves the text more width.
-func compact_height() -> float:
-    return ceilf(line_height() * 5 + get_theme_stylebox("normal").get_minimum_size().y)
-
-
-# The least height that still narrows the portrait.
-func narrowest_height() -> float:
-    return compact_height() - 2 * line_height()
-
-
-func _preferred_portrait_side() -> float:
-    var height := maxf(_preferred_height, narrowest_height()) if _preferred_height > 0 else compact_height()
-    return minf(PORTRAIT_SIDE, height - get_theme_stylebox("normal").get_minimum_size().y)
-
-
 func portrait_rect() -> Rect2:
     var style := get_theme_stylebox("normal")
-    var inner_width := size.x - style.get_minimum_size().x
-    var side := floorf(clampf(inner_width * 0.4, 0.0, _preferred_portrait_side()))
-    return Rect2(style.get_margin(SIDE_LEFT), style.get_margin(SIDE_TOP), side, side)
+    return Rect2(style.get_margin(SIDE_LEFT), style.get_margin(SIDE_TOP), PORTRAIT_SIDE, PORTRAIT_SIDE)
 
 
 func health_rect() -> Rect2:
@@ -199,13 +178,8 @@ func _shown_arrow() -> Button:
 # The narrowest card with room for its text beside the portrait. Below this,
 # the exploration list puts one card on a row.
 func compact_width() -> float:
-    return ceilf(get_theme_stylebox("normal").get_minimum_size().x + _preferred_portrait_side() +
+    return ceilf(get_theme_stylebox("normal").get_minimum_size().x + PORTRAIT_SIDE +
         HEALTH_GAP + HEALTH_WIDTH + PORTRAIT_GAP + 7.5 * get_theme_font_size("font_size"))
-
-
-func set_preferred_height(height: float) -> void:
-    _preferred_height = height
-    _layout_card()
 
 
 func _layout_card() -> void:
@@ -243,15 +217,15 @@ func _layout_card() -> void:
         else:
             arrow.position = Vector2(left, top + heading_height)
             heading_height += arrow.size.y
-    _text.text = _lines(under_portrait)
+    _text.text = _lines()
     _text.position = Vector2(left, top + heading_height)
     _text.size.x = maxf(1, right - left)
     _text.size.y = _text.get_minimum_size().y
-    _status.position = Vector2(left, _text.get_rect().end.y)
-    _status.size = Vector2(_text.size.x, _status.get_minimum_size().y)
-    _status.text = _status_line(_status.size.x)
-    var bottom := maxf(portrait.end.y, _status.get_rect().end.y)
-    custom_minimum_size.y = maxf(_preferred_height, ceilf(bottom + style.get_margin(SIDE_BOTTOM)))
+    _status.text = _status_line(_text.size.x)
+    var status_height := _status.get_theme_font("font").get_height(_status.get_theme_font_size("font_size"))
+    _status.size = Vector2(_text.size.x, status_height)
+    _status.position = Vector2(left, maxf(_text.get_rect().end.y, portrait.end.y - status_height))
+    custom_minimum_size.y = ceilf(_status.get_rect().end.y + style.get_margin(SIDE_BOTTOM))
     queue_redraw()
 
 

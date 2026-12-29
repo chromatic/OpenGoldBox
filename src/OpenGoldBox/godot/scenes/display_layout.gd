@@ -56,7 +56,11 @@ func _apply() -> void:
     next.default_font_size = _size(18, scale_factor)
     for type in authored.get_font_size_type_list():
         for key in authored.get_font_size_list(type):
-            next.set_font_size(key, type, _size(authored.get_font_size(key, type), scale_factor))
+            var reference := authored.get_font_size(key, type)
+            # The fixed roster status size fits "Unconscious" in the narrow
+            # sidebar at the largest text setting.
+            var minimum := float(reference) if type == &"PartyStatus" else MIN_TEXT
+            next.set_font_size(key, type, _size(reference, scale_factor, minimum))
     for key in authored.get_constant_list("OpenGoldMetrics"):
         if key.ends_with("_font_size") or key == "tour_solar_name_size":
             next.set_constant(key, "OpenGoldMetrics",
@@ -78,7 +82,7 @@ func _use_distance_field_font(theme: Theme, enabled: bool) -> void:
 # A theme size is in pixels at the reference window. In a larger window the
 # canvas, text included, grows with it. In a smaller one every size keeps its
 # reference pixels on screen, so the sizes keep their ratios and a title stays
-# bigger than its instruction. No size is drawn under MIN_TEXT pixels.
-func _size(reference: int, scale_factor: float) -> int:
-    var on_screen := maxf(reference * maxf(scale_factor, 1.0), MIN_TEXT)
+# bigger than its instruction.
+func _size(reference: int, scale_factor: float, minimum := MIN_TEXT) -> int:
+    var on_screen := maxf(reference * maxf(scale_factor, 1.0), minimum)
     return roundi(on_screen / scale_factor * percent / 100.0)

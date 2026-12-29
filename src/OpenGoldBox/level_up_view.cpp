@@ -287,7 +287,25 @@ void CharacterCreationView::advancement_check()
                 return list->get_item_rect(row).get_center() -
                        Vector2(0, static_cast<real_t>(list->get_v_scroll_bar()->get_value()));
             };
-            const auto source = list->get_global_transform_with_canvas().xform(local(from));
+            auto *bar = list->get_v_scroll_bar();
+            const auto from_rect = list->get_item_rect(from);
+            if (from_rect.get_end().y > bar->get_value() + bar->get_page())
+            {
+                bar->set_value(from_rect.get_end().y - bar->get_page());
+            }
+            else if (from_rect.position.y < bar->get_value())
+            {
+                bar->set_value(from_rect.position.y);
+            }
+            Object *node = list->call("card_at", from);
+            auto *card = Object::cast_to<Control>(node);
+            if (!card)
+            {
+                throw std::runtime_error("A roster row has no player card");
+            }
+            const Rect2 portrait = card->call("portrait_rect");
+            const auto source =
+                card->get_global_transform_with_canvas().xform(portrait.get_center());
             Ref<InputEventMouseButton> press_event;
             press_event.instantiate();
             press_event->set_position(source);

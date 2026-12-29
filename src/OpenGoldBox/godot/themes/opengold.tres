@@ -1007,3 +1007,6 @@ RequiredLineEdit/styles/normal = SubResource("required_field")
 InventoryHeading/base_type = &"LabelGoldText19"
 InventoryHeading/font_sizes/font_size = 19
 InventoryHeading/fonts/font = SubResource("bold_font")
+PartyStatus/base_type = &"Label"
+PartyStatus/font_sizes/font_size = 15
+PartyStatus/fonts/font = SubResource("bold_font")

@@ -6,12 +6,6 @@ extends ItemList
 # search and the dragging; each card lies over its row and only shows.
 const CARD := preload("res://scenes/party_member_row.gd")
 const MemberTooltip := preload("res://scenes/member_tooltip.gd")
-# The exploration list's tallest card.
-const CARD_HEIGHT := 128.0
-# The list has room for the six starting members; the two who may join them
-# scroll into view.
-const ROOM_FOR := 6
-
 # The cards by row.
 var _cards: Array[Button] = []
 # The height each was given.
@@ -86,9 +80,7 @@ func _fit_later() -> void:
         fit_cards.call_deferred()
 
 
-# Gives each row its card's height. As in a fight's sidebar, every portrait
-# narrows alike, by up to a line of text, when long names or classes would
-# keep six members from fitting.
+# Each row keeps its shared card's height and scrolls into view.
 func fit_cards() -> void:
     _fit_pending = false
     if _cards.is_empty() or _cards.size() != item_count:
@@ -96,16 +88,9 @@ func fit_cards() -> void:
     var frame := get_theme_stylebox("panel").get_minimum_size()
     # The scroll bar's room is always kept, so its coming changes no line.
     var width := maxf(1.0, size.x - frame.x - get_v_scroll_bar().get_combined_minimum_size().x )
-    var room := size.y - frame.y
-    var between := get_theme_constant("v_separation")
-    var least: float = _cards[0].narrowest_height()
-    var height := clampf(floorf(room / ROOM_FOR - between), least, CARD_HEIGHT)
-    while _size_cards(width, height, between) > room:
-        if height <= least:
-            # The list scrolls however narrow the portraits are.
-            _size_cards(width, maxf(least, _cards[0].compact_height()), between)
-            break
-        height = maxf(least, height - 2)
+    for card: Button in _cards:
+        card.size.x = width
+        card.size.y = card.custom_minimum_size.y
     for index in _cards.size():
         # An empty icon gives the native row its height.
         var row := Image.create_empty(1, ceili(_cards[index].size.y), false, Image.FORMAT_RGBA8)
@@ -114,17 +99,6 @@ func fit_cards() -> void:
     force_update_list_size()
     _place_cards()
     queue_redraw()
-
-
-# Returns the height of them all.
-func _size_cards(width: float, height: float, between: float) -> float:
-    var total := 0.0
-    for card in _cards:
-        card.size.x = width
-        card.set_preferred_height(height)
-        card.size.y = card.custom_minimum_size.y
-        total += card.size.y + between
-    return total
 
 
 func _place_cards() -> void:

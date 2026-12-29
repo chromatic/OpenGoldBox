@@ -37,6 +37,7 @@ func complete_rows_fit(list: ItemList, people: Array) -> bool:
         var row := list.get_item_rect(index)
         row.position.y -= list.get_v_scroll_bar().value
         if card.get_script() != CARD or not row.encloses(card.get_rect()) or status.text != "Bless" \
+                or card.portrait_rect().size != Vector2(120, 120) \
                 or detail.get_visible_line_count() < detail.get_line_count() \
                 or not Rect2(Vector2.ZERO, card.size).encloses(detail.get_rect()) \
                 or not Rect2(Vector2.ZERO, card.size).encloses(status.get_rect()) \
@@ -74,9 +75,8 @@ func run_checks() -> void:
     ]
     add_members(list, people)
     await settle()
-    if not complete_rows_fit(list, people) or list.get_item_rect(5).end.y > list.size.y or list.get_v_scroll_bar().visible:
-        push_error("Six complete entries must fit at 1920 × 1080: last row %s in %s, scrollbar %s" % [
-            list.get_item_rect(5), list.size, list.get_v_scroll_bar().visible])
+    if not complete_rows_fit(list, people):
+        push_error("All six entries keep full cards at 1920 × 1080")
         quit(1)
         return
     list.select(2)
