@@ -65,13 +65,12 @@ namespace
 {
 // A Godot check runs this binary only for the save fixtures its environment
 // names; once each is written, the rest of the expedition need not run.
-constexpr std::array<const char *, 12> fixture_variables{
-    "OPENGOLD_SHOP_FIXTURE",          "OPENGOLD_HALL_FIXTURE",
-    "OPENGOLD_ORIGINAL_HALL_FIXTURE", "OPENGOLD_REST_CHOICE_FIXTURE",
-    "OPENGOLD_OHLO_FIXTURE",          "OPENGOLD_SLUMS_FIXTURES",
-    "OPENGOLD_KUTO_WELL_FIXTURE",     "OPENGOLD_KUTO_NORRIS_FIXTURE",
-    "OPENGOLD_GATE_FIXTURE",          "OPENGOLD_WHOLE_MAP_FIXTURE",
-    "OPENGOLD_TOWN_SERVICE_FIXTURES", "OPENGOLD_SLUMS_EVENT_FIXTURES"};
+constexpr std::array<const char *, 13> fixture_variables{
+    "OPENGOLD_SHOP_FIXTURE",        "OPENGOLD_HALL_FIXTURE",      "OPENGOLD_ORIGINAL_HALL_FIXTURE",
+    "OPENGOLD_REST_CHOICE_FIXTURE", "OPENGOLD_OHLO_FIXTURE",      "OPENGOLD_OHLO_ACCEPTED_FIXTURE",
+    "OPENGOLD_SLUMS_FIXTURES",      "OPENGOLD_KUTO_WELL_FIXTURE", "OPENGOLD_KUTO_NORRIS_FIXTURE",
+    "OPENGOLD_GATE_FIXTURE",        "OPENGOLD_WHOLE_MAP_FIXTURE", "OPENGOLD_TOWN_SERVICE_FIXTURES",
+    "OPENGOLD_SLUMS_EVENT_FIXTURES"};
 std::set<std::string, std::less<>> written_fixtures;
 
 bool requested_fixtures_written()
@@ -11124,6 +11123,15 @@ void installed_first_expedition(const std::filesystem::path &executable,
     accept_commission(trip);
     const auto accepted = encode_campaign(*trip.party, &trip.town, assets);
     write_campaign_file(checkpoint_save(folder, "accepted"), accepted);
+    if (const auto *fixture = std::getenv("OPENGOLD_OHLO_ACCEPTED_FIXTURE"))
+    {
+        write_campaign_file(fixture, accepted);
+        written_fixtures.insert("OPENGOLD_OHLO_ACCEPTED_FIXTURE");
+        if (requested_fixtures_written())
+        {
+            return;
+        }
+    }
     fetch_potion(trip, assets);
     const auto potion = encode_campaign(*trip.party, &trip.town, assets);
     write_campaign_file(checkpoint_save(folder, "potion"), potion);

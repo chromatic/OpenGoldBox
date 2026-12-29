@@ -8,14 +8,17 @@ const EXPLORATION_INPUT = preload("exploration_test_input.gd")
 # game's own controls this loads it, hands in the potion, saves, loads that save,
 # revisits Ohlo and saves again. opengold_expedition_tests --verify-hand-in checks
 # both written saves.
+const ACCEPTED_SLOT = "Ohlo route accepted"
 const FIXTURE_SLOT = "Ohlo route fixture"
 const HANDED_IN_SLOT = "Ohlo route handed in"
 const REVISITED_SLOT = "Ohlo route revisited"
 var fixture := ""
+var accepted := ""
 var output := ""
 
 func _initialize() -> void:
     for arg in OS.get_cmdline_user_args():
+        if arg.begins_with("--ohlo-accepted="): accepted = arg.trim_prefix("--ohlo-accepted=")
         if arg.begins_with("--ohlo-fixture="): fixture = arg.trim_prefix("--ohlo-fixture=")
         if arg.begins_with("--ohlo-output="): output = arg.trim_prefix("--ohlo-output=")
     call_deferred("run_checks")
@@ -165,18 +168,45 @@ func visit_and_save(wanted: String, loaded_slot: String, slot: String, copy: Str
     require(false, "A visit to Ohlo's room ends without a fight and can be saved")
     return []
 
+func check_empty_handed_return() -> void:
+    for attempt in range(10):
+        await load_from_title(ACCEPTED_SLOT)
+        require(label("Coordinates").ends_with("East"), "The commission ends facing east outside")
+        await face_west()
+        EXPLORATION_INPUT.tap(root, KEY_UP)
+        for frame in range(240):
+            if not town().visible or EXPLORATION_INPUT.close_up_waits(town()): break
+            var passage := str(town().get_node("%Dialogue").call("current_passage"))
+            if passage.to_lower().contains("returned empty handed"):
+                require(label("Coordinates").begins_with("Slums 13, 10 "),
+                    "Ohlo speaks before sending the party back outside")
+                await press("CampaignTown/%Continue")
+                require(label("Coordinates").begins_with("Slums 14, 10 ")
+                    and label("Coordinates").ends_with("East"), "Ohlo sends the party outside facing east")
+                return
+            if passage.to_lower().contains("go back out the door"):
+                require(false, "The exit text replaced Ohlo's empty-handed dismissal")
+            await process_frame
+    require(false, "Reentering Ohlo's room shows the empty-handed dismissal")
+
+
 func run_checks() -> void:
-    require(not fixture.is_empty() and not output.is_empty(), "--ohlo-fixture and --ohlo-output required")
+    require(not fixture.is_empty() and not accepted.is_empty() and not output.is_empty(),
+        "Ohlo accepted and potion fixtures and an output folder are required")
     DirAccess.make_dir_recursive_absolute(output)
-    for slot in [FIXTURE_SLOT, HANDED_IN_SLOT, REVISITED_SLOT]:
+    for slot in [ACCEPTED_SLOT, FIXTURE_SLOT, HANDED_IN_SLOT, REVISITED_SLOT]:
         var path := slot_path(slot)
         DirAccess.make_dir_recursive_absolute(path.get_base_dir())
         for suffix in ["", ".bak"]:
             originals[path + suffix] = FileAccess.get_file_as_bytes(path + suffix) if FileAccess.file_exists(path + suffix) else null
             if FileAccess.file_exists(path + suffix): DirAccess.remove_absolute(path + suffix)
-    var f := FileAccess.open(slot_path(FIXTURE_SLOT), FileAccess.WRITE); f.store_buffer(FileAccess.get_file_as_bytes(fixture)); f.close()
+    for entry in [[ACCEPTED_SLOT, accepted], [FIXTURE_SLOT, fixture]]:
+        var save := FileAccess.open(slot_path(entry[0]), FileAccess.WRITE)
+        save.store_buffer(FileAccess.get_file_as_bytes(entry[1]))
+        save.close()
     root.gui_embed_subwindows = true
     TranslationServer.set_locale("en")
+    await check_empty_handed_return()
     await load_from_title(FIXTURE_SLOT)
 
     var shown := await visit_and_save("GIVE", FIXTURE_SLOT, HANDED_IN_SLOT, "handed-in.ogs")

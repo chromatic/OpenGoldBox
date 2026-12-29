@@ -761,6 +761,7 @@ class RolfTourSession final : private TourHost
     [[nodiscard]] std::string hurt(const std::optional<HazardHit> &hit, int save_dc,
                                    unsigned sides) const override;
     void publish_pose();
+    void pause_for_script_choice(std::uint64_t request);
     void handle_host(const EclRequest &request);
     void fail(std::string diagnostic) override;
     // Set when a step leads to an area the game does not have yet: fail()

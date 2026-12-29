@@ -1490,6 +1490,16 @@ void RolfTourSession::handle_host(const EclRequest &request)
     ++snapshot_.revision;
 }
 
+void RolfTourSession::pause_for_script_choice(std::uint64_t request)
+{
+    rune_scroll_.clear();
+    menu_request_ = request;
+    snapshot_.continue_ticket = ++next_ticket_;
+    snapshot_.phase = TourPhase::awaiting_continue;
+    ++snapshot_.prompts;
+    ++snapshot_.revision;
+}
+
 void RolfTourSession::advance(double seconds)
 {
     if (snapshot_.phase != TourPhase::running)
@@ -1609,6 +1619,17 @@ void RolfTourSession::advance(double seconds)
                 {
                     throw EclError("Tour dialogue exceeds limit");
                 }
+                // Slums ECL2:20 prints Ohlo's dismissal, then jumps to another
+                // PRINTCLEAR and moves the party outside in the same script run.
+                constexpr std::uint16_t ohlo_empty_handed = 0xA2D4;
+                if (game() == GoldBoxGame::pool_of_radiance && current_area_ == 20 &&
+                    current_script_ == 20 && request.instruction &&
+                    request.instruction->address == ohlo_empty_handed)
+                {
+                    snapshot_.choices = {"Continue"};
+                    pause_for_script_choice(request.id);
+                    return;
+                }
                 if (!machine_.resume(request.id))
                 {
                     throw EclError("Text acknowledgement rejected");
@@ -1665,12 +1686,7 @@ void RolfTourSession::advance(double seconds)
                 {
                     snapshot_.choices.push_back("Pass through");
                 }
-                rune_scroll_.clear();
-                menu_request_ = request.id;
-                snapshot_.continue_ticket = ++next_ticket_;
-                snapshot_.phase = TourPhase::awaiting_continue;
-                ++snapshot_.prompts;
-                ++snapshot_.revision;
+                pause_for_script_choice(request.id);
                 return;
             }
             else if (request.kind == EclRequestKind::host)

@@ -3165,7 +3165,12 @@ bool RolfTourSession::choose(std::uint64_t ticket, std::size_t choice)
         const bool pass_through =
             shop_offer && choice == 2 && snapshot_.choices[choice] == "Pass through";
         const bool declined_shop_offer = shop_offer && choice == 1;
-        if (!machine_.resume(menu_request_, pass_through ? 1 : choice))
+        auto reply = std::optional<std::size_t>(pass_through ? 1 : choice);
+        if (pending && pending->kind == EclRequestKind::text)
+        {
+            reply.reset();
+        }
+        if (!machine_.resume(menu_request_, reply))
         {
             return false;
         }

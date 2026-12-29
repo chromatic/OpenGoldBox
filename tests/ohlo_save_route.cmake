@@ -12,7 +12,9 @@ file(REMOVE_RECURSE "${WORK}")
 file(MAKE_DIRECTORY "${WORK}/home" "${WORK}/out")
 set(fixture "${FIXTURES}/ohlo-door.ogs")
 
-if(NOT EXISTS "${fixture}")
+set(accepted "${FIXTURES}/ohlo-accepted.ogs")
+
+if(NOT EXISTS "${fixture}" OR NOT EXISTS "${accepted}")
     message(FATAL_ERROR "opengold_expedition_fixtures did not write Ohlo's fixture")
 endif()
 
@@ -25,7 +27,7 @@ execute_process(
     COMMAND "${CMAKE_COMMAND}" "-DGODOT=${GODOT}" "-DPROJECT=${PROJECT}"
     "-DSCRIPT=${CMAKE_CURRENT_LIST_DIR}/ohlo_save_route_tests.gd"
     "-DEXPECTED=Ohlo save route passed" -DTEST_TIMEOUT=120
-    "-DARGS=--ohlo-fixture=${fixture};--ohlo-output=${WORK}/out"
+    "-DARGS=--ohlo-fixture=${fixture};--ohlo-accepted=${accepted};--ohlo-output=${WORK}/out"
     -P "${CMAKE_CURRENT_LIST_DIR}/run_godot_test.cmake"
     RESULT_VARIABLE result)
 if(NOT result STREQUAL "0")
