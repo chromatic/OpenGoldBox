@@ -43,16 +43,18 @@ func run_checks() -> void:
         await settle()
         require(rush.visible and dash.visible, "Approved feature and Dash controls are visible")
         require(rush.position.y == dash.position.y and rush.position.x > dash.position.x + dash.size.x, "Adrenaline Rush is beside Dash")
-        require(rush.focus_mode == Control.FOCUS_ALL and not rush.tooltip_text.is_empty(), "Labeled feature is keyboard accessible and explains costs/recharge")
+        require(rush.focus_mode == Control.FOCUS_ALL, "Adrenaline Rush can receive keyboard focus")
         if fixture == "initial":
+            require(rush.tooltip_text.get_slice("\n", 0) == tr("Key: {binding}").format({"binding": "J"})
+                and not rush.tooltip_text.get_slice("\n", 1).is_empty(), "The tooltip gives the shortcut and explains costs and recharge")
             require(not rush.disabled and rush.text.contains("2/2"), "Ordinary Orc starts with its PB use pool")
             rush.grab_focus()
             await settle()
             var press := InputEventKey.new()
-            press.keycode = KEY_SPACE; press.pressed = true
+            press.keycode = KEY_J; press.pressed = true
             root.push_input(press)
             var release := InputEventKey.new()
-            release.keycode = KEY_SPACE
+            release.keycode = KEY_J
             root.push_input(release)
             await settle()
             require(rush.disabled and rush.text.contains("1/2") and not dash.disabled, "Button spends Bonus Action/use while retaining Action Dash")
@@ -66,6 +68,7 @@ func run_checks() -> void:
                 await capture("rush-" + str(dimensions.x))
         else:
             require(modal.visible and rush.disabled and dash.disabled, "Pending replacement blocks other actions")
+            require(rush.tooltip_text.is_empty(), "A modal suspends the underlying shortcut hint")
             require(modal.get_node("Text").text.contains("7") and modal.get_node("Text").text.contains("spell:fixture"), "Dialog shows current amount and source")
             require(modal.get_node("Text").text.contains("2") and modal.get_node("Text").text.contains("Orc"), "Dialog shows offered amount and source")
             require(modal.get_node("Keep").has_focus(), "Keyboard focus enters the replacement dialog")

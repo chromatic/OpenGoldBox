@@ -84,33 +84,34 @@ func shortcut_findings(screen: Node) -> PackedStringArray:
     var dispatcher := root.get_node("ButtonShortcuts")
     var scope: Node = dispatcher.call("_active_context")
     var window: Window = scope if scope is Window else scope.get_window()
+    var focused := window.gui_get_focus_owner()
+    var editing := focused is LineEdit or focused is TextEdit
     var findings_here := PackedStringArray()
     var keys := {}
+    var on_face := RegEx.create_from_string("(?:\\[|\\()(?:[A-Z]|F[0-9]+|Enter|Esc|(?:Shift|Ctrl|Alt)\\+[^)]+)(?:\\]|\\))$")
     for button: BaseButton in screen.find_children("*", "BaseButton", true, false):
         if not button.is_visible_in_tree() or button.get_window() != window or not scope.is_ancestor_of(button):
             continue
-        if button.mouse_filter == Control.MOUSE_FILTER_IGNORE and button.focus_mode == Control.FOCUS_NONE:
+        var authored: String = button.get_meta("button_key", button.get_meta("key_hint", ""))
+        if authored.is_empty():
             continue
-        var text: String = dispatcher.call("_label", button)
-        var native: String = dispatcher.call("_native_hint", button, text)
-        if native == "inline":
+        if button is Button and on_face.search(button.text):
+            findings_here.append("%s shows a shortcut on the label" % button.get_path())
+        var key_hint := tr("Key: {binding}").format({"binding": authored})
+        var key_line := button.tooltip_text.get_slice("\n", 0)
+        var requires_focus := button.has_meta("key_hint_focus")
+        var focus_missing := requires_focus and button.get_node(button.get_meta("key_hint_focus")) != focused
+        if focus_missing or (editing and button.has_meta("button_key")):
+            if button.shortcut or key_line == key_hint:
+                findings_here.append("%s advertises a suspended shortcut" % button.get_path())
             continue
-        var badge := button.get_node_or_null("ShortcutHint") as Label
-        if not badge or not badge.visible or badge.text.is_empty():
-            findings_here.append("%s has no visible shortcut" % button.get_path())
-            continue
-        if not Rect2(Vector2.ZERO, button.size).grow(1.0).encloses(badge.get_rect()):
-            findings_here.append("%s shortcut %s is outside a %s button" %
-                [button.get_path(), badge.text, button.size])
-        if button.shortcut:
-            var key := button.shortcut.get_as_text()
-            if keys.has(key):
-                findings_here.append("%s and %s share shortcut %s" % [keys[key], button.get_path(), key])
-            keys[key] = button.get_path()
-        elif native.is_empty():
-            var focus := window.gui_get_focus_owner()
-            if not (focus is LineEdit or focus is TextEdit):
-                findings_here.append("%s displays a shortcut without an active binding" % button.get_path())
+        if key_line != key_hint:
+            findings_here.append("%s has a binding but no matching tooltip" % button.get_path())
+        if not button.disabled and button.shortcut_context != button:
+            for key in authored.split(" / "):
+                if keys.has(key):
+                    findings_here.append("%s and %s share shortcut %s" % [keys[key], button.get_path(), key])
+                keys[key] = button.get_path()
     return findings_here
 
 # The game sets its language from the settings as a scene loads; the audit's

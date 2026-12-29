@@ -33,6 +33,7 @@ offset_left = 284.0
 offset_top = 236.0
 offset_right = 434.0
 offset_bottom = 276.0
+metadata/key_hint = "Esc"
 
 [node name="Target" type="Button" parent="."]
 offset_left = 446.0

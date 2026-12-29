@@ -58,20 +58,23 @@ theme_type_variation = &"HBoxContainerGap16"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 36)
 layout_mode = 2
-text = "Halve [H]"
+text = "Halve"
+metadata/key_hint = "H"
 
 [node name="Join" type="Button" parent="Margin/Rows/OriginalActions"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 36)
 layout_mode = 2
-text = "Join [J]"
+text = "Join"
+metadata/key_hint = "J"
 
 [node name="Trade" type="MenuButton" parent="Margin/Rows/OriginalActions"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 36)
 layout_mode = 2
 flat = false
-text = "Trade [T]"
+text = "Trade"
+metadata/key_hint = "T"
 
 [node name="Buttons" type="HFlowContainer" parent="Margin/Rows"]
 layout_mode = 2
@@ -80,53 +83,62 @@ layout_mode = 2
 unique_name_in_owner = true
 custom_minimum_size = Vector2(180, 36)
 layout_mode = 2
-text = "Close inventory [Esc]"
+text = "Close inventory"
+metadata/key_hint = "Esc"
 
 [node name="Equip" type="Button" parent="Margin/Rows/Buttons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 36)
 layout_mode = 2
-text = "Equip [E]"
+text = "Equip"
+metadata/key_hint = "E"
 
 [node name="Unequip" type="Button" parent="Margin/Rows/Buttons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 36)
 layout_mode = 2
-text = "Unequip [U]"
+text = "Unequip"
+metadata/key_hint = "U"
 
 [node name="Identify" type="Button" parent="Margin/Rows/Buttons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(200, 36)
 layout_mode = 2
-text = "ID [I]"
+text = "ID"
+metadata/key_hint = "I"
 
 [node name="CastIdentify" type="Button" parent="Margin/Rows/Buttons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(200, 36)
 layout_mode = 2
 text = "Cast Identify"
+metadata/button_key = "C"
 
 [node name="UseItem" type="Button" parent="Margin/Rows/Buttons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 36)
 layout_mode = 2
 text = "Use"
+metadata/button_key = "A"
 
 [node name="Sell" type="Button" parent="Margin/Rows/Buttons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 36)
 layout_mode = 2
-text = "Sell [S]"
+text = "Sell"
+metadata/key_hint = "S"
 
 [node name="UndoSale" type="Button" parent="Margin/Rows/Buttons"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 disabled = true
-text = "Undo Last Sale [Z]"
+text = "Undo Last Sale"
+metadata/key_hint = "Z"
 
 [node name="Drop" type="Button" parent="Margin/Rows/Buttons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 36)
 layout_mode = 2
-text = "Drop [D]"
+text = "Drop"
+metadata/key_hint = "D"

@@ -44,12 +44,14 @@ offset_left = 24.0
 offset_top = 550.0
 offset_right = 342.0
 offset_bottom = 586.0
+metadata/button_key = "R"
 
 [node name="With" type="OptionButton" parent="."]
 offset_left = 358.0
 offset_top = 550.0
 offset_right = 676.0
 offset_bottom = 586.0
+metadata/button_key = "W"
 
 [node name="Error" type="Label" parent="."]
 autowrap_mode = 3
@@ -70,3 +72,4 @@ offset_left = 442.0
 offset_top = 644.0
 offset_right = 676.0
 offset_bottom = 684.0
+metadata/button_key = "A"

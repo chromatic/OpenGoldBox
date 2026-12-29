@@ -94,7 +94,7 @@ func run_checks() -> void:
         and not action.tooltip_text.is_empty(), "An ineligible item explains why Equip is disabled")
     await key(KEY_UP)
     require(not action.disabled, "Up selects an equippable item")
-    require(action.shortcut != null and action.get_node("ShortcutHint").visible,
+    require(action.shortcut != null and action.tooltip_text.get_slice("\n", 0) == "Key: E",
         "Equip advertises its shortcut when the item list has focus")
     for down in [true, false]:
         var shortcut := action.shortcut.events[0].duplicate() as InputEventKey

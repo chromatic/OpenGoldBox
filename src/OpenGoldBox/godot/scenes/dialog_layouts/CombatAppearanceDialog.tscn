@@ -99,6 +99,7 @@ text = "Body ▶"
 
 [node name="Size" type="OptionButton" parent="Content/Scroll/Fields/Shape"]
 layout_mode = 2
+metadata/button_key = "Z"
 
 [node name="Colors" type="HFlowContainer" parent="Content/Scroll/Fields"]
 layout_mode = 2
@@ -107,9 +108,11 @@ theme_override_constants/h_separation = 12
 
 [node name="Part" type="OptionButton" parent="Content/Scroll/Fields/Colors"]
 layout_mode = 2
+metadata/button_key = "P"
 
 [node name="Bank" type="OptionButton" parent="Content/Scroll/Fields/Colors"]
 layout_mode = 2
+metadata/button_key = "B"
 
 [node name="Swatches" type="HFlowContainer" parent="Content/Scroll/Fields"]
 layout_mode = 2
@@ -127,6 +130,7 @@ text = "Cancel"
 [node name="Apply" type="Button" parent="Content/Actions"]
 layout_mode = 2
 text = "Save"
+metadata/button_key = "S"
 
 [node name="Color0" type="Button" parent="Content/Scroll/Fields/Swatches"]
 custom_minimum_size = Vector2(54, 30)

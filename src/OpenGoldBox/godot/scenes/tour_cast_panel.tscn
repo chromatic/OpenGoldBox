@@ -23,11 +23,13 @@ theme_type_variation = &"LabelText20"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
+metadata/button_key = "A"
 
 [node name="Target" type="OptionButton" parent="Margin/Rows"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
+metadata/button_key = "T"
 
 [node name="Status" type="Label" parent="Margin/Rows"]
 unique_name_in_owner = true
@@ -44,9 +46,11 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(180, 36)
 layout_mode = 2
 text = "Close"
+metadata/key_hint = "Esc"
 
 [node name="Use" type="Button" parent="Margin/Rows/Buttons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 36)
 layout_mode = 2
 text = "Cast"
+metadata/button_key = "C"

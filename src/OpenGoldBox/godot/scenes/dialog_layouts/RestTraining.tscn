@@ -53,9 +53,11 @@ offset_left = 442.0
 offset_top = 614.0
 offset_right = 676.0
 offset_bottom = 654.0
+metadata/button_key = "A"
 
 [node name="Save" type="Button" parent="."]
 offset_left = 24.0
 offset_top = 614.0
 offset_right = 258.0
 offset_bottom = 654.0
+metadata/button_key = "S"

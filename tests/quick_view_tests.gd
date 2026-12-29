@@ -94,8 +94,9 @@ func run_checks() -> void:
             "Shift+Q puts the entire party on Quick")
         await key(KEY_SPACE)
         var quick_all: Button = current_scene.get_node("%QuickAll")
-        require(quick_all.tooltip_text.contains("Shift+Q") and quick_all.text.contains("Shift+Q"),
-            "Quick All explains its keyboard shortcut")
+        var quick_key := tr("Key: {binding}").format({"binding": "Shift+Q"})
+        require(quick_all.tooltip_text.get_slice("\n", 0) == quick_key and quick_all.text == "Quick All",
+            "Quick All explains its keyboard shortcut: label %s; key %s; expected %s; locale %s" % [quick_all.text, quick_all.tooltip_text, quick_key, TranslationServer.get_locale()])
         quick_all.pressed.emit(); await settle()
         require(shown("TakeControl") and current_scene.ally_controls()[0]["quick"],
             "Clicking Quick All matches Shift+Q")

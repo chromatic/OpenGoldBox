@@ -48,7 +48,7 @@ offset_top = 130.0
 offset_right = 736.0
 offset_bottom = 174.0
 text = "Browse..."
-
+metadata/button_key = "B"
 
 [node name="Status" type="Label" parent="PathDialog"]
 theme_type_variation = &"LabelText16"
@@ -64,7 +64,7 @@ offset_top = 262.0
 offset_right = 240.0
 offset_bottom = 306.0
 text = "Cancel"
-
+metadata/button_key = "X"
 
 [node name="Continue" type="Button" parent="PathDialog"]
 offset_left = 520.0
@@ -72,7 +72,7 @@ offset_top = 262.0
 offset_right = 736.0
 offset_bottom = 306.0
 text = "Continue"
-
+metadata/button_key = "C"
 
 [node name="BrowseDialog" type="FileDialog" parent="PathDialog"]
 title = "Choose game folder"
@@ -130,6 +130,7 @@ offset_top = 262.0
 offset_right = 320.0
 offset_bottom = 306.0
 text = "Choose another folder"
+metadata/button_key = "C"
 
 [node name="Use" type="Button" parent="FoundFolder"]
 offset_left = 440.0
@@ -137,6 +138,7 @@ offset_top = 262.0
 offset_right = 736.0
 offset_bottom = 306.0
 text = "Use this folder"
+metadata/button_key = "U"
 
 [node name="ChecksumWarning" type="Window" parent="."]
 title = "Game file warning"
@@ -184,7 +186,7 @@ offset_top = 464.0
 offset_right = 320.0
 offset_bottom = 508.0
 text = "Quit to OS"
-
+metadata/button_key = "Q"
 
 [node name="Continue" type="Button" parent="ChecksumWarning"]
 offset_left = 440.0
@@ -192,3 +194,4 @@ offset_top = 464.0
 offset_right = 736.0
 offset_bottom = 508.0
 text = "Continue"
+metadata/button_key = "C"

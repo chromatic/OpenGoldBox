@@ -761,6 +761,7 @@ bool CombatView::command_key(Key key, bool shift)
         Key key;
         bool shift;
         const char *button;
+        bool accepts_previous_shift = false;
     };
 
     static constexpr Binding bindings[]{
@@ -771,20 +772,22 @@ bool CombatView::command_key(Key key, bool shift)
         {Key::KEY_L, false, "%Delay"},
         {Key::KEY_D, true, "%ActionChoices/Dash"},
         {Key::KEY_C, true, "%ActionChoices/Spells/CastCantrip"},
-        {Key::KEY_S, true, "%ActionChoices/ActionSurge"},
-        {Key::KEY_W, true, "SecondWind"},
+        {Key::KEY_S, false, "%ActionChoices/ActionSurge", true},
+        {Key::KEY_W, false, "SecondWind", true},
         {Key::KEY_G, true, "%UseCunningAction"},
-        {Key::KEY_H, true, "%StandUp"},
+        {Key::KEY_H, false, "%StandUp", true},
         {Key::KEY_T, true, "%Stabilize"},
         {Key::KEY_R, true, "%React"},
-        {Key::KEY_E, true, "%Decline"},
-        {Key::KEY_N, true, "%Nick"},
-        {Key::KEY_J, true, "%ActionChoices/AdrenalineRush"},
+        {Key::KEY_E, false, "%Decline", true},
+        {Key::KEY_N, false, "%Nick", true},
+        {Key::KEY_J, false, "%ActionChoices/AdrenalineRush", true},
     };
     const auto binding = std::ranges::find_if(bindings,
                                               [&](const auto &entry)
                                               {
-                                                  return entry.key == key && entry.shift == shift;
+                                                  return entry.key == key &&
+                                                         (entry.shift == shift ||
+                                                          (shift && entry.accepts_previous_shift));
                                               });
     if (binding == std::end(bindings))
     {
@@ -4781,13 +4784,16 @@ void CombatView::refresh()
     }
     required_node<Button>(*this, "Continue")
         .set_visible(demo_ && (demo_->waiting() || (loaded && s.outcome != Outcome::ongoing)));
-    required_node<Button>(*this, "%End")
-        .set_visible(!required_node<Button>(*this, "Continue").is_visible());
-    required_node<Button>(*this, "%End")
-        .set_text(i18n::text(s.effect_targeting                      ? N_("Skip effect")
-                             : s.spell_targeting || s.area_targeting ? N_("Cast spell")
-                             : s.free_movement                       ? "Finish free move"
-                                                                     : "End turn (Enter)"));
+    auto &end_button = required_node<Button>(*this, "%End");
+    end_button.set_visible(!required_node<Button>(*this, "Continue").is_visible());
+    end_button.set_text(i18n::text(s.effect_targeting                      ? N_("Skip effect")
+                                   : s.spell_targeting || s.area_targeting ? N_("Cast spell")
+                                   : s.free_movement                       ? "Finish free move"
+                                                                           : "End turn"));
+    end_button.set_meta("key_hint", s.effect_targeting || s.free_movement ? "Esc"
+                                    : s.area_targeting                    ? "Space / Enter"
+                                    : s.spell_targeting                   ? "Space"
+                                                                          : "Enter");
     if (s.free_movement)
     {
         mode_ = "move";
@@ -5017,8 +5023,7 @@ void CombatView::refresh()
             loaded && s.outcome == Outcome::ongoing && s.reaction_pending && player;
         required_node<Button>(*this, "%Cast").set_visible(party_turn && !reaction && !flee_mode_);
         required_node<Button>(*this, "%Cast")
-            .set_text(aiming_spell ? i18n::text(N_("Spell options (C)"))
-                                   : i18n::text(N_("Cast (C)")));
+            .set_text(aiming_spell ? i18n::text(N_("Spell options")) : i18n::text(N_("Cast")));
         const bool normal_turn = party_turn && !reaction && !flee_mode_ && !aiming_spell;
         required_node<Button>(*this, "%End").set_visible(normal_turn);
         required_node<Button>(*this, "%Quick").set_visible(normal_turn);

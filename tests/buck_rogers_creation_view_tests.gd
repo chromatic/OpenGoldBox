@@ -351,7 +351,8 @@ func countdown() -> void:
 	# The body icon: the 36 of CHARS.DAX.
 	require(node("BodyIcons").visible, "The body icon page follows the skills")
 	var icon: Button = node("BodyIcons/Grid/Icon5")
-	require(icon.text == "F", "The icon shows its direct keyboard shortcut")
+	require(icon.text.is_empty() and icon.tooltip_text.get_slice("\n", 0) == "Key: F",
+		"The icon shows its direct keyboard shortcut on hover")
 	await press_key(KEY_F)
 	require((node("BodyIcons/Grid/Icon5") as Button).button_pressed and (node("BodyIcons/Preview/Ready") as TextureRect).texture != null,
 		"The chosen icon shows ready and in action")

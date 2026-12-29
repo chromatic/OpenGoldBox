@@ -45,6 +45,7 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(110, 40)
 layout_mode = 2
 text = "Previous"
+metadata/button_key = "P"
 
 [node name="Choice" type="OptionButton" parent="Margin/Rows/NewArt"]
 unique_name_in_owner = true
@@ -52,12 +53,14 @@ custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 size_flags_horizontal = 3
 tooltip_text = "Portrait"
+metadata/button_key = "C"
 
 [node name="Next" type="Button" parent="Margin/Rows/NewArt"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(110, 40)
 layout_mode = 2
 text = "Next"
+metadata/button_key = "N"
 
 [node name="Original" parent="Margin/Rows" instance=ExtResource("1_parts")]
 unique_name_in_owner = true
@@ -78,3 +81,4 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(130, 40)
 layout_mode = 2
 text = "Close"
+metadata/key_hint = "Esc"

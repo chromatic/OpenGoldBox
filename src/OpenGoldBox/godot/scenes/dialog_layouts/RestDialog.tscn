@@ -20,6 +20,7 @@ offset_left = 190.0
 offset_top = 18.0
 offset_right = 696.0
 offset_bottom = 54.0
+metadata/button_key = "K"
 
 [node name="LengthLabel" type="OptionButton" parent="."]
 visible = false
@@ -73,36 +74,42 @@ offset_left = 24.0
 offset_top = 580.0
 offset_right = 204.0
 offset_bottom = 620.0
+metadata/button_key = "R"
 
 [node name="Fix" type="Button" parent="."]
 offset_left = 214.0
 offset_top = 580.0
 offset_right = 340.0
 offset_bottom = 620.0
+metadata/button_key = "F"
 
 [node name="Crown" type="Button" parent="."]
 offset_left = 350.0
 offset_top = 580.0
 offset_right = 472.0
 offset_bottom = 620.0
+metadata/button_key = "C"
 
 [node name="Heal" type="Button" parent="."]
 offset_left = 24.0
 offset_top = 580.0
 offset_right = 244.0
 offset_bottom = 620.0
+metadata/button_key = "H"
 
 [node name="Save" type="Button" parent="."]
 offset_left = 258.0
 offset_top = 580.0
 offset_right = 468.0
 offset_bottom = 620.0
+metadata/button_key = "S"
 
 [node name="Finish" type="Button" parent="."]
 offset_left = 482.0
 offset_top = 580.0
 offset_right = 696.0
 offset_bottom = 620.0
+metadata/key_hint = "Esc"
 
 [node name="RecoveryLabel" type="Label" parent="."]
 offset_left = 24.0
@@ -121,6 +128,7 @@ offset_left = 482.0
 offset_top = 446.0
 offset_right = 696.0
 offset_bottom = 482.0
+metadata/button_key = "A"
 
 [node name="UseLabel" type="Label" parent="."]
 offset_left = 24.0
@@ -145,6 +153,7 @@ offset_left = 482.0
 offset_top = 446.0
 offset_right = 696.0
 offset_bottom = 482.0
+metadata/button_key = "U"
 
 [node name="Layout" type="AnimationPlayer" parent="."]
 root_node = NodePath("..")

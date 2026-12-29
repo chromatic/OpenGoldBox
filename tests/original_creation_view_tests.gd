@@ -38,6 +38,25 @@ func press(path: String) -> void:
 	button.pressed.emit()
 	await settle()
 
+# Use the displayed binding through the real viewport. The key press and
+# release span frames, as they do at the keyboard.
+func shortcut(button: BaseButton, binding: String) -> void:
+	require(button.is_visible_in_tree() and not button.disabled and button.shortcut != null,
+		"The focused page offers a keyboard action for " + button.name)
+	require(button.tooltip_text.get_slice("\n", 0) == "Key: " + binding,
+		"The button advertises its current key: " + button.tooltip_text)
+	var event := InputEventKey.new()
+	event.keycode = OS.find_keycode_from_string(binding)
+	event.unicode = binding.to_lower().unicode_at(0)
+	event.pressed = true
+	root.push_input(event, true)
+	await process_frame
+	var release := event.duplicate() as InputEventKey
+	release.pressed = false
+	root.push_input(release, true)
+	await settle()
+
+
 func item(text: String) -> int:
 	var list: ItemList = current_scene.get_node("Choices")
 	for i in range(list.item_count):
@@ -327,12 +346,15 @@ func check_name_tooltip(next: Button) -> void:
 
 func type_name(editor: LineEdit) -> void:
 	var next: Button = current_scene.get_node("Next")
-	require(next.disabled and next.tooltip_text == "Enter a character name"
-		and editor.theme_type_variation == &"RequiredLineEdit", "Explain the required name")
-	await check_name_tooltip(next)
 	editor.grab_focus()
+	await settle()
+	require(next.disabled and next.tooltip_text == "Enter a character name"
+		and editor.theme_type_variation == &"RequiredLineEdit", "Explain the required name while typing")
+	require(next.shortcut == null and current_scene.get_node("Gender").tooltip_text.is_empty(),
+		"Suspended letter shortcuts disappear from hover hints while typing")
+	await check_name_tooltip(next)
 	var expected := ""
-	for character in "Robert":
+	for character in "Rose Vang":
 		var key := InputEventKey.new()
 		key.keycode = OS.find_keycode_from_string(character.to_upper())
 		key.unicode = character.unicode_at(0)
@@ -344,11 +366,11 @@ func type_name(editor: LineEdit) -> void:
 		expected += character
 		require(editor.text == expected and editor.caret_column == expected.length(),
 			"Name entry keeps the typed order and caret: " + editor.text)
-	require(next.tooltip_text.is_empty() and editor.theme_type_variation != &"RequiredLineEdit",
-		"Clear the required-name feedback after entering a name")
+	require(next.tooltip_text.is_empty() and next.shortcut == null and
+		editor.theme_type_variation != &"RequiredLineEdit", "Clear the required-name feedback after entering a name")
 	await tap(KEY_LEFT)
 	await tap(KEY_BACKSPACE)
-	require(editor.text == "Robet", "Editing inside a name keeps normal caret behavior")
+	require(editor.text == "Rose Vag", "Editing inside a name keeps normal caret behavior")
 
 # In French, the effects' Modifier heading ("Modificateur") and an aside such
 # as "(lb)" are never narrower than their longest word, so no word breaks.
@@ -557,7 +579,7 @@ func check_nightmare() -> void:
 	# A step down from above 18/70 counts as two of the three points.
 	await roll_strength(page, 71, 100)
 	require(page._step_costs[0].visible and page._step_costs[0].text == "Next deduction counts as 2 points", "The row says a deduction from above 18/70 counts as 2: " + page._step_costs[0].text)
-	require(page._arrow(0, false).tooltip_text == "Strength · Deduct 2 points", "The arrow's tooltip gives the 2 points: " + page._arrow(0, false).tooltip_text)
+	require(page._arrow(0, false).tooltip_text == "Key: Down\nStrength · Deduct 2 points", "The arrow's tooltip gives the 2 points: " + page._arrow(0, false).tooltip_text)
 	page._arrow(0, false).pressed.emit()
 	await settle()
 	require(page._data.remaining == "1" and page._data.rows[0][2] == "-2" and page._data.compare[0][0] == "After restoring 2 points", "The step deducts 2 points: " + str(page._data.compare))
@@ -604,7 +626,12 @@ func check_store_and_restore() -> void:
 	# A step that reaches above 18/70 costs two points, shown before it is taken.
 	await roll_strength(page, 51, 70)
 	require(page._step_costs[0].visible and page._step_costs[0].text == "Next raise costs 2 points", "The row gives the next raise's cost: " + page._step_costs[0].text)
-	require(page._arrow(0, true).tooltip_text == "Strength · Spend 2 points" and page._arrow(1, true).tooltip_text == "Dexterity · Spend 1 point", "The arrows' tooltips give each cost: " + page._arrow(0, true).tooltip_text)
+	page._rows[0].get_child(3).grab_focus()
+	await settle()
+	require(page._arrow(0, true).tooltip_text == "Key: Up\nStrength · Spend 2 points" and page._arrow(1, true).tooltip_text == "Dexterity · Spend 1 point", "Both arrows explain their cost, and only the focused row shows Up")
+	page._rows[1].get_child(3).grab_focus()
+	await settle()
+	require(page._arrow(0, true).tooltip_text == "Strength · Spend 2 points" and page._arrow(1, true).tooltip_text == "Key: Up\nDexterity · Spend 1 point", "Up follows keyboard focus to the next row")
 	require(page._data.compare[0][0] == "After spending 2 points" and page._data.compare[0][1] == "1" and page._data.note.contains("above 18/70 costs 2 points"), "The comparison gives the cost: " + str(page._data.compare))
 	for i in range(1, 6):
 		require(not page._step_costs[i].visible, "Only Strength has a step of two points")
@@ -612,13 +639,13 @@ func check_store_and_restore() -> void:
 	await settle()
 	require(page._data.remaining == "1" and page._data.rows[0][2] == "+2", "The step spent 2 points: " + page._data.remaining)
 	require(page._arrow(0, true).disabled and page._step_costs[0].visible, "With 1 point left the next 2-point step is off, and the row says why")
-	await press(str(current_scene.get_path_to(store)))
+	await shortcut(store, "T")
 	require(not restore.disabled, "A stored roll can be restored")
 	var stored_rows: Array = page._data.rows.duplicate(true)
 	var stored := [page._data.total, page._data.remaining, page._data.remaining_of, page._data.hp]
-	await press(str(current_scene.get_path_to(roll)))
+	await shortcut(roll, "R")
 	require(page._data.remaining == "3" and page._data.rows != stored_rows and not restore.disabled, "Roll again replaces the roll and keeps the stored one")
-	await press(str(current_scene.get_path_to(restore)))
+	await shortcut(restore, "E")
 	require(page._data.rows == stored_rows and [page._data.total, page._data.remaining, page._data.remaining_of, page._data.hp] == stored,
 		"Restore brings back the scores, points and hit points: " + str(page._data.rows))
 	# Another class makes the stored roll invalid.
@@ -628,7 +655,7 @@ func check_store_and_restore() -> void:
 	await press("Next")
 	await press("Next")
 	require(page.visible and store.disabled and restore.disabled, "Another class drops the stored roll")
-	await press(str(current_scene.get_path_to(roll)))
+	await shortcut(roll, "R")
 	require(not store.disabled and restore.disabled, "The new roll can be stored")
 
 # The first page says what the game's rules give the highlighted race: its
@@ -797,6 +824,12 @@ func run_checks() -> void:
 	await settle()
 	await check_race_facts()
 	var gender: OptionButton = current_scene.get_node("Gender")
+	root.gui_release_focus()
+	await settle()
+	await shortcut(gender, "G")
+	require(gender.get_popup().visible, "G opens the Gender selector")
+	gender.get_popup().hide()
+	await settle()
 	require(gender.item_count == 3, "Original character creation offers three genders")
 	for index in gender.item_count:
 		gender.select(index)

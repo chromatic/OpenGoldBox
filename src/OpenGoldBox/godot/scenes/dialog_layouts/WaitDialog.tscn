@@ -53,3 +53,4 @@ custom_minimum_size = Vector2(110, 0)
 [node name="Confirm" type="Button" parent="Content/Actions"]
 layout_mode = 2
 custom_minimum_size = Vector2(110, 0)
+metadata/button_key = "W"

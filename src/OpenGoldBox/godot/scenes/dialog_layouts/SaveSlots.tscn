@@ -40,6 +40,7 @@ offset_left = 300.0
 offset_top = 420.0
 offset_right = 445.0
 offset_bottom = 456.0
+metadata/button_key = "C"
 
 [node name="Cancel" type="Button" parent="."]
 offset_left = 455.0

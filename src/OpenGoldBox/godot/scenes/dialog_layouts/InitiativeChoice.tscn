@@ -45,15 +45,18 @@ offset_left = 164.0
 offset_top = 296.0
 offset_right = 384.0
 offset_bottom = 336.0
+metadata/key_hint = "Esc"
 
 [node name="Swap" type="Button" parent="."]
 offset_left = 396.0
 offset_top = 296.0
 offset_right = 616.0
 offset_bottom = 336.0
+metadata/button_key = "S"
 
 [node name="Metabolism" type="Button" parent="."]
 offset_left = 164.0
 offset_top = 346.0
 offset_right = 616.0
 offset_bottom = 386.0
+metadata/button_key = "M"

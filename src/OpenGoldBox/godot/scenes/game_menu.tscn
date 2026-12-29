@@ -8,7 +8,7 @@
 
 [ext_resource type="PackedScene" path="res://scenes/asset_packs.tscn" id="4_packs"]
 
-[node name="GameMenu" type="GameMenuView"]
+[node name="GameMenu" type="GameMenuView" groups=["button_shortcut_context"]]
 anchor_right = 1
 anchor_bottom = 1
 visible = false
@@ -53,6 +53,7 @@ focus_neighbor_bottom = NodePath("../Save")
 focus_neighbor_left = NodePath(".")
 focus_neighbor_right = NodePath(".")
 text = "Return to game"
+metadata/key_hint = "Esc"
 
 [node name="Save" type="Button" parent="Menu"]
 offset_left = 40
@@ -64,6 +65,7 @@ focus_neighbor_bottom = NodePath("../Load")
 focus_neighbor_left = NodePath(".")
 focus_neighbor_right = NodePath(".")
 text = "Save game"
+metadata/button_key = "S"
 
 [node name="Load" type="Button" parent="Menu"]
 offset_left = 40
@@ -75,6 +77,7 @@ focus_neighbor_bottom = NodePath("../QuickSave")
 focus_neighbor_left = NodePath(".")
 focus_neighbor_right = NodePath(".")
 text = "Load game"
+metadata/button_key = "L"
 
 [node name="QuickSave" type="Button" parent="Menu"]
 offset_left = 40
@@ -85,7 +88,8 @@ focus_neighbor_top = NodePath("../Load")
 focus_neighbor_bottom = NodePath("../QuickLoad")
 focus_neighbor_left = NodePath(".")
 focus_neighbor_right = NodePath(".")
-text = "Quick save (F5)"
+text = "Quick save"
+metadata/button_key = "F5"
 
 [node name="QuickLoad" type="Button" parent="Menu"]
 offset_left = 40
@@ -96,7 +100,8 @@ focus_neighbor_top = NodePath("../QuickSave")
 focus_neighbor_bottom = NodePath("../Options")
 focus_neighbor_left = NodePath(".")
 focus_neighbor_right = NodePath(".")
-text = "Quick load (F9)"
+text = "Quick load"
+metadata/button_key = "F9"
 
 [node name="Options" type="Button" parent="Menu"]
 offset_left = 40
@@ -108,6 +113,7 @@ focus_neighbor_bottom = NodePath("../MainMenu")
 focus_neighbor_left = NodePath(".")
 focus_neighbor_right = NodePath(".")
 text = "Options"
+metadata/button_key = "O"
 
 [node name="MainMenu" type="Button" parent="Menu"]
 offset_left = 40
@@ -119,6 +125,7 @@ focus_neighbor_bottom = NodePath("../Desktop")
 focus_neighbor_left = NodePath(".")
 focus_neighbor_right = NodePath(".")
 text = "Exit to main menu"
+metadata/button_key = "M"
 
 [node name="Desktop" type="Button" parent="Menu"]
 offset_left = 40
@@ -130,6 +137,7 @@ focus_neighbor_bottom = NodePath("../Resume")
 focus_neighbor_left = NodePath(".")
 focus_neighbor_right = NodePath(".")
 text = "Exit to desktop"
+metadata/button_key = "X"
 
 [node name="Hint" type="Label" parent="Menu"]
 anchor_right = 1
@@ -168,6 +176,7 @@ offset_right = 520
 offset_bottom = 58
 toggle_mode = true
 text = "Gameplay"
+metadata/button_key = "G"
 
 [node name="InterfaceTab" type="Button" parent="Options"]
 offset_left = 530
@@ -176,6 +185,7 @@ offset_right = 710
 offset_bottom = 58
 toggle_mode = true
 text = "Interface"
+metadata/button_key = "I"
 
 [node name="Gameplay" type="Control" parent="Options"]
 anchor_right = 1
@@ -936,6 +946,7 @@ offset_right = -220
 offset_top = -62
 offset_bottom = -22
 text = "Restore defaults"
+metadata/button_key = "R"
 
 [node name="Interface" type="ScrollContainer" parent="Options"]
 anchor_right = 1
@@ -962,7 +973,6 @@ text = "Text size"
 
 [node name="TextSize" type="OptionButton" parent="Options/Interface/Page/Choices"]
 script = ExtResource("1_size")
-metadata/shortcut_below = true
 
 [node name="TextSizeSpacer" type="Control" parent="Options/Interface/Page/Choices"]
 mouse_filter = 2
@@ -973,7 +983,6 @@ custom_minimum_size = Vector2(240, 0)
 
 [node name="Language" type="OptionButton" parent="Options/Interface/Page/Choices"]
 custom_minimum_size = Vector2(220, 40)
-metadata/shortcut_below = true
 
 [node name="LanguageNote" type="Label" parent="Options/Interface/Page/Choices"]
 autowrap_mode = 3
@@ -985,7 +994,6 @@ size_flags_horizontal = 3
 text = "Units"
 
 [node name="Units" type="OptionButton" parent="Options/Interface/Page/Choices"]
-metadata/shortcut_below = true
 
 [node name="UnitsNote" type="Label" parent="Options/Interface/Page/Choices"]
 autowrap_mode = 3
@@ -997,7 +1005,6 @@ size_flags_horizontal = 3
 text = "Adventure clock"
 
 [node name="AdventureClock" type="OptionButton" parent="Options/Interface/Page/Choices"]
-metadata/shortcut_below = true
 
 [node name="AdventureClockSpacer" type="Control" parent="Options/Interface/Page/Choices"]
 mouse_filter = 2
@@ -1007,7 +1014,6 @@ text = "Exploration dialogue history size"
 autowrap_mode = 3
 
 [node name="DialogueHistorySize" type="OptionButton" parent="Options/Interface/Page/Choices"]
-metadata/shortcut_below = true
 
 [node name="DialogueHistorySpacer" type="Control" parent="Options/Interface/Page/Choices"]
 mouse_filter = 2
@@ -1045,7 +1051,6 @@ size_flags_horizontal = 3
 text = "3D view art"
 
 [node name="WallArt" type="OptionButton" parent="Options/Interface/Page/Choices"]
-metadata/shortcut_below = true
 
 [node name="WallArtNote" type="Label" parent="Options/Interface/Page/Choices"]
 autowrap_mode = 3
@@ -1057,7 +1062,6 @@ size_flags_horizontal = 3
 text = "Combat art"
 
 [node name="CombatArt" type="OptionButton" parent="Options/Interface/Page/Choices"]
-metadata/shortcut_below = true
 
 [node name="CombatArtNote" type="Label" parent="Options/Interface/Page/Choices"]
 autowrap_mode = 3
@@ -1069,7 +1073,6 @@ size_flags_horizontal = 3
 text = "Portraits"
 
 [node name="PortraitArt" type="OptionButton" parent="Options/Interface/Page/Choices"]
-metadata/shortcut_below = true
 
 [node name="PortraitArtNote" type="Label" parent="Options/Interface/Page/Choices"]
 autowrap_mode = 3
@@ -1082,7 +1085,7 @@ text = "Asset packs"
 
 [node name="NewArtChoose" type="Button" parent="Options/Interface/Page/Choices"]
 text = "Manage asset packs…"
-metadata/shortcut_below = true
+metadata/button_key = "A"
 
 [node name="NewArtFolder" type="Label" parent="Options/Interface/Page/Choices"]
 text_overrun_behavior = 3
@@ -1134,6 +1137,7 @@ offset_right = -20
 offset_top = -62
 offset_bottom = -22
 text = "Close"
+metadata/key_hint = "Esc"
 
 [node name="LargeTextForm" type="Control" parent="Menu"]
 script = ExtResource("2_form")

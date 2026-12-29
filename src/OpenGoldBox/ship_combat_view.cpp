@@ -477,7 +477,8 @@ void ShipCombatView::_input(const Ref<InputEvent> &event)
         {
             const Ref<InputEventKey> key = event;
             if (!fight_ || key.is_null() || !key->is_pressed() || key->is_echo() ||
-                key->is_alt_pressed() || !is_visible_in_tree())
+                key->is_alt_pressed() || key->is_ctrl_pressed() || key->is_meta_pressed() ||
+                !is_visible_in_tree())
             {
                 return;
             }
@@ -1000,6 +1001,17 @@ void ShipCombatView::show_choice()
             "res://scenes/control_templates/ship_answer.tscn");
         button->set_name(String("Answer") + String::num_int64(static_cast<std::int64_t>(index)));
         button->set_text(labels[index]);
+        if (choice_ == Choice::none)
+        {
+            if (labels.size() == 1)
+            {
+                button->set_meta("key_hint", "Enter / Esc");
+            }
+            else if (index == 0 || index + 1 == labels.size())
+            {
+                button->set_meta("key_hint", index == 0 ? "Enter" : "Esc");
+            }
+        }
         // Deferred: answering builds the answers again, this button with them.
         button->connect("pressed",
                         presentation::guarded(this, &ShipCombatView::choice_pressed)

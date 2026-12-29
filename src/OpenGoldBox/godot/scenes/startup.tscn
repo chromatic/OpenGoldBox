@@ -90,6 +90,7 @@ offset_top = 278
 offset_right = 776
 offset_bottom = 348
 script = ExtResource("3_size")
+metadata/button_key = "T"
 
 [node name="Status" type="Label" parent="LanguageDialog"]
 offset_left = 24
@@ -105,6 +106,7 @@ offset_top = 434
 offset_right = 384
 offset_bottom = 504
 text = "Cancel"
+metadata/button_key = "X"
 
 [node name="Continue" type="Button" parent="LanguageDialog"]
 offset_left = 400
@@ -112,6 +114,7 @@ offset_top = 434
 offset_right = 776
 offset_bottom = 504
 text = "Continue"
+metadata/button_key = "C"
 
 [node name="Text" type="TextureRect" parent="ImageFit/Image"]
 script = ExtResource("1_fade")
@@ -163,21 +166,25 @@ alignment = 1
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 text = "Continue"
+metadata/button_key = "C"
 
 [node name="PickGame" type="Button" parent="MainMenu/Buttons"]
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 text = "Pick game"
+metadata/button_key = "P"
 
 [node name="Options" type="Button" parent="MainMenu/Buttons"]
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 text = "Options"
+metadata/button_key = "O"
 
 [node name="Exit" type="Button" parent="MainMenu/Buttons"]
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 text = "Exit to desktop"
+metadata/button_key = "X"
 
 [node name="GamePicker" type="Window" parent="."]
 title = "Pick game"
@@ -221,6 +228,7 @@ theme_type_variation = &"PickerBack"
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 text = "Back"
+metadata/button_key = "B"
 
 [node name="GameMenu" type="Window" parent="."]
 title = "OpenGoldBox"
@@ -259,36 +267,43 @@ alignment = 1
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 text = "Continue"
+metadata/button_key = "C"
 
 [node name="Load" type="Button" parent="GameMenu/Buttons"]
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 text = "Load game"
+metadata/button_key = "L"
 
 [node name="Options" type="Button" parent="GameMenu/Buttons"]
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 text = "Options"
+metadata/button_key = "O"
 
 [node name="DefaultParty" type="Button" parent="GameMenu/Buttons"]
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 text = "Play with default party"
+metadata/button_key = "D"
 
 [node name="NewParty" type="Button" parent="GameMenu/Buttons"]
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 text = "Create new party"
+metadata/button_key = "N"
 
 [node name="MainMenu" type="Button" parent="GameMenu/Buttons"]
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 text = "Main menu"
+metadata/button_key = "M"
 
 [node name="Exit" type="Button" parent="GameMenu/Buttons"]
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 text = "Exit to desktop"
+metadata/button_key = "X"
 
 [node name="RulesDialog" type="Window" parent="."]
 title = "New game"
@@ -334,6 +349,7 @@ text = "Rules"
 
 [node name="Rules" type="OptionButton" parent="RulesDialog/Rows"]
 layout_mode = 2
+metadata/button_key = "R"
 
 [node name="RulesNote" type="Label" parent="RulesDialog/Rows"]
 layout_mode = 2
@@ -347,6 +363,7 @@ text = "Aging"
 
 [node name="Aging" type="OptionButton" parent="RulesDialog/Rows"]
 layout_mode = 2
+metadata/button_key = "A"
 
 [node name="AgingNote" type="Label" parent="RulesDialog/Rows"]
 layout_mode = 2
@@ -358,6 +375,7 @@ custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 size_flags_vertical = 6
 text = "Begin"
+metadata/button_key = "B"
 
 [node name="GameTitle" type="Panel" parent="."]
 visible = false

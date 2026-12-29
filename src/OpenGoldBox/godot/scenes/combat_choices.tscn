@@ -57,8 +57,10 @@ theme_type_variation = &"HBoxContainerGap10"
 [node name="Confirm" type="Button" parent="Margin/Rows/Buttons"]
 unique_name_in_owner = true
 layout_mode = 2
+metadata/button_key = "C"
 
 [node name="Cancel" type="Button" parent="Margin/Rows/Buttons"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Cancel"
+metadata/button_key = "Esc"

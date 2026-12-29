@@ -51,19 +51,26 @@ text = "100%"
 [node name="ZoomOut100" type="Button" parent="ZoomButtons"]
 unique_name_in_owner = true
 text = "-100%"
-tooltip_text = "Decrease battlefield zoom by 100 percentage points (Shift+-)"
+tooltip_text = "Decrease battlefield zoom by 100 percentage points"
+metadata/key_hint = "Shift+-"
+
 [node name="ZoomOut10" type="Button" parent="ZoomButtons"]
 unique_name_in_owner = true
 text = "-10%"
-tooltip_text = "Decrease battlefield zoom by 10 percentage points (-)"
+tooltip_text = "Decrease battlefield zoom by 10 percentage points"
+metadata/key_hint = "- / Numpad -"
+
 [node name="ZoomIn10" type="Button" parent="ZoomButtons"]
 unique_name_in_owner = true
 text = "+10%"
-tooltip_text = "Increase battlefield zoom by 10 percentage points (=)"
+tooltip_text = "Increase battlefield zoom by 10 percentage points"
+metadata/key_hint = "= / Numpad +"
+
 [node name="ZoomIn100" type="Button" parent="ZoomButtons"]
 unique_name_in_owner = true
 text = "+100%"
-tooltip_text = "Increase battlefield zoom by 100 percentage points (Shift+=)"
+tooltip_text = "Increase battlefield zoom by 100 percentage points"
+metadata/key_hint = "Shift+="
 
 [node name="PartyRowsBounds" type="ScrollContainer" parent="."]
 script = ExtResource("3_party_rows")
@@ -89,6 +96,8 @@ offset_top = 20
 offset_bottom = 54
 metadata/layout_reference = Rect2(1538, 20, 112, 34)
 text = "Training"
+metadata/button_key = "P"
+
 [node name="Slums" type="Button" parent="."]
 anchor_left = 1
 anchor_right = 1
@@ -98,6 +107,8 @@ offset_top = 20
 offset_bottom = 54
 metadata/layout_reference = Rect2(1658, 20, 112, 34)
 text = "Slums event"
+metadata/button_key = "K"
+
 [node name="Replay" type="Button" parent="."]
 anchor_left = 1
 anchor_right = 1
@@ -107,6 +118,7 @@ offset_top = 20
 offset_bottom = 54
 metadata/layout_reference = Rect2(1778, 20, 118, 34)
 text = "Restart"
+metadata/button_key = "Y"
 
 [node name="StatusStack" type="VBoxContainer" parent="."]
 anchor_left = 1
@@ -230,9 +242,11 @@ offset_top = 448
 offset_bottom = 484
 metadata/layout_reference = Rect2(1782, 448, 114, 36)
 text = "Slot level 1"
-tooltip_text = "Switch the slot level used by Magic Missile, Cure Wounds and Healing Word (Z)."
+tooltip_text = "Switch the slot level used by Magic Missile, Cure Wounds and Healing Word."
+metadata/key_hint = "Z"
+
 [node name="SecondWind" type="Button" parent="."]
-tooltip_text = "Use Second Wind (Shift+W)."
+tooltip_text = "Use Second Wind."
 anchor_left = 1
 anchor_right = 1
 offset_left = -382
@@ -241,6 +255,8 @@ offset_top = 487
 offset_bottom = 523
 metadata/layout_reference = Rect2(1538, 487, 114, 36)
 text = "Second Wind"
+metadata/key_hint = "W"
+
 [node name="Dodge" type="Button" parent="."]
 anchor_left = 1
 anchor_right = 1
@@ -268,6 +284,8 @@ offset_top = 526
 offset_bottom = 562
 metadata/layout_reference = Rect2(1782, 526, 114, 36)
 text = "Continue"
+metadata/key_hint = "Enter"
+
 [node name="Save" type="Button" parent="."]
 anchor_left = 1
 anchor_right = 1
@@ -286,6 +304,8 @@ offset_top = 614
 offset_bottom = 648
 metadata/layout_reference = Rect2(1660, 614, 113, 34)
 text = "Load combat"
+metadata/button_key = "O"
+
 [node name="Revisit" type="Button" parent="."]
 anchor_left = 1
 anchor_right = 1
@@ -295,6 +315,7 @@ offset_top = 614
 offset_bottom = 648
 metadata/layout_reference = Rect2(1782, 614, 114, 34)
 text = "Revisit event"
+metadata/button_key = "B"
 
 [node name="Help" type="Label" parent="."]
 anchor_left = 1
@@ -481,7 +502,9 @@ theme_type_variation = &"HFlowContainerGap10x8"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(174, 36)
 text = "Opportunity attack"
-tooltip_text = "Take the offered opportunity attack (Shift+R)."
+tooltip_text = "Take the offered opportunity attack."
+metadata/key_hint = "Shift+R"
+
 [node name="FollowUp" type="MarginContainer" parent="CommandScroll/Rows/TurnCommands"]
 mouse_filter = 2
 
@@ -489,60 +512,75 @@ mouse_filter = 2
 unique_name_in_owner = true
 custom_minimum_size = Vector2(174, 36)
 text = "Decline reaction"
-tooltip_text = "Skip the offered reaction (Shift+E)."
+tooltip_text = "Skip the offered reaction."
+metadata/key_hint = "E"
 
 [node name="End" type="Button" parent="CommandScroll/Rows/TurnCommands"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(174, 36)
-tooltip_text = "End the current turn and give up remaining movement and actions (Enter)."
-text = "End turn (Enter)"
+tooltip_text = "End the current turn and give up remaining movement and actions."
+text = "End turn"
+metadata/key_hint = "Enter"
 
 [node name="Guard" type="Button" parent="CommandScroll/Rows/TurnCommands"]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(130, 36)
-text = "Guard (G)"
-tooltip_text = "Take a defensive stance (G)."
+text = "Guard"
+tooltip_text = "Take a defensive stance."
+metadata/key_hint = "G"
 
 [node name="Delay" type="Button" parent="CommandScroll/Rows/TurnCommands"]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(130, 36)
-text = "Delay (L)"
-tooltip_text = "Act later in the current round (L)."
+text = "Delay"
+tooltip_text = "Act later in the current round."
+metadata/key_hint = "L"
 
 [node name="TakeControl" type="Button" parent="CommandScroll/Rows/TurnCommands"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(174, 36)
-tooltip_text = "Return control of the party to the player (Space during a Quick turn)."
+tooltip_text = "Return control of the party to the player."
 text = "Take control"
+metadata/key_hint = "Space"
+
 [node name="Quick" type="Button" parent="CommandScroll/Rows/TurnCommands"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(130, 36)
-tooltip_text = "Let the computer control the selected party member (Q)."
-text = "Quick (Q)"
+tooltip_text = "Let the computer control the selected party member."
+text = "Quick"
+metadata/key_hint = "Q"
+
 [node name="QuickAll" type="Button" parent="CommandScroll/Rows/TurnCommands"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(130, 36)
-tooltip_text = "Let the computer control the whole party (Shift+Q)."
-text = "Quick All (Shift+Q)"
+tooltip_text = "Let the computer control the whole party."
+text = "Quick All"
+metadata/key_hint = "Shift+Q"
+
 [node name="QuickMagic" type="Button" parent="CommandScroll/Rows/TurnCommands"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(184, 36)
-tooltip_text = "Allow the computer to cast spells on Quick turns (M)."
+tooltip_text = "Allow the computer to cast spells on Quick turns."
 text = "Quick magic: Off"
+metadata/key_hint = "M"
+
 [node name="View" type="Button" parent="CommandScroll/Rows/TurnCommands"]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(130, 36)
-tooltip_text = "The selected member's character sheet (V)."
-text = "View (V)"
+tooltip_text = "The selected member's character sheet."
+text = "View"
+metadata/key_hint = "V"
+
 [node name="Cast" type="Button" parent="CommandScroll/Rows/TurnCommands"]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(130, 36)
-tooltip_text = "Show the acting character's spells (C)."
-text = "Cast (C)"
+tooltip_text = "Show the acting character's spells."
+text = "Cast"
+metadata/key_hint = "C"
 
 [node name="AimShot" type="Button" parent="CommandScroll/Rows/TurnCommands"]
 unique_name_in_owner = true
@@ -550,13 +588,15 @@ visible = false
 custom_minimum_size = Vector2(130, 36)
 text = "Aim Shot"
 tooltip_text = "Highlight enemies you can shoot with the equipped weapon."
+metadata/button_key = "R"
 
 [node name="Inventory" type="Button" parent="CommandScroll/Rows/TurnCommands"]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(130, 36)
-text = "Inventory (I)"
-tooltip_text = "Inspect the selected character's inventory (I), or the acting character's inventory (U)."
+text = "Inventory"
+tooltip_text = "I opens the selected character's inventory. U opens the acting character's inventory."
+metadata/key_hint = "I / U"
 
 [node name="CombatActions" type="Button" parent="CommandScroll/Rows/TurnCommands"]
 unique_name_in_owner = true
@@ -567,15 +607,18 @@ text = "Actions"
 [node name="Flee" type="Button" parent="CommandScroll/Rows/TurnCommands"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(174, 36)
-text = "Flee (F)"
-tooltip_text = "Have the party flee the battle (F)."
+text = "Flee"
+tooltip_text = "Have the party flee the battle."
+metadata/key_hint = "F"
 
 [node name="Nick" type="Button" parent="CommandScroll/Rows/TurnCommands/FollowUp"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(174, 36)
 visible = false
 text = "Nick attack"
-tooltip_text = "Choose the offered Nick attack (Shift+N)."
+tooltip_text = "Choose the offered Nick attack."
+metadata/key_hint = "N"
+
 [node name="ActionChoices" type="HFlowContainer" parent="CommandScroll/Rows"]
 unique_name_in_owner = true
 mouse_filter = 2
@@ -583,20 +626,23 @@ theme_type_variation = &"HFlowContainerGap10x8"
 
 [node name="Dash" type="Button" parent="CommandScroll/Rows/ActionChoices"]
 custom_minimum_size = Vector2(90, 36)
-text = "Dash (Shift+D)"
-tooltip_text = "Dash for additional movement (Shift+D)."
+text = "Dash"
+tooltip_text = "Dash for additional movement."
+metadata/key_hint = "Shift+D"
 
 [node name="AdrenalineRush" type="Button" parent="CommandScroll/Rows/ActionChoices"]
 custom_minimum_size = Vector2(260, 36)
 text = "Adrenaline Rush"
 visible = false
-tooltip_text = "Bonus Action: Dash and gain Temporary HP equal to proficiency bonus. All uses return after a Short or Long Rest. Shortcut: Shift+J."
+tooltip_text = "Bonus Action: Dash and gain Temporary HP equal to proficiency bonus. All uses return after a Short or Long Rest."
+metadata/key_hint = "J"
 
 [node name="ActionSurge" type="Button" parent="CommandScroll/Rows/ActionChoices"]
 custom_minimum_size = Vector2(260, 36)
 text = "Action Surge"
 visible = false
-tooltip_text = "Action Surge: one additional action, except Magic, on your turn. One use per Short or Long Rest. Shortcut: Shift+S."
+tooltip_text = "Action Surge: one additional action, except Magic, on your turn. One use per Short or Long Rest."
+metadata/key_hint = "S"
 
 [node name="Spells" type="HBoxContainer" parent="CommandScroll/Rows/ActionChoices"]
 visible = false
@@ -616,8 +662,9 @@ focus_mode = 2
 [node name="CastCantrip" type="Button" parent="CommandScroll/Rows/ActionChoices/Spells"]
 custom_minimum_size = Vector2(80, 36)
 text = "Cast"
-tooltip_text = "Cast the selected cantrip (Shift+C)."
+tooltip_text = "Cast the selected cantrip."
 visible = false
+metadata/key_hint = "Shift+C"
 
 [node name="Equipment" type="HFlowContainer" parent="CommandScroll/Rows"]
 theme_type_variation = &"HFlowContainerGap10x8"
@@ -654,21 +701,24 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(330, 36)
 visible = false
 text = "Use Bonus Action"
-tooltip_text = "Use the selected Bonus Action (Shift+G)."
+tooltip_text = "Use the selected Bonus Action."
+metadata/key_hint = "Shift+G"
 
 [node name="StandUp" type="Button" parent="CommandScroll/Rows/Bonus"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(180, 36)
 visible = false
 text = "Stand up"
-tooltip_text = "Stand up from prone (Shift+H)."
+tooltip_text = "Stand up from prone."
+metadata/key_hint = "H"
 
 [node name="Stabilize" type="Button" parent="CommandScroll/Rows/Bonus"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(110, 36)
 visible = false
 text = "Stabilize"
-tooltip_text = "Choose a dying ally to stabilize (Shift+T)."
+tooltip_text = "Choose a dying ally to stabilize."
+metadata/key_hint = "Shift+T"
 
 [node name="Throwing" type="HFlowContainer" parent="CommandScroll/Rows"]
 theme_type_variation = &"HFlowContainerGap10x8"
@@ -688,8 +738,9 @@ visible = false
 unique_name_in_owner = true
 custom_minimum_size = Vector2(110, 36)
 visible = false
-text = "Throw (T)"
-tooltip_text = "Choose a target for the selected thrown weapon (T)."
+text = "Throw"
+tooltip_text = "Choose a target for the selected thrown weapon."
+metadata/key_hint = "T"
 
 [node name="ItemPage" parent="." instance=ExtResource("97_item_page")]
 unique_name_in_owner = true

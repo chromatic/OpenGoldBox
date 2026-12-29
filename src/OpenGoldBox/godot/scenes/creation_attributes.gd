@@ -186,6 +186,7 @@ func _ready() -> void:
     var roll := Button.new()
     roll.name = "Roll"
     roll.size_flags_vertical = SIZE_SHRINK_CENTER
+    roll.set_meta(&"button_key", "R")
     roll.pressed.connect(func(): host.get_node("Roll").pressed.emit())
     _budget.add_child(roll)
     _buttons.Roll = roll
@@ -193,6 +194,7 @@ func _ready() -> void:
         var button := Button.new()
         button.name = action
         button.size_flags_vertical = SIZE_SHRINK_CENTER
+        button.set_meta(&"button_key", "T" if action == "Store" else "E")
         button.pressed.connect(_store_pressed if action == "Store" else _restore_pressed)
         _budget.add_child(button)
         _buttons[action] = button

@@ -850,8 +850,11 @@ func check_sell_and_drop() -> void:
 	for entry in [["Close", "Esc"], ["Equip", "E"], ["Unequip", "U"], ["Identify", "I"],
 			["Sell", "S"], ["UndoSale", "Z"], ["Drop", "D"], ["Halve", "H"], ["Join", "J"], ["Trade", "T"]]:
 		var key_button: Button = town().get_node("InventoryPanel/%" + entry[0])
-		if not key_button.text.ends_with("[" + entry[1] + "]"):
-			bug("the inventory button does not show its keyboard shortcut", key_button.text)
+		var expected := tr("Key: {binding}").format({"binding": entry[1]})
+		if key_button.is_visible_in_tree() and key_button.tooltip_text.get_slice("\n", 0) != expected:
+			bug("the inventory button tooltip does not show its keyboard shortcut", key_button.text)
+		if key_button.text.ends_with("[" + entry[1] + "]"):
+			bug("the inventory button shows its shortcut on the button face", key_button.text)
 	EXPLORATION_INPUT.tap(root, KEY_Z)
 	await settle()
 	if inventory_count() != count or party_gold() != gold:

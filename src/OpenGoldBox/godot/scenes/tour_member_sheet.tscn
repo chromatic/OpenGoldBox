@@ -37,3 +37,4 @@ custom_minimum_size = Vector2(130, 36)
 layout_mode = 2
 size_flags_horizontal = 8
 text = "Close"
+metadata/key_hint = "Esc"

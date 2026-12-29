@@ -19,9 +19,11 @@ offset_left = 164.0
 offset_top = 120.0
 offset_right = 324.0
 offset_bottom = 160.0
+metadata/key_hint = "Esc"
 
 [node name="Attack" type="Button" parent="."]
 offset_left = 336.0
 offset_top = 120.0
 offset_right = 496.0
 offset_bottom = 160.0
+metadata/button_key = "A"

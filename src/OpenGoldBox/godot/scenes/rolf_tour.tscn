@@ -134,20 +134,22 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 tooltip_text = "Run the area's pre-camp check and attempt an eight-hour long rest."
-text = "Camp [C]"
+text = "Camp"
+metadata/key_hint = "C"
 
 [node name="Cast" type="Button" parent="Layout/Page/Body/SceneColumn/ExplorationActions"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
-tooltip_text = "Cast a spell or use a feature outside combat."
-text = "Cast [M]"
+text = "Cast"
+metadata/key_hint = "M"
 
 [node name="Look" type="Button" parent="Layout/Page/Body/SceneColumn/ExplorationActions"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
-text = "Look [L]"
+text = "Look"
+metadata/key_hint = "L"
 
 [node name="Search" type="Button" parent="Layout/Page/Body/SceneColumn/ExplorationActions"]
 unique_name_in_owner = true
@@ -155,14 +157,16 @@ custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 tooltip_text = "Search mode: each step searches the square, as Look does, and takes ten minutes more."
 toggle_mode = true
-text = "Search [S]"
+text = "Search"
+metadata/key_hint = "S"
 
 [node name="Wait" type="Button" parent="Layout/Page/Body/SceneColumn/ExplorationActions"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 tooltip_text = "Advance the game clock in place."
-text = "Wait [T]"
+text = "Wait"
+metadata/key_hint = "T"
 
 [node name="Menu" type="Button" parent="Layout/Page/Body/SceneColumn"]
 unique_name_in_owner = true
@@ -170,7 +174,8 @@ custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 size_flags_horizontal = 4
 tooltip_text = "Save game, Load game, Options and Exit (Escape)."
-text = "Menu (Esc)"
+text = "Menu"
+metadata/key_hint = "Esc"
 
 [node name="AboveTurns" type="Control" parent="Layout/Page/Body/SceneColumn"]
 layout_mode = 2
@@ -198,7 +203,8 @@ theme_type_variation = &"NavigationKeycap"
 autowrap_mode = 3
 tooltip_text = "Step forward with Up or numpad 8."
 clip_text = true
-text = "↑ Step\nNum 8"
+text = "↑ Step"
+metadata/key_hint = "Up / Numpad 8"
 
 [node name="AcrossFromStepRight" type="Control" parent="Layout/Page/Body/SceneColumn/Turns"]
 layout_mode = 2
@@ -214,7 +220,8 @@ theme_type_variation = &"NavigationKeycap"
 autowrap_mode = 3
 tooltip_text = "Turn left with Left or numpad 4."
 clip_text = true
-text = "← Turn\nNum 4"
+text = "← Turn"
+metadata/key_hint = "Left / Numpad 4"
 
 [node name="TurnAround" type="Button" parent="Layout/Page/Body/SceneColumn/Turns"]
 unique_name_in_owner = true
@@ -226,6 +233,7 @@ autowrap_mode = 3
 tooltip_text = "Turn around with Down or numpad 2."
 clip_text = true
 text = "↓ Turn around"
+metadata/key_hint = "Down / Numpad 2"
 
 [node name="Right" type="Button" parent="Layout/Page/Body/SceneColumn/Turns"]
 unique_name_in_owner = true
@@ -236,7 +244,8 @@ theme_type_variation = &"NavigationKeycap"
 autowrap_mode = 3
 tooltip_text = "Turn right with Right or numpad 6."
 clip_text = true
-text = "Turn →\nNum 6"
+text = "Turn →"
+metadata/key_hint = "Right / Numpad 6"
 
 [node name="Main" type="VBoxContainer" parent="Layout/Page/Body"]
 layout_mode = 2
@@ -478,6 +487,7 @@ size_flags_horizontal = 3
 clip_text = true
 autowrap_mode = 3
 text = "Inventory"
+metadata/key_hint = "I"
 
 [node name="QuestItems" type="Button" parent="Layout/Page/Body/Main/Top/Side/ToolsScroll/Commands"]
 unique_name_in_owner = true
@@ -488,6 +498,7 @@ size_flags_horizontal = 3
 clip_text = true
 autowrap_mode = 3
 text = "Quest items"
+metadata/button_key = "Q"
 
 [node name="Movement" type="Label" parent="Layout/Page/Body/Main/Top/Side"]
 unique_name_in_owner = true
@@ -513,21 +524,24 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
 tooltip_text = "Move: the pad and the arrow keys fly the rocket until Done."
-text = "Move [M]"
+text = "Move"
+metadata/key_hint = "M"
 
 [node name="RocketView" type="Button" parent="Layout/Page/Body/Main/Top/Side/SolarFlight/RocketMenu"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
 tooltip_text = "The team's ship: its systems as they are now and whole."
-text = "Rocket [R]"
+text = "Rocket"
+metadata/key_hint = "R"
 
 [node name="RocketChange" type="Button" parent="Layout/Page/Body/Main/Top/Side/SolarFlight/RocketMenu"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
 tooltip_text = "Change the game's settings: the difficulty and the other Options."
-text = "Change [C]"
+text = "Change"
+metadata/key_hint = "C"
 
 [node name="DirectionPad" type="GridContainer" parent="Layout/Page/Body/Main/Top/Side/SolarFlight"]
 unique_name_in_owner = true
@@ -543,6 +557,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 tooltip_text = "Fly north-west (Home, keypad 7)."
 text = "↖"
+metadata/key_hint = "Home / Numpad 7"
 
 [node name="PadNorth" type="Button" parent="Layout/Page/Body/Main/Top/Side/SolarFlight/DirectionPad"]
 unique_name_in_owner = true
@@ -551,6 +566,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 tooltip_text = "Fly north (Up, keypad 8)."
 text = "↑"
+metadata/key_hint = "Up / Numpad 8"
 
 [node name="PadNortheast" type="Button" parent="Layout/Page/Body/Main/Top/Side/SolarFlight/DirectionPad"]
 unique_name_in_owner = true
@@ -559,6 +575,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 tooltip_text = "Fly north-east (Page Up, keypad 9)."
 text = "↗"
+metadata/key_hint = "Page Up / Numpad 9"
 
 [node name="PadWest" type="Button" parent="Layout/Page/Body/Main/Top/Side/SolarFlight/DirectionPad"]
 unique_name_in_owner = true
@@ -567,6 +584,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 tooltip_text = "Fly west (Left, keypad 4)."
 text = "←"
+metadata/key_hint = "Left / Numpad 4"
 
 [node name="PadCenter" type="Button" parent="Layout/Page/Body/Main/Top/Side/SolarFlight/DirectionPad"]
 unique_name_in_owner = true
@@ -584,6 +602,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 tooltip_text = "Fly east (Right, keypad 6)."
 text = "→"
+metadata/key_hint = "Right / Numpad 6"
 
 [node name="PadSouthwest" type="Button" parent="Layout/Page/Body/Main/Top/Side/SolarFlight/DirectionPad"]
 unique_name_in_owner = true
@@ -592,6 +611,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 tooltip_text = "Fly south-west (End, keypad 1)."
 text = "↙"
+metadata/key_hint = "End / Numpad 1"
 
 [node name="PadSouth" type="Button" parent="Layout/Page/Body/Main/Top/Side/SolarFlight/DirectionPad"]
 unique_name_in_owner = true
@@ -600,6 +620,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 tooltip_text = "Fly south (Down, keypad 2)."
 text = "↓"
+metadata/key_hint = "Down / Numpad 2"
 
 [node name="PadSoutheast" type="Button" parent="Layout/Page/Body/Main/Top/Side/SolarFlight/DirectionPad"]
 unique_name_in_owner = true
@@ -608,12 +629,14 @@ layout_mode = 2
 size_flags_horizontal = 3
 tooltip_text = "Fly south-east (Page Down, keypad 3)."
 text = "↘"
+metadata/key_hint = "Page Down / Numpad 3"
 
 [node name="Restart" type="Button" parent="Layout/Page/Body/Main/Top/Side"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
 text = "Replay tour"
+metadata/button_key = "R"
 
 [node name="Moons" type="Label" parent="Layout/Page/Body/Main"]
 unique_name_in_owner = true
@@ -751,6 +774,7 @@ unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(130, 40)
 layout_mode = 2
+metadata/button_key = "F"
 
 [node name="DetectMagic" type="Button" parent="Layout/Page/Body/Main/DialogueBounds/DialogueRows/DialogueBottom/Actions"]
 unique_name_in_owner = true
@@ -758,6 +782,7 @@ visible = false
 custom_minimum_size = Vector2(120, 40)
 layout_mode = 2
 text = "Detect"
+metadata/button_key = "D"
 
 [node name="Appraise" type="Button" parent="Layout/Page/Body/Main/DialogueBounds/DialogueRows/DialogueBottom/Actions"]
 unique_name_in_owner = true
@@ -765,6 +790,7 @@ visible = false
 custom_minimum_size = Vector2(120, 40)
 layout_mode = 2
 text = "Appraise"
+metadata/button_key = "A"
 
 [node name="TakeAll" type="Button" parent="Layout/Page/Body/Main/DialogueBounds/DialogueRows/DialogueBottom/Actions"]
 unique_name_in_owner = true
@@ -772,7 +798,7 @@ visible = false
 layout_mode = 2
 tooltip_text = "Maximizes the total estimated sale value the party can carry."
 text = "Take All"
-metadata/shortcut_below = true
+metadata/button_key = "T"
 
 [node name="LeaveShop" type="Button" parent="Layout/Page/Body/Main/DialogueBounds/DialogueRows/DialogueBottom/Actions"]
 unique_name_in_owner = true
@@ -780,13 +806,14 @@ visible = false
 custom_minimum_size = Vector2(140, 40)
 layout_mode = 2
 text = "Leave shop"
-metadata/shortcut_below = true
+metadata/button_key = "L"
 
 [node name="Continue" type="Button" parent="Layout/Page/Body/Main/DialogueBounds/DialogueRows/DialogueBottom/Actions"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(164, 40)
 layout_mode = 2
-text = "Continue  [Enter]"
+text = "Continue"
+metadata/key_hint = "Enter"
 
 [node name="ServiceLog" type="MarginContainer" parent="Layout/Page"]
 unique_name_in_owner = true

@@ -25,6 +25,7 @@ offset_left = 190.0
 offset_top = 80.0
 offset_right = 636.0
 offset_bottom = 118.0
+metadata/button_key = "H"
 
 [node name="Explanation" type="Label" parent="."]
 autowrap_mode = 3
@@ -44,3 +45,4 @@ offset_left = 478.0
 offset_top = 278.0
 offset_right = 636.0
 offset_bottom = 318.0
+metadata/button_key = "E"

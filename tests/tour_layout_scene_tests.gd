@@ -198,8 +198,9 @@ func run_checks() -> void:
                     return fail("Exploration action %s precedes %s or leaves the window %s at %s: %s" %
                         [action, preceding, window, dimensions, bounds])
                 preceding = bounds
-            if (scene.get_node("%Menu") as Button).text != "Menu (Esc)":
-                return fail("Menu should show its Escape shortcut")
+            var menu_button: Button = scene.get_node("%Menu")
+            if menu_button.text != "Menu" or menu_button.tooltip_text.get_slice("\n", 0) != "Key: Esc":
+                return fail("Menu should show Escape in its tooltip")
             for name in ["Menu", "Continue", "Forward", "Right", "Inventory", "PartyList", "MapBounds"]:
                 if not window.encloses(rect(scene, name)):
                     return fail("%s leaves the window at %s (shopping %s)" % [name, dimensions, shopping])

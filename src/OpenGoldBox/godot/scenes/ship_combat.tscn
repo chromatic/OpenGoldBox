@@ -186,32 +186,38 @@ custom_minimum_size = Vector2(104, 30)
 theme_type_variation = &"ButtonText14"
 text = "Fire"
 metadata/i18n_context = "ship order"
+metadata/key_hint = "F"
 
 [node name="Target" type="Button" parent="Margin/Columns/Main/Orders/First"]
 custom_minimum_size = Vector2(104, 30)
 theme_type_variation = &"ButtonText14"
 text = "Target"
+metadata/key_hint = "T"
 
 [node name="Load" type="Button" parent="Margin/Columns/Main/Orders/First"]
 custom_minimum_size = Vector2(104, 30)
 theme_type_variation = &"ButtonText14"
 text = "Load"
 metadata/i18n_context = "ship order"
+metadata/key_hint = "L"
 
 [node name="JuryRig" type="Button" parent="Margin/Columns/Main/Orders/First"]
 custom_minimum_size = Vector2(104, 30)
 theme_type_variation = &"ButtonText14"
 text = "Jury rig"
+metadata/key_hint = "J"
 
 [node name="Quit" type="Button" parent="Margin/Columns/Main/Orders/First"]
 custom_minimum_size = Vector2(104, 30)
 theme_type_variation = &"ButtonText14"
 text = "Quit"
+metadata/key_hint = "Q"
 
 [node name="View" type="Button" parent="Margin/Columns/Main/Orders/First"]
 custom_minimum_size = Vector2(104, 30)
 theme_type_variation = &"ButtonText14"
 text = "View"
+metadata/key_hint = "V"
 
 [node name="Second" type="HBoxContainer" parent="Margin/Columns/Main/Orders"]
 theme_override_constants/separation = 6
@@ -221,43 +227,51 @@ custom_minimum_size = Vector2(104, 30)
 theme_type_variation = &"ButtonText14"
 text = "Close"
 metadata/i18n_context = "ship order"
+metadata/key_hint = "C"
 
 [node name="Withdraw" type="Button" parent="Margin/Columns/Main/Orders/Second"]
 custom_minimum_size = Vector2(104, 30)
 theme_type_variation = &"ButtonText14"
 text = "Withdraw"
+metadata/key_hint = "W"
 
 [node name="Ram" type="Button" parent="Margin/Columns/Main/Orders/Second"]
 custom_minimum_size = Vector2(104, 30)
 theme_type_variation = &"ButtonText14"
 text = "Ram"
+metadata/key_hint = "R"
 
 [node name="Board" type="Button" parent="Margin/Columns/Main/Orders/Second"]
 custom_minimum_size = Vector2(104, 30)
 theme_type_variation = &"ButtonText14"
 text = "Board"
+metadata/key_hint = "B"
 
 [node name="Command" type="Button" parent="Margin/Columns/Main/Orders/Second"]
 custom_minimum_size = Vector2(104, 30)
 theme_type_variation = &"ButtonText14"
 text = "Command"
 metadata/i18n_context = "ship order"
+metadata/key_hint = "C"
 
 [node name="Aid" type="Button" parent="Margin/Columns/Main/Orders/Second"]
 custom_minimum_size = Vector2(104, 30)
 theme_type_variation = &"ButtonText14"
 text = "Aid"
 metadata/i18n_context = "ship order"
+metadata/key_hint = "A"
 
 [node name="Boost" type="Button" parent="Margin/Columns/Main/Orders/Second"]
 custom_minimum_size = Vector2(124, 30)
 theme_type_variation = &"ButtonText14"
 text = "Boost engines"
+metadata/key_hint = "B"
 
 [node name="Sensors" type="Button" parent="Margin/Columns/Main/Orders/Second"]
 custom_minimum_size = Vector2(104, 30)
 theme_type_variation = &"ButtonText14"
 text = "Sensors"
+metadata/key_hint = "S"
 
 [node name="Choice" type="HBoxContainer" parent="Margin/Columns/Main"]
 custom_minimum_size = Vector2(0, 30)

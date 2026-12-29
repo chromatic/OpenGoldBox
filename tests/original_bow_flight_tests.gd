@@ -50,7 +50,7 @@ func check_flight() -> void:
     require(aim.visible and not aim.disabled,
         "An acting archer can open Aim Shot (visible %s, disabled %s): %s\n%s" % [
             aim.visible, aim.disabled, aim.tooltip_text, combat.get_node("%LogHeader").text])
-    require(aim.shortcut != null and aim.get_node("ShortcutHint").visible,
+    require(aim.shortcut != null and aim.tooltip_text.get_slice("\n", 0) == "Key: R",
         "Aim Shot shows its keyboard shortcut")
     for down in [true, false]:
         var key := aim.shortcut.events[0].duplicate() as InputEventKey

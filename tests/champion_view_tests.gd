@@ -65,6 +65,7 @@ func run_checks() -> void:
         for size in [Vector2i(1120, 800), Vector2i(1920, 1080)]:
             root.size = size; await settle(); await load_fixture()
             require(finish.visible and not finish.disabled and finish.text == ("Finish free move" if locale == "en" else "Terminar mov. libre"), "Existing End control offers Finish free move")
+            require(finish.tooltip_text.get_slice("\n", 0) == tr("Key: {binding}").format({"binding": "Esc"}), "Finish free move advertises Escape")
             require(current_scene.get_node("ActionChoices/Dash" if demo else "%ActionChoices/Dash").disabled, "Other actions wait")
             require(not current_scene.get_node("Save").visible and not current_scene.get_node("Load").visible, "No combat saving controls")
             await capture("movement-" + locale + "-" + str(size.x), root)
@@ -72,7 +73,8 @@ func run_checks() -> void:
             var hint: Label = current_scene.get_node("Prompt")
             require("10" in hint.text, "Arrow movement spends five feet of free allowance")
             await key(root, KEY_ESCAPE)
-            require(finish.text == ("End turn (Enter)" if locale == "en" else "Terminar turno (Intro)") and not finish.disabled, "Escape completes free move without ending turn")
+            require(finish.text == tr("End turn") and not finish.disabled, "Escape completes free move without ending turn")
+            require(finish.get_meta("key_hint") == "Enter", "The End turn shortcut is restored after a free move")
             await load_fixture()
             var point: Vector2
             if demo:
@@ -89,5 +91,5 @@ func run_checks() -> void:
             require("10" in hint.text, "Clicking a legal battlefield destination spends free movement")
             await load_fixture()
             finish.grab_focus(); await key(root, KEY_SPACE)
-            require(finish.text == ("End turn (Enter)" if locale == "en" else "Terminar turno (Intro)"), "Finish supports standard keyboard activation")
+            require(finish.text == tr("End turn"), "Finish supports standard keyboard activation")
     cleanup(); print("Champion controls passed"); quit()

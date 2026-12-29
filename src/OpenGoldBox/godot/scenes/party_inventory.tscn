@@ -53,14 +53,14 @@ theme_override_constants/separation = 8
 unique_name_in_owner = true
 layout_mode = 2
 text = "Equip selected"
-metadata/shortcut_mnemonic = "E"
+metadata/button_key = "E"
 
 [node name="Use" type="Button" parent="Margin/Rows/Header/Buttons"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 text = "Use"
-metadata/shortcut_mnemonic = "U"
+metadata/button_key = "U"
 
 [node name="UseMenu" type="PopupMenu" parent="Margin/Rows/Header/Buttons/Use"]
 unique_name_in_owner = true

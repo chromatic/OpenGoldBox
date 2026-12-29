@@ -1011,8 +1011,19 @@ func check_ua() -> void:
 	require(town.get_node("%Coordinates").text.begins_with("THE TEST HALL 3, 2 "), "A step takes the party east: " + town.get_node("%Coordinates").text)
 	# Opening the cure for a healthy party member must leave the weekly charge
 	# available until the player confirms. Exercise the actual Cast controls.
-	town.get_node("%Cast").pressed.emit()
+	var cast: Button = town.get_node("%Cast")
+	require(cast.text == "Cast" and cast.tooltip_text == "Key: M",
+		"Cast centers its action label and advertises its native key on hover")
+	var magic := InputEventKey.new()
+	magic.keycode = KEY_M
+	magic.pressed = true
+	root.push_input(magic, true)
+	await process_frame
+	var magic_up := magic.duplicate() as InputEventKey
+	magic_up.pressed = false
+	root.push_input(magic_up, true)
 	await settle()
+	require(town.get_node("CastPanel").visible, "M opens the exploration Cast panel")
 	var actions: OptionButton = town.get_node("CastPanel/%Action")
 	var cure := -1
 	for index in range(actions.item_count):

@@ -64,10 +64,14 @@ func run_checks() -> void:
     if start.x < 0 or town().get_node("%Forward").is_visible_in_tree():
         fail("The wilderness uses the pad and publishes its square")
         return
-    for direction in ["North", "Northeast", "East", "Southeast", "South", "Southwest", "West", "Northwest"]:
-        var button: Button = town().get_node("%Pad" + direction)
-        if not button.is_visible_in_tree() or button.disabled or not button.text.contains("Num"):
-            fail("The pad identifies the numpad key for " + direction)
+    for frame in range(4): await process_frame
+    for entry in [["North", 8], ["Northeast", 9], ["East", 6], ["Southeast", 3],
+            ["South", 2], ["Southwest", 1], ["West", 4], ["Northwest", 7]]:
+        var button: Button = town().get_node("%Pad" + entry[0])
+        var hint := button.tooltip_text.get_slice("\n", 0)
+        if not button.is_visible_in_tree() or button.disabled or button.text.contains("Num") or \
+                not hint.begins_with("Key: ") or not hint.ends_with("Numpad %d" % entry[1]):
+            fail("The %s pad shows its numpad key on hover: label %s, hint %s" % [entry[0], button.text, hint])
             return
 
     tap(KEY_KP_8)

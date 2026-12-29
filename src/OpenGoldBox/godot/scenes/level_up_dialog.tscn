@@ -126,6 +126,7 @@ offset_right = 372.0
 offset_bottom = 726.0
 visible = false
 text = "Back"
+metadata/button_key = "B"
 
 [node name="Title" type="Label" parent="."]
 theme_type_variation = &"LabelText24"
@@ -147,6 +148,7 @@ offset_left = 24.0
 offset_top = 97.0
 offset_right = 676.0
 offset_bottom = 133.0
+metadata/button_key = "C"
 
 [node name="HP" type="Label" parent="."]
 offset_left = 24.0
@@ -166,6 +168,7 @@ offset_left = 24.0
 offset_top = 231.0
 offset_right = 676.0
 offset_bottom = 269.0
+metadata/button_key = "F"
 
 [node name="AdvancementTrainingLabel" type="Label" parent="."]
 offset_left = 24.0
@@ -180,6 +183,7 @@ offset_top = 312.0
 offset_right = 676.0
 offset_bottom = 348.0
 visible = false
+metadata/button_key = "T"
 
 [node name="TrainingLayout" type="AnimationPlayer" parent="."]
 root_node = NodePath("..")
@@ -272,6 +276,7 @@ offset_top = 401.0
 offset_right = 676.0
 offset_bottom = 439.0
 visible = false
+metadata/button_key = "Y"
 
 [node name="Spell0" type="CheckBox" parent="."]
 offset_left = 24.0
@@ -325,6 +330,7 @@ offset_top = 686.0
 offset_right = 676.0
 offset_bottom = 726.0
 text = "Confirm"
+metadata/button_key = "N"
 
 [node name="LargeTextForm" type="Control" parent="."]
 script = ExtResource("large_text")

@@ -15,26 +15,37 @@
 
 ## Button shortcuts
 
-Use the key shown on the button. Existing single-key commands still apply.
-Other buttons use **Alt** plus a letter or digit, with **Alt+Shift** available
-when several actions share the same letters. Use **Option** for **Alt** on macOS.
-The game chooses from the words on the button and avoids duplicate shortcuts
-within the active window or overlay. A changed action can show a different key.
+Hover a button with a shortcut to see its current binding, such as
+**Key: M** on exploration’s **Cast** button. Buttons without a binding
+have no hover tooltip. A tooltip can also explain a cost or why its
+action is unavailable.
 
-| Screen | Buttons covered |
+Plain keys apply within the active screen, panel or modal. The same
+letter can have a different action in another context. Tab out of a text
+field before using a button shortcut. A disabled button cannot be activated
+by its shortcut.
+
+The audit kept bindings for frequent actions and gave dense lists,
+palettes and many individual settings the usual navigation keys. A
+recognized focused control can be activated with Enter or Space.
+
+| Screen or context | Frequent button shortcuts |
 | --- | --- |
-| Startup, setup and game selection | Main menu commands, game choices, folder and settings controls, and Back |
-| Character creation, roster and character record | Page navigation, option selectors, portraits, sheet controls, creation choices, load, save and final roster actions |
-| Exploration and town services | Movement, exploration commands, camp, wait, inn rest, shops, training, temples, loot and encounter choices |
-| Inventory and trade | Equipment, use, sell, Undo Last Sale, identification, item quantities, trade and dismiss actions |
-| Tactical and ship combat | Turn commands, targeting, equipment actions, Quick, zoom, and initiative, reaction and battle-result prompts |
-| Game menu and other dialogs | Save, load, Options, confirmation and close buttons in their own windows |
+| Startup menus | **C** Continue, **P** Pick game, **O** Options, **L** Load game, **D** Play with default party, **N** Create new party, **M** Main menu, **X** Exit. **B** goes Back in the game picker. |
+| First character-creation page | **G** Gender, **V** View party, **S** Start over, **B** Back, **N** Next. Enter a name before leaving the field to use these shortcuts. |
+| Character-creation attributes | **R** Roll or Roll again, **T** Store, **E** Restore. Original rules expose Store and Restore when applicable. |
+| Portrait and advancement dialogs | **P** Previous, **N** Next and **Esc** Close in the portrait picker. The level-up dialog uses **B** Back and **N** Confirm. Filters and grids remain accessible via Tab and arrows. |
+| Party roster | **C** Create character, **I** Inventory, **M** Modify character, **V** Level up, **A** Add from Pool of Radiance, **P** Character Pool, **S** Save, **L** Load and **B** Begin Adventuring, as available. |
+| Shops and loot | **A** Appraise, **D** Detect, **F** Shop filter, **L** Leave shop or Finish looting, **T** Take All, and **Enter** on the current service command. |
+| Exploration inventory | **E** Equip, **U** Unequip, **I** Identify, **C** Cast Identify, **A** Use, **S** Sell, **Z** Undo Last Sale, **D** Drop, **H** Halve, **J** Join, **T** Trade and **Esc** Close. Commands depend on the item and location. |
+| Character and combat inventory windows | **E** Equip or unequip the selected item and **U** Use it. **Esc** closes the window. |
+| Camp, inns and waiting | **R** Rest, **H** Wake time where offered, **W** Wait in Wait, and **Esc** Finish resting in Camp. |
+| Game menu, Options and art packs | **Esc** Return, **S** Save, **L** Load, **F5** Quick save, **F9** Quick load, **O** Options, **M** Exit to main menu, **X** Exit to desktop. Options uses **G** Gameplay and **I** Interface. |
+| Confirmation and selection dialogs | Keys are local to the dialog. Examples include **C** Confirm in combat choices, **E** Equip in Choose weapon hand and **L** Confirm load in Quick load. A cancel or close key applies only to its current dialog. |
 
-Modal shortcuts apply while that window is open. Contextual Alt shortcuts
-yield while a text field has focus, so typing keeps its usual key combinations.
-Tab out of the text field to use them. Disabled buttons do not execute.
-In Buck Rogers character creation, the combat icons show single-key shortcuts.
-The **+** and **−** keys adjust skills or specializations when their buttons have focus.
+In Buck Rogers character creation, the **combat icons** use letters and
+digits. Hover an icon to see its key. **+** and **−** adjust skills or
+specializations when their buttons have focus.
 
 ## Startup and character creation
 
@@ -70,6 +81,7 @@ The **+** and **−** keys adjust skills or specializations when their buttons h
 | Down or Numpad 2 | Turn around in place. |
 | Left / Right or Numpad 4 / 6 | Turn left / right. |
 | L | Look. |
+| T | Wait. |
 | S | Toggle Search. Each step searches the surroundings and takes ten extra minutes. |
 | C | Camp. |
 | M | Open **Cast / Use** when available. |
@@ -110,6 +122,14 @@ On the **Buck Rogers solar map**, **M** toggles Move mode when **Fly at once** i
 | Space | Use the chosen action, immediately for an untargeted action or on the selected creature for a targeted one. |
 | Z | Switch between spell slots 1 and 2. |
 | Enter | Continue past encounter text or end the acting character's turn. A focused command button or list takes precedence. |
+| C | Cast or open Spell options. |
+| R | Aim Shot when a ranged weapon is ready. |
+| F | Flee. |
+| G / L | Guard / Delay. |
+| N | Nick attack. |
+| E | Decline the offered reaction. |
+| J / W / S | Adrenaline Rush / Second Wind / Action Surge when offered. |
+| H | Stand up when prone. |
 | Q | Put the selected member on **Quick** so the computer plays their turns. |
 | Shift+Q | Put the whole party on **Quick**. |
 | M | Toggle spellcasting for party members on Quick. |
@@ -119,6 +139,13 @@ On the **Buck Rogers solar map**, **M** toggles Move mode when **Fly at once** i
 | Enter or Space on a focused party card | Select that member and center the battlefield on them. |
 | Top-row 1–8 | Select the character whose card stands at that place in the party list, counted from the top, and center the battlefield on them. |
 | Esc while moving | Finish free movement, or undo a normal move when **Undo move** is available. |
+
+Some simultaneous combat commands retain a modifier. **Shift+Q**
+distinguishes putting the whole party on Quick from **Q** for one member.
+**Shift+D**, **Shift+C**, **Shift+G** and **Shift+T** distinguish Dash,
+Cast cantrip, Use Bonus Action and Stabilize from their plain-key commands.
+**Shift+R** distinguishes taking a reaction from Aim Shot. Direction
+modifiers, global Ctrl commands and STING keep their established behavior.
 
 A fight opens on the first combatant to act. From then on the battlefield stays
 where you scroll it, whoever acts or moves, on Quick too. Zooming centers it on

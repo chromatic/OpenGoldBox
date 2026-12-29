@@ -46,12 +46,14 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(232, 52)
 text = "Browse"
 toggle_mode = true
+metadata/button_key = "B"
 
 [node name="Order" type="Button" parent="Frame/Tabs"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(245, 52)
 text = "Load order"
 toggle_mode = true
+metadata/button_key = "O"
 
 [node name="Hint" type="Label" parent="Frame/Tabs"]
 unique_name_in_owner = true
@@ -64,6 +66,7 @@ horizontal_alignment = 2
 unique_name_in_owner = true
 custom_minimum_size = Vector2(245, 52)
 text = "Refresh catalog"
+metadata/button_key = "R"
 
 [node name="Line" type="HSeparator" parent="Frame"]
 
@@ -113,6 +116,7 @@ text = "Move down"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(155, 52)
 text = "Disable"
+metadata/button_key = "D"
 
 [node name="Apart" type="Control" parent="Frame/Scroll/Body/List/Actions"]
 custom_minimum_size = Vector2(24, 0)
@@ -121,6 +125,7 @@ custom_minimum_size = Vector2(24, 0)
 unique_name_in_owner = true
 custom_minimum_size = Vector2(175, 52)
 text = "Uninstall"
+metadata/button_key = "U"
 
 [node name="DisabledTitle" type="Label" parent="Frame/Scroll/Body/List"]
 unique_name_in_owner = true
@@ -201,6 +206,7 @@ size_flags_vertical = 4
 unique_name_in_owner = true
 custom_minimum_size = Vector2(285, 52)
 text = "Download and install"
+metadata/button_key = "I"
 
 [node name="Lower" type="HSeparator" parent="Frame"]
 
@@ -223,11 +229,13 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 52)
 text = "Cancel"
 visible = false
+metadata/button_key = "C"
 
 [node name="Local" type="Button" parent="Frame/Footer"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(244, 52)
 text = "Add local pack…"
+metadata/button_key = "L"
 
 [node name="File" type="FileDialog" parent="."]
 unique_name_in_owner = true

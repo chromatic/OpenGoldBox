@@ -24,6 +24,7 @@ autowrap_mode = 3
 
 [node name="Mode" type="OptionButton" parent="Content"]
 layout_mode = 2
+metadata/button_key = "M"
 
 [node name="Duration" type="GridContainer" parent="Content"]
 layout_mode = 2
@@ -68,6 +69,7 @@ size_flags_horizontal = 3
 [node name="Hour" type="OptionButton" parent="Content/WakeTime"]
 layout_mode = 2
 custom_minimum_size = Vector2(116, 0)
+metadata/button_key = "H"
 
 [node name="Minute" type="SpinBox" parent="Content/WakeTime"]
 layout_mode = 2
@@ -95,3 +97,4 @@ custom_minimum_size = Vector2(116, 0)
 [node name="Confirm" type="Button" parent="Content/Actions"]
 layout_mode = 2
 custom_minimum_size = Vector2(116, 0)
+metadata/button_key = "R"

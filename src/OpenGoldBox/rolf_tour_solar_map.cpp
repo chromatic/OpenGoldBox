@@ -71,14 +71,14 @@ struct PadDirection
 };
 
 constexpr std::array<PadDirection, 8> pad{{
-    {"%PadNorth", ExplorationCommand::north, "↑", N_("↑ N\nNum 8"), N_("North")},
-    {"%PadNortheast", ExplorationCommand::northeast, "↗", N_("↗ NE\nNum 9"), N_("Northeast")},
-    {"%PadEast", ExplorationCommand::east, "→", N_("→ E\nNum 6"), N_("East")},
-    {"%PadSoutheast", ExplorationCommand::southeast, "↘", N_("↘ SE\nNum 3"), N_("Southeast")},
-    {"%PadSouth", ExplorationCommand::south, "↓", N_("↓ S\nNum 2"), N_("South")},
-    {"%PadSouthwest", ExplorationCommand::southwest, "↙", N_("↙ SW\nNum 1"), N_("Southwest")},
-    {"%PadWest", ExplorationCommand::west, "←", N_("← W\nNum 4"), N_("West")},
-    {"%PadNorthwest", ExplorationCommand::northwest, "↖", N_("↖ NW\nNum 7"), N_("Northwest")},
+    {"%PadNorth", ExplorationCommand::north, "↑", N_("↑ N"), N_("North")},
+    {"%PadNortheast", ExplorationCommand::northeast, "↗", N_("↗ NE"), N_("Northeast")},
+    {"%PadEast", ExplorationCommand::east, "→", N_("→ E"), N_("East")},
+    {"%PadSoutheast", ExplorationCommand::southeast, "↘", N_("↘ SE"), N_("Southeast")},
+    {"%PadSouth", ExplorationCommand::south, "↓", N_("↓ S"), N_("South")},
+    {"%PadSouthwest", ExplorationCommand::southwest, "↙", N_("↙ SW"), N_("Southwest")},
+    {"%PadWest", ExplorationCommand::west, "←", N_("← W"), N_("West")},
+    {"%PadNorthwest", ExplorationCommand::northwest, "↖", N_("↖ NW"), N_("Northwest")},
 }};
 
 // The step toward a cell from the rocket's: the eight ways by the larger
@@ -394,7 +394,7 @@ void RolfTourView::show_solar_map(const TourSnapshot &s, bool reading)
     auto &move = required_node<Button>(*this, "%RocketMove");
     move.set_visible(!at_once);
     move.set_disabled(!completed);
-    move.set_text(i18n::text(rocket_move_mode_ ? N_("Done [M]") : N_("Move [M]")));
+    move.set_text(i18n::text(rocket_move_mode_ ? N_("Done") : N_("Move")));
     required_node<Button>(*this, "%RocketView").set_disabled(!completed);
     required_node<Button>(*this, "%RocketChange").set_disabled(!completed);
     required_node<Label>(*this, "%Movement")

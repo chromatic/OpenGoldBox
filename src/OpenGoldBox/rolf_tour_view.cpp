@@ -1739,7 +1739,7 @@ void RolfTourView::refresh_inventory()
     // As in the original, only a shop identifies items, and it takes any item.
     auto &identify = required_node<Button>(*this, "InventoryPanel/%Identify");
     identify.set_text(i18n::format(
-        "ID ({fee}) [I]", {{"fee", shop_amount(*campaign_, campaign_->identification_fee())}}));
+        "ID ({fee})", {{"fee", shop_amount(*campaign_, campaign_->identification_fee())}}));
     identify.set_visible(session_ && session_->snapshot().phase == TourPhase::shopping);
     identify.set_disabled(!items->get_item_count());
     // Any shop buys any item but a cursed one, and any item but a cursed one
@@ -2863,8 +2863,8 @@ void RolfTourView::respond_to_input(const Ref<InputEvent> &event)
         get_viewport()->set_input_as_handled();
         return;
     }
-    // Contextual button shortcuts use Alt. Leave them for Godot's button input.
-    if (key->is_alt_pressed())
+    // Modified application commands have their own handler.
+    if (key->is_alt_pressed() || key->is_ctrl_pressed() || key->is_meta_pressed())
     {
         return;
     }
@@ -3898,11 +3898,11 @@ void RolfTourView::refresh()
                       (!waiting && !shopping && !answer) ||
                       (combat_loot && (!loot_available || loot_search_)));
     required_node<Button>(*this, "%Continue")
-        .set_text(i18n::text(treasure   ? N_("Take [Enter]")
-                             : shopping ? N_("Buy [Enter]")
-                             : multiple ? N_("Choose [Enter]")
-                             : answer   ? N_("Submit [Enter]")
-                                        : N_("Continue [Enter]")));
+        .set_text(i18n::text(treasure   ? N_("Take")
+                             : shopping ? N_("Buy")
+                             : multiple ? N_("Choose")
+                             : answer   ? N_("Submit")
+                                        : N_("Continue")));
     required_node<Button>(*this, "%Continue").set_visible(!completed);
     auto &progress = required_node<Label>(*this, "%Progress");
     progress.set_visible(!combat_loot);

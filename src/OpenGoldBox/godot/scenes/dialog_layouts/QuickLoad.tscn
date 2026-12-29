@@ -23,6 +23,7 @@ offset_top = 130.0
 offset_right = 292.0
 offset_bottom = 174.0
 text = "Confirm load"
+metadata/button_key = "L"
 
 [node name="Cancel" type="Button" parent="."]
 offset_left = 308.0

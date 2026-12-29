@@ -34,12 +34,14 @@ offset_left = 284.0
 offset_top = 236.0
 offset_right = 434.0
 offset_bottom = 276.0
+metadata/key_hint = "Esc"
 
 [node name="Use" type="Button" parent="."]
 offset_left = 446.0
 offset_top = 236.0
 offset_right = 616.0
 offset_bottom = 276.0
+metadata/button_key = "U"
 
 [node name="Layout" type="Node" parent="."]
 script = ExtResource("1_layout")
