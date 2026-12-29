@@ -477,6 +477,7 @@ func check_shop(x: int, y: int, party: String) -> void:
 	check_shop_layout(record, stock)
 	if Vector2i(x, y) == Vector2i(11, 12):
 		await check_fixed_shop_layout()
+		await check_armor_swap(stock)
 	if not checked_units and not stock.is_empty():
 		await check_shop_units()
 	await check_filter(stock)
@@ -530,6 +531,56 @@ func check_shop(x: int, y: int, party: String) -> void:
 	if not checked_landmark_reload and not record.is_empty():
 		checked_landmark_reload = true
 		await check_landmark_survives_reload(x, y, record)
+
+func check_armor_swap(stock: Array) -> void:
+	EXPLORATION_INPUT.tap(root, KEY_1)
+	await settle()
+	var names := ["Leather Armor", "Plate Mail"]
+	var entries: Array[int] = []
+	for name in names:
+		var entry := stock.find_custom(func(item: String) -> bool: return item.begins_with(name + " / "))
+		if entry < 0:
+			bug("the armory does not offer both test suits", str(stock))
+			return
+		entries.append(entry)
+	var menu := node("GameMenu")
+	var auto_equip: OptionButton = menu.get_node("Options/Gameplay/Scroll/Page/Choices/AutoEquip")
+	var previous := auto_equip.selected
+	# Start with both purchases in the pack so the Equip button makes each change.
+	auto_equip.select(1)
+	auto_equip.item_selected.emit(1)
+	menu.emit_signal("closed")
+	await settle()
+	for entry in entries:
+		await buy(entry, stock[entry], true)
+	EXPLORATION_INPUT.tap(root, KEY_I)
+	await settle()
+	var items: ItemList = town().get_node("InventoryPanel/%Items")
+	var ac: Label = town().get_node("%PartyList/Rows/Member0/ArmorClass")
+	var count := items.item_count
+	for name in names:
+		var columns: Array = items.get("_rows")
+		var row := columns.find_custom(func(line: PackedStringArray) -> bool: return line[0].begins_with(name))
+		if row < 0:
+			bug("the fighter is missing a purchased suit", name)
+			break
+		items.select(row)
+		items.item_selected.emit(row)
+		await press("CampaignTown/InventoryPanel/%Equip")
+		columns = items.get("_rows")
+		if columns[row][2] != "Equipped":
+			bug("the SRD fighter does not equip the selected suit", name)
+		if name == "Plate Mail":
+			if items.item_count != count or not columns.any(
+					func(line: PackedStringArray) -> bool: return line[0].begins_with("Leather Armor") and line[2] == "Not equipped"):
+				bug("Equip does not replace the suit the SRD fighter is wearing", str(columns))
+			if ac.text != "AC 18":
+				bug("the SRD fighter does not get Plate Mail's Armor Class", ac.text)
+	await press("CampaignTown/InventoryPanel/%Close")
+	auto_equip.select(previous)
+	auto_equip.item_selected.emit(previous)
+	menu.emit_signal("closed")
+	await settle()
 
 func check_shop_inventory_shortcut() -> void:
 	var previous: String = buyer()[0]

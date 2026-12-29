@@ -380,13 +380,23 @@ void campaign()
         party.restore(std::move(state));
         party.equip(id, item);
         const auto before = encode_campaign(party, nullptr, "armor");
-        rejects(
-            [&]
-            {
-                party.equip(id, other);
-            });
+        if (e.category == "shield")
+        {
+            rejects(
+                [&]
+                {
+                    party.equip(id, other);
+                });
+        }
+        else
+        {
+            party.equip(id, other);
+            check(party.member(id).equipped == std::vector{other},
+                  "The second armor replaces the first in the same slot");
+            party.equip(id, item);
+        }
         check(encode_campaign(party, nullptr, "armor") == before,
-              "Second armor/shield rejects without changing equipment, wounds, resources or time");
+              "Changing armor or refusing a second shield preserves wounds, resources and time");
         CampaignParty restored(module());
         restored.restore(
             decode_campaign(before, *srd5::character_rules(), *rules, "armor", nullptr).party);

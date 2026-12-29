@@ -669,6 +669,23 @@ void write_shop_trade_fixture(const std::filesystem::path &folder,
     auto sword = filler;
     sword.stored.stored_name = "Long Sword";
     party.take_item(donor, sword);
+    const auto take_armor = [&](std::uint8_t type, const char *name, bool cursed)
+    {
+        por::Equipment armor;
+        armor.stored.type = type;
+        armor.stored.stored_name = name;
+        armor.stored.weight = 10;
+        armor.stored.stack_size = 1;
+        armor.stored.cursed_raw = cursed ? 1 : 0;
+        armor.stored.write_item_fields();
+        armor.base = world.resources()->item_templates.at(type);
+        party.take_item(donor, armor);
+        return party.member(donor).character.inventory().items().back().id;
+    };
+    const auto leather = take_armor(50, "Leather Armor", false);
+    take_armor(55, "Chain Mail", false);
+    take_armor(58, "Plate Mail", true);
+    party.equip(donor, leather, rules::EquipmentOperation::equip);
     for (unsigned index = 0; index < 16; ++index)
     {
         party.take_item(full_pack, filler);

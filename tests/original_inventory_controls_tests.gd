@@ -179,6 +179,36 @@ func check_shop_trade(town: Node, rows: Node) -> void:
         if not enabled:
             await trade_bracers(panel, items, bracers, 0)
         await press(panel.get_node("%Close"))
+    await check_armor_swap(panel, items, rows.get_node("Member0"))
+
+func check_armor_swap(panel: Control, items: ItemList, fighter: Button) -> void:
+    fighter.emit_signal("inventory_requested")
+    await settle()
+    var suits: Array[int] = []
+    var columns: Array = items.get("_rows")
+    for name in ["Leather Armor", "Chain Mail", "Plate Mail"]:
+        var row := columns.find_custom(func(entry: PackedStringArray) -> bool: return entry[0].begins_with(name))
+        require(row >= 0, "The Original Rules inventory has " + name)
+        suits.append(row)
+    var count := items.item_count
+    var armor_class: Label = fighter.get_node("ArmorClass")
+    var leather_ac := int(armor_class.text.trim_prefix("AC "))
+    require(columns[suits[0]][2] == "Equipped", "The fighter starts with leather readied")
+    for row in [suits[1], suits[2], suits[0]]:
+        items.select(row)
+        items.item_selected.emit(row)
+        await press(panel.get_node("%Equip"))
+        require(items.item_count == count, "An armor swap keeps every suit in the pack")
+        columns = items.get("_rows")
+        var equipped := suits[1] if row == suits[1] else suits[2]
+        for suit in suits:
+            require(columns[suit][2] == ("Equipped" if suit == equipped else "Not equipped"),
+                "Equip changes just the worn suit, and a blocked change keeps the cursed plate")
+        require(int(armor_class.text.trim_prefix("AC ")) == leather_ac - (3 if row == suits[1] else 5),
+            "The fighter's Armor Class reflects the readied suit: " + armor_class.text)
+    require(panel.get_node("%Status").text.contains("Already using another item there"),
+        "A blocked swap explains that the current suit still occupies the armor slot")
+    await press(panel.get_node("%Close"))
 
 func bracers_row(items: ItemList) -> int:
     var rows: Array = items.get("_rows")

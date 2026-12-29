@@ -4185,14 +4185,16 @@ class Module final : public RulesModule, public RestResourceRules
         }
         else
         {
+            const bool replaces_slot =
+                operation == EquipmentOperation::equip &&
+                (slot == EquipmentSlot::weapon || slot == EquipmentSlot::armor);
             for (unsigned i = 0; i < candidates.size(); ++i)
             {
                 if (operation == EquipmentOperation::unequip && i == selected)
                 {
                     continue;
                 }
-                if (operation == EquipmentOperation::equip && slot == EquipmentSlot::weapon &&
-                    i != selected && equipment_info(candidates[i]).slot == EquipmentSlot::weapon)
+                if (replaces_slot && i != selected && equipment_info(candidates[i]).slot == slot)
                 {
                     continue;
                 }
