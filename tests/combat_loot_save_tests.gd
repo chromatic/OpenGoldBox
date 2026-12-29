@@ -5,6 +5,7 @@ const AFTER = "After taking loot"
 const MIXED = "Mixed loot fixture"
 const LIGHT = "Light loot fixture"
 const RANKS = "Both ranks loot fixture"
+const REBALANCED = "Rebalanced wizard loot fixture"
 const WITH_DIALOGUE = "Saved exploration dialogue"
 const SAVED_PASSAGE = "The watchman points toward the gate."
 
@@ -162,13 +163,34 @@ func check_take_all_both_ranks(strict: bool) -> void:
                 "Member %d received %d daggers and %d scrolls" % [slot + 1, daggers, scrolls])
         await press("CampaignTown/InventoryPanel/%Close")
 
+func check_rebalanced_wizard() -> void:
+    await reload_loot(REBALANCED)
+    var loot: Tree = town().get_node("%LootItems")
+    require(loot.call("item_count") == 4, "The wizard balance fixture has four items")
+    await press("CampaignTown/%TakeAll")
+    await complete_take_all()
+    require(loot.call("item_count") == 1 and count_rows(loot, "Oversized crate") == 1,
+            "The same three valuable parcels are taken")
+    var wizard := town().get_node("%PartyList/Rows/Member2")
+    require(wizard.is_visible_in_tree(), "The rear-rank wizard participates in looting")
+    wizard.emit_signal("inventory_requested")
+    await settle()
+    var panel := town().get_node("InventoryPanel")
+    var items: ItemList = panel.get_node("%Items")
+    var received := false
+    for row: PackedStringArray in items.get("_rows"):
+        received = received or row[0].begins_with("Small parcel x1")
+    require(panel.visible and received, "Repacking gives the rear-rank wizard an actual item")
+    await press("CampaignTown/InventoryPanel/%Close")
+
+
 func run_checks() -> void:
     require(not fixture.is_empty(), "--slums-fixture required")
     var mixed := mixed_loot_fixture()
     require(FileAccess.file_exists(mixed), "--mixed-loot-fixture required")
     var path := slot_path(SLOT)
     DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-    for slot in [SLOT, BEFORE, AFTER, MIXED, LIGHT, RANKS, WITH_DIALOGUE, "Quick save"]:
+    for slot in [SLOT, BEFORE, AFTER, MIXED, LIGHT, RANKS, REBALANCED, WITH_DIALOGUE, "Quick save"]:
         for suffix in ["", ".bak"]:
             var saved: String = slot_path(slot) + suffix
             originals[saved] = FileAccess.get_file_as_bytes(saved) if FileAccess.file_exists(saved) else null
@@ -188,6 +210,9 @@ func run_checks() -> void:
     var ranks := mixed.get_base_dir().path_join("orcs-rank-loot.ogs")
     require(DirAccess.copy_absolute(ranks, slot_path(RANKS)) == OK,
             "Load the fixture where the rear rank has carrying capacity")
+    var rebalanced := mixed.get_base_dir().path_join("orcs-rebalanced-loot.ogs")
+    require(DirAccess.copy_absolute(rebalanced, slot_path(REBALANCED)) == OK,
+            "Load the rebalanced wizard loot fixture")
     var dialogue_fixture := fixture.get_base_dir().path_join("orcs-with-dialogue.ogs")
     require(FileAccess.file_exists(dialogue_fixture), "The saved-dialogue fixture is required")
     file = FileAccess.open(slot_path(WITH_DIALOGUE), FileAccess.WRITE)
@@ -290,6 +315,7 @@ func run_checks() -> void:
     await check_take_all(true, total)
     await check_take_all_both_ranks(false)
     await check_take_all_both_ranks(true)
+    await check_rebalanced_wizard()
     restore_files()
     print("Loot save UI passed")
     quit(0)

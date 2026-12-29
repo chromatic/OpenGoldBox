@@ -301,6 +301,25 @@ void evens_out_the_loads()
           "A loaded character gets no loot while others have room");
 }
 
+void repacks_when_local_swaps_get_stuck()
+{
+    const std::vector<LootCarrier> carriers{{16, 15, 4}, {18, 15, 2}, {9, 15, 11}};
+    const std::vector<LootCandidate> items{{12, 120, 0b111, false},
+                                           {9, 90, 0b111, false},
+                                           {8, 80, 0b111, false},
+                                           {21, 1, 0b111, false}};
+    const auto taken = assign_loot(items, carriers, false);
+    check(taken.size() == 3 && std::ranges::any_of(taken,
+                                                   [](const auto &pickup)
+                                                   {
+                                                       return pickup.item == 2 &&
+                                                              pickup.carrier == 2;
+                                                   }),
+          "Repacking the same valuable items uses the third carrier");
+    check(spread(loads_after(items, carriers, taken)) < 40.0,
+          "The new assignment improves on the old 40-point spread");
+}
+
 void balance_keeps_the_priorities()
 {
     // Only the second character can use the plate mail, heavy as it is.
@@ -401,6 +420,7 @@ int main()
         over_capacity_pile();
         individually_uncollectable_loot();
         evens_out_the_loads();
+        repacks_when_local_swaps_get_stuck();
         balance_keeps_the_priorities();
         balance_asks_the_packs();
         cancelled_packing_search();

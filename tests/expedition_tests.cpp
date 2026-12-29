@@ -7814,6 +7814,56 @@ void write_rank_loot_fixture(const std::filesystem::path &folder,
                         encode_campaign(*party, &town, campaign_asset_identity(directory)));
 }
 
+void write_rebalanced_loot_fixture(const std::filesystem::path &folder,
+                                   const std::filesystem::path &directory)
+{
+    auto [party, town] = load_expedition(folder / "orcs-light-loot.ogs", directory);
+    const auto original_spoils = town.plan_treasure_pickup(false)(nullptr);
+    check(town.collect_treasure(town.snapshot().continue_ticket, original_spoils) > 0 &&
+              town.treasure_pile().empty(),
+          "Start with an open post-combat loot dialog");
+    const auto original_slots = party->state().slots;
+    for (const auto id : original_slots)
+    {
+        if (id)
+        {
+            party->remove(id);
+        }
+    }
+    std::array<MemberId, 3> wizards{};
+    for (auto &wizard : wizards)
+    {
+        wizard = party->add_pc(knock_wizard());
+    }
+    const auto unit = party->carrying_capacity(wizards.front()) / 2U;
+    const auto parcel = [unit](std::string name, unsigned weight, std::uint16_t value)
+    {
+        por::Equipment item;
+        item.stored.type = 250;
+        item.stored.stored_name = std::move(name);
+        item.stored.weight = static_cast<std::uint16_t>(weight * unit);
+        item.stored.value = value;
+        item.stored.name_components[1] = 0xa2;
+        item.stored.hidden_name_words = 2;
+        item.stored.write_item_fields();
+        return item;
+    };
+    // Each capacity is 20 units. The old allocation gave 12 to the first
+    // wizard and 9 + 8 to the second, leaving the third out. No move or pair
+    // swap improved the shares, but fitting 9 / 12 / 8 gives a better result.
+    static constexpr std::array<unsigned, 3> held{4, 2, 11};
+    for (std::size_t i = 0; i < wizards.size(); ++i)
+    {
+        party->take_item(wizards[i], parcel("Starting supplies", held[i], 1));
+    }
+    opengold::test::TourAccess::add_pile_item(town, parcel("Large parcel", 12, 120));
+    opengold::test::TourAccess::add_pile_item(town, parcel("Medium parcel", 9, 90));
+    opengold::test::TourAccess::add_pile_item(town, parcel("Small parcel", 8, 80));
+    opengold::test::TourAccess::add_pile_item(town, parcel("Oversized crate", 21, 1));
+    write_campaign_file(folder / "orcs-rebalanced-loot.ogs",
+                        encode_campaign(*party, &town, campaign_asset_identity(directory)));
+}
+
 void write_loot_fixture(const std::filesystem::path &folder, const std::filesystem::path &directory)
 {
     auto [party, town] = load_expedition(folder / "orcs-strong.ogs", directory);
@@ -7904,6 +7954,7 @@ void write_loot_fixture(const std::filesystem::path &folder, const std::filesyst
     write_campaign_file(folder / "orcs-mixed-loot.ogs",
                         encode_campaign(*party, &town, campaign_asset_identity(directory)));
     write_rank_loot_fixture(folder, directory);
+    write_rebalanced_loot_fixture(folder, directory);
 }
 
 // Saves for tests/playtest_slums.gd: the party in the Slums beside the

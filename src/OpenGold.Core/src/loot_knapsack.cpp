@@ -136,9 +136,7 @@ class LootSearch
         return refused == pickups.end();
     }
 
-    // Hands the chosen items round until no move of one item and no swap of
-    // two makes the loads more even. Each step evens them out, so this ends.
-    std::vector<LootPlacement> balanced(std::vector<LootPlacement> pickups) const
+    std::vector<Load> starting_loads() const
     {
         std::vector<Load> loads;
         loads.reserve(remaining_.size());
@@ -147,11 +145,81 @@ class LootSearch
             loads.push_back(
                 {space.carried, std::uint64_t{space.carried} + space.weight, space.pack_slots});
         }
-        for (const auto &pickup : pickups)
+        return loads;
+    }
+
+    // Squared load divided by capacity, using the load share in basis points
+    // to compare two assignments deterministically without rounding to pounds.
+    static std::uint64_t imbalance(const std::vector<Load> &loads)
+    {
+        std::uint64_t score = 0;
+        for (const auto &load : loads)
         {
-            loads[pickup.carrier].carried += items_[pickup.item].weight;
-            --loads[pickup.carrier].pack_slots;
+            if (load.limit)
+            {
+                score += load.carried * (10'000 * load.carried / load.limit);
+            }
         }
+        return score;
+    }
+
+    // A single move or pair swap can get stuck if several pieces must move
+    // together. Try packing the same choices heaviest first into the lightest
+    // feasible load shares. Keep the incumbent if any item cannot be placed
+    // or the complete reassignment gives a worse balance.
+    bool repack_for_balance(std::vector<LootPlacement> &pickups, std::vector<Load> &loads) const
+    {
+        auto alternate = pickups;
+        auto alternate_loads = starting_loads();
+        std::ranges::stable_sort(alternate,
+                                 [this](auto left, auto right)
+                                 {
+                                     return items_[left.item].weight > items_[right.item].weight;
+                                 });
+        for (auto &pickup : alternate)
+        {
+            if (stop_requested())
+            {
+                return false;
+            }
+            const auto weight = items_[pickup.item].weight;
+            auto best = alternate_loads.size();
+            for (std::size_t carrier = 0; carrier < alternate_loads.size(); ++carrier)
+            {
+                const auto &load = alternate_loads[carrier];
+                if (!load.limit || !load.pack_slots || load.carried + weight > load.limit ||
+                    !keeps_match(pickup, carrier))
+                {
+                    continue;
+                }
+                if (best == alternate_loads.size() ||
+                    (load.carried + weight) * alternate_loads[best].limit <
+                        (alternate_loads[best].carried + weight) * load.limit)
+                {
+                    best = carrier;
+                }
+            }
+            if (best == alternate_loads.size())
+            {
+                return false;
+            }
+            pickup.carrier = best;
+            alternate_loads[best].carried += weight;
+            --alternate_loads[best].pack_slots;
+        }
+        if (imbalance(alternate_loads) >= imbalance(loads))
+        {
+            return false;
+        }
+        pickups = std::move(alternate);
+        loads = std::move(alternate_loads);
+        return true;
+    }
+
+    // Hands the chosen items round until no move of one item and no swap of
+    // two makes the loads more even. Each step evens them out, so this ends.
+    void refine_balance(std::vector<LootPlacement> &pickups, std::vector<Load> &loads) const
+    {
         bool changed = true;
         while (changed)
         {
@@ -160,14 +228,31 @@ class LootSearch
             {
                 if (stop_requested())
                 {
-                    return {};
+                    return;
                 }
                 const bool moved = move_to_even(pickups, index, loads);
                 const bool swapped = swap_to_even(pickups, index, loads);
                 changed = changed || moved || swapped;
             }
         }
-        return pickups;
+    }
+
+    std::vector<LootPlacement> balanced(std::vector<LootPlacement> pickups) const
+    {
+        auto loads = starting_loads();
+        for (const auto &pickup : pickups)
+        {
+            loads[pickup.carrier].carried += items_[pickup.item].weight;
+            --loads[pickup.carrier].pack_slots;
+        }
+        refine_balance(pickups, loads);
+        // Pack rules such as native stack merging are stateful and already
+        // checked by the ordinary reassignment pass.
+        if (!packing_ && repack_for_balance(pickups, loads))
+        {
+            refine_balance(pickups, loads);
+        }
+        return stop_requested() ? std::vector<LootPlacement>{} : std::move(pickups);
     }
 
     bool move_to_even(std::vector<LootPlacement> &pickups, std::size_t index,
