@@ -32,15 +32,24 @@ var _drop_edge := 0
 var _name_label: Label
 var _armor_class: Label
 var _text: Label
+var _weapon: Label
+var _gear_separator: Label
+var _armor: Label
 var _status: Label
 
 
 func _ready() -> void:
     _name_label = _add_label("Name")
-    _name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    _name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
     _armor_class = _add_label("ArmorClass")
     _text = _add_label("Detail")
-    _text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    _text.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+    _weapon = _add_label("Weapon")
+    _weapon.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+    _gear_separator = _add_label("GearSeparator")
+    _gear_separator.text = "  ·  "
+    _armor = _add_label("Armor")
+    _armor.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
     _status = _add_label("Status")
     _status.theme_type_variation = &"PartyStatus"
     _status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -65,7 +74,7 @@ func _add_label(label_name: String) -> Label:
 
 
 # The card's facts (presentation::party_card), with what only the screen
-# knows: selected, leader, hostile, acting, quick.
+# knows: selected, leader, hostile, acting.
 func show_member(card: Dictionary) -> void:
     _card = card
     mark_selected(card.get("selected", false))
@@ -99,8 +108,7 @@ func _title() -> String:
     var title: String = _card.get("name", "")
     if _card.get("leader", false):
         title = "★ " + title
-    var acting: String = _card.get("acting", "")
-    return title if acting.is_empty() else title + "  ·  " + acting
+    return title
 
 
 func format_card() -> void:
@@ -110,14 +118,15 @@ func format_card() -> void:
     var font := FontVariation.new()
     font.base_font = get_theme_font("font")
     font.spacing_bottom = roundi(line_height() - font.base_font.get_height(font_size))
-    for label: Label in [_name_label, _armor_class, _text]:
+    for label: Label in [_name_label, _armor_class, _text, _weapon, _gear_separator, _armor]:
         label.add_theme_font_override("font", font)
         label.add_theme_font_size_override("font_size", font_size)
         label.add_theme_constant_override("line_spacing", 0)
     _name_label.add_theme_color_override("font_color", _name_color())
     _name_label.text = _title()
     _armor_class.text = _card.get("armor_class", "")
-    _text.add_theme_color_override("font_color", get_theme_color("combat_detail", "OpenGoldPalette"))
+    for label: Label in [_text, _weapon, _gear_separator, _armor]:
+        label.add_theme_color_override("font_color", get_theme_color("combat_detail", "OpenGoldPalette"))
     _status.add_theme_color_override("font_color", get_theme_color("score_negative", "OpenGoldPalette"))
     _layout_card()
 
@@ -125,19 +134,9 @@ func format_card() -> void:
 func _name_color() -> Color:
     if _card.get("hostile", false):
         return get_theme_color("hostile", "OpenGoldPalette")
-    if _card.get("leader", false) or not String(_card.get("acting", "")).is_empty():
+    if _card.get("leader", false) or _card.get("acting", false):
         return get_theme_color("gold", "OpenGoldPalette")
     return get_theme_color("combat_name", "OpenGoldPalette")
-
-
-# Quick mode, race and class, weapon and armor.
-func _lines() -> String:
-    var lines := PackedStringArray()
-    if _card.get("quick", false):
-        lines.append(_card["quick_text"])
-    lines.append(_card.get("identity", ""))
-    lines.append(_card.get("gear", ""))
-    return "\n".join(lines)
 
 
 # As many whole names as fit, then an ellipsis for the rest. A first name too
@@ -188,6 +187,34 @@ func compact_width() -> float:
         HEALTH_GAP + HEALTH_WIDTH + PORTRAIT_GAP + 7.5 * get_theme_font_size("font_size"))
 
 
+# Show both items on the third line. On a narrow card, give the space to
+# the item names and trim each independently.
+func _layout_equipment(width: float, origin: Vector2, height: float) -> void:
+    var weapon: String = _card.get("weapon", "")
+    var armor: String = _card.get("armor", "")
+    _gear_separator.visible = not weapon.is_empty() and not armor.is_empty()
+    var separator := _gear_separator.get_minimum_size().x if _gear_separator.visible else 0.0
+    var available := maxf(0.0, width - separator)
+    var font := _weapon.get_theme_font("font")
+    var font_size := _weapon.get_theme_font_size("font_size")
+    _weapon.text = tr("Weapon: {weapon}").format({"weapon": weapon}) if not weapon.is_empty() else ""
+    _armor.text = tr("Armor: {armor}").format({"armor": armor}) if not armor.is_empty() else ""
+    var weapon_width := ceilf(font.get_string_size(_weapon.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
+    var armor_width := ceilf(font.get_string_size(_armor.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
+    if weapon_width + armor_width > available:
+        _weapon.text = weapon
+        _armor.text = armor
+        weapon_width = ceilf(font.get_string_size(weapon, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
+        armor_width = ceilf(font.get_string_size(armor, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
+    var weapon_space := minf(weapon_width, maxf(available * 0.5, available - armor_width))
+    _weapon.position = origin
+    _weapon.size = Vector2(weapon_space, height)
+    _gear_separator.position = origin + Vector2(weapon_space, 0)
+    _gear_separator.size = Vector2(separator, height)
+    _armor.position = origin + Vector2(weapon_space + separator, 0)
+    _armor.size = Vector2(available - weapon_space, height)
+
+
 func _layout_card() -> void:
     if not is_instance_valid(_text):
         return
@@ -223,14 +250,16 @@ func _layout_card() -> void:
         else:
             arrow.position = Vector2(left, top + heading_height)
             heading_height += arrow.size.y
-    _text.text = _lines()
+    _text.text = _card.get("identity", "")
     _text.position = Vector2(left, top + heading_height)
     _text.size.x = maxf(1, right - left)
     _text.size.y = _text.get_minimum_size().y
+    var equipment_top := _text.get_rect().end.y
+    _layout_equipment(_text.size.x, Vector2(left, equipment_top), _text.size.y)
     _status.text = _status_line(_text.size.x)
     var status_height := _status.get_theme_font("font").get_height(_status.get_theme_font_size("font_size"))
     _status.size = Vector2(_text.size.x, status_height)
-    _status.position = Vector2(left, maxf(_text.get_rect().end.y, portrait.end.y - status_height))
+    _status.position = Vector2(left, maxf(equipment_top + _text.size.y, portrait.end.y - status_height))
     custom_minimum_size.y = ceilf(_status.get_rect().end.y + style.get_margin(SIDE_BOTTOM))
     queue_redraw()
 

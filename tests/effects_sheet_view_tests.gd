@@ -174,7 +174,7 @@ func check_roster(context: String) -> void:
     for slot in range(4):
         var card: Button = roster().call("card_at", slot)
         require(card.get_script() == member(slot).get_script(), context + ": one card on both screens")
-        for fact in ["name", "identity", "armor_class", "gear", "hp", "maximum", "status", "vitals", "leader"]:
+        for fact in ["name", "identity", "armor_class", "weapon", "armor", "hp", "maximum", "status", "vitals", "leader"]:
             require(card.get("_card")[fact] == member(slot).get("_card")[fact], "%s: member %d has the same %s" % [context, slot, fact])
         require(picture(card) == picture(member(slot)), "%s: member %d has the same portrait" % [context, slot])
         var row := roster().get_item_rect(slot)

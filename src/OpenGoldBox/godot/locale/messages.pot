@@ -865,7 +865,7 @@ msgstr ""
 msgid "A year is also added for every 360 days of the adventure."
 msgstr ""
 
-#: src/OpenGoldBox/combat_view.cpp:4635 src/OpenGoldBox/party_card.cpp:151
+#: src/OpenGoldBox/combat_view.cpp:4635 src/OpenGoldBox/party_card.cpp:150
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "AC {ac}"
 msgstr ""
@@ -973,10 +973,6 @@ msgstr ""
 
 #: src/OpenGoldBox/godot/scenes/combat_demo.tscn:512
 msgid "Act later in the current round (L)."
-msgstr ""
-
-#: src/OpenGoldBox/combat_view.cpp:5449
-msgid "Acting"
 msgstr ""
 
 #: src/OpenGoldBox/godot/scenes/character_creation.tscn:2789 src/OpenGoldBox/godot/scenes/character_creation.tscn:497
@@ -1742,7 +1738,7 @@ msgstr ""
 msgid "Armor training"
 msgstr ""
 
-#: src/OpenGoldBox/party_card.cpp:156
+#: src/OpenGoldBox/godot/scenes/party_member_row.gd:201
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Armor: {armor}"
 msgstr ""
@@ -11062,7 +11058,7 @@ msgstr ""
 msgid "No one can fix the party now."
 msgstr ""
 
-#: src/OpenGoldBox/combat_view.cpp:6117
+#: src/OpenGoldBox/combat_view.cpp:6112
 msgid "No one else can get away. Your party fights on."
 msgstr ""
 
@@ -12580,10 +12576,6 @@ msgstr ""
 msgid "Pyramid, the prison of souls"
 msgstr ""
 
-#: src/OpenGoldBox/combat_view.cpp:5452
-msgid "QUICK"
-msgstr ""
-
 #: src/OpenGold.Rules.Original/src/character_rules.cpp:51
 msgid "Qualinesti Elf"
 msgstr ""
@@ -12991,10 +12983,6 @@ msgstr ""
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Ray of Sickness (level 2 slot)"
-msgstr ""
-
-#: src/OpenGoldBox/combat_view.cpp:5449
-msgid "Reaction"
 msgstr ""
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
@@ -18494,7 +18482,7 @@ msgstr ""
 msgid "Weapon training"
 msgstr ""
 
-#: src/OpenGoldBox/combat_view.cpp:4474 src/OpenGoldBox/party_card.cpp:146
+#: src/OpenGoldBox/combat_view.cpp:4474 src/OpenGoldBox/godot/scenes/party_member_row.gd:200
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Weapon: {weapon}"
 msgstr ""

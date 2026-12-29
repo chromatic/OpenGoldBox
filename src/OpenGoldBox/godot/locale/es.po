@@ -865,7 +865,7 @@ msgstr "Un hechicero que aprende conjuros poderosos de un libro, pero lucha mal 
 msgid "A year is also added for every 360 days of the adventure."
 msgstr "También se suma un año por cada 360 días de aventura."
 
-#: src/OpenGoldBox/combat_view.cpp:4635 src/OpenGoldBox/party_card.cpp:151
+#: src/OpenGoldBox/combat_view.cpp:4635 src/OpenGoldBox/party_card.cpp:150
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "AC {ac}"
 msgstr "CA {ac}"
@@ -974,10 +974,6 @@ msgstr "Actuar"
 #: src/OpenGoldBox/godot/scenes/combat_demo.tscn:512
 msgid "Act later in the current round (L)."
 msgstr "Actúa más tarde en esta ronda (L)."
-
-#: src/OpenGoldBox/combat_view.cpp:5449
-msgid "Acting"
-msgstr "En turno"
 
 #: src/OpenGoldBox/godot/scenes/character_creation.tscn:2789 src/OpenGoldBox/godot/scenes/character_creation.tscn:497
 msgid "Action"
@@ -1742,7 +1738,7 @@ msgstr "La armadura solo impide los conjuros de mago de un humano: esta raza los
 msgid "Armor training"
 msgstr "Entrenamiento con armaduras"
 
-#: src/OpenGoldBox/party_card.cpp:156
+#: src/OpenGoldBox/godot/scenes/party_member_row.gd:201
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Armor: {armor}"
 msgstr "Armadura: {armor}"
@@ -11062,7 +11058,7 @@ msgstr "Nadie a bordo puede actuar en este asalto."
 msgid "No one can fix the party now."
 msgstr "Nadie puede curar al grupo ahora."
 
-#: src/OpenGoldBox/combat_view.cpp:6117
+#: src/OpenGoldBox/combat_view.cpp:6112
 msgid "No one else can get away. Your party fights on."
 msgstr "Nadie más puede escapar. Tu grupo sigue luchando."
 
@@ -12580,10 +12576,6 @@ msgstr "Pirámide, los laboratorios"
 msgid "Pyramid, the prison of souls"
 msgstr "Pirámide, la prisión de almas"
 
-#: src/OpenGoldBox/combat_view.cpp:5452
-msgid "QUICK"
-msgstr "AUTO"
-
 #: src/OpenGold.Rules.Original/src/character_rules.cpp:51
 msgid "Qualinesti Elf"
 msgstr "Elfo qualinesti"
@@ -12992,10 +12984,6 @@ msgstr "Rayo de enfermedad (Iniciado en la magia)"
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Ray of Sickness (level 2 slot)"
 msgstr "Rayo de enfermedad (espacio de nivel 2)"
-
-#: src/OpenGoldBox/combat_view.cpp:5449
-msgid "Reaction"
-msgstr "Reacción"
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Reaction when damaged: deal 1d8 Thunder damage to the attacker within 60 feet."
@@ -18494,7 +18482,7 @@ msgstr "Especializaciones en armas"
 msgid "Weapon training"
 msgstr "Entrenamiento con armas"
 
-#: src/OpenGoldBox/combat_view.cpp:4474 src/OpenGoldBox/party_card.cpp:146
+#: src/OpenGoldBox/combat_view.cpp:4474 src/OpenGoldBox/godot/scenes/party_member_row.gd:200
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Weapon: {weapon}"
 msgstr "Arma: {weapon}"

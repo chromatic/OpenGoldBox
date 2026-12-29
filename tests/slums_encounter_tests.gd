@@ -120,8 +120,10 @@ func check_leader() -> void:
     # A card shows race and class, Armor Class, the weapon in hand and the
     # armor worn, and its tooltip tells the hit points and conditions.
     var detail: Label = second.get_node("Detail")
-    var lines := detail.text.split("\n")
-    require(lines.size() == 3 and second.get_node("ArmorClass").text.begins_with("AC ") and not lines[1].is_empty() and not lines[2].is_empty(),
+    var weapon: Label = second.get_node("Weapon")
+    var armor: Label = second.get_node("Armor")
+    require(detail.get_visible_line_count() == 1 and second.get_node("ArmorClass").text.begins_with("AC ")
+        and not weapon.text.is_empty() and not armor.text.is_empty() and weapon.position.y == armor.position.y,
         "A party row lists identity, AC, weapon and armor: " + detail.text)
     require(second.get_tooltip(detail.get_rect().get_center()) == second.get_tooltip(second.portrait_rect().get_center()),
         "A card's details and portrait share one tooltip")

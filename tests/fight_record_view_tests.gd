@@ -39,7 +39,7 @@ func check_shared_card(combat: Control) -> void:
                 and here.portrait_rect() == there.portrait_rect()
                 and here.portrait_rect() == exploring.portrait_rect(),
             "All three screens keep the exploration portrait dimensions")
-        for fact in ["name", "identity", "gear"]:
+        for fact in ["name", "identity", "weapon", "armor"]:
             require(here.get("_card")[fact] == there.get("_card")[fact], "Member %d has the same %s" % [slot, fact])
 
 
@@ -54,9 +54,11 @@ func run_checks() -> void:
     var card: Dictionary = sidebar.get("_rows")[slot]
     var fallen_card: Button = sidebar.get_node("Cards/Member%d" % slot)
     var status: Label = fallen_card.get_node("Status")
-    var detail: Label = fallen_card.get_node("Detail")
-    require(status.text.begins_with(card["status"][0]) and status.position.y >= detail.get_rect().end.y,
-        "The fallen member's status appears after armor on the bottom line")
+    var armor: Label = fallen_card.get_node("Armor")
+    require(fallen_card.get_node("Name").text == card["name"]
+            and armor.get_visible_line_count() == 1 and status.get_visible_line_count() == 1
+            and status.text.begins_with(card["status"][0]) and status.position.y >= armor.get_rect().end.y,
+        "A fallen character in Quick combat has their condition on line four")
     await settle()
     var record: Window = current_scene.get_node("TownSheet")
     require(record.visible and fighting(), "The record opens during the fight")

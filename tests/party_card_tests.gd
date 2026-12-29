@@ -9,6 +9,8 @@ const MEMBER_TOOLTIP := preload("res://scenes/member_tooltip.gd")
 # A buff and an ailment, which all but Durin have.
 const EFFECTS := "Poisoned\nBless (3 rounds left)"
 const APPROVED_PORTRAIT := Vector2(120, 120)
+const WEAPON := "Long Sword"
+const ARMOR := "Studded Leather, Shield"
 # More than one line of the sidebar holds.
 const MANY := ["Bless", "Protection from Evil", "Mirror Image", "Resist Fire", "Invisible", "Blinded", "Slow Poison"]
 const PARTY := [
@@ -42,7 +44,7 @@ func party_rows(count: int, portrait: Texture2D) -> Array:
         if slot < count:
             var member: Array = PARTY[slot]
             rows[slot] = {"name": member[0], "identity": member[1], "hp": member[2], "maximum": member[3],
-                "armor_class": "AC %d" % (slot - 2), "gear": "Weapon: Long Sword\nArmor: Studded Leather, Shield",
+                "armor_class": "AC %d" % (slot - 2), "weapon": WEAPON, "armor": ARMOR,
                 "vitals": vitals_of(member), "status": status_of(member),
                 "portrait": portrait, "rank_order": slot}
     return rows
@@ -104,8 +106,7 @@ func check_cards(sidebar: ScrollContainer) -> bool:
                 or not require(armor.text == "AC %d" % (index - 2) and armor.position.y == title.position.y
                     and absf(armor.get_rect().end.x - (card.size.x - 6)) < 1 and not armor.get_rect().intersects(title.get_rect()),
                     "%s: the corner shows the Armor Class: %s" % [member[0], armor.text]) \
-                or not require(detail.text.begins_with(member[1]) and not detail.text.contains("HP") and not detail.text.contains("AC "),
-                    "%s: the text has no hit point or Armor Class line: %s" % [member[0], detail.text]) \
+                or not check_main_lines(card, member) \
                 or not require(Rect2(Vector2.ZERO, card.size).encloses(detail.get_rect())
                     and detail.get_visible_line_count() >= detail.get_line_count(),
                     "%s: the card holds its whole text: %s in %s" % [member[0], detail.get_rect(), card.size]):
@@ -123,6 +124,23 @@ func check_cards(sidebar: ScrollContainer) -> bool:
 
 func vitals_of(member: Array) -> String:
     return "HP %d / %d\n%s" % [member[2], member[3], EFFECTS] if member[0] != "Durin" else "HP 5 / 7"
+
+
+func check_main_lines(card: Button, member: Array) -> bool:
+    var title: Label = card.get_node("Name")
+    var detail: Label = card.get_node("Detail")
+    var weapon: Label = card.get_node("Weapon")
+    var armor: Label = card.get_node("Armor")
+    return require(title.text == member[0] and title.get_visible_line_count() == 1
+                and detail.text == member[1] and detail.get_visible_line_count() == 1
+                and detail.position.y >= title.get_rect().end.y - 0.5
+                and weapon.text.ends_with(WEAPON) and weapon.get_visible_line_count() == 1
+                and armor.text.ends_with(ARMOR) and armor.get_visible_line_count() == 1
+                and weapon.position.y >= detail.get_rect().end.y - 0.5
+                and weapon.position.y == armor.position.y and weapon.get_rect().end.x < armor.position.x
+                and Rect2(Vector2.ZERO, card.size).encloses(armor.get_rect()),
+            "%s: the first three lines are name, race and class, then weapon and armor: %s / %s / %s · %s" %
+                [member[0], title.text, detail.text, weapon.text, armor.text])
 
 
 # Durin has nothing on him, Gimli and Jane are out of the fight, and Cestus
@@ -146,7 +164,7 @@ func status_of(member: Array) -> PackedStringArray:
 # in place of those that do not fit.
 func check_status(card: Button, member: Array) -> bool:
     var line: Label = card.get_node("Status")
-    var detail: Label = card.get_node("Detail")
+    var armor: Label = card.get_node("Armor")
     var names := status_of(member)
     var width := line.get_theme_font("font").get_string_size(line.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
         line.get_theme_font_size("font_size")).x
@@ -155,8 +173,8 @@ func check_status(card: Button, member: Array) -> bool:
                 and line.get_theme_color("font_color") == card.get_theme_color("score_negative", "OpenGoldPalette"),
                 "%s: the bottom status line is bold red" % member[0]):
         return false
-    if not require(line.get_line_count() == 1 and width <= line.size.x
-                and line.position.y >= detail.get_rect().end.y - 0.5
+    if not require(line.get_line_count() == 1 and line.get_visible_line_count() == 1 and width <= line.size.x
+                and line.position.y >= armor.get_rect().end.y - 0.5
                 and Rect2(Vector2.ZERO, card.size).encloses(line.get_rect()),
             "%s: '%s' is %.1f px at %d, rendered across %d lines in %s of card %s" %
                 [member[0], line.text, width, line.get_theme_font_size("font_size"),
@@ -306,30 +324,30 @@ func run_checks() -> void:
     await settle()
     if not check_input(sidebar):
         return
-    # At large text the sidebar can wrap details under the fixed portrait
-    # and scroll to the acting member.
+    # At large text the same four lines can sit under the fixed portrait.
+    # The sidebar still scrolls to the acting member.
     root.size = Vector2i(1120, 800)
     if not require(root.get_node("DisplayLayout").set_text_size(200), "Double the text size"):
         return
     var acting := party_rows(8, portrait)
-    acting[7]["acting"] = "Acting"
+    acting[7]["acting"] = true
+    acting[4]["acting"] = false
     sidebar.set_rows(acting)
     await settle()
-    for card: Button in shown_cards(sidebar):
+    var large_cards := shown_cards(sidebar)
+    for index in large_cards.size():
+        var card: Button = large_cards[index]
         var detail: Label = card.get_node("Detail")
         if not require(card.portrait_rect().size == APPROVED_PORTRAIT
                 and detail.position.x + detail.size.x <= card.size.x
-                and card.size.y >= detail.get_rect().end.y
-                and detail.text.begins_with(card.get("_card").identity),
+                and card.size.y >= detail.get_rect().end.y,
                 "Large text preserves the portrait and all details: %s in %s" % [detail.get_rect(), card.size]):
+            return
+        if not check_main_lines(card, PARTY[index]) or not check_status(card, PARTY[index]):
             return
     if not check_status_size(shown_cards(sidebar)[1]):
         return
-    for index in [0, 1]:
-        var card: Button = shown_cards(sidebar)[index]
-        if not check_status(card, PARTY[index]):
-            return
-    var actor: Button = shown_cards(sidebar)[7]
+    var actor: Button = large_cards[7]
     if not require(sidebar.get_global_rect().encloses(actor.get_global_transform() * (actor.health_rect() as Rect2)),
             "The list scrolls to the acting member"):
         return

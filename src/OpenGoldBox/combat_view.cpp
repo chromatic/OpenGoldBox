@@ -5442,14 +5442,9 @@ void CombatView::draw_view()
                                                                                     : &*found);
                 entry["selected"] = id == selected_;
                 entry["rank_order"] = starting_rank_order_[slot];
-                if (id == snapshot.actor && snapshot.outcome == Outcome::ongoing &&
-                    !showing_spell_resolution())
-                {
-                    entry["acting"] =
-                        i18n::text(snapshot.reaction_pending ? N_("Reaction") : N_("Acting"));
-                }
+                entry["acting"] = id == snapshot.actor && snapshot.outcome == Outcome::ongoing &&
+                                  !showing_spell_resolution();
                 entry["quick"] = is_quick(id);
-                entry["quick_text"] = i18n::text(N_("QUICK"));
             }
             rows[slot] = entry;
         }

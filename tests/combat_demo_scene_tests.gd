@@ -172,18 +172,69 @@ func check_resize_burst(combat: Node) -> void:
         "The center click after resizing selects Liora at (5, 5)")
 
 
-# A condition that starts or ends changes only the texts over the portrait.
-func check_condition_follows(combat: Node) -> void:
+func check_roster_lines(card: Button) -> void:
+    var entry: Dictionary = card.get("_card")
+    var title: Label = card.get_node("Name")
+    var detail: Label = card.get_node("Detail")
+    var weapon: Label = card.get_node("Weapon")
+    var armor: Label = card.get_node("Armor")
+    var status: Label = card.get_node("Status")
+    require(title.text == entry["name"] and title.get_visible_line_count() == 1
+        and detail.text == entry["identity"] and detail.get_visible_line_count() == 1
+        and detail.position.y >= title.get_rect().end.y - 0.5
+        and weapon.text.ends_with(entry["weapon"]) and weapon.get_visible_line_count() == 1
+        and armor.text.ends_with(entry["armor"]) and armor.get_visible_line_count() == 1
+        and weapon.position.y >= detail.get_rect().end.y - 0.5
+        and weapon.position.y == armor.position.y and weapon.get_rect().end.x < armor.position.x
+        and status.position.y >= armor.get_rect().end.y - 0.5
+        and Rect2(Vector2.ZERO, card.size).encloses(status.get_rect()),
+        "Combat card has name, race and class, equipment, then its reserved condition line: " + title.text)
+
+
+# A condition that starts or ends changes the tooltip and the fourth line.
+func check_condition_follows(combat: Node, slot: int) -> void:
     var rows: ScrollContainer = combat.get_node("PartyRowsBounds")
-    var card := rows.get_node("Cards/Member0") as Button
+    var card := rows.get_node("Cards/Member%d" % slot) as Button
     var portrait: Vector2 = card.portrait_rect().get_center()
     var shown: Array = rows.get("_rows")
+    var status: Label = card.get_node("Status")
+    var reserved := status.get_rect()
+    require(status.text.is_empty(), "A healthy combatant has an empty fourth line")
     var poisoned := shown.duplicate(true)
-    poisoned[0]["vitals"] += "\nPoisoned"
+    poisoned[slot]["vitals"] += "\nPoisoned"
+    poisoned[slot]["status"] = PackedStringArray(["Poisoned"])
     rows.set_rows(poisoned)
+    check_roster_lines(card)
+    require(status.text == "Poisoned" and status.get_rect() == reserved,
+        "Poisoned uses the reserved fourth line without moving it")
     require(card.get_tooltip(portrait).contains("Poisoned"), "The portrait tells a new condition: " + card.get_tooltip(portrait))
     rows.set_rows(shown)
+    require(status.text.is_empty() and status.get_rect() == reserved, "The fourth line is cleared in place")
     require(not card.get_tooltip(portrait).contains("Poisoned"), "The portrait drops a condition that ends: " + card.get_tooltip(portrait))
+
+
+func check_quick_roster(combat: Node, actor: Button) -> void:
+    var status: Label = actor.get_node("Status")
+    var reserved := status.get_rect()
+    var processing := combat.is_processing()
+    combat.set_process(false)
+    combat.get_node("%QuickAll").pressed.emit()
+    for frame in range(8):
+        if actor.get("_card")["quick"]:
+            break
+        await process_frame
+    require(combat.get_node("%TakeControl").visible and actor.get("_card")["quick"],
+        "Quick mode offers Take control and marks the member as on Quick")
+    check_roster_lines(actor)
+    require(status.text.is_empty() and status.get_rect() == reserved, "Quick mode occupies no card line")
+    combat.get_node("%TakeControl").pressed.emit()
+    for frame in range(8):
+        if not actor.get("_card")["quick"]:
+            break
+        await process_frame
+    require(combat.get_node("%End").visible and not actor.get("_card")["quick"] and status.get_rect() == reserved,
+        "Taking control restores turn controls without moving card text")
+    combat.set_process(processing)
 
 
 func check_cleared_sidebar(combat: Node) -> void:
@@ -265,15 +316,22 @@ func check_demo() -> void:
     require(first.get_node("Name").text.contains("Liora Hallowgrove") and
         party_rows.get("_rows")[0]["portrait"] != null, "The selectable card shows the name and portrait")
     var cleric := party_rows.get_node("Cards/Member2") as Button
-    var gear: String = cleric.get_node("Detail").text
-    require(gear.contains("Weapon: Mace") and gear.contains("\nArmor: Leather"),
-        "The cleric's combat card shows the equipped mace and armor: " + gear)
+    var mace: Label = cleric.get_node("Weapon")
+    var leather: Label = cleric.get_node("Armor")
+    require(mace.text.contains("Mace") and leather.text.contains("Leather"),
+        "The cleric's combat card shows the equipped mace and armor")
+    for item: Label in [mace, leather]:
+        var font := item.get_theme_font("font")
+        var text_width := font.get_string_size(item.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+            item.get_theme_font_size("font_size")).x
+        require(item.size.x >= text_width, "The standard combat card shows the full equipment name: " + item.text)
     var members := party_rows.get_node("Cards").get_children().filter(func(row: Node) -> bool:
         return row is Button and row.visible)
     require(members.size() > 1 and party_rows.find_children("*Rank*", "", true, false).is_empty()
         and party_rows.get_node("Cards").get_children().all(func(row: Node) -> bool: return row is Button),
         "The combat sidebar holds the party's cards and no rank headings")
     for member: Button in members:
+        check_roster_lines(member)
         var entry: Dictionary = member.get("_card")
         var hover: String = member.get_tooltip(member.portrait_rect().get_center())
         require(hover.begins_with("HP %d / %d" % [entry["hp"], entry["maximum"]]),
@@ -310,6 +368,7 @@ func check_demo() -> void:
     require(roster_scroll.visible, "The compact combat roster scrolls")
     var right_edge := minf(roster_scroll.get_global_rect().position.x, party_rows.get_global_rect().end.x)
     for member: Button in members:
+        check_roster_lines(member)
         var armor: Label = member.get_node("ArmorClass")
         var text_width := armor.get_theme_font("font").get_string_size(armor.text,
             HORIZONTAL_ALIGNMENT_LEFT, -1, armor.get_theme_font_size("font_size")).x
@@ -354,6 +413,8 @@ func check_demo() -> void:
     react_button.text = react_text
     react_button.hide()
     decline_button.hide()
+    check_condition_follows(combat, acting_slot)
+    await check_quick_roster(combat, acting_card)
     root.size = Vector2i(1920, 1080)
     require(display.set_text_size(100), "Restore the default combat text size")
     TranslationServer.set_locale("en")
@@ -554,7 +615,7 @@ func check_demo() -> void:
         "A one-square arrow cannot voluntarily end movement on an ally")
     require(combat.get_node("%End").visible and not combat.get_node("%End").disabled,
         "Allied transit keeps the existing End Turn control available")
-    check_condition_follows(combat)
+    check_condition_follows(combat, 0)
     await check_cleared_sidebar(combat)
     await check_resize_burst(combat)
     if failed:

@@ -63,7 +63,7 @@ func set_rows(rows: Array) -> void:
         if shown:
             _order.append(slot)
             _cards[slot].show_member(rows[slot])
-            if rows[slot].has("acting"):
+            if rows[slot].get("acting", false):
                 acting_slot = slot
     _order.sort_custom(func(first: int, second: int) -> bool:
         return rows[first].get("rank_order", first) < rows[second].get("rank_order", second))

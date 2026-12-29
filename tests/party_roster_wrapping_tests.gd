@@ -17,7 +17,7 @@ func settle() -> void:
 # The cards' facts, as presentation::party_card gives them.
 func facts(name: String, identity: String, portrait: Texture2D) -> Dictionary:
     return {"id": name.hash(), "name": name, "identity": identity, "portrait": portrait, "armor_class": "AC 4",
-        "hp": 7, "maximum": 8, "gear": "Weapon: Long Sword\nArmor: Studded Leather, Shield",
+        "hp": 7, "maximum": 8, "weapon": "Long Sword", "armor": "Studded Leather, Shield",
         "status": PackedStringArray(["Bless"]), "vitals": "HP 7 / 8\nBless"}
 
 
@@ -32,16 +32,24 @@ func add_members(list: ItemList, people: Array) -> void:
 func complete_rows_fit(list: ItemList, people: Array) -> bool:
     for index in people.size():
         var card: Button = list.call("card_at", index)
+        var title: Label = card.get_node("Name")
         var detail: Label = card.get_node("Detail")
+        var weapon: Label = card.get_node("Weapon")
+        var armor: Label = card.get_node("Armor")
         var status: Label = card.get_node("Status")
         var row := list.get_item_rect(index)
         row.position.y -= list.get_v_scroll_bar().value
         if card.get_script() != CARD or not row.encloses(card.get_rect()) or status.text != "Bless" \
                 or card.portrait_rect().size != Vector2(120, 120) \
-                or detail.get_visible_line_count() < detail.get_line_count() \
+                or title.get_visible_line_count() != 1 \
+                or detail.get_visible_line_count() != 1 or detail.text != people[index]["identity"] \
+                or weapon.get_visible_line_count() != 1 or not weapon.text.ends_with(people[index]["weapon"]) \
+                or armor.get_visible_line_count() != 1 or not armor.text.ends_with(people[index]["armor"]) \
+                or weapon.position.y != armor.position.y or weapon.position.y < detail.get_rect().end.y - 0.5 \
+                or status.position.y < armor.get_rect().end.y - 0.5 \
                 or not Rect2(Vector2.ZERO, card.size).encloses(detail.get_rect()) \
                 or not Rect2(Vector2.ZERO, card.size).encloses(status.get_rect()) \
-                or card.get_node("Name").text != people[index]["name"]:
+                or title.text != people[index]["name"]:
             push_error("Row %d %s, card %s, text %s of %d lines, status %s '%s'" % [index, row, card.get_rect(),
                 detail.get_rect(), detail.get_line_count(), status.get_rect(), status.text])
             return false
@@ -117,7 +125,7 @@ func run_checks() -> void:
     list.grab_focus()
     await settle()
     if not complete_rows_fit(list, people) or not list.get_v_scroll_bar().visible:
-        push_error("Large text must wrap complete entries and scroll through every member")
+        push_error("Large text must keep the four card lines and scroll through every member")
         quit(1)
         return
     for _index in range(7):

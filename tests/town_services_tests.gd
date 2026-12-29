@@ -639,12 +639,20 @@ func check_party_cards(where: String) -> void:
 	for row in rows.get_children():
 		if not (row is Button and row.visible): continue
 		cards += 1
-		var drawn: PackedStringArray = row.get_node("Detail").text.split("\n")
-		if drawn.size() != 3 or not drawn[0].contains("   ") or drawn[0].contains(" / ") \
-				or level_pattern.search(drawn[0]) != null or drawn[0].contains("ale") \
-				or not drawn[1].begins_with("Weapon: ") or not drawn[2].begins_with("Armor: ") \
+		var detail: Label = row.get_node("Detail")
+		var weapon: Label = row.get_node("Weapon")
+		var armor: Label = row.get_node("Armor")
+		var status: Label = row.get_node("Status")
+		var identity := detail.text
+		if not identity.contains("   ") or identity.contains(" / ") \
+				or level_pattern.search(identity) != null or identity.contains("ale") \
+				or detail.get_visible_line_count() != 1 \
+				or weapon.get_visible_line_count() != 1 or armor.get_visible_line_count() != 1 \
+				or weapon.position.y != armor.position.y or weapon.position.y < detail.get_rect().end.y - 0.5 \
+				or status.position.y < armor.get_rect().end.y - 0.5 \
 				or not row.get_node("ArmorClass").text.begins_with("AC "):
-			bug("a party card " + where + " does not separate race, class, AC, weapon and armor", " | ".join(drawn))
+			bug("a party card " + where + " does not keep identity, equipment and conditions on lines two to four",
+				" | ".join([identity, weapon.text, armor.text, status.text]))
 		var spare: String = row.get_tooltip(row.get_node("Detail").get_rect().get_center())
 		if spare != row.get_tooltip(row.portrait_rect().get_center()) or not spare.begins_with("HP "):
 			bug("a party card's details " + where + " have another tooltip than its portrait", spare)
@@ -1277,8 +1285,8 @@ func check_watch() -> void:
 		if cards.size() < 2:
 			bug("the watch's fight shows no party", str(cards.size()))
 		var has_empty_gear := cards.any(func(card: Button) -> bool:
-			var equipment: String = card.get_node("Detail").text
-			return equipment.contains("Weapon: No weapon") and equipment.contains("Armor: No armor"))
+			return (card.get_node("Weapon").text.ends_with("No weapon")
+				and card.get_node("Armor").text.ends_with("No armor")))
 		if not has_empty_gear:
 			bug("unarmed and unarmored members lack empty equipment labels in combat", str(cards.size()))
 		for card: Button in cards:

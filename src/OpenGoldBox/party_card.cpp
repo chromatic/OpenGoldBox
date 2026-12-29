@@ -143,7 +143,6 @@ Dictionary party_card(const CampaignParty &party, MemberId id, const Ref<Texture
     const auto &sheet = member.character.sheet();
     const auto vitals = vitals_of(party, member, combatant);
     const auto gear = party_gear(party, member, combatant);
-    const auto weapon = i18n::format(N_("Weapon: {weapon}"), {{"weapon", gear.weapons}});
 
     Dictionary card;
     card["name"] = gs(sheet.name);
@@ -152,8 +151,8 @@ Dictionary party_card(const CampaignParty &party, MemberId id, const Ref<Texture
     card["hp"] = vitals.hit_points;
     card["maximum"] = vitals.maximum;
     card["identity"] = i18n::text(sheet.race) + "   " + i18n::class_summary(sheet, true);
-    card["gear"] =
-        weapon + String("\n") + i18n::format(N_("Armor: {armor}"), {{"armor", gear.armor}});
+    card["weapon"] = gear.weapons;
+    card["armor"] = gear.armor;
     card["status"] = status_names(vitals, combatant ? combatant->dead : member.vitals.dead);
     card["vitals"] = vitals_text(vitals);
     return card;

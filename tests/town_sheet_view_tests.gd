@@ -533,7 +533,9 @@ func check_combat_icon() -> void:
 # What a card shows: name, Armor Class, race and class, weapon and armor.
 func card_text(slot: int) -> String:
 	var card := member(slot)
-	return "\n".join([card.get_node("Name").text, card.get_node("ArmorClass").text, card.get_node("Detail").text])
+	var facts: Dictionary = card.get("_card")
+	return "\n".join([card.get_node("Name").text, card.get_node("ArmorClass").text, card.get_node("Detail").text,
+		facts["weapon"], facts["armor"]])
 
 func check_town_card_health() -> void:
 	for slot in [0, 1]:
@@ -545,7 +547,7 @@ func check_town_card_health() -> void:
 		require(absf(share - (20.0 / 24 if slot == 0 else 1.0)) < 0.01, "The bar fills by the hit points left: %f" % share)
 		var text: Label = card.get_node("Detail")
 		require(card.size.y >= text.get_rect().end.y - 1 and text.get_visible_line_count() >= text.get_line_count(),
-			"The exploration card contains its full wrapped text")
+			"The exploration card holds the race and class on its own line")
 		require(slot != 0 or card.get_node("ArmorClass").text == "AC 4", "The card's corner shows the Armor Class")
 
 # Check the actual viewport. sheet_text() includes rows below the fold.
