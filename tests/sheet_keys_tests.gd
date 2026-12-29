@@ -1,5 +1,7 @@
 extends "save_fixture.gd"
 
+const SHEET_ART = preload("sheet_art_input.gd")
+
 # The member's sheet by keyboard on the exploration screen and in a fight
 # (the owner's decisions on the shared character sheet, #862): Enter or Space
 # on a party row selects that member, and on the selected member opens its
@@ -252,6 +254,8 @@ func check_fight() -> void:
 		var page: Control = dialog().get_node("Sheet")
 		require(page.item_rows().is_empty() and not page.sheet_text().contains("Inventory"),
 			"The combat record puts inventory in its dialog")
+		var artwork_problem := await SHEET_ART.check(page)
+		require(artwork_problem.is_empty(), artwork_problem)
 	await press("TownSheet/Inventory")
 	var inventory: Window = dialog().get_node("CombatInventory")
 	require(inventory.visible and not combat().is_processing(),

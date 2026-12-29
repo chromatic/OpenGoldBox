@@ -13,6 +13,8 @@ namespace presentation
 member_vitals(const opengold::CampaignParty &party, opengold::MemberId id,
               const opengold::rules::CombatantView *combatant = nullptr);
 
+[[nodiscard]] godot::String member_vitals(int current, int maximum);
+
 // What a member's card shows (party_member_row.gd), the same while exploring
 // and in a fight: the name, Armor Class, hit points, race and classes, the
 // weapon and armor in use, the names on its status line, and the text of its

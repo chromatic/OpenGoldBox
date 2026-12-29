@@ -44,7 +44,6 @@ const STRIP_ROWS := 5
 signal item_activated(item: int)
 # The portrait was clicked, where the host offers another (data.portrait_action).
 signal portrait_activated
-signal combat_icon_activated
 signal combat_icon_edit_requested
 # Another auto-equip strategy was chosen, by its index in
 # data.inventory.auto_equip.choices, where the host offers them.
@@ -62,6 +61,7 @@ var host_scrolls := false: set = set_host_scrolls
 @export var show_roster_identity := true
 
 var _data := {}
+var _action_pose := false
 # Spacing in reference pixels grows with the canvas, as the text does, so
 # it keeps its size on screen in a small window.
 var _unit := 1.0
@@ -114,6 +114,7 @@ func _bar_room() -> float:
 
 
 func present(data: Dictionary) -> void:
+    _action_pose = false
     _data = data
     _built_for = Vector3.ZERO
     _rebuild()
@@ -676,12 +677,12 @@ func _hide_stray_dots(line: HFlowContainer) -> void:
 # whole and in proportion; a character without art keeps its text.
 func _art(top: Control) -> void:
     var side := minf(196.0 * _unit, _available * 0.15)
-    for entry in [["CombatIcon", _data.combat_icon, 0.52], ["Portrait", _data.portrait, 1.0]]:
+    for entry in [["CombatIcon", _combat_pose_texture(), 0.52], ["Portrait", _data.portrait, 1.0]]:
         if entry[1] == null:
             continue
         var portrait: bool = entry[0] == "Portrait"
         var action: String = _data.get("portrait_action" if portrait else "combat_icon_action", "")
-        var activate: Callable = portrait_activated.emit if portrait else combat_icon_activated.emit
+        var activate: Callable = portrait_activated.emit if portrait else _toggle_combat_pose
         var art: Control = _art_button(entry[1], action, activate) if not action.is_empty() else _picture(entry[1])
         art.name = entry[0]
         if portrait and _data.has("vitals"):
@@ -731,11 +732,15 @@ func _combat_icon_input(event: InputEvent, art: Control) -> void:
         combat_icon_edit_requested.emit()
 
 
-func show_combat_pose(texture: Texture2D) -> void:
-    _data.combat_icon = texture
+func _combat_pose_texture() -> Texture2D:
+    var action: Texture2D = _data.get("combat_icon_action_frame")
+    return action if _action_pose and action else _data.combat_icon
+
+
+func _toggle_combat_pose() -> void:
+    _action_pose = not _action_pose
     var icon := find_child("CombatIcon", true, false) as TextureButton
-    if icon:
-        icon.texture_normal = texture
+    icon.texture_normal = _combat_pose_texture()
 
 
 func _glance() -> Array:

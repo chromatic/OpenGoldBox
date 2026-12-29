@@ -1,6 +1,7 @@
 #include "character_sheet_data.h"
 #include "hp_presentation.h"
 #include "localization.h"
+#include "party_card.h"
 #include "status_effect_text.h"
 #include "opengold/buck_rogers_characters.h"
 #include <algorithm>
@@ -327,7 +328,8 @@ Array spells(const std::vector<SpellList> &lists)
 namespace presentation
 {
 Dictionary character_sheet_data(const CharacterSheet &sheet, const Ref<Texture2D> &portrait,
-                                const Ref<Texture2D> &combat_icon)
+                                const Ref<Texture2D> &combat_icon,
+                                const Ref<Texture2D> &action_icon, bool edit_combat_icon)
 {
     Dictionary data;
     data["name"] = String::utf8(sheet.name.c_str());
@@ -352,6 +354,16 @@ Dictionary character_sheet_data(const CharacterSheet &sheet, const Ref<Texture2D
     data["campaign"] = shown(sheet.campaign);
     data["portrait"] = portrait;
     data["combat_icon"] = combat_icon;
+    data["combat_icon_action_frame"] = action_icon;
+    data["vitals"] = member_vitals(sheet.hit_points.current, sheet.hit_points.maximum);
+    if (action_icon.is_valid())
+    {
+        data["combat_icon_action"] =
+            edit_combat_icon
+                ? i18n::text(N_("Toggle Ready and Action. Right-click or Shift+Enter to edit."))
+                : i18n::text(N_("Toggle between Ready and Action"));
+        data["combat_icon_editable"] = edit_combat_icon;
+    }
     return data;
 }
 

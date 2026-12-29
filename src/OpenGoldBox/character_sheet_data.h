@@ -13,10 +13,10 @@ namespace presentation
 // language, with its section titles and column headings, as
 // character_sheet.gd draws it. `portrait` and `combat_icon` may be null: the
 // sheet then keeps its text and leaves the art out.
-[[nodiscard]] godot::Dictionary
-character_sheet_data(const character_sheet::CharacterSheet &sheet,
-                     const godot::Ref<godot::Texture2D> &portrait,
-                     const godot::Ref<godot::Texture2D> &combat_icon);
+[[nodiscard]] godot::Dictionary character_sheet_data(
+    const character_sheet::CharacterSheet &sheet, const godot::Ref<godot::Texture2D> &portrait,
+    const godot::Ref<godot::Texture2D> &combat_icon,
+    const godot::Ref<godot::Texture2D> &action_icon = {}, bool edit_combat_icon = false);
 
 // What came of readying an item that the sheet says on the item's row; empty
 // when there is nothing to say.

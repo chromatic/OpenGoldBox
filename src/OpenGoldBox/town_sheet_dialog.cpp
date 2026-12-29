@@ -72,8 +72,6 @@ void TownSheetDialog::connect_controls()
     sheet.connect("item_activated", presentation::guarded(this, &TownSheetDialog::toggle_item));
     sheet.connect("portrait_activated",
                   presentation::guarded(this, &TownSheetDialog::change_portrait));
-    sheet.connect("combat_icon_activated",
-                  presentation::guarded(this, &TownSheetDialog::toggle_combat_pose));
     sheet.connect("combat_icon_edit_requested",
                   presentation::guarded(this, &TownSheetDialog::open_combat_appearance));
     setup_combat_appearance();
@@ -82,15 +80,15 @@ void TownSheetDialog::connect_controls()
 }
 
 void TownSheetDialog::connect_host(CampaignAccess campaign, std::function<void()> party_changed,
-                                   FailureReport report, CrewMenu crew_menu, CombatIcon combat_icon,
-                                   CombatArt combat_art)
+                                   FailureReport report, CrewMenu crew_menu,
+                                   CombatIcons combat_icons, CombatArt combat_art)
 {
-    if (!campaign || !party_changed || !report || !crew_menu || !combat_icon || !combat_art)
+    if (!campaign || !party_changed || !report || !crew_menu || !combat_icons || !combat_art)
     {
         throw std::logic_error("The town sheet needs its campaign, a follow-up and a report");
     }
     crew_menu_ = std::move(crew_menu);
-    combat_icon_ = std::move(combat_icon);
+    combat_icons_ = std::move(combat_icons);
     combat_art_ = std::move(combat_art);
     campaign_ = std::move(campaign);
     party_changed_ = std::move(party_changed);
@@ -370,7 +368,6 @@ void TownSheetDialog::open_member(std::int64_t slot, bool read_only)
         return;
     }
     member_ = campaign.state().slots[slot];
-    combat_pose_ = opengold::por::IconPose::ready;
     read_only_ = read_only;
     if (const auto *parent = get_parent())
     {
@@ -379,18 +376,6 @@ void TownSheetDialog::open_member(std::int64_t slot, bool read_only)
     }
     show_sheet();
     present();
-}
-
-void TownSheetDialog::toggle_combat_pose()
-{
-    if (!member_)
-    {
-        return;
-    }
-    using opengold::por::IconPose;
-    combat_pose_ = combat_pose_ == IconPose::ready ? IconPose::action : IconPose::ready;
-    required_node<Control>(*this, "Sheet")
-        .call("show_combat_pose", combat_icon_(campaign_().member(member_), combat_pose_));
 }
 
 void TownSheetDialog::setup_combat_appearance()
@@ -486,15 +471,13 @@ void TownSheetDialog::refresh_combat_appearance()
     {
         return;
     }
-    using namespace opengold::por;
     auto &window = required_node<Window>(*this, "CombatAppearanceDialog");
     constexpr auto fields = "Content/Scroll/Fields/";
     auto preview = campaign_().member(member_);
     preview.character.appearance(*combat_draft_);
-    required_node<TextureRect>(window, String(fields) + "Poses/Ready/Picture")
-        .set_texture(combat_icon_(preview, IconPose::ready));
-    required_node<TextureRect>(window, String(fields) + "Poses/Action/Picture")
-        .set_texture(combat_icon_(preview, IconPose::action));
+    const auto [ready, action] = combat_icons_(preview);
+    required_node<TextureRect>(window, String(fields) + "Poses/Ready/Picture").set_texture(ready);
+    required_node<TextureRect>(window, String(fields) + "Poses/Action/Picture").set_texture(action);
     required_node<Label>(window, String(fields) + "Shape/Head/Count")
         .set_text(i18n::format(N_("Head {number} of {count}"),
                                {{"number", combat_draft_->combat_head + 1},
@@ -703,15 +686,11 @@ void TownSheetDialog::show_sheet(const presentation::ItemNotice &notice)
                 line.refusal = {};
             }
         }
-        auto data =
-            presentation::character_sheet_data(contents, portrait, combat_icon_(m, combat_pose_));
-        data["vitals"] = presentation::member_vitals(campaign, m.id, combatant);
         const bool can_edit_icon = !read_only_ && combat_art_() && !native;
-        data["combat_icon_action"] =
-            can_edit_icon
-                ? i18n::text(N_("Toggle Ready and Action. Right-click or Shift+Enter to edit."))
-                : i18n::text(N_("Toggle between Ready and Action"));
-        data["combat_icon_editable"] = can_edit_icon;
+        const auto [ready, action] = combat_icons_(m);
+        auto data =
+            presentation::character_sheet_data(contents, portrait, ready, action, can_edit_icon);
+        data["vitals"] = presentation::member_vitals(campaign, m.id, combatant);
         if (!read_only_)
         {
             data["portrait_action"] = i18n::text(N_("Change portrait"));

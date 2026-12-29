@@ -1157,12 +1157,10 @@ void CharacterCreationView::refresh()
         instructions = N_("Review your character before adding it to the party.");
         if (original_sheet)
         {
-            original_sheet_page.call(
-                "present",
-                presentation::character_sheet_data(
-                    presentation::character_sheet::character_sheet(campaign_->rule_module(),
-                                                                   *completed_),
-                    images_[0], images_[1]));
+            original_sheet_page.call("present", presentation::character_sheet_data(
+                                                    presentation::character_sheet::character_sheet(
+                                                        campaign_->rule_module(), *completed_),
+                                                    images_[0], images_[1], images_[2]));
         }
         else if (classic_sheet)
         {

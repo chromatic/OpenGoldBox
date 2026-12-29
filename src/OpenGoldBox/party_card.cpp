@@ -136,6 +136,11 @@ String member_vitals(const CampaignParty &party, MemberId id, const rules::Comba
     return vitals_text(vitals_of(party, party.member(id), combatant));
 }
 
+String member_vitals(int current, int maximum)
+{
+    return vitals_text({current, maximum, 0, {}, {}, {}});
+}
+
 Dictionary party_card(const CampaignParty &party, MemberId id, const Ref<Texture2D> &portrait,
                       const rules::CombatantView *combatant)
 {

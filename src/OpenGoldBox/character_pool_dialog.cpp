@@ -246,7 +246,8 @@ void CharacterPoolDialog::show_character(const Character &character)
         sheet.call("present",
                    presentation::character_sheet_data(
                        presentation::character_sheet::character_sheet(rules, character), portrait,
-                       required_node<TextureRect>(*this, "Ready").get_texture()));
+                       required_node<TextureRect>(*this, "Ready").get_texture(),
+                       required_node<TextureRect>(*this, "Action").get_texture()));
     }
     else
     {

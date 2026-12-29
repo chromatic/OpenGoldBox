@@ -5,6 +5,7 @@ extends SceneTree
 # allows, an alignment its class allows, the roll kept or rolled again, and the
 # sheet with the original's numbers. Run with --original-rules.
 
+const SHEET_ART = preload("sheet_art_input.gd")
 const RAISED_ERRORS = preload("raised_errors.gd")
 
 var captures := ""
@@ -176,6 +177,8 @@ func check_character_sheet(page: Control) -> void:
 	require(portrait != null and icon != null and icon.get_global_rect().end.x <= portrait.global_position.x,
 		"The sheet shows the portrait with the combat icon at its left")
 	require(not current_scene.get_node("PortraitPreview").visible, "The page shows no second portrait")
+	var artwork_problem := await SHEET_ART.check(page.get_node("Sheet"))
+	require(artwork_problem.is_empty(), artwork_problem)
 	var scroll: ScrollContainer = page.get_node("Sheet/%Scroll")
 	var bar := scroll.get_v_scroll_bar()
 	var form_bar: VScrollBar = current_scene.get_node("LargeTextForm/FormScrollBar")
@@ -979,6 +982,8 @@ func run_checks() -> void:
 	await press("AddParty")
 	var roster: ItemList = current_scene.get_node("PartyPanel/Roster")
 	require(roster.item_count == 1, "The character joins the party")
+	var artwork_problem := await SHEET_ART.check(current_scene.get_node("PartyPanel/CharacterSheet"))
+	require(artwork_problem.is_empty(), artwork_problem)
 	var party_sheet: String = party_sheet(current_scene)
 	require(armor_class(party_sheet) == created_ac, "The party counts the Armor Class the sheet showed: " + created_ac + "\n" + party_sheet)
 	require(not party_sheet.contains("Training"), "The party's sheet has no training either:\n" + party_sheet)

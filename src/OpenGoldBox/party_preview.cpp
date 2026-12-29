@@ -168,7 +168,7 @@ void CharacterCreationView::setup_party()
                 return action == Action::gear_available || action == Action::trade_available ||
                        town->open_crew_menu(member, page, RolfTourView::OpenedFrom::sheet);
             },
-            [this](const opengold::PartyMember &member, por::IconPose pose) -> Ref<Texture2D>
+            [this](const opengold::PartyMember &member) -> TownSheetDialog::CombatFrames
             {
                 if (!art_)
                 {
@@ -176,8 +176,8 @@ void CharacterCreationView::setup_party()
                 }
                 const auto frames =
                     por::party_combat_icons(member, *art_, looks_or_none(body_catalog_));
-                return presentation::image_texture(pose == por::IconPose::ready ? frames.ready
-                                                                                : frames.action);
+                return {presentation::image_texture(frames.ready),
+                        presentation::image_texture(frames.action)};
             },
             [this]() -> const por::CharacterArt *
             {
@@ -865,11 +865,11 @@ void CharacterCreationView::show_party_sheet(bool character_sheet, const String 
         return;
     }
     const auto &m = campaign_->state().roster[roster_index_];
+    const auto frames = por::party_combat_icons(m, *art_, looks_or_none(body_catalog_));
     auto data = presentation::character_sheet_data(
         presentation::character_sheet::member_sheet(*campaign_, m),
         portraits_->texture(m.character.appearance(), m.character.creation_data()),
-        presentation::image_texture(
-            por::party_combat_icons(m, *art_, looks_or_none(body_catalog_)).ready));
+        presentation::image_texture(frames.ready), presentation::image_texture(frames.action));
     data["vitals"] = presentation::member_vitals(*campaign_, m.id);
     // The same member again keeps the sheet's place and the keyboard's.
     sheet.call(party_sheet_member_ == m.id ? "refresh" : "present", data);

@@ -11,6 +11,7 @@
 #include <exception>
 #include <functional>
 #include <optional>
+#include <utility>
 #include <vector>
 
 class CombatView;
@@ -38,15 +39,14 @@ class TownSheetDialog : public godot::Window
         trade
     };
     using CrewMenu = std::function<bool(opengold::MemberId, CrewAction)>;
-    // A member's combat icon as the party shows it, or null where it has none.
-    using CombatIcon = std::function<godot::Ref<godot::Texture2D>(const opengold::PartyMember &,
-                                                                  opengold::por::IconPose)>;
+    using CombatFrames = std::pair<godot::Ref<godot::Texture2D>, godot::Ref<godot::Texture2D>>;
+    using CombatIcons = std::function<CombatFrames(const opengold::PartyMember &)>;
     // The host's campaign, read at each use because loading a save replaces
     // it; what follows a change of leader or portrait; where a failed handler
     // is shown; the crew's menu; and the combat icons. All are required.
     using CombatArt = std::function<const opengold::por::CharacterArt *()>;
     void connect_host(CampaignAccess campaign, std::function<void()> party_changed,
-                      FailureReport report, CrewMenu crew_menu, CombatIcon combat_icon,
+                      FailureReport report, CrewMenu crew_menu, CombatIcons combat_icons,
                       CombatArt combat_art);
     // Whether a member may level up where the party is now, and how the host
     // opens the level-up window for one, running `closed` once it closes.
@@ -103,9 +103,7 @@ class TownSheetDialog : public godot::Window
                                  bool from_record);
     std::function<void()> party_changed_;
     FailureReport report_;
-    CombatIcon combat_icon_;
-    opengold::por::IconPose combat_pose_{opengold::por::IconPose::ready};
-    void toggle_combat_pose();
+    CombatIcons combat_icons_;
     CombatArt combat_art_;
     std::optional<opengold::por::CharacterAppearance> combat_draft_;
     std::vector<std::vector<unsigned>> combat_body_groups_;
