@@ -27,11 +27,11 @@ const CLOSE_GAP := 14.0
 # Close at 100% text and what each further 100% adds.
 const CLOSE_SIZE := Vector2(136, 48)
 const CLOSE_GROWTH := Vector2(132, 40)
-const CONTROLS := ["Sheet", "Close"]
+const CONTROLS := ["Sheet"]
 # The text sheet's footer: the choices at the left, the buttons at the right
 # ending with Close at the bottom right, and the room around them.
 const TEXT_LEFT := ["MakeLeader", "GearPreferenceLabel", "GearPreference", "CrewGear", "TradeCredits"]
-const TEXT_RIGHT := ["LevelUp", "ChangePortrait", "Inventory", "Close"]
+const TEXT_RIGHT := ["LevelUp", "ChangePortrait", "Spells", "Inventory", "Close"]
 const TEXT_MARGIN := 24.0
 const TEXT_BOTTOM := 20.0
 const TEXT_GAP := 10.0
@@ -44,7 +44,7 @@ var _queued := false
 
 func _ready() -> void:
     var window := get_parent() as Window
-    for control_name in CONTROLS + TEXT_LEFT + TEXT_RIGHT.slice(0, 3):
+    for control_name in CONTROLS + TEXT_LEFT + TEXT_RIGHT:
         var control: Control = window.get_node(control_name)
         _authored[control_name] = [control.offset_left, control.offset_top, control.offset_right,
             control.offset_bottom]
@@ -87,16 +87,18 @@ func arrange(active: bool) -> void:
     close.position = Vector2((right - CLOSE_INSET) * unit - close_size.x, bottom - close_size.y)
     close.size = close_size
     var leader: Button = window.get_node("MakeLeader")
-    var inventory: Button = window.get_node("Inventory")
     if leader.visible:
         var leader_width := maxf(_footer_size(leader).x, CLOSE_SIZE.x * unit)
         leader.position = Vector2(left * unit, close.position.y)
         leader.size = Vector2(leader_width, close_size.y)
-    if inventory.visible:
-        var inventory_width := maxf(_footer_size(inventory).x, CLOSE_SIZE.x * unit)
-        inventory.position = Vector2(close.position.x - CLOSE_GAP * unit - inventory_width,
-            close.position.y)
-        inventory.size = Vector2(inventory_width, close_size.y)
+    var edge := close.position.x
+    for key in ["Inventory", "Spells"]:
+        var action: Button = window.get_node(key)
+        if action.visible:
+            var action_width := maxf(_footer_size(action).x, CLOSE_SIZE.x * unit)
+            edge -= CLOSE_GAP * unit + action_width
+            action.position = Vector2(edge, close.position.y)
+            action.size = Vector2(action_width, close_size.y)
     sheet.position = Vector2(left * unit, TOP * unit)
     sheet.size = Vector2(page * unit, close.position.y - CLOSE_GAP * unit - TOP * unit)
 

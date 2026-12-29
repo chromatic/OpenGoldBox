@@ -2064,11 +2064,14 @@ void the_kits_fights_end_as_the_kit_ends_them(const std::filesystem::path &kit)
     for (const bool lethal : {true, false})
     {
         auto retreat = ua::UaSession::start(files);
-        auto heroes = new_party(content, {"fighter", "fighter", "fighter", "fighter"});
+        auto heroes = new_party(content, {"cleric", "fighter", "cleric", "fighter"});
         retreat.campaign_party(heroes);
         Player{retreat, heroes, content}.play();
         const auto slots = heroes->state().slots;
         const auto start_xp = heroes->member(slots[0]).experience;
+        const std::vector preparations{opengold::original::spell_id(3)};
+        heroes->set_spell_plan(slots[0], preparations);
+        heroes->set_spell_plan(slots[2], preparations);
         heroes->make_leader(slots[2]);
         heroes->select(opengold::PartySlot{1});
         retreat.place(5, 11, lethal ? 5 : 7, MapDirection::north);
@@ -2086,6 +2089,9 @@ void the_kits_fights_end_as_the_kit_ends_them(const std::filesystem::path &kit)
                   heroes->selected() == slots[0] && heroes->leader() == slots[0] &&
                   heroes->member(slots[0]).experience == start_xp,
               "Escape preserves the fugitive and undeployed reserve and abandons both casualties");
+        check(heroes->spell_plan(slots[0]) == preparations &&
+                  !heroes->state().spell_plans.contains(slots[2]),
+              "Escape keeps the fugitive's spell plan and drops the abandoned cleric's plan");
         const auto saved = retreat.saved_state();
         check(ua::UaSession::resume(files, saved).saved_state() == saved,
               "The settled escape is saveable");

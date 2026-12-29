@@ -584,10 +584,15 @@ class RolfTourView : public godot::Control
     // Closes the town's own sheet; the control that opened it gets the
     // keyboard back.
     void close_sheet();
+    void open_member_spells();
+    godot::String store_member_spell_plan(const godot::PackedStringArray &ids, std::int64_t member);
+    void open_sheet_inventory();
+    void make_sheet_leader();
     // Escape on the town's own sheet closes it.
     void member_sheet_input(const godot::Ref<godot::InputEvent> &event);
     // What had keyboard focus when the town's own sheet opened.
     godot::ObjectID sheet_opener_;
+    opengold::MemberId sheet_member_{};
     void leave_shop();
     // In a shop that appraises (Gateway's): the appraisal menu opens.
     void appraise_at_shop();

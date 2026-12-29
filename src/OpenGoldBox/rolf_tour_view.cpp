@@ -18,6 +18,7 @@
 #include "game_monsters.h"
 #include "game_wall_art.h"
 #include "rolf_tour_view.h"
+#include "spell_preparation.h"
 #include "rolf_tour_view_internal.h"
 #include "opengold/buck_rogers_characters.h"
 #include "opengold/campaign_session.h"
@@ -644,6 +645,12 @@ void RolfTourView::prepare_view()
         .connect("item_selected", presentation::guarded(this, &RolfTourView::cast_action_selected));
     required_node<Button>(*this, "CastPanel/%Use")
         .connect("pressed", presentation::guarded(this, &RolfTourView::cast_use));
+    required_node<Button>(*this, "MemberSheet/%Spells")
+        .connect("pressed", presentation::guarded(this, &RolfTourView::open_member_spells));
+    required_node<Button>(*this, "MemberSheet/%Inventory")
+        .connect("pressed", presentation::guarded(this, &RolfTourView::open_sheet_inventory));
+    required_node<Button>(*this, "MemberSheet/%MakeLeader")
+        .connect("pressed", presentation::guarded(this, &RolfTourView::make_sheet_leader));
     required_node<Button>(*this, "MemberSheet/%Close")
         .connect("pressed", presentation::guarded(this, &RolfTourView::close_sheet));
     required_node<Window>(*this, "MemberSheet")
@@ -1589,7 +1596,14 @@ void RolfTourView::return_to_member_sheet(opengold::MemberId member)
         const auto slot = static_cast<unsigned>(found - slots.begin());
         required_node<Button>(*this, String("%PartyList/Rows/Member") + String::num_uint64(slot))
             .grab_focus();
-        emit_signal("party_member_selected", slot);
+        if (embedded_party_)
+        {
+            emit_signal("party_member_selected", slot);
+        }
+        else
+        {
+            open_member_sheet(slot);
+        }
     }
 }
 
@@ -2628,8 +2642,14 @@ void RolfTourView::open_member_sheet(std::int64_t index)
         emit_signal("party_member_selected", slot);
         return;
     }
-    const auto &m = campaign_->member(campaign_->state().slots[slot]);
+    sheet_member_ = campaign_->state().slots[slot];
+    const auto &m = campaign_->member(sheet_member_);
     const auto &s = m.character.sheet();
+    required_node<Button>(*this, "MemberSheet/%Spells")
+        .set_visible(presentation::has_spell_preparation(campaign_->rule_module(),
+                                                         campaign_->sheet_as_worn(m)));
+    required_node<Button>(*this, "MemberSheet/%MakeLeader")
+        .set_disabled(sheet_member_ == campaign_->leader());
     std::string text = s.name + "\nLevel " + std::to_string(s.level) + " " + s.race + " " +
                        s.gender + " " + s.character_class + "\n" + s.alignment + " / " +
                        s.background + "\nXP " + std::to_string(m.experience) + "\nAC " +
@@ -2650,6 +2670,45 @@ void RolfTourView::open_member_sheet(std::int64_t index)
     auto &sheet = required_node<Window>(*this, "MemberSheet");
     sheet.move_to_center();
     sheet.popup();
+}
+
+void RolfTourView::open_member_spells()
+{
+    const auto &member = campaign_->member(sheet_member_);
+    presentation::show_spell_preparation(
+        required_node<Window>(*this, "MemberSheet"),
+        presentation::spell_preparation_data(campaign_->rule_module(),
+                                             campaign_->sheet_as_worn(member), member.vitals,
+                                             campaign_->spell_plan(member.id)),
+        presentation::guarded(this, &RolfTourView::store_member_spell_plan)
+            .bind(static_cast<std::int64_t>(member.id)));
+}
+
+String RolfTourView::store_member_spell_plan(const PackedStringArray &ids, std::int64_t member)
+{
+    try
+    {
+        campaign_->set_spell_plan(static_cast<opengold::MemberId>(member),
+                                  presentation::spell_preparation_ids(ids));
+        return {};
+    }
+    catch (const std::runtime_error &failure)
+    {
+        return i18n::text(failure.what());
+    }
+}
+
+void RolfTourView::open_sheet_inventory()
+{
+    close_sheet();
+    (void)open_inventory(sheet_member_, OpenedFrom::sheet);
+}
+
+void RolfTourView::make_sheet_leader()
+{
+    campaign_->make_leader(sheet_member_);
+    required_node<Button>(*this, "MemberSheet/%MakeLeader").set_disabled(true);
+    refresh();
 }
 
 void RolfTourView::select_buyer(unsigned slot)

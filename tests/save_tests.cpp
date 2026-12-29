@@ -5,6 +5,7 @@
 #include "opengold/combat_demo.h"
 #include "opengold/original.h"
 #include "opengold/original_combat.h"
+#include "opengold/original_spells.h"
 #include "opengold/ua_session.h"
 #include "test_support.h"
 #include "temporary_directory.h"
@@ -473,6 +474,33 @@ void read_old_town(std::string_view version)
     check(loaded.town && loaded.town->can_leave() && loaded.party.roster.size() == 1 &&
               loaded.party.roster.front().character.sheet().name == "Save test fighter",
           "A frozen exploration save restores its party and idle script: " + name);
+}
+
+void planned_spell_preparation_roundtrips()
+{
+    using namespace std::chrono;
+    auto creation = std::shared_ptr(original::character_rules());
+    CampaignParty party(original::rules_module(), creation, GoldBoxGame::pool_of_radiance);
+    rules::CharacterDraft draft;
+    draft.name = "Camp healer";
+    draft.race = "human";
+    draft.gender = "female";
+    draft.character_class = "cleric";
+    draft.alignment = "lawful_good";
+    RandomState random{54};
+    creation->roll_in_place(draft, random);
+    const auto member = party.add_pc(Character(*creation, draft, {}));
+    const std::vector planned{original::spell_id(3)};
+    party.set_spell_plan(member, planned);
+    check(party.memorized_spells(member).empty(), "Planning a spell does not memorize it");
+    const auto bytes = encode_campaign(party, nullptr, "spell-plan");
+    party.restore(
+        decode_campaign(bytes, *creation, party.rule_module(), "spell-plan", nullptr).party);
+    check(party.spell_plan(member) == planned && party.memorized_spells(member).empty(),
+          "Loading retains the spell plan independently of current memorization");
+    const auto rest = party.rest_at_camp({.duration = minutes{5}}, 0);
+    check(rest.duration > minutes{5} && party.memorized_spells(member) == planned,
+          "Camp spends the proper preparation time and memorizes the saved plan");
 }
 
 void roundtrip(const std::filesystem::path &directory)
@@ -1045,6 +1073,8 @@ int main()
         migrate_original_friends();
         read_old_town("64");
         read_old_town("65");
+        read_old_town("66");
+        planned_spell_preparation_roundtrips();
         roundtrip(directory.path());
         level_four_roundtrip(directory.path());
         fog_saves(directory.path());

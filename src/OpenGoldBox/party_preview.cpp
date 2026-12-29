@@ -22,6 +22,7 @@
 #include "character_sheet_data.h"
 #include "character_sheet_model.h"
 #include "character_sheet_text.h"
+#include "spell_preparation.h"
 #include "equipment_choice_dialog.h"
 #include "combat_view.h"
 #include "campaign_combat.h"
@@ -110,6 +111,13 @@ void CharacterCreationView::setup_party()
     connect_party_button("Party", PartyAction::open);
     connect_party_button("AddParty", PartyAction::add_created);
     connect_party_button("AddPool", PartyAction::save_created_to_pool);
+    required_node<Button>(*this, "ReviewActions/Spells")
+        .connect("pressed",
+                 presentation::guarded(this, &CharacterCreationView::open_sheet_spells).bind(true));
+    required_node<Button>(*this, "PartyPanel/Spells")
+        .connect(
+            "pressed",
+            presentation::guarded(this, &CharacterCreationView::open_sheet_spells).bind(false));
     connect_party_button("ReturnParty", PartyAction::return_to_party);
     connect_party_button("PartyPanel/ActionRow1/Create", PartyAction::create);
     connect_party_button("PartyPanel/ActionRow1/Remove", PartyAction::remove);
@@ -826,6 +834,10 @@ void CharacterCreationView::refresh_party()
                                                               : N_("Add from Pool or Curse")));
     // Only an active member who is not already the leader can be made leader.
     const auto chosen = state.roster.empty() ? MemberId{} : state.roster[roster_index_].id;
+    required_node<Button>(*this, "PartyPanel/Spells")
+        .set_visible(chosen && presentation::has_spell_preparation(
+                                   campaign_->rule_module(),
+                                   campaign_->sheet_as_worn(campaign_->member(chosen))));
     required_node<Button>(*this, "PartyPanel/ExportPool")
         .set_disabled(!chosen || !campaign_->member(chosen).npc_source.empty());
     required_node<Button>(*this, "PartyPanel/InventoryAction").set_disabled(!chosen);
@@ -847,10 +859,11 @@ void CharacterCreationView::refresh_party()
     modify.set_disabled(!chosen || !campaign_->modifiable(chosen));
     modify.set_tooltip_text(i18n::text(N_(
         "Change a character's ability scores and Hit Points before it gains its first experience.")));
-    required_node<Button>(*this, "PartyPanel/MakeLeader")
-        .set_disabled(!chosen || chosen == campaign_->leader() ||
-                      std::find(state.slots.begin(), state.slots.end(), chosen) ==
-                          state.slots.end());
+    auto &make_leader = required_node<Button>(*this, "PartyPanel/MakeLeader");
+    make_leader.set_visible(chosen != 0);
+    make_leader.set_disabled(!chosen || chosen == campaign_->leader() ||
+                             std::find(state.slots.begin(), state.slots.end(), chosen) ==
+                                 state.slots.end());
     show_level_up_button();
 }
 
@@ -1479,6 +1492,60 @@ void CharacterCreationView::party_button_pressed(int action)
     party_action(static_cast<PartyAction>(action));
 }
 
+void CharacterCreationView::open_sheet_spells(bool draft)
+{
+    const auto &rules = campaign_->rule_module();
+    if (draft && completed_)
+    {
+        const auto &sheet = completed_->sheet();
+        presentation::show_spell_preparation(
+            *this,
+            presentation::spell_preparation_data(rules, sheet, {},
+                                                 completed_spell_plan_ ? *completed_spell_plan_
+                                                                       : sheet.prepared_spells),
+            presentation::guarded(this, &CharacterCreationView::store_sheet_spell_plan)
+                .bind(std::int64_t{0}));
+    }
+    else if (!draft && roster_index_ < campaign_->state().roster.size())
+    {
+        const auto &member = campaign_->state().roster[roster_index_];
+        presentation::show_spell_preparation(
+            *this,
+            presentation::spell_preparation_data(rules, campaign_->sheet_as_worn(member),
+                                                 member.vitals, campaign_->spell_plan(member.id)),
+            presentation::guarded(this, &CharacterCreationView::store_sheet_spell_plan)
+                .bind(static_cast<std::int64_t>(member.id)));
+    }
+}
+
+String CharacterCreationView::store_sheet_spell_plan(const PackedStringArray &ids,
+                                                     std::int64_t member)
+{
+    try
+    {
+        auto plan = presentation::spell_preparation_ids(ids);
+        if (member)
+        {
+            campaign_->set_spell_plan(static_cast<MemberId>(member), std::move(plan));
+        }
+        else if (completed_)
+        {
+            const auto &rules = campaign_->rule_module();
+            auto sheet = completed_->sheet();
+            constexpr auto context = rules::SpellChoiceContext::long_rest;
+            const rules::SpellChoices choices{{}, plan};
+            rules.validate_rest_preparations(sheet, choices, context);
+            rules.apply_spell_choices(sheet, choices, context, rules::ChoiceCompleteness::complete);
+            completed_spell_plan_ = std::move(plan);
+        }
+        return {};
+    }
+    catch (const std::runtime_error &failure)
+    {
+        return i18n::text(failure.what());
+    }
+}
+
 void CharacterCreationView::party_action(PartyAction action)
 {
     try
@@ -1501,10 +1568,23 @@ void CharacterCreationView::party_action(PartyAction action)
             {
                 return;
             }
-            const auto added = campaign_->add_pc(*completed_);
-            campaign_->add_coins(Coin::gold, creator_->starting_gold(), added);
-            campaign_->add_coins(Coin::platinum, creator_->starting_platinum(), added);
-            outfit_for_game(*campaign_, added, game_rules_files(application_settings(*this)));
+            const auto before = campaign_->state();
+            try
+            {
+                const auto added = campaign_->add_pc(*completed_);
+                campaign_->add_coins(Coin::gold, creator_->starting_gold(), added);
+                campaign_->add_coins(Coin::platinum, creator_->starting_platinum(), added);
+                outfit_for_game(*campaign_, added, game_rules_files(application_settings(*this)));
+                if (completed_spell_plan_)
+                {
+                    campaign_->set_spell_plan(added, *completed_spell_plan_);
+                }
+            }
+            catch (...)
+            {
+                campaign_->restore(before);
+                throw;
+            }
             added_to_party_ = true;
             roster_index_ = campaign_->state().roster.size() - 1;
             refresh();
@@ -1521,6 +1601,10 @@ void CharacterCreationView::party_action(PartyAction action)
             starting_party->add_coins(Coin::gold, creator_->starting_gold(), member);
             starting_party->add_coins(Coin::platinum, creator_->starting_platinum(), member);
             outfit_for_game(*starting_party, member, files);
+            if (completed_spell_plan_)
+            {
+                starting_party->set_spell_plan(member, *completed_spell_plan_);
+            }
             required_node<CharacterPoolDialog>(*this, "PoolModal")
                 .store(*starting_party, member, starting_party->state().wealth);
             saved_to_pool_ = true;

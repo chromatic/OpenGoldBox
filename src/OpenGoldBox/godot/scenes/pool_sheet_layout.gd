@@ -17,7 +17,7 @@ const LIST_EMS := 14.5
 # The sheet goes under the list when it would be narrower than this.
 const LEAST_SHEET_EMS := 36.0
 const STACKED_LIST_ROWS := 3.5
-const CONTROLS := ["Title", "List", "Ready", "Action", "Sheet", "Status", "Add", "Close"]
+const CONTROLS := ["Title", "List", "Ready", "Action", "Sheet", "Status", "Add", "Close", "Spells"]
 
 var _authored := {}
 var _active := false
@@ -43,6 +43,8 @@ func arrange(active: bool) -> void:
         if _active:
             _restore(window)
         _active = false
+        var status: Label = window.get_node("Status")
+        status.offset_right = -460 if window.get_node("Spells").visible else -330
         return
     _active = true
     var width := float(window.size.x)
@@ -83,6 +85,8 @@ func _place_footer(window: Window) -> float:
     var x := width - MARGIN
     var height := 0.0
     var buttons: Array[Control] = [window.get_node("Close"), window.get_node("Add")]
+    if window.get_node("Spells").visible:
+        buttons.append(window.get_node("Spells"))
     for button in buttons:
         height = maxf(height, _least(button).y)
     for button in buttons:

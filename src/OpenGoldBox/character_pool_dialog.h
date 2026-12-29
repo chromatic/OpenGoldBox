@@ -58,6 +58,7 @@ class CharacterPoolDialog : public godot::Window
 
   private:
     void connect_controls();
+    void preview_spells();
     // The character rules the pool was made under.
     std::shared_ptr<const opengold::rules::CharacterRules> pool_rules_;
     // Borrowed from the campaign view, which owns them for longer than this

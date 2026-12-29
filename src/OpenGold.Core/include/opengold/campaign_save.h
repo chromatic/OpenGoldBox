@@ -83,6 +83,7 @@ struct PooledCharacter
     PartyMember member;
     Purse money;
     std::uint64_t next_rest_session{};
+    std::optional<std::vector<std::string>> planned_spells;
 };
 
 // One character and their own equipment and money, independent of the campaign.

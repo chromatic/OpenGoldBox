@@ -12,6 +12,7 @@
 #include "character_sheet_data.h"
 #include "character_sheet_model.h"
 #include "character_sheet_text.h"
+#include "spell_preparation.h"
 #include "creation_race_page.h"
 #include "creation_sheet.h"
 #include "character_text.h"
@@ -830,6 +831,15 @@ void CharacterCreationView::refresh()
         auto &save = required_node<Button>(*this, "AddPool");
         save.set_visible(step == CreationStep::sheet && !creator_->reincarnating());
         save.set_disabled(saved_to_pool_);
+        const bool review = step == CreationStep::sheet && completed_ && !creator_->reincarnating();
+        required_node<Control>(*this, "ReviewActions").set_visible(review);
+        required_node<Button>(*this, "ReviewActions/Spells")
+            .set_visible(review && presentation::has_spell_preparation(campaign_->rule_module(),
+                                                                       completed_->sheet()));
+        if (review)
+        {
+            required_node<Button>(*this, "Back").set_text(i18n::text(N_("Close")));
+        }
     }
     required_node<Button>(*this, "Next")
         .set_text(i18n::text(next_is_sheet ? N_("Show character sheet") : N_("Next")));
@@ -1546,6 +1556,7 @@ void CharacterCreationView::next()
             if (creator_->step() == CreationStep::sheet)
             {
                 completed_ = creator_->create_character();
+                completed_spell_plan_.reset();
                 saved_to_pool_ = false;
             }
             selected_score_ = -1;

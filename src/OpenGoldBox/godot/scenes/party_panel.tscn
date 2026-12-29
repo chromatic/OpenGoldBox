@@ -220,6 +220,13 @@ disabled = true
 text = "Inventory"
 metadata/button_key = "I"
 
+[node name="Spells" type="Button" parent="."]
+visible = false
+theme_type_variation = &"ButtonText14"
+custom_minimum_size = Vector2(0, 44)
+text = "Spells"
+metadata/button_key = "M"
+
 [node name="MemberMenu" type="MenuButton" parent="."]
 custom_minimum_size = Vector2(0, 44)
 theme_type_variation = &"PartyRosterMenu"
@@ -230,7 +237,7 @@ text = "Member"
 
 [node name="LargeTextForm" type="Control" parent="."]
 script = ExtResource("large_text")
-rows = PackedStringArray("Title", "InventoryAction ActionRow2/Modifiers ActionRow2/SavingThrows MemberMenu LevelUp ActionRow1/Modify", "Save Load Pool FromPool", "Roster", "ActionRow1/Create", "Sheet", "CharacterSheet", "Portrait", "Status", "ActionRow2/Close ActionRow2/Explore")
+rows = PackedStringArray("Title", "InventoryAction Spells MakeLeader ActionRow2/Modifiers ActionRow2/SavingThrows MemberMenu LevelUp ActionRow1/Modify", "Save Load Pool FromPool", "Roster", "ActionRow1/Create", "Sheet", "CharacterSheet", "Portrait", "Status", "ActionRow2/Close ActionRow2/Explore")
 
 [node name="CharacterSheetHost" type="Node" parent="."]
 script = ExtResource("party_character_sheet")

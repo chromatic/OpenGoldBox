@@ -31,6 +31,10 @@ std::optional<unsigned> readable_version(std::string_view header)
     {
         return save_version;
     }
+    if (header == "66")
+    {
+        return 66;
+    }
     if (header == "65")
     {
         return 65;
@@ -692,6 +696,28 @@ template <bool Reading> struct SaveCodec
     {
         fields(v.next_rest_session, v.short_rest, v.spell_rest, v.training_rest,
                v.training_after_short_rest, v.spells_after_short_rest);
+    }
+
+    void spell_plans(Visited<PartyState> state)
+    {
+        bool present = !state.spell_plans.empty();
+        if constexpr (reading)
+        {
+            stream >> std::ws;
+            present = source_version >= 67 && stream.peek() == 'P';
+        }
+        if (const auto plans = part("tag P (planned spell preparations)", present))
+        {
+            if constexpr (reading)
+            {
+                stream.get();
+            }
+            else if (!describing)
+            {
+                stream << "P ";
+            }
+            field(state.spell_plans);
+        }
     }
 
     void field(Visited<GearPreference> v)
@@ -1630,6 +1656,7 @@ void write_campaign(SaveWriter &out, const CampaignParty &party, const por::Rolf
         out.field(played.state);
     }
     out.rest(state);
+    out.spell_plans(state);
 }
 
 constexpr std::string_view character_pool_magic = "OPENGOLD-CHARACTER ";
@@ -2024,6 +2051,7 @@ SavedCampaign decode_campaign(std::string_view bytes, const rules::CharacterRule
         in.field(result.design->state);
     }
     in.rest(result.party);
+    in.spell_plans(result.party);
     CampaignParty::validate(result.party);
     CampaignParty::validate_rest_choices(result.party, module);
     in.stream >> std::ws;
@@ -2173,6 +2201,11 @@ std::string encode_pooled_character(const CampaignParty &party, MemberId id, con
     record.next_id = 2;
     record.wealth = money;
     record.next_rest_session = party.state().next_rest_session;
+    if (const auto plan = party.state().spell_plans.find(id);
+        plan != party.state().spell_plans.end())
+    {
+        record.spell_plans.emplace(1, plan->second);
+    }
 
     SaveWriter out;
     out.champions_purses = party.uses_personal_wealth();
@@ -2181,6 +2214,7 @@ std::string encode_pooled_character(const CampaignParty &party, MemberId id, con
     const auto setting = party.game_setting();
     const std::string design_name(design);
     out.fields(identity, game, setting, design_name, record, record.next_rest_session);
+    out.spell_plans(record);
     const auto body = out.stream.str();
     require(body.size() <= limit, "Character Pool record is too large.");
     return with_header(body, character_pool_magic);
@@ -2208,6 +2242,7 @@ decode_pooled_character(std::string_view bytes, const CampaignParty &party, std:
     in.champions_purses = party.uses_personal_wealth();
     PartyState record;
     in.fields(record, record.next_rest_session);
+    in.spell_plans(record);
     in.stream >> std::ws;
     require(in.stream.eof() && record.roster.size() == 1 && record.slots.front() == 1 &&
                 record.roster.front().id == 1 && record.roster.front().npc_source.empty(),
@@ -2220,7 +2255,9 @@ decode_pooled_character(std::string_view bytes, const CampaignParty &party, std:
         reread_items(member, module, party.game());
     }
     validate_saved_member(member, module, party.game());
-    return PooledCharacter{std::move(member), record.wealth, record.next_rest_session};
+    auto plan = record.spell_plans.extract(member.id);
+    return PooledCharacter{std::move(member), record.wealth, record.next_rest_session,
+                           plan.empty() ? std::nullopt : std::optional{std::move(plan.mapped())}};
 }
 
 MemberId import_pooled_character(CampaignParty &party, const PooledCharacter &record,
@@ -2240,6 +2277,10 @@ MemberId import_pooled_character(CampaignParty &party, const PooledCharacter &re
         member.creation_source = std::move(creation_source);
         member.personal_wealth = {};
         next.next_rest_session = std::max(next.next_rest_session, record.next_rest_session);
+        if (record.planned_spells)
+        {
+            next.spell_plans.emplace(id, *record.planned_spells);
+        }
         party.restore(std::move(next));
         for (const auto coin : {Coin::copper, Coin::silver, Coin::electrum, Coin::gold,
                                 Coin::platinum, Coin::gems, Coin::jewelry})

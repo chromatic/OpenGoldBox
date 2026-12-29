@@ -21,6 +21,9 @@ namespace opengold::srd5
 [[nodiscard]] std::string_view charge_noun(std::string_view item) noexcept;
 // A spell's English label, such as "Fireball"; empty for an unknown id.
 [[nodiscard]] std::string_view spell_label(std::string_view spell) noexcept;
+// Level and rules text for the character record, from the combat spell table.
+[[nodiscard]] std::optional<std::pair<unsigned, std::vector<rules::Message>>>
+spell_reference(std::string_view spell);
 // A character's details by kind, named for the player: species choices and
 // traits, subclass, class features and choices, feats, cantrips and spells.
 // Skills, Expertise and Weapon Mastery are left to the sheet's training.

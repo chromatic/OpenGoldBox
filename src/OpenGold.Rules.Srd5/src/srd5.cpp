@@ -106,6 +106,99 @@ std::string_view spell_label(std::string_view spell) noexcept
     return found && found->id == spell ? found->label : std::string_view{};
 }
 
+std::optional<std::pair<unsigned, std::vector<rules::Message>>> spell_reference(std::string_view id)
+{
+    using namespace detail;
+    const auto *spell = find_spell(id);
+    if (!spell || spell->id != id)
+    {
+        return std::nullopt;
+    }
+    std::vector<rules::Message> notes;
+    const auto dice_text = [](const DamageDice &dice)
+    {
+        auto result = std::to_string(dice.count) + "d" + std::to_string(dice.sides);
+        if (dice.bonus)
+        {
+            result += (dice.bonus > 0 ? "+" : "") + std::to_string(dice.bonus);
+        }
+        return result;
+    };
+    if (spell->pattern == SpellPattern::heal && spell->dice.count)
+    {
+        auto dice = spell->dice;
+        if (spell->add_casting_modifier)
+        {
+            dice.bonus = 0;
+        }
+        notes.push_back({spell->add_casting_modifier
+                             ? "Restores {dice} hit points plus the spellcasting ability modifier."
+                             : "Restores {dice} hit points.",
+                         {{"dice", dice_text(dice)}}});
+    }
+    else if (spell->dice.count)
+    {
+        notes.push_back({"{dice} {damage} damage.",
+                         {{"dice", dice_text(spell->dice)},
+                          {"damage", std::string(damage_name(spell->damage)), true}}});
+    }
+    if (spell->second_dice.count)
+    {
+        notes.push_back({"Also deals {dice} {damage} damage.",
+                         {{"dice", dice_text(spell->second_dice)},
+                          {"damage", std::string(damage_name(spell->second_damage)), true}}});
+    }
+    if (spell->radius)
+    {
+        notes.push_back({"Area radius {feet} ft.", {{"feet", std::to_string(spell->radius)}}});
+    }
+    if (spell->range)
+    {
+        notes.push_back({"Range {feet} ft.", {{"feet", std::to_string(spell->range)}}});
+    }
+    static constexpr std::array scope{"Targets an enemy.",
+                                      "Targets a living creature.",
+                                      "Targets a wounded ally.",
+                                      "Targets an ally or the caster.",
+                                      "Targets a dying ally.",
+                                      "Targets a dead ally.",
+                                      "Targets an eligible enemy corpse.",
+                                      "Targets the caster.",
+                                      "Targets an area."};
+    notes.push_back({scope.at(static_cast<std::size_t>(spell->target)), {}});
+    if (spell->upcast.extra_dice && spell->dice.sides)
+    {
+        const DamageDice extra{static_cast<int>(spell->upcast.extra_dice), spell->dice.sides, 0};
+        notes.push_back(
+            {"Adds {dice} per slot level above the spell's level.", {{"dice", dice_text(extra)}}});
+    }
+    if (spell->pattern == SpellPattern::save_damage ||
+        spell->pattern == SpellPattern::save_condition)
+    {
+        static constexpr std::array abilities{"Strength",     "Dexterity", "Constitution",
+                                              "Intelligence", "Wisdom",    "Charisma"};
+        notes.push_back(
+            {spell->half_on_success ? "{ability} save halves damage." : "{ability} saving throw.",
+             {{"ability", abilities.at(static_cast<std::size_t>(spell->save)), true}}});
+    }
+    if (spell->concentration)
+    {
+        notes.push_back({"Requires Concentration.", {}});
+    }
+    if (id == "bless")
+    {
+        notes.push_back(
+            {"Up to three allies add 1d4 to attack rolls and saving throws for up to 1 minute.",
+             {}});
+    }
+    else if (id == "magic_missile")
+    {
+        notes.push_back({"Creates {count} darts at the spell's base level.",
+                         {{"count", std::to_string(spell->instances)}}});
+    }
+    return std::pair{spell->level, std::move(notes)};
+}
+
 std::string_view feat_label(std::string_view feat) noexcept
 {
     static constexpr std::array<std::pair<std::string_view, std::string_view>, 11> labels{{

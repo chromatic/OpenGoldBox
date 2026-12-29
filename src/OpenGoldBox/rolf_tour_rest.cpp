@@ -1644,6 +1644,10 @@ void RolfTourView::check_rest_controls()
 void RolfTourView::refresh_rest_spells()
 {
     auto *w = &presentation::required_node<Window>(*this, "RestSpells");
+    if (campaign_ && !campaign_->in_combat())
+    {
+        campaign_->apply_available_spell_plans();
+    }
     if (!campaign_ || !campaign_->state().spell_rest || campaign_->in_combat())
     {
         w->hide();

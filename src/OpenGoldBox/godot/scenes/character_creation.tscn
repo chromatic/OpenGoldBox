@@ -1319,6 +1319,24 @@ visible = false
 text = "Return to party"
 metadata/button_key = "P"
 
+[node name="ReviewActions" type="VBoxContainer" parent="."]
+visible = false
+
+[node name="Spells" type="Button" parent="ReviewActions"]
+visible = false
+text = "Spells"
+metadata/button_key = "M"
+
+[node name="Inventory" type="Button" parent="ReviewActions"]
+disabled = true
+text = "Inventory"
+tooltip_text = "Available after this character joins a party."
+
+[node name="MakeLeader" type="Button" parent="ReviewActions"]
+disabled = true
+text = "Make leader"
+tooltip_text = "Available after this character joins a party."
+
 [node name="Modifiers" type="Button" parent="."]
 anchor_top = 1
 anchor_bottom = 1
@@ -1574,7 +1592,6 @@ metadata/layout_reference = Rect2(1766, 1024, 130, 36)
 text = "Close"
 
 [node name="Inventory" type="Button" parent="TownSheet"]
-visible = false
 anchor_left = 1.0
 anchor_right = 1.0
 anchor_top = 1.0
@@ -1584,6 +1601,19 @@ offset_top = -56
 offset_right = -164
 offset_bottom = -20
 text = "Inventory"
+
+[node name="Spells" type="Button" parent="TownSheet"]
+visible = false
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = -454
+offset_top = -56
+offset_right = -324
+offset_bottom = -20
+text = "Spells"
+metadata/button_key = "S"
 
 [node name="MakeLeader" type="Button" parent="TownSheet"]
 anchor_left = 1.0
@@ -1696,6 +1726,19 @@ offset_right = -160
 offset_bottom = -22
 metadata/layout_reference = Rect2(1610, 1022, 150, 36)
 text = "Add to party"
+
+[node name="Spells" type="Button" parent="PoolModal"]
+visible = false
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = -440
+offset_top = -58
+offset_right = -324
+offset_bottom = -22
+metadata/layout_reference = Rect2(1480, 1022, 116, 36)
+text = "Spells"
 
 [node name="Status" type="Label" parent="PoolModal"]
 anchor_right = 1.0

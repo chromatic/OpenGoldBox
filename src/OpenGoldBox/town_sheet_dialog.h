@@ -95,6 +95,8 @@ class TownSheetDialog : public godot::Window
     void open_crew_menu(bool trade_credits);
     OpenInventory open_inventory_;
     void open_inventory();
+    void open_spells();
+    godot::String store_spell_plan(const godot::PackedStringArray &ids);
     godot::Window &show_combat_inventory(godot::Node &parent, CombatView &combat,
                                          opengold::MemberId member);
     void refresh_combat_inventory(godot::Window &window, const CombatView &combat,

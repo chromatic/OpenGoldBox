@@ -11,7 +11,7 @@ var _queued := false
 
 func _ready() -> void:
     var view := get_parent() as Control
-    for path in ["PlainSteps", "StepList", "Party", "Restart", "FooterScroll", "Back", "Next", "AddParty", "AddPool"]:
+    for path in ["PlainSteps", "StepList", "Party", "Restart", "FooterScroll", "Back", "Next", "AddParty", "AddPool", "ReviewActions"]:
         var control: Control = view.get_node(path)
         control.minimum_size_changed.connect(request_layout)
         control.visibility_changed.connect(request_layout)
@@ -72,6 +72,11 @@ func apply_layout() -> void:
         _place(forward, LEFT, nav_top, width, navigation_height)
         nav_top -= navigation_height + GAP
     _place(back, LEFT, nav_top, button_width, navigation_height)
+    var review: Control = view.get_node("ReviewActions")
+    if review.visible:
+        var height := review.get_combined_minimum_size().y
+        nav_top -= height + GAP
+        _place(review, LEFT, nav_top, width, height)
 
     var footer: ScrollContainer = view.get_node("FooterScroll")
     var footer_text: Label = footer.get_node("Footer")

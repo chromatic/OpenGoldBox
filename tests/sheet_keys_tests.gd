@@ -158,7 +158,7 @@ func check_footer_fits(context: String) -> void:
 	var inside := Rect2(Vector2.ZERO, dialog().size)
 	var text_bottom: float = (dialog().get_node("Text") as Control).get_rect().end.y
 	var placed: Array[Rect2] = []
-	for control_name in ["GearPreferenceLabel", "GearPreference", "CrewGear", "TradeCredits", "ChangePortrait", "MakeLeader", "Inventory", "Close"]:
+	for control_name in ["GearPreferenceLabel", "GearPreference", "CrewGear", "TradeCredits", "ChangePortrait", "MakeLeader", "Spells", "Inventory", "Close"]:
 		var control: Control = dialog().get_node(control_name)
 		if not control.visible: continue
 		var rect := control.get_rect()
@@ -207,6 +207,26 @@ func resize(width: int, height: int, percent := 100) -> void:
 	require(root.get_node("DisplayLayout").set_text_size(percent), "The text size is set")
 	await settle(12)
 
+func check_combat_spells(cards: Array) -> void:
+	for card: Button in cards:
+		await click_combat_card(card)
+		var spells: Button = dialog().get_node("Spells")
+		if spells.visible:
+			spells.grab_focus()
+			await press("TownSheet/Spells")
+			var modal: Window = dialog().get_node("SpellPreparation")
+			var level: OptionButton = modal.get_node("%Level")
+			require(modal.visible and level.item_count > 0 and not combat().is_processing(),
+				"A caster's combat record opens the shared preparation dialog with combat paused")
+			modal.get_node("%Close").pressed.emit()
+			await settle()
+			require(not modal.visible and dialog().visible and spells.has_focus() and not combat().is_processing(),
+				"Closing spell preparation returns focus to the paused combat record")
+			await press("TownSheet/Close")
+			return
+		await press("TownSheet/Close")
+	require(false, "The default party includes a caster who can open spell preparation")
+
 func check_fight() -> void:
 	var view: Button = combat().get_node("%View")
 	var initiative: Window = combat().get_node("InitiativeChoice")
@@ -247,7 +267,9 @@ func check_fight() -> void:
 	require(dialog().visible, "V in the fight opens the selected member's sheet")
 	var character_sheet: bool = dialog().get_node("Sheet").visible
 	require(not combat().is_processing(), "The fight waits while the sheet is open")
-	for hidden in ["MakeLeader", "ChangePortrait", "GearPreference", "CrewGear", "TradeCredits"]:
+	require(dialog().get_node("MakeLeader").visible and dialog().get_node("MakeLeader").disabled,
+		"The combat record shows Make Leader unavailable during a fight")
+	for hidden in ["ChangePortrait", "GearPreference", "CrewGear", "TradeCredits"]:
 		require(not (dialog().get_node(hidden) as Control).visible, "The fight's sheet has no " + hidden)
 	if character_sheet:
 		var page: Control = dialog().get_node("Sheet")
@@ -311,6 +333,8 @@ func check_fight() -> void:
 	check_footer_fits("The fight's sheet at 200%")
 	await check_escape(view, "The fight's sheet at 200%")
 	await resize(1920, 1080)
+	if fight_bandit:
+		await check_combat_spells(cards)
 
 func reach_exploring() -> void:
 	for wait in range(600):

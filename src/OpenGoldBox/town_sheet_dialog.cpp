@@ -7,6 +7,7 @@
 #include "character_sheet_data.h"
 #include "character_sheet_model.h"
 #include "character_sheet_text.h"
+#include "spell_preparation.h"
 #include "godot_nodes.h"
 #include "godot_keys.h"
 #include "guarded_handlers.h"
@@ -53,6 +54,8 @@ void TownSheetDialog::connect_controls()
         .connect("pressed", presentation::guarded(this, &TownSheetDialog::make_leader));
     required_node<Button>(*this, "Inventory")
         .connect("pressed", presentation::guarded(this, &TownSheetDialog::open_inventory));
+    required_node<Button>(*this, "Spells")
+        .connect("pressed", presentation::guarded(this, &TownSheetDialog::open_spells));
     required_node<Button>(*this, "ChangePortrait")
         .connect("pressed", presentation::guarded(this, &TownSheetDialog::change_portrait));
     required_node<Button>(*this, "LevelUp")
@@ -128,6 +131,33 @@ void TownSheetDialog::open_inventory()
     if (open_inventory_ && open_inventory_(member_))
     {
         hide();
+    }
+}
+
+void TownSheetDialog::open_spells()
+{
+    const auto &party = campaign_();
+    const auto &member = party.member(member_);
+    const auto *combat =
+        Object::cast_to<CombatView>(get_parent()->get_node_or_null("CampaignCombat"));
+    const auto fighting = combat ? combat->inventory_state(member_) : std::nullopt;
+    const auto vitals = fighting ? fighting->persistent : member.vitals;
+    const auto data = presentation::spell_preparation_data(
+        party.rule_module(), party.sheet_as_worn(member), vitals, party.spell_plan(member_));
+    presentation::show_spell_preparation(
+        *this, data, presentation::guarded(this, &TownSheetDialog::store_spell_plan));
+}
+
+String TownSheetDialog::store_spell_plan(const PackedStringArray &ids)
+{
+    try
+    {
+        campaign_().set_spell_plan(member_, presentation::spell_preparation_ids(ids));
+        return {};
+    }
+    catch (const std::runtime_error &failure)
+    {
+        return i18n::text(failure.what());
     }
 }
 
@@ -714,15 +744,17 @@ void TownSheetDialog::show_sheet(const presentation::ItemNotice &notice)
                   sections.below_portrait, presentation::member_vitals(campaign, m.id, combatant));
     }
     auto &make_leader = required_node<Button>(*this, "MakeLeader");
-    make_leader.set_visible(!read_only_);
-    make_leader.set_disabled(m.id == campaign.leader());
+    make_leader.set_disabled(read_only_ || m.id == campaign.leader());
+    required_node<Button>(*this, "Spells")
+        .set_visible(
+            presentation::has_spell_preparation(campaign.rule_module(), campaign.sheet_as_worn(m)));
     required_node<Button>(*this, "ChangePortrait").set_visible(!character_sheet && !read_only_);
     // The character sheet's members, under the original rules, gain levels
     // only at a training hall.
     required_node<Button>(*this, "LevelUp")
         .set_visible(!character_sheet && !read_only_ && advancement_allowed_ &&
                      advancement_allowed_(m.id));
-    required_node<Button>(*this, "Inventory").set_visible(inventory_dialog);
+    required_node<Button>(*this, "Inventory").set_disabled(!inventory_dialog);
     auto &gear = required_node<Button>(*this, "CrewGear");
     gear.set_visible(native && !native->items.empty() && !read_only_);
     gear.set_disabled(!native || !crew_menu_(member_, CrewAction::gear_available));

@@ -12,6 +12,7 @@
 #include "party_room_text.h"
 #include "character_sheet_model.h"
 #include "character_sheet_text.h"
+#include "spell_preparation.h"
 #include "godot_images.h"
 #include "godot_nodes.h"
 #include "guarded_handlers.h"
@@ -65,6 +66,8 @@ void CharacterPoolDialog::connect_controls()
         .connect("item_selected", presentation::guarded(this, &CharacterPoolDialog::select));
     required_node<Button>(*this, "Add")
         .connect("pressed", presentation::guarded(this, &CharacterPoolDialog::add));
+    required_node<Button>(*this, "Spells")
+        .connect("pressed", presentation::guarded(this, &CharacterPoolDialog::preview_spells));
     required_node<Button>(*this, "Close")
         .connect("pressed", presentation::guarded(this, &CharacterPoolDialog::close));
     connect("close_requested", presentation::guarded(this, &CharacterPoolDialog::close));
@@ -270,6 +273,9 @@ void CharacterPoolDialog::select(std::int64_t index)
                 .set_texture(presentation::image_texture(source));
         }
     }
+    required_node<Button>(*this, "Spells")
+        .set_visible(
+            presentation::has_spell_preparation(campaign_().rule_module(), character.sheet()));
     show_character(character);
     const bool added =
         std::find(pool_added_.begin(), pool_added_.end(), pool_index_) != pool_added_.end();
@@ -311,6 +317,28 @@ void CharacterPoolDialog::select(std::int64_t index)
     {
         status.set_text(i18n::text(
             "Starts with 3d6 x 10 gp to buy its gear. Preview portraits and both combat poses before adding."));
+    }
+}
+
+void CharacterPoolDialog::preview_spells()
+{
+    const auto index = pool_index_;
+    const auto &rules = campaign_().rule_module();
+    if (index < pool_.size())
+    {
+        const auto &sheet = pool_[index].sheet();
+        presentation::show_spell_preparation(
+            *this, presentation::spell_preparation_data(rules, sheet, {}, sheet.prepared_spells),
+            {});
+    }
+    else if (index - pool_.size() < saved_.size())
+    {
+        const auto &record = saved_[index - pool_.size()].record;
+        const auto &sheet = record.member.character.sheet();
+        const auto &plan = record.planned_spells ? *record.planned_spells : sheet.prepared_spells;
+        presentation::show_spell_preparation(
+            *this, presentation::spell_preparation_data(rules, sheet, record.member.vitals, plan),
+            {});
     }
 }
 

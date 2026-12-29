@@ -156,8 +156,8 @@ std::chrono::minutes CampaignParty::proposed_rest() const
     {
         if (id && !member(id).vitals.dead)
         {
-            const auto &sheet = member(id).character.sheet();
-            longest = std::max(longest, preparation(member(id), {{}, sheet.prepared_spells}));
+            const auto &resting = member(id);
+            longest = std::max(longest, preparation(resting, planned_rest_spells(resting)));
         }
     }
     return longest.count() > 0 ? longest : std::chrono::minutes{day_minutes};
@@ -329,9 +329,7 @@ InnRestResult CampaignParty::prepare_inn_rest(const InnRestRequest &request, uns
             if (info.denial == RestDenial::none)
             {
                 const auto &resting = member(info.id);
-                duration =
-                    std::max(duration,
-                             preparation(resting, {{}, resting.character.sheet().prepared_spells}));
+                duration = std::max(duration, preparation(resting, planned_rest_spells(resting)));
             }
         }
     }
@@ -379,8 +377,7 @@ InnRestResult CampaignParty::rest_at_inn(const InnRestRequest &request, unsigned
         while (state_.spell_rest)
         {
             const auto id = state_.spell_rest->members.front();
-            const auto prepared = member(id).character.sheet().prepared_spells;
-            choose_spells(id, {{}, prepared});
+            choose_spells(id, planned_rest_spells(member(id)));
         }
         while (state_.training_rest)
         {
@@ -472,7 +469,8 @@ rules::SpellChoices CampaignParty::camp_healing_preparation(const PartyMember &c
     constexpr auto context = rules::SpellChoiceContext::long_rest;
     const auto worn = sheet_as_worn(caster);
     const auto options = rules_->spell_choice_options(worn, context);
-    rules::SpellChoices choice{{}, caster.character.sheet().prepared_spells};
+    auto choice = planned_rest_spells(caster);
+    const auto original_plan = *choice.prepared;
     std::vector<std::string> candidates;
     for (const auto &option : options.preparation)
     {
@@ -541,7 +539,7 @@ rules::SpellChoices CampaignParty::camp_healing_preparation(const PartyMember &c
             // If this is the first healing spell, free one preparation slot.
             // Later candidates never replace a healing choice already made.
             for (std::size_t at = choice.prepared->size();
-                 at > 0 && *choice.prepared == caster.character.sheet().prepared_spells; --at)
+                 at > 0 && *choice.prepared == original_plan; --at)
             {
                 auto replacement = choice;
                 (*replacement.prepared)[at - 1] = id;
@@ -593,9 +591,8 @@ InnRestResult CampaignParty::perform_camp_rest(const InnRestRequest &request,
     {
         const auto &resting = member(id);
         auto &choice = choices[id];
-        choice = prepare_for_healing
-                     ? camp_healing_preparation(resting)
-                     : rules::SpellChoices{{}, resting.character.sheet().prepared_spells};
+        choice =
+            prepare_for_healing ? camp_healing_preparation(resting) : planned_rest_spells(resting);
         prepare = std::max(prepare, preparation(resting, choice));
     }
     const auto minimum = flexible ? shortest : minutes{rules_->long_rest_policy().duration_minutes};

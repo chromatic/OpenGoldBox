@@ -1528,6 +1528,7 @@ bool UaSession::resolve_combat(const rules::Snapshot &outcome)
                 continue;
             }
             std::erase_if(next.roster, [id](const PartyMember &member) { return member.id == id; });
+            next.spell_plans.erase(id);
             if (next.leader == id)
             {
                 next.leader = 0;

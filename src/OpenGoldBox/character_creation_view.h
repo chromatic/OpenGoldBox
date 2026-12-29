@@ -57,6 +57,7 @@ class CharacterCreationView : public godot::Control
     void draw_view();
     std::unique_ptr<opengold::CharacterCreator> creator_;
     std::optional<opengold::Character> completed_;
+    std::optional<std::vector<std::string>> completed_spell_plan_;
     std::optional<opengold::por::CharacterArt> art_;
     // The combat bodies that look alike without weapons and shields, grouped.
     std::vector<std::vector<unsigned>> body_groups_;
@@ -168,6 +169,8 @@ class CharacterCreationView : public godot::Control
     void show_error(const std::exception &failure);
     void next();
     void back();
+    void open_sheet_spells(bool draft);
+    godot::String store_sheet_spell_plan(const godot::PackedStringArray &ids, std::int64_t member);
     void restart();
     void choice_selected(std::int64_t index);
     void gender_selected(std::int64_t index);

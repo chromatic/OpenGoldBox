@@ -4,7 +4,7 @@ const MARGIN := 24.0
 const GAP := 8.0
 const TOOLBAR_GAP := 16.0
 const MEMBER_ACTIONS := ["ActionRow1/Rejoin", "MakeLeader", "ActionRow1/Remove", "ExportPool"]
-const MEMBER_TOOLS := ["InventoryAction", "ActionRow2/Modifiers", "ActionRow2/SavingThrows",
+const MEMBER_TOOLS := ["InventoryAction", "Spells", "MakeLeader", "ActionRow2/Modifiers", "ActionRow2/SavingThrows",
     "MemberMenu", "LevelUp", "ActionRow1/Modify"]
 const FILE_TOOLS := ["Save", "Load", "Pool", "FromPool"]
 const NAVIGATION := ["ActionRow2/Close", "ActionRow2/Explore"]

@@ -4420,6 +4420,58 @@ rules::SpellChoiceOptions CampaignParty::spell_choice_options(MemberId id) const
     return rules_->spell_choice_options(sheet_as_worn(member(id)), rest_spell_context());
 }
 
+const std::vector<std::string> &CampaignParty::spell_plan(MemberId id) const
+{
+    const auto &m = member(id);
+    const auto plan = state_.spell_plans.find(id);
+    return plan == state_.spell_plans.end() ? m.character.sheet().prepared_spells : plan->second;
+}
+
+void CampaignParty::set_spell_plan(MemberId id, std::vector<std::string> prepared)
+{
+    constexpr auto context = rules::SpellChoiceContext::long_rest;
+    auto sheet = sheet_as_worn(member(id));
+    const rules::SpellChoices asked{{}, prepared};
+    rules_->validate_rest_preparations(sheet, asked, context);
+    rules_->apply_spell_choices(sheet, asked, context, rules::ChoiceCompleteness::complete);
+    state_.spell_plans.insert_or_assign(id, std::move(prepared));
+}
+
+rules::SpellChoices CampaignParty::planned_rest_spells(const PartyMember &m) const
+{
+    constexpr auto context = rules::SpellChoiceContext::long_rest;
+    if (const auto plan = state_.spell_plans.find(m.id); plan != state_.spell_plans.end())
+    {
+        auto sheet = sheet_as_worn(m);
+        rules::SpellChoices asked{{}, plan->second};
+        try
+        {
+            rules_->validate_rest_preparations(sheet, asked, context);
+            rules_->apply_spell_choices(sheet, asked, context, rules::ChoiceCompleteness::complete);
+            return asked;
+        }
+        catch (const std::runtime_error &)
+        {
+            // Equipment and levels may have changed since the plan was saved.
+            // The current preparation is still a valid fallback.
+        }
+    }
+    return {{}, m.character.sheet().prepared_spells};
+}
+
+void CampaignParty::apply_available_spell_plans()
+{
+    while (state_.spell_rest && !state_.spells_after_short_rest)
+    {
+        const auto id = state_.spell_rest->members.front();
+        if (!state_.spell_plans.contains(id))
+        {
+            return;
+        }
+        choose_spells(id, planned_rest_spells(member(id)));
+    }
+}
+
 rules::CharacterSheet CampaignParty::sheet_as_worn(const PartyMember &m) const
 {
     return rules_->sheet_as_worn(m.character.sheet(), equipped_definitions(m));
@@ -6154,7 +6206,7 @@ std::optional<CoinExchange> CampaignParty::read_character(PartySlot slot, const 
 void CampaignParty::validate(const PartyState &state, NpcPositions npc_positions)
 {
     if (state.roster.size() > 128 || state.selected_slot.index >= 8 || !state.next_id ||
-        state.claimed_rewards.size() > max_claimed_rewards ||
+        state.claimed_rewards.size() > max_claimed_rewards || state.spell_plans.size() > 128 ||
         state.subminute_milliseconds >= 60000 || !state.next_combat_scope ||
         !state.next_rest_session ||
         (state.leader &&
@@ -6168,6 +6220,19 @@ void CampaignParty::validate(const PartyState &state, NpcPositions npc_positions
                                               })))
     {
         throw std::runtime_error("Invalid party checkpoint");
+    }
+    for (const auto &[id, spells] : state.spell_plans)
+    {
+        if (!id || std::ranges::find(state.roster, id, &PartyMember::id) == state.roster.end() ||
+            spells.size() > 128 ||
+            std::ranges::any_of(spells,
+                                [](const auto &spell)
+                                {
+                                    return spell.empty() || spell.size() > 160;
+                                }))
+        {
+            throw std::runtime_error("Invalid planned spell preparation");
+        }
     }
     std::set<MemberId> ids, active;
     std::set<std::string> sources, creation_sources;

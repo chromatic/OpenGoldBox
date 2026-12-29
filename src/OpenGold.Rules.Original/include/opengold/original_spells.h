@@ -83,6 +83,15 @@ struct Spell
     int range_divisor{1};
 };
 
+struct WoundCureDice
+{
+    int count{}, bonus{};
+};
+
+// The dice and fixed HP of a Cure Wounds spell as cast by this character.
+[[nodiscard]] std::optional<WoundCureDice> wound_cure_dice(int number, GoldBoxGame game,
+                                                           int caster_deity);
+
 // The native menu checks each spell before spending its entry. Body armor limits human
 // magic-users only in a fight; alternate qualifying classes can still admit the spell.
 [[nodiscard]] bool scroll_entry_usable(const por::CharacterRecord &reader, const Spell &known,

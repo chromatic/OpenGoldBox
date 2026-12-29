@@ -271,6 +271,7 @@ struct PartyState
     bool training_after_short_rest{};
     // The spell_rest follows a Short Rest: Memorize Spell changes one spell.
     bool spells_after_short_rest{};
+    std::map<MemberId, std::vector<std::string>> spell_plans;
 };
 
 // How the party's eight positions are shared. Every DOS game keeps its
@@ -764,6 +765,9 @@ class CampaignParty
     // Long Rest spell choices for a member offered them by the completed rest,
     // by the slots its readied gear allows.
     [[nodiscard]] rules::SpellChoiceOptions spell_choice_options(MemberId id) const;
+    [[nodiscard]] const std::vector<std::string> &spell_plan(MemberId id) const;
+    void set_spell_plan(MemberId id, std::vector<std::string> prepared);
+    void apply_available_spell_plans();
     // The member's sheet as its readied gear makes it (rules::EquipmentRules::sheet_as_worn).
     [[nodiscard]] rules::CharacterSheet sheet_as_worn(const PartyMember &member) const;
     [[nodiscard]] rules::CharacterSheet spell_target_as_worn(const PartyMember &member) const;
@@ -1175,6 +1179,7 @@ class CampaignParty
                                                      std::optional<std::chrono::minutes> length);
     InnRestResult prepare_inn_rest(const InnRestRequest &request, unsigned minute_of_day);
     [[nodiscard]] rules::SpellChoices camp_healing_preparation(const PartyMember &) const;
+    [[nodiscard]] rules::SpellChoices planned_rest_spells(const PartyMember &) const;
     [[nodiscard]] bool needs_rest_healing() const;
     InnRestResult perform_camp_rest(const InnRestRequest &, unsigned minute_of_day,
                                     std::optional<std::chrono::minutes> interrupted);

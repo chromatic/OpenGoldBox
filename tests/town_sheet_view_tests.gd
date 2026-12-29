@@ -267,7 +267,7 @@ func check_frame(label: String) -> void:
 	require(choice == null or choice.get_global_rect().end.x <= scroll.get_global_rect().end.x + 1,
 		label + ": the strategy runs past the sheet")
 	var window := Rect2(Vector2.ZERO, dialog().size)
-	var actions := [&"MakeLeader", &"Inventory", &"Close"]
+	var actions := [&"MakeLeader", &"Spells", &"Inventory", &"Close"]
 	for child in dialog().get_children():
 		if not (child is Control and child.visible) or child.name == "Background":
 			continue
@@ -340,6 +340,30 @@ func check_lone_spell_level(label: String) -> void:
 		label + ": the druid's panel is as tall as the thief skills'")
 	require(row.size.y <= row.get_combined_minimum_size().y + 1 and row.get_global_rect().end.y < panel.get_global_rect().get_center().y,
 		label + ": the lone level sits at the top of its panel: row %s in panel %s" % [row.get_global_rect(), panel.get_global_rect()])
+
+func check_spell_preparation() -> void:
+	var spells: Button = dialog().get_node_or_null("Spells")
+	require(spells != null and spells.is_visible_in_tree(), "The exploration caster's record offers Spells")
+	spells.grab_focus()
+	spells.pressed.emit()
+	await settle()
+	var modal: Window = dialog().get_node("SpellPreparation")
+	var level: OptionButton = modal.get_node("%Level")
+	require(modal.visible and level.item_count >= 2, "The modal offers the caster's available spell levels")
+	level.select(1)
+	level.item_selected.emit(1)
+	await settle()
+	var rows: GridContainer = modal.get_node("%Rows")
+	var visible_names := []
+	for control in rows.get_children():
+		if control is Button:
+			visible_names.append(control.text)
+	require(not visible_names.is_empty() and not visible_names.has("Magic Missile"),
+		"The second level shows its own spells instead of first-level spells")
+	modal.get_node("%Close").pressed.emit()
+	await settle()
+	require(not modal.visible and dialog().visible and spells.has_focus(),
+		"Closing Spells returns focus to the exploration record")
 
 func check_keys() -> void:
 	var bar: VScrollBar = page().get_node("%Scroll").get_v_scroll_bar()
@@ -720,6 +744,8 @@ func run_checks() -> void:
 	check_page("1920 x 1080", 64, Vector2(136, 48))
 	check_inventory_place("1920 x 1080")
 	require(focused() == dialog().get_node("Close"), "The sheet opens with the keyboard on Close")
+	await check_spell_preparation()
+	dialog().get_node("Close").grab_focus()
 	await check_keys()
 	await check_inventory()
 	await check_portrait()
