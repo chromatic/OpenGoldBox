@@ -105,7 +105,7 @@ These are observations from captures at **1120 × 800** taken when the table was
 | Screen and decision | Keep | Avoid and why |
 |---|---|---|
 | [Game picker](../src/OpenGoldBox/godot/scenes/control_templates/game_picker_button.tscn) · Spanish, 200% · choose a game | Gold series headings distinguish groups from the full-width game buttons. The outline makes keyboard focus visible on **Atrás**. | The title meets the first button at the top edge. Reserve title space using the scaled line height and scroll the choices inside it. |
-| [Slums exploration](../src/OpenGoldBox/godot/scenes/rolf_tour.tscn) · English · orient the party | The map marker shows direction. Portraits tie character identity to HP and AC. Commands show their keys. | “Slums” appears in several regions while a class ends at “Figh”. Keep one reliable location reference and give essential roster text enough width. |
+| [Slums exploration](../src/OpenGoldBox/godot/scenes/rolf_tour.tscn) · English · orient the party | The map marker shows direction. Portraits tie character identity to HP and AC. | “Slums” appears in several regions while a class ends at “Figh”. Keep one reliable location reference and give essential roster text enough width. |
 | [Slums encounter](../src/OpenGoldBox/godot/scenes/tour_dialogue_box.gd) · Spanish, 200% · read and continue | Movement is visibly paused. **Continue** has an explicit Enter shortcut. A small encounter image supplies context. | The visible passage ends after “SOME HOBGOBLINS ARE”. Give the passage room to convey the situation before the player advances. |
 | [Original Attributes](../tests/original_creation_view_tests.gd) · English · adjust or reroll | All six scores and **Roll again** are available together. | Avoid a thin strip of staggered values beside an empty panel. Align the scores and use adjacent space for verified effects. Since rebuilt (`dd686554b`, `6fa407d29`): a point budget row and a table of each score's effects. |
 | [SRD Class](../src/OpenGoldBox/godot/scenes/character_creation.tscn) · English · select a starting class | Eligible choices stand out. The explanation identifies **Back** as the way to change earlier choices. | A general explanation below a deep list leaves the reason for a particular class unclear. Show the unmet requirement by the choice when the rules provide it. |
@@ -118,7 +118,7 @@ Use familiar PC controls. Preserve their recognizable shape, target, focus and b
 
 | Player intent | Pattern and anatomy | Common mistake |
 |---|---|---|
-| Execute one command | `Button` with a verb and any active shortcut, e.g. **Look [L]**. The padded face is one target. | Plain text that looks like a heading, or an icon whose action requires guessing. |
+| Execute one command | `Button` with a centered action label, such as **Cast**. Hover reveals its shortcut, `Key: M`. The padded face is one target. | Plain text that looks like a heading, or an icon whose action requires guessing. |
 | Enter a name | Persistent label beside `LineEdit`. Keep the entered value visible through validation. | Placeholder as the only label, or a failed submission clearing other fields. |
 | Adjust one number | `SpinBox` with the value and stacked arrows inside one boundary. See [score controls](#6-scores-and-their-effects). | Arrows floating near several numbers or a read-only score drawn as an input. |
 | Choose one setting | `OptionButton` showing the current value. Use an exposed single-selection list when comparison matters. | Independent checkboxes for mutually exclusive choices. |
@@ -141,7 +141,7 @@ For an adjustable score, **attach ▲ above ▼ to the right edge of the final v
 This illustrates the **point-spending interaction** for a male human Fighter in Pool of Radiance. One step adds 20 percentile points to 18/76, producing 18/96. The next reaches 18/00. Keep exceptional Strength together as one formatted value. A standard decimal input cannot express that rule. Use the familiar stepper appearance while leaving legal changes and formatting to the game.
 
 - **Local change.** Clicking an arrow or using Up/Down on the focused control takes one legal step. Keep the row and focus steady. Disable unavailable directions. A stepper does not imply unrestricted typing.
-- **Shared budget.** Put the budget row directly under the scores table, as wide as it. Put the attribute total, points left and, where the roll sets them, hit points first, followed by **Roll again**. Under the Original rules, where **Store** and **Restore** keep and bring back a whole roll, start the row with **Roll again**, **Store** and **Restore**, then the facts. Put a short note on the next line saying what a reroll replaces and resets. When a step costs more than one point, say so in a muted line under that score's name, in the arrow's tooltip and in the comparison of outcomes. When the tables stack, the row follows the last score. On a stacked page that scrolls, while a score is being adjusted, pin the budget row and that score's effects to the bottom of the window, with the score kept in view above them, until the page is scrolled to where they are. Distinguish points available to spend from points still required to deduct. Update the score, budget and affected results together.
+- **Shared budget.** Put the budget row directly under the scores table, as wide as it. Put the attribute total, points left and, where the roll sets them, hit points first, followed by **Roll again**. Under the Original rules, where **Store** and **Restore** keep and bring back a whole roll, start the row with **Roll again**, **Store** and **Restore**, then the facts. Put a short note on the next line saying what a reroll replaces and resets. When a step costs more than one point, say so in a muted line under that score's name and in the comparison of outcomes. When the tables stack, the row follows the last score. On a stacked page that scrolls, while a score is being adjusted, pin the budget row and that score's effects to the bottom of the window, with the score kept in view above them, until the page is scrolled to where they are. Distinguish points available to spend from points still required to deduct. Update the score, budget and affected results together.
 - **Scope.** The [Original flow](../src/OpenGold.Core/src/character_creator.cpp) rolls in place, then spends the budget on the rolled scores. The [SRD flow](../src/OpenGoldBox/character_creation_view.cpp) supports assigning and swapping rolled totals. Preserve each flow and its own limits. The illustration adds no controls to Buck Rogers.
 
 ### 6.2 Make the effect legible
@@ -255,6 +255,8 @@ in the key. Walls, doors and the party marker keep their existing colors.
 | `#FFFF55` | `OpenGoldPalette/hostile` | Name of a party member who will fight for the monsters. |
 
 #### Controls
+
+Center the action label on game buttons. For a button with a keyboard binding, show the active binding in its hover tooltip using `Key: <binding>`. For example, the exploration button reads **Cast**, and its hover tooltip reads `Key: M`. A button without a key binding has no hover tooltip.
 
 All buttons, option buttons and menu buttons share one set of states. Corner radius is 4 px.
 
@@ -427,7 +429,7 @@ Treat an unexplained difference as a regression. If a new distinction is necessa
 ## 10. Interaction and feedback
 
 1. **Navigate.** Follow reading order with the keyboard. Keep focus visible, scroll it into view and restore it on return. A hover highlight follows the pointer. A persistent selection stays on the chosen object when focus moves to its command. Escape always returns to the previous screen. It closes the topmost dialog or overlay, or cancels the pending choice. Focus then returns to the control that opened it.
-2. **Act.** Give each visible command a predictable target. Use the same outcome for mouse and keyboard. Show shortcuts only in modes where they work. Provide an alternative to dragging. Prevent movement keys from leaking into the map while editing or choosing a target.
+2. **Act.** Give each visible command a predictable target. Use the same outcome for mouse and keyboard. Show a button’s shortcut tooltip only in contexts where its binding works. Provide an alternative to dragging. Prevent movement keys from leaking into the map while editing or choosing a target.
 3. **Respond.** Show the pressed state on activation. Update the affected value and dependent information in place. Preserve scroll position, selection and input when recovery is possible. If a command is unavailable, explain the blocking condition near it.
 4. **Recover.** Distinguish leaving a page, canceling a pending choice and undoing a completed action. Check the handler before promising any of them. The [Original combat view tests](../tests/original_combat_view_tests.gd) cover both Escape and **Undo move** in a specific restored movement state. That behavior is state-dependent.
 
