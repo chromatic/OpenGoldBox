@@ -5,6 +5,7 @@
 #include "opengold/campaign_party.h"
 #include "opengold/campaign_save.h"
 #include "opengold/campaign_session.h"
+#include "opengold/character_art.h"
 #include "opengold/character_creator.h"
 #include "opengold/combat_demo.h"
 #include "opengold/original.h"
@@ -21,11 +22,13 @@
 #include <array>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <map>
 #include <memory>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -113,13 +116,13 @@ void other_icons_get_no_bow()
     check(refused, "The poses need an icon of their size");
 }
 
-std::shared_ptr<CampaignParty> new_party(const std::filesystem::path &folder)
+std::shared_ptr<CampaignParty> new_party(const std::filesystem::path &folder, unsigned count = 6)
 {
     const std::shared_ptr<const rules::CharacterRules> creation =
         original::character_rules(original::default_aging, pool);
     auto party = std::make_shared<CampaignParty>(
         original::rules_module(load_original_content(folder, pool)), creation);
-    for (unsigned n = 0; n < 6; ++n)
+    for (unsigned n = 0; n < count; ++n)
     {
         CharacterCreator creator(creation, 101 + n);
         creator.select(rules::CreationField::race, "human");
@@ -164,9 +167,10 @@ struct Visit
     por::RolfTourSession town;
 };
 
-Visit stand_before(const std::filesystem::path &folder, const por::PartyPose &pose)
+Visit stand_before(const std::filesystem::path &folder, const por::PartyPose &pose,
+                   unsigned count = 6)
 {
-    Visit visit{new_party(folder), load_campaign(folder, pool, {&repository_encounters()})};
+    Visit visit{new_party(folder, count), load_campaign(folder, pool, {&repository_encounters()})};
     visit.town.campaign_party(visit.party);
     play_on(visit.town);
     TourAccess::enter_script(visit.town, slums, slums, {0, 0, por::MapDirection::north});
@@ -299,10 +303,57 @@ void each_leader_shows_the_weapon_it_holds(const std::filesystem::path &folder)
     check(seen.swords_drawn > 0, "A bow leader puts its bow away for its sword");
 }
 
+// A fighter who starts with a bow and carries a sword and a mace. The saved
+// body holds a hammer, so selecting equipment must use each actual pose.
+void write_weapon_fixture(const std::filesystem::path &folder, const std::filesystem::path &to)
+{
+    auto visit = stand_before(folder, before_the_sword_leader, 1);
+    auto &party = *visit.party;
+    const auto id = party.state().slots[0];
+    auto appearance = party.member(id).character.appearance();
+    appearance.combat_body = 2;
+    party.set_appearance(id, appearance);
+
+    const auto content = load_original_content(folder, pool);
+    const auto give = [&](std::uint8_t type)
+    {
+        std::array<std::uint8_t, 63> raw{};
+        raw[46] = type;
+        raw[55] = 30;
+        por::Equipment item;
+        item.stored = por::decode_items(raw)->front();
+        item.base = content.item_types.at(type);
+        party.take_item(id, item);
+        return party.member(id).character.inventory().items().back().id;
+    };
+    const auto bow = give(long_bow);
+    give(36); // Long sword.
+    give(23); // Mace.
+    (void)party.equip(id, bow);
+
+    write_campaign_file(to / "player_weapons.ogs",
+                        encode_campaign(party, &visit.town, campaign_asset_identity(folder)));
+
+    const auto art = por::CharacterArt::load(folder);
+    for (const auto &[filename, body, pose] :
+         {std::tuple{"bow-ready.rgba", 1u, por::IconPose::ready},
+          std::tuple{"sword-ready.rgba", 7u, por::IconPose::ready},
+          std::tuple{"sword-action.rgba", 7u, por::IconPose::action},
+          std::tuple{"mace-ready.rgba", 12u, por::IconPose::ready}})
+    {
+        const auto image = art.equipped_icon(appearance, body, pose);
+        std::ofstream output(to / filename, std::ios::binary);
+        output.write(reinterpret_cast<const char *>(image.rgba.data()),
+                     static_cast<std::streamsize>(image.rgba.size()));
+        check(static_cast<bool>(output), "Write the locally installed frame for the sprite check");
+    }
+}
+
 // For the screen's check (goblin_bow.cmake): the party before each room.
 void write_fixtures(const std::filesystem::path &folder, const std::filesystem::path &to)
 {
     std::filesystem::create_directories(to);
+    write_weapon_fixture(folder, to);
     for (const auto &[name, pose] : {std::pair{"bow_leaders.ogs", before_the_bow_leaders},
                                      std::pair{"sword_leader.ogs", before_the_sword_leader}})
     {

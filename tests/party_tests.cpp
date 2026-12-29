@@ -62,6 +62,19 @@ void combat_body_assignments()
     const auto saved = por::CombatBodyCatalog::load(folder / "combat-body-looks.tsv",
                                                     folder / "combat-weapon-options.tsv");
     check(saved.options().size() == 48, "Options contain ordinary shop weapons, wand and unarmed");
+    // These body IDs were checked against the ready and action poses in CBODY.
+    // A saved wrong body must not win merely because it used to be an alias.
+    const std::vector<por::CombatEquipment> long_sword{{36, "Long Sword", "longsword"}},
+        long_sword_shield{{36, "Long Sword", "longsword"}, {59, "Shield", "shield"}},
+        mace_only{{23, "Mace", "mace"}},
+        mace_and_shield{{23, "Mace", "mace"}, {59, "Shield", "shield"}}, hammer{{20, "Hammer", {}}},
+        flail_and_shield{{12, "Flail", {}}, {59, "Shield", "shield"}};
+    check(saved.choose(long_sword, 2).body == 7 && saved.choose(long_sword_shield, 20).body == 24,
+          "A long sword uses sword poses with and without a shield, even with a saved hammer");
+    check(saved.choose(mace_only, 7).body == 12 && saved.choose(mace_and_shield, 4).body == 23,
+          "A mace uses mace poses, even with a saved sword or flail");
+    check(saved.choose(hammer, 7).body == 2 && saved.choose(flail_and_shield, 4).body == 4,
+          "A hammer and a flail keep their own poses");
     for (const auto &option : saved.options())
     {
         for (const bool shield : {false, true})
