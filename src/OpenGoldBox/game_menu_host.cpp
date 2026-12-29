@@ -117,7 +117,7 @@ CharacterCreationView::PlayState CharacterCreationView::play_state() const
             .idle = !exploring || town->can_leave()};
 }
 
-bool CharacterCreationView::may_save() const
+bool CharacterCreationView::can_save_campaign() const
 {
     const auto play = play_state();
     const bool party = campaign_ && campaign_->selected();
@@ -141,7 +141,7 @@ void CharacterCreationView::open_game_menu()
         return;
     }
     const auto play = play_state();
-    menu.open({.save = may_save(),
+    menu.open({.save = can_save_campaign(),
                .load = may_load(),
                .main_menu = play.exploring && !play.fighting && play.idle,
                .srd_rules = !campaign_ || game_rules_of(*campaign_).set == GameRules::Set::srd});

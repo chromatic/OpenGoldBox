@@ -136,6 +136,10 @@ void CharacterCreationView::setup_saves()
     dialog->connect_host(
         [this](const auto &p)
         {
+            if (settings::exit_only_save())
+            {
+                throw std::runtime_error(N_("Exit-Only Save is enabled."));
+            }
             save_campaign(p);
         },
         [this](const auto &p)
@@ -171,6 +175,11 @@ void CharacterCreationView::setup_saves()
 
 void CharacterCreationView::open_saves(bool saving)
 {
+    if (saving && settings::exit_only_save())
+    {
+        show_note(i18n::text(N_("Exit-Only Save is enabled.")));
+        return;
+    }
     if (campaign_->in_combat())
     {
         return;
@@ -189,7 +198,12 @@ void CharacterCreationView::open_saves(bool saving)
 
 void CharacterCreationView::quick_save()
 {
-    if (!may_save())
+    if (settings::exit_only_save())
+    {
+        show_note(i18n::text(N_("Exit-Only Save is enabled.")));
+        return;
+    }
+    if (!can_save_campaign())
     {
         show_note(i18n::text(N_("The game cannot be saved now.")));
         return;
@@ -309,6 +323,19 @@ void RolfTourView::persist_dialogue_history() const
     }
 }
 
+void CharacterCreationView::save_before_exit()
+{
+    if (!settings::exit_only_save() || !campaign_ || !campaign_->selected())
+    {
+        return;
+    }
+    if (!can_save_campaign())
+    {
+        throw std::runtime_error(N_("The game cannot be saved now."));
+    }
+    save_campaign(exit_save_file(application_settings(*this).chosen_game()));
+}
+
 void CharacterCreationView::save_campaign(const std::filesystem::path &path)
 {
     if (campaign_defeated_)
@@ -337,7 +364,7 @@ void CharacterCreationView::bank_winners(bool game_won)
     try
     {
         winner_capture_.bank(
-            game_won, may_save(), campaign_->state(),
+            game_won, can_save_campaign(), campaign_->state(),
             {[&]
              {
                  return encoded_campaign(application_settings(*this), *campaign_, nullptr);

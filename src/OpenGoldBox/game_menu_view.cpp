@@ -146,10 +146,9 @@ void GameMenuView::respond_to_input(const Ref<InputEvent> &event)
 
 void GameMenuView::open(Allowed allowed)
 {
-    required_node<Button>(*this, "Menu/Save").set_disabled(!allowed.save);
+    may_save_ = allowed.save;
+    refresh_save_controls();
     required_node<Button>(*this, "Menu/Load").set_disabled(!allowed.load);
-    // A quick save or load is allowed where the save or load screen is.
-    required_node<Button>(*this, "Menu/QuickSave").set_disabled(!allowed.save);
     required_node<Button>(*this, "Menu/QuickLoad").set_disabled(!allowed.load);
     required_node<Button>(*this, "Menu/MainMenu").set_disabled(!allowed.main_menu);
     may_change_art_ = allowed.load;
@@ -216,7 +215,26 @@ void GameMenuView::exit_to_main_menu()
 
 void GameMenuView::exit_to_desktop()
 {
-    get_tree()->quit();
+    get_tree()->get_root()->emit_signal("close_requested");
+}
+
+void GameMenuView::refresh_save_controls()
+{
+    const bool disabled = !may_save_ || settings::exit_only_save();
+    for (const auto *button : {"Menu/Save", "Menu/QuickSave"})
+    {
+        required_node<Button>(*this, button).set_disabled(disabled);
+    }
+}
+
+void GameMenuView::exit_only_save_toggled(bool enabled)
+{
+    if (!settings::save_exit_only_save(enabled))
+    {
+        required_node<Button>(*this, "Options/Gameplay/Scroll/Page/Choices/ExitOnlySave")
+            .set_pressed_no_signal(settings::exit_only_save());
+    }
+    refresh_save_controls();
 }
 
 void GameMenuView::open_options()
@@ -241,6 +259,8 @@ void GameMenuView::open_options()
         }
         difficulty.select(static_cast<int>(settings::difficulty()));
     }
+    required_node<Button>(*this, "Options/Gameplay/Scroll/Page/Choices/ExitOnlySave")
+        .set_pressed_no_signal(settings::exit_only_save());
     // SpinBoxes, which the game's Godot class list leaves out: called by name.
     required_node<Control>(*this, "Options/Gameplay/Scroll/Page/Choices/Challenge")
         .call("set_value_no_signal", settings::encounter_challenge());
@@ -395,6 +415,8 @@ constexpr std::array game_switches{
 
 void GameMenuView::build_options()
 {
+    required_node<Button>(*this, "Options/Gameplay/Scroll/Page/Choices/ExitOnlySave")
+        .connect("toggled", presentation::guarded(this, &GameMenuView::exit_only_save_toggled));
     auto &difficulty =
         required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/Difficulty");
     difficulty.connect("item_selected",

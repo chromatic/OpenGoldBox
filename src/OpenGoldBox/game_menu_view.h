@@ -50,6 +50,9 @@ class GameMenuView : public godot::Control
     void show_srd_balance();
     bool options_alone_{};
     bool srd_rules_{true};
+    bool may_save_{};
+    void refresh_save_controls();
+    void exit_only_save_toggled(bool enabled);
     void close_options();
     void show_section(std::int64_t section);
     void build_options();

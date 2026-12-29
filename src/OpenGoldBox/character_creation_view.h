@@ -47,6 +47,7 @@ class CharacterCreationView : public godot::Control
     void _unhandled_input(const godot::Ref<godot::InputEvent> &event) override;
     // Shows a failed handler's error; called by presentation::run_guarded.
     void report_failure(const std::exception &failure);
+    void save_before_exit();
 
   protected:
     static void _bind_methods();
@@ -452,7 +453,7 @@ class CharacterCreationView : public godot::Control
     };
 
     [[nodiscard]] PlayState play_state() const;
-    [[nodiscard]] bool may_save() const;
+    [[nodiscard]] bool can_save_campaign() const;
     [[nodiscard]] bool may_load() const;
     void game_menu_closed();
     // The town's walls and a fight's creatures take the new art setting.

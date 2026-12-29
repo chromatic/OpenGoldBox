@@ -180,6 +180,8 @@ std::filesystem::path vault_folder();
 // [gear] auto_equip: "off" leaves gained gear in the pack; otherwise a better
 // weapon, armor, shield or worn item goes on (EQUIP-1). unidentified_magic: "equip" lets
 // auto-equip put on an unidentified magic item; otherwise it stays packed.
+bool exit_only_save();
+bool save_exit_only_save(bool enabled);
 bool auto_equip();
 bool skip_unidentified_magic();
 bool save_auto_equip(bool on);

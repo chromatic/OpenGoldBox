@@ -1059,6 +1059,10 @@ if(OPENGOLD_BUILD_TESTS)
     endforeach()
     # Quick save and quick load, F5 and F9 and the in-game menu's entries, in
     # Pool of Radiance under the SRD and Curse under the original rules.
+    opengold_settings_check(exit_save exit_save_tests "Exit save written through the desktop button"
+        "-DARGS=--game=POOLRAD\;--rules=srd\;--default-party"
+        "-DRESTART_ARGS=--verify-exit-save"
+        "-DRESTART_EXPECTED=Exit save restored")
     opengold_settings_check(quick_save_pool quick_save_tests "Quick save passed: POOLRAD"
         "-DARGS=--game=POOLRAD\;--rules=srd\;--default-party")
     opengold_settings_check(quick_save_curse quick_save_tests "Quick save passed: CURSE"

@@ -843,6 +843,16 @@ bool save_original_combat_art(bool original)
     return save("art", "combat", original ? "original" : "new");
 }
 
+bool exit_only_save()
+{
+    return read("save", "exit_only").to_lower() == "on";
+}
+
+bool save_exit_only_save(bool enabled)
+{
+    return save("save", "exit_only", enabled ? "on" : "off");
+}
+
 bool auto_equip()
 {
     return read("gear", "auto_equip").to_lower() != "off";

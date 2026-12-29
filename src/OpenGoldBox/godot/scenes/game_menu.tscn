@@ -344,6 +344,25 @@ autowrap_mode = 3
 theme_type_variation = &"LabelMuted"
 text = "How long a fight waits after each action of a monster or a character on Quick, as the original's game speed: 0 does not wait, 9 waits longest. 1 is the original's and OpenGoldBox's usual pace."
 
+[node name="ExitOnlySaveLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+custom_minimum_size = Vector2(220, 0)
+size_flags_horizontal = 0
+autowrap_mode = 3
+text = "Exit-Only Save"
+
+[node name="ExitOnlySave" type="CheckBox" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+size_flags_horizontal = 0
+accessibility_name = "Exit-Only Save"
+
+[node name="ExitOnlySaveNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 3
+theme_type_variation = &"LabelMuted"
+text = "Save the campaign only when exiting the game."
+
 [node name="AIMovementPauseLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
 custom_minimum_size = Vector2(220, 0)

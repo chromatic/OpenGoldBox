@@ -1,5 +1,6 @@
 #include "game_lifecycle.h"
 #include "application_settings.h"
+#include "character_creation_view.h"
 #include "crash_reports.h"
 #include "game_log.h"
 #include "localization.h"
@@ -7,6 +8,7 @@
 #include "guarded_handlers.h"
 #include "godot_nodes.h"
 #include "opengold/diagnostic_log.h"
+#include <godot_cpp/classes/accept_dialog.hpp>
 #include <godot_cpp/classes/base_button.hpp>
 #include <godot_cpp/classes/button.hpp>
 #include <godot_cpp/classes/font.hpp>
@@ -274,6 +276,30 @@ void GameLifecycle::request_quit()
     if (quitting_)
     {
         return;
+    }
+    if (auto *campaign = Object::cast_to<CharacterCreationView>(get_tree()->get_current_scene()))
+    {
+        try
+        {
+            campaign->save_before_exit();
+        }
+        catch (const std::exception &failure)
+        {
+            auto *dialog = Object::cast_to<AcceptDialog>(get_node_or_null("ExitSaveError"));
+            if (!dialog)
+            {
+                auto owned = presentation::make_node<AcceptDialog>();
+                dialog = owned.get();
+                dialog->set_name("ExitSaveError");
+                dialog->set_exclusive(true);
+                presentation::attach_child(*this, std::move(owned));
+            }
+            dialog->set_title(i18n::text(N_("Exit save")));
+            dialog->set_text(i18n::format(N_("Cannot save before exiting: {error}"),
+                                          {{"error", i18n::text(failure.what())}}));
+            dialog->popup_centered(Vector2i(480, 180));
+            return;
+        }
     }
     quitting_ = true;
     UtilityFunctions::print("OpenGoldBox: graceful shutdown requested\r");
