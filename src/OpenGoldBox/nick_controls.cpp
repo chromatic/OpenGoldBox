@@ -29,12 +29,8 @@ void setup_nick(godot::Node &root, const godot::Callable &open, const godot::Cal
     label->set_text(i18n::text(N_("Weapon and attack")));
     auto *choices = dialog_control<OptionButton>(*dialog, "Choices");
     choices->connect("item_selected", chosen);
-    auto *no = dialog_control<Button>(*dialog, "Cancel");
-    no->set_text(i18n::text(N_("Cancel")));
-    no->connect("pressed", cancel);
-    auto *yes = dialog_control<Button>(*dialog, "Target");
-    yes->set_text(i18n::text(N_("Target")));
-    yes->connect("pressed", target);
+    dialog_button(*dialog, "Cancel", i18n::text(N_("Cancel")), cancel);
+    dialog_button(*dialog, "Target", i18n::text(N_("Target")), target);
 }
 
 void refresh_nick(godot::Node &root, const opengold::rules::CombatantView *actor,

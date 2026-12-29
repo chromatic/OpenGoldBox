@@ -1419,12 +1419,6 @@ void CharacterCreationView::draw_view()
               creator_ && creator_->appearance().icon_size == por::IconSize::large);
 }
 
-void CharacterCreationView::show_error(const std::exception &failure)
-{
-    error_ = i18n::text(failure.what());
-    required_node<Label>(*this, "Status").set_text(error_);
-}
-
 void CharacterCreationView::redraw_after_refusal()
 {
     const auto refusal = error_;
@@ -1796,7 +1790,7 @@ void CharacterCreationView::name_changed(String value)
     }
     catch (const std::exception &e)
     {
-        show_error(e);
+        report_failure(e);
     }
 }
 

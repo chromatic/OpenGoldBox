@@ -3,6 +3,7 @@
 #include "rolf_tour_view.h"
 #include "game_resources.h"
 #include "game_rules.h"
+#include "godot_keys.h"
 #include "godot_nodes.h"
 #include "godot_path.h"
 #include "localization.h"
@@ -266,11 +267,7 @@ void RolfTourView::check_mastery_rest_controls()
                 const auto before = campaign_->member(id);
                 if (rest_check_stage_ == 42)
                 {
-                    Ref<InputEventKey> event;
-                    event.instantiate();
-                    event->set_keycode(KEY_ESCAPE);
-                    event->set_pressed(true);
-                    w->emit_signal("window_input", event);
+                    w->emit_signal("window_input", presentation::key_event(KEY_ESCAPE, true));
                     check(campaign_->member(id).character.sheet().grants ==
                               before.character.sheet().grants,
                           "Escape discards edits and keeps current grants");
@@ -280,14 +277,7 @@ void RolfTourView::check_mastery_rest_controls()
                     const auto expected = campaign_->preview_rest_training(
                         rest_training_ticket_, id, rest_training_choice_);
                     presentation::required_node<Button>(*w, "Apply").grab_focus();
-                    for (bool down : {true, false})
-                    {
-                        Ref<InputEventKey> event;
-                        event.instantiate();
-                        event->set_keycode(KEY_SPACE);
-                        event->set_pressed(down);
-                        w->push_input(event, true);
-                    }
+                    presentation::tap_key(*w, KEY_SPACE);
                     check(campaign_->member(id).character.sheet().grants ==
                                   expected.character.sheet().grants &&
                               campaign_->member(id).vitals == before.vitals,

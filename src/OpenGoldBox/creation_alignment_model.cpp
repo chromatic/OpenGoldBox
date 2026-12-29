@@ -1,5 +1,6 @@
 #include "creation_alignment_model.h"
 #include "message_id.h"
+#include "opengold/original_class_facts.h"
 #include <algorithm>
 #include <array>
 #include <utility>
@@ -72,13 +73,6 @@ std::string label_of(const CharacterRules &rules, CreationField field, std::stri
         }
     }
     return {};
-}
-
-// A human may change class in every Forgotten Realms game after Pool of
-// Radiance and in Unlimited Adventures (original_rules.cpp, changes_class).
-bool humans_change_class(GoldBoxGame game)
-{
-    return game != GoldBoxGame::pool_of_radiance && !krynn_game(game);
 }
 
 // Dispel Evil is a spell from Curse on (spells.cpp, curse_castable) and
@@ -327,7 +321,7 @@ Page page(const CharacterRules &rules, GoldBoxGame game, RuleSet rule_set,
         {
             add_krynn(result, rules, game, draft, alignment_label);
         }
-        if (humans_change_class(game))
+        if (original::humans_change_class(game))
         {
             result.effects.push_back(
                 fact(N_("Changing class: a human who later changes class may only take a class that allows the character's alignment.")));

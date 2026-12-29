@@ -1643,12 +1643,9 @@ void CharacterCreationView::party_action(PartyAction action)
             auto *town = Object::cast_to<RolfTourView>(get_node_or_null("CampaignTown"));
             if (!town)
             {
-                auto owned = presentation::instantiate_scene("res://scenes/rolf_tour.tscn");
-                town = Object::cast_to<RolfTourView>(owned.get());
-                if (!town)
-                {
-                    throw std::runtime_error("Invalid exploration scene");
-                }
+                auto owned =
+                    presentation::instantiate_control<RolfTourView>("res://scenes/rolf_tour.tscn");
+                town = owned.get();
                 town->set_name("CampaignTown");
                 town->campaign_party(campaign_);
                 if (OS::get_singleton()->get_cmdline_user_args().has("--save-check-write"))

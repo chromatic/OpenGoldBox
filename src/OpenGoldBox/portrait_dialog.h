@@ -3,6 +3,7 @@
 
 #include "dialog_host.h"
 #include "opengold/campaign_party.h"
+#include "original_portrait_parts.h"
 #include "portrait_catalog.h"
 #include <godot_cpp/classes/input_event.hpp>
 #include <godot_cpp/classes/window.hpp>
@@ -41,6 +42,7 @@ class PortraitDialog : public godot::Window
     void show_portrait();
     void step_new(std::int64_t direction);
     void new_selected(std::int64_t index);
+    void step_part(presentation::OriginalPart part, std::int64_t direction);
     void step_head(std::int64_t direction);
     void step_body(std::int64_t direction);
     void change(const opengold::por::CharacterAppearance &appearance);

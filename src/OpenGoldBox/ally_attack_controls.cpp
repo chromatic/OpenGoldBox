@@ -16,11 +16,7 @@ void setup_ally_attack(godot::Node &root, const godot::Callable &attack,
     w->connect("close_requested", spare);
     w->connect("window_input", input);
     dialog_control<Label>(*w, "Text");
-    auto *no = dialog_control<Button>(*w, "Spare");
-    no->set_text(i18n::text(N_("Cancel")));
-    no->connect("pressed", spare);
-    auto *yes = dialog_control<Button>(*w, "Attack");
-    yes->set_text(i18n::text(N_("Attack")));
-    yes->connect("pressed", attack);
+    dialog_button(*w, "Spare", i18n::text(N_("Cancel")), spare);
+    dialog_button(*w, "Attack", i18n::text(N_("Attack")), attack);
 }
 } // namespace presentation

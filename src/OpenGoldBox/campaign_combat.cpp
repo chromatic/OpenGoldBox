@@ -27,12 +27,8 @@ presentation::NodeOwner<> campaign_combat_scene(
         images.push_back({participant.id, std::move(icons.ready), std::move(icons.action),
                           std::move(icons.missing_combination)});
     }
-    auto owned = presentation::instantiate_scene("res://scenes/combat_demo.tscn");
-    auto *combat = godot::Object::cast_to<CombatView>(owned.get());
-    if (!combat)
-    {
-        throw std::runtime_error("Invalid combat scene");
-    }
+    auto owned = presentation::instantiate_control<CombatView>("res://scenes/combat_demo.tscn");
+    auto *combat = owned.get();
     combat->set_name("CampaignCombat");
     combat->campaign_party(party, std::move(images));
     combat->campaign_encounter(std::move(encounter));

@@ -180,20 +180,21 @@ void PortraitDialog::new_selected(std::int64_t index)
     change(appearance);
 }
 
-void PortraitDialog::step_head(std::int64_t direction)
+void PortraitDialog::step_part(presentation::OriginalPart part, std::int64_t direction)
 {
     const auto &m = member();
     change(presentation::stepped_original_part(m.character.appearance(), portraits_->original_art(),
-                                               m.character.creation_data(),
-                                               presentation::OriginalPart::head, direction));
+                                               m.character.creation_data(), part, direction));
+}
+
+void PortraitDialog::step_head(std::int64_t direction)
+{
+    step_part(presentation::OriginalPart::head, direction);
 }
 
 void PortraitDialog::step_body(std::int64_t direction)
 {
-    const auto &m = member();
-    change(presentation::stepped_original_part(m.character.appearance(), portraits_->original_art(),
-                                               m.character.creation_data(),
-                                               presentation::OriginalPart::body, direction));
+    step_part(presentation::OriginalPart::body, direction);
 }
 
 void PortraitDialog::change(const opengold::por::CharacterAppearance &appearance)

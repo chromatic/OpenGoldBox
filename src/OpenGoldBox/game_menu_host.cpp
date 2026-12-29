@@ -22,12 +22,8 @@ using presentation::required_node;
 void CharacterCreationView::attach_game_menu()
 {
     refresh_autosave_settings();
-    auto owned = presentation::instantiate_scene("res://scenes/game_menu.tscn");
-    auto *menu = Object::cast_to<GameMenuView>(owned.get());
-    if (!menu)
-    {
-        throw std::runtime_error("Invalid game menu scene");
-    }
+    auto owned = presentation::instantiate_control<GameMenuView>("res://scenes/game_menu.tscn");
+    auto *menu = owned.get();
     menu->set_name("GameMenu");
     menu->connect("save_requested",
                   presentation::guarded(this, &CharacterCreationView::open_saves));

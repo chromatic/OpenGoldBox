@@ -145,8 +145,7 @@ void CharacterPoolDialog::open()
     }
     if (const auto *parent = get_parent())
     {
-        const auto *focused = parent->get_viewport()->gui_get_focus_owner();
-        opener_ = focused ? ObjectID(focused->get_instance_id()) : ObjectID();
+        opener_ = presentation::focused_control(*parent);
     }
     if (pool_index_ >= pool_.size() + saved_.size())
     {
@@ -421,9 +420,5 @@ void CharacterPoolDialog::add()
 void CharacterPoolDialog::close()
 {
     hide();
-    if (auto *opener = Object::cast_to<Control>(ObjectDB::get_instance(opener_));
-        opener && opener->is_visible_in_tree())
-    {
-        opener->grab_focus();
-    }
+    presentation::return_focus(opener_);
 }

@@ -89,13 +89,16 @@ void CharacterCreationView::drop_roll(Vector2 position, const Variant &data, int
         });
 }
 
+const PartyMember *CharacterCreationView::shown_member() const
+{
+    return party_open_ && !campaign_->state().roster.empty()
+               ? &campaign_->state().roster.at(roster_index_)
+               : nullptr;
+}
+
 void CharacterCreationView::show_modifiers()
 {
-    const PartyMember *member = nullptr; // Borrowed only for this synchronous rendering.
-    if (party_open_ && !campaign_->state().roster.empty())
-    {
-        member = &campaign_->state().roster.at(roster_index_);
-    }
+    const auto *member = shown_member(); // Borrowed only for this synchronous rendering.
     if (!member && !completed_)
     {
         return;
@@ -177,11 +180,7 @@ void CharacterCreationView::close_saving_throws()
 
 void CharacterCreationView::update_saving_throws(const String &value)
 {
-    const PartyMember *member = nullptr; // Borrowed for synchronous rendering.
-    if (party_open_ && !campaign_->state().roster.empty())
-    {
-        member = &campaign_->state().roster.at(roster_index_);
-    }
+    const auto *member = shown_member(); // Borrowed only for this synchronous rendering.
     if (!member && !completed_)
     {
         return;

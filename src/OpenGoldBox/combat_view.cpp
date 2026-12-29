@@ -99,6 +99,34 @@ using presentation::required_node;
 //   checks         battlefield_visuals, what the Godot tests read
 namespace
 {
+std::string upper_file_name(const std::filesystem::path &path)
+{
+    auto name = opengold::path_text(path.filename());
+    for (auto &c : name)
+    {
+        if (c >= 'a' && c <= 'z')
+        {
+            c = static_cast<char>(c - 'a' + 'A');
+        }
+    }
+    return name;
+}
+
+std::vector<std::uint8_t> read_art_archive(const std::filesystem::path &path)
+{
+    if (std::filesystem::file_size(path) > 32 * 1024 * 1024)
+    {
+        throw std::runtime_error("Combat art archive exceeds limit");
+    }
+    std::ifstream input(path, std::ios::binary);
+    std::vector<std::uint8_t> bytes{std::istreambuf_iterator<char>(input), {}};
+    if (input.bad())
+    {
+        throw std::runtime_error("Cannot read combat art");
+    }
+    return bytes;
+}
+
 using presentation::gs;
 
 bool pool_of_radiance_downed_enemy(const Snapshot &state, const CombatantView &actor)
@@ -1537,28 +1565,12 @@ CombatView::ArtSet CombatView::build_art(const settings::Settings &settings) con
     {
         for (const auto &file : std::filesystem::directory_iterator(directory))
         {
-            auto name = opengold::path_text(file.path().filename());
-            for (auto &c : name)
-            {
-                if (c >= 'a' && c <= 'z')
-                {
-                    c -= 32;
-                }
-            }
+            const auto name = upper_file_name(file.path());
             if (name != "COMSPR.DAX")
             {
                 continue;
             }
-            if (std::filesystem::file_size(file.path()) > 32 * 1024 * 1024)
-            {
-                throw std::runtime_error("Combat effect archive exceeds limit");
-            }
-            std::ifstream input(file.path(), std::ios::binary);
-            std::vector<std::uint8_t> bytes{std::istreambuf_iterator<char>(input), {}};
-            if (input.bad())
-            {
-                throw std::runtime_error("Cannot read combat effect art");
-            }
+            const auto bytes = read_art_archive(file.path());
             auto decoded = decode_ega_combat_icon(bytes, 11, 0);
             if (!decoded)
             {
@@ -1780,30 +1792,14 @@ CombatView::ArtSet CombatView::build_art(const settings::Settings &settings) con
     {
         for (const auto &file : std::filesystem::directory_iterator(directory))
         {
-            auto name = opengold::path_text(file.path().filename());
-            for (auto &c : name)
-            {
-                if (c >= 'a' && c <= 'z')
-                {
-                    c -= 32;
-                }
-            }
+            const auto name = upper_file_name(file.path());
             for (const auto &entry : por::form_icons)
             {
                 if (name != "CPIC" + std::to_string(entry.bank) + ".DAX")
                 {
                     continue;
                 }
-                if (std::filesystem::file_size(file.path()) > 32 * 1024 * 1024)
-                {
-                    throw std::runtime_error("Combat art archive exceeds limit");
-                }
-                std::ifstream input(file.path(), std::ios::binary);
-                std::vector<std::uint8_t> bytes{std::istreambuf_iterator<char>(input), {}};
-                if (input.bad())
-                {
-                    throw std::runtime_error("Cannot read combat art");
-                }
+                const auto bytes = read_art_archive(file.path());
                 const auto source = por::creature_art(
                     bytes, entry.icon, monsters->creature(entry.bank, entry.icon), false);
                 if (source)

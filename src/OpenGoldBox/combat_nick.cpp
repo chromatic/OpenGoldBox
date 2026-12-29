@@ -1,9 +1,9 @@
 // The Nick attack dialog: a Light weapon's extra attack with the Attack
 // action; it only presents rules-provided commands.
 #include "combat_view.h"
+#include "godot_keys.h"
 #include "godot_nodes.h"
 #include <godot_cpp/classes/button.hpp>
-#include <godot_cpp/classes/input_event_key.hpp>
 #include <godot_cpp/classes/option_button.hpp>
 #include <godot_cpp/classes/viewport.hpp>
 #include <godot_cpp/classes/window.hpp>
@@ -35,8 +35,7 @@ void CombatView::cancel_nick()
 
 void CombatView::nick_input(const Ref<InputEvent> &event)
 {
-    const Ref<InputEventKey> key = event;
-    if (key.is_valid() && key->is_pressed() && key->get_keycode() == Key::KEY_ESCAPE)
+    if (presentation::escape_pressed(event))
     {
         cancel_nick();
         get_viewport()->set_input_as_handled();

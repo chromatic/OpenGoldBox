@@ -159,7 +159,7 @@ class CharacterCreationView : public godot::Control
         }
         catch (const std::exception &e)
         {
-            show_error(e);
+            report_failure(e);
             redraw_after_refusal();
         }
     }
@@ -169,7 +169,6 @@ class CharacterCreationView : public godot::Control
     // with the refusal's message.
     void redraw_after_refusal();
 
-    void show_error(const std::exception &failure);
     void next();
     void back();
     void open_sheet_spells(bool draft);
@@ -190,6 +189,9 @@ class CharacterCreationView : public godot::Control
     godot::Variant drag_roll(godot::Vector2 position, int index);
     bool can_drop_roll(godot::Vector2 position, const godot::Variant &data, int index);
     void drop_roll(godot::Vector2 position, const godot::Variant &data, int index);
+    // The party's member whose sheet is on screen; null for a character still
+    // being created.
+    [[nodiscard]] const opengold::PartyMember *shown_member() const;
     void show_modifiers();
     void close_modifiers();
     void show_saving_throws();

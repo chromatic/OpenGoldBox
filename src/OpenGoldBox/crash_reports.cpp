@@ -121,16 +121,15 @@ void log_backtrace()
     throw std::runtime_error("Deliberate failure for the crash report check");
 }
 
-// The log of the session before this one. The engine renames godot.log with a
-// date when a new session starts, so that is the latest dated file.
-[[nodiscard]] String previous_session_log()
+// The latest log in the folder whose name `wanted` takes; empty for none. The
+// names end in dates, so they sort by age.
+template <typename Wanted> [[nodiscard]] String latest_log(const Wanted &wanted)
 {
     auto names = DirAccess::get_files_at(logs_folder);
     names.sort();
     for (int64_t index = names.size() - 1; index >= 0; --index)
     {
-        // The game's own logs (game_log.h) share the folder.
-        if (names[index] != "godot.log" && names[index].begins_with("godot"))
+        if (wanted(names[index]))
         {
             return FileAccess::get_file_as_string(String(logs_folder).path_join(names[index]));
         }
@@ -138,20 +137,27 @@ void log_backtrace()
     return {};
 }
 
+// The log of the session before this one. The engine renames godot.log with a
+// date when a new session starts, so that is the latest dated file.
+[[nodiscard]] String previous_session_log()
+{
+    return latest_log(
+        [](const String &name)
+        {
+            // The game's own logs (game_log.h) share the folder.
+            return name != "godot.log" && name.begins_with("godot");
+        });
+}
+
 // The game's own log of the session before this one (game_log.h). Reports are
 // written before this session opens its own, so that is the newest.
 [[nodiscard]] String previous_game_log()
 {
-    auto names = DirAccess::get_files_at(logs_folder);
-    names.sort();
-    for (int64_t index = names.size() - 1; index >= 0; --index)
-    {
-        if (names[index].begins_with("opengold-"))
+    return latest_log(
+        [](const String &name)
         {
-            return FileAccess::get_file_as_string(String(logs_folder).path_join(names[index]));
-        }
-    }
-    return {};
+            return name.begins_with("opengold-");
+        });
 }
 
 [[nodiscard]] String log_tail(const String &log)

@@ -15,7 +15,6 @@
 #include "opengold/srd5.h"
 #include <godot_cpp/classes/button.hpp>
 #include <godot_cpp/classes/check_box.hpp>
-#include <godot_cpp/classes/input_event_key.hpp>
 #include <godot_cpp/classes/item_list.hpp>
 #include <godot_cpp/classes/label.hpp>
 #include <godot_cpp/classes/line_edit.hpp>
@@ -1116,8 +1115,7 @@ void RolfTourView::rest_save()
 
 void RolfTourView::rest_input(const Ref<InputEvent> &event)
 {
-    const Ref<InputEventKey> key = event;
-    if (key.is_valid() && key->is_pressed() && key->get_keycode() == Key::KEY_ESCAPE)
+    if (presentation::escape_pressed(event))
     {
         rest_finish();
         presentation::required_node<Window>(*this, "RestDialog").set_input_as_handled();
@@ -1205,14 +1203,7 @@ void RolfTourView::check_rest_controls()
             check(!presentation::required_node<Button>(*w, "Heal").is_disabled(),
                   "Wounded eligible character can heal with Hit Dice");
             presentation::required_node<Button>(*w, "Heal").grab_focus();
-            for (bool down : {true, false})
-            {
-                Ref<InputEventKey> key;
-                key.instantiate();
-                key->set_keycode(Key::KEY_SPACE);
-                key->set_pressed(down);
-                w->push_input(key, true);
-            }
+            presentation::tap_key(*w, Key::KEY_SPACE);
             const auto &healed = campaign_->member(rest_member_);
             check(presentation::required_node<Label>(*w, "Result")
                           .get_text()
@@ -1233,11 +1224,7 @@ void RolfTourView::check_rest_controls()
         }
         else if (rest_check_stage_ == 24)
         {
-            Ref<InputEventKey> escape;
-            escape.instantiate();
-            escape->set_keycode(Key::KEY_ESCAPE);
-            escape->set_pressed(true);
-            w->emit_signal("window_input", escape);
+            w->emit_signal("window_input", presentation::key_event(Key::KEY_ESCAPE, true));
             check(!campaign_->state().short_rest && !w->is_visible(),
                   "Escape finishes committed spending and closes the window");
             open_actions();
@@ -1310,11 +1297,7 @@ void RolfTourView::check_rest_controls()
         }
         else if (rest_check_stage_ == 68)
         {
-            Ref<InputEventKey> escape;
-            escape.instantiate();
-            escape->set_keycode(Key::KEY_ESCAPE);
-            escape->set_pressed(true);
-            w->emit_signal("window_input", escape);
+            w->emit_signal("window_input", presentation::key_event(Key::KEY_ESCAPE, true));
             check(!campaign_->state().short_rest && !w->is_visible(),
                   "Escape closes an unused recovery opportunity");
             for (const auto &pool : campaign_->recovery_info(rest_member_).resources)
@@ -1335,14 +1318,7 @@ void RolfTourView::check_rest_controls()
         {
             auto *choices = &presentation::required_node<OptionButton>(*w, "RecoveryChoice");
             choices->grab_focus();
-            for (bool down : {true, false})
-            {
-                Ref<InputEventKey> key;
-                key.instantiate();
-                key->set_keycode(Key::KEY_SPACE);
-                key->set_pressed(down);
-                w->push_input(key, true);
-            }
+            presentation::tap_key(*w, Key::KEY_SPACE);
         }
         else if (rest_check_stage_ == 74)
         {
@@ -1352,14 +1328,7 @@ void RolfTourView::check_rest_controls()
             popup->set_focused_item(0);
             for (auto code : {Key::KEY_DOWN, Key::KEY_DOWN, Key::KEY_ENTER})
             {
-                for (bool down : {true, false})
-                {
-                    Ref<InputEventKey> key;
-                    key.instantiate();
-                    key->set_keycode(code);
-                    key->set_pressed(down);
-                    get_viewport()->push_input(key, true);
-                }
+                presentation::tap_key(*get_viewport(), code);
             }
         }
         else if (rest_check_stage_ == 76)
@@ -1370,14 +1339,7 @@ void RolfTourView::check_rest_controls()
                    std::to_string(choices->get_selected()))
                       .c_str());
             presentation::required_node<Button>(*w, "Recover").grab_focus();
-            for (bool down : {true, false})
-            {
-                Ref<InputEventKey> key;
-                key.instantiate();
-                key->set_keycode(Key::KEY_SPACE);
-                key->set_pressed(down);
-                w->push_input(key, true);
-            }
+            presentation::tap_key(*w, Key::KEY_SPACE);
             const auto info = campaign_->recovery_info(rest_member_);
             for (const auto &pool : info.resources)
             {
@@ -1470,14 +1432,7 @@ void RolfTourView::check_rest_controls()
             const auto id = rest_spell_member_;
             const auto expected = campaign_->preview_spell_choices(id, rest_spell_choice_);
             presentation::required_node<Button>(*spell, "Apply").grab_focus();
-            for (bool down : {true, false})
-            {
-                Ref<InputEventKey> key;
-                key.instantiate();
-                key->set_keycode(Key::KEY_SPACE);
-                key->set_pressed(down);
-                spell->push_input(key, true);
-            }
+            presentation::tap_key(*spell, Key::KEY_SPACE);
             check(campaign_->member(id).character.sheet().grants ==
                           expected.character.sheet().grants &&
                       campaign_->member(id).vitals == expected.vitals,
@@ -1492,11 +1447,7 @@ void RolfTourView::check_rest_controls()
             auto *spell = &presentation::required_node<Window>(*this, "RestSpells");
             const auto id = rest_spell_member_;
             const auto before = campaign_->member(id).character.sheet().grants;
-            Ref<InputEventKey> escape;
-            escape.instantiate();
-            escape->set_keycode(Key::KEY_ESCAPE);
-            escape->set_pressed(true);
-            spell->emit_signal("window_input", escape);
+            spell->emit_signal("window_input", presentation::key_event(Key::KEY_ESCAPE, true));
             check(!spell->is_visible() && !campaign_->state().spell_rest &&
                       campaign_->member(id).character.sheet().grants == before,
                   "Escape keeps current spells and releases exploration after the last Wizard");

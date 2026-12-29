@@ -2,6 +2,7 @@
 #include "hp_presentation.h"
 #include "localization.h"
 #include "party_card.h"
+#include "sheet_fact_text.h"
 #include "status_effect_text.h"
 #include "opengold/buck_rogers_characters.h"
 #include <algorithm>
@@ -11,26 +12,8 @@ using namespace presentation::character_sheet;
 
 namespace
 {
-// Whether a value helps (1) or hurts (-1) the character, or is plain (0).
-int benefit(Effect effect)
-{
-    return effect == Effect::helps ? 1 : effect == Effect::hurts ? -1 : 0;
-}
-
-String shown(const Message &message)
-{
-    return message.source.empty() ? String() : i18n::render(message);
-}
-
-Array shown(const std::vector<Message> &messages)
-{
-    Array result;
-    for (const auto &message : messages)
-    {
-        result.push_back(shown(message));
-    }
-    return result;
-}
+using presentation::benefit;
+using presentation::shown;
 
 Array row(const Fact &fact)
 {

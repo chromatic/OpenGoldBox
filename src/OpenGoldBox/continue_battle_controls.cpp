@@ -18,11 +18,7 @@ void setup_continue_battle(godot::Node &root, const godot::Callable &fight_on,
     dialog_control<Label>(*w, "Text")
         ->set_text(i18n::text(N_(
             "No enemy is left standing. Continue the battle to tend the wounded, pick up what lies on the field or move, or end it now?")));
-    auto *no = dialog_control<Button>(*w, "End");
-    no->set_text(i18n::text(N_("End battle")));
-    no->connect("pressed", end);
-    auto *yes = dialog_control<Button>(*w, "Continue");
-    yes->set_text(i18n::text(N_("Continue battle")));
-    yes->connect("pressed", fight_on);
+    dialog_button(*w, "End", i18n::text(N_("End battle")), end);
+    dialog_button(*w, "Continue", i18n::text(N_("Continue battle")), fight_on);
 }
 } // namespace presentation

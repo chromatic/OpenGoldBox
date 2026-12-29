@@ -3,6 +3,7 @@
 #include "hp_presentation.h"
 #include "inventory_label.h"
 #include "localization.h"
+#include "sheet_fact_text.h"
 #include "training_control.h"
 
 using namespace godot;
@@ -10,16 +11,8 @@ using namespace presentation::creation_sheet;
 
 namespace
 {
-// Whether a value helps (1) or hurts (-1) the character, or is plain (0).
-int benefit(Effect effect)
-{
-    return effect == Effect::helps ? 1 : effect == Effect::hurts ? -1 : 0;
-}
-
-String shown(const Message &message)
-{
-    return message.source.empty() ? String() : i18n::render(message);
-}
+using presentation::benefit;
+using presentation::shown;
 
 // A row of a group: its label, value, benefit and a note under it.
 Array row(const Fact &fact, const String &note = {})

@@ -21,12 +21,8 @@ void setup_optional_effect(godot::Node &root, const godot::Callable &use,
     options->connect("item_selected", select);
     options->hide();
     dialog_control<Label>(*w, "Text");
-    auto *no = dialog_control<Button>(*w, "Skip");
-    no->set_text(i18n::text(N_("Skip")));
-    no->connect("pressed", skip);
-    auto *yes = dialog_control<Button>(*w, "Use");
-    yes->set_text(i18n::text(N_("Use")));
-    yes->connect("pressed", use);
+    dialog_button(*w, "Skip", i18n::text(N_("Skip")), skip);
+    dialog_button(*w, "Use", i18n::text(N_("Use")), use);
 }
 
 void refresh_optional_effect(godot::Node &root,

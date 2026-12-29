@@ -389,8 +389,7 @@ void TownSheetDialog::open_member(std::int64_t slot, bool read_only)
     read_only_ = read_only;
     if (const auto *parent = get_parent())
     {
-        const auto *focused = parent->get_viewport()->gui_get_focus_owner();
-        opener_ = focused ? ObjectID(focused->get_instance_id()) : ObjectID();
+        opener_ = presentation::focused_control(*parent);
     }
     show_sheet();
     present();
@@ -605,8 +604,7 @@ void TownSheetDialog::close_combat_appearance()
 
 void TownSheetDialog::combat_appearance_input(const Ref<InputEvent> &event)
 {
-    const Ref<InputEventKey> key = event;
-    if (key.is_valid() && key->is_pressed() && key->get_keycode() == Key::KEY_ESCAPE)
+    if (presentation::escape_pressed(event))
     {
         required_node<Window>(*this, "CombatAppearanceDialog").set_input_as_handled();
         close_combat_appearance();
@@ -821,9 +819,5 @@ void TownSheetDialog::close()
         close_combat_appearance();
     }
     hide();
-    if (auto *opener = Object::cast_to<Control>(ObjectDB::get_instance(opener_));
-        opener && opener->is_visible_in_tree())
-    {
-        opener->grab_focus();
-    }
+    presentation::return_focus(opener_);
 }

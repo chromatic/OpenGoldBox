@@ -1,6 +1,9 @@
 #ifndef OPENGOLDBOX_GODOT_NODES_H
 #define OPENGOLDBOX_GODOT_NODES_H
 
+#include <godot_cpp/core/object.hpp>
+#include <godot_cpp/classes/viewport.hpp>
+#include <godot_cpp/classes/button.hpp>
 #include <godot_cpp/classes/control.hpp>
 #include <godot_cpp/classes/packed_scene.hpp>
 #include <godot_cpp/classes/resource_loader.hpp>
@@ -160,6 +163,34 @@ inline godot::Window *attach_modal_dialog(godot::Node &parent, const godot::Stri
     owned->set_exclusive(true);
     owned->hide();
     return attach_child(parent, std::move(owned));
+}
+
+// The control that has the keyboard around `node`, to hand it back to when a
+// dialog closes (return_focus).
+[[nodiscard]] inline godot::ObjectID focused_control(const godot::Node &node)
+{
+    const auto *focused = node.get_viewport()->gui_get_focus_owner();
+    return focused ? godot::ObjectID(focused->get_instance_id()) : godot::ObjectID();
+}
+
+// Nothing when the control is gone or hidden.
+inline void return_focus(godot::ObjectID opener)
+{
+    auto *control = godot::Object::cast_to<godot::Control>(godot::ObjectDB::get_instance(opener));
+    if (control && control->is_visible_in_tree())
+    {
+        control->grab_focus();
+    }
+}
+
+// Names a dialog's authored button and connects its press.
+inline godot::Button &dialog_button(godot::Node &dialog, const godot::String &name,
+                                    const godot::String &text, const godot::Callable &pressed)
+{
+    auto &button = required_node<godot::Button>(dialog, godot::NodePath(name));
+    button.set_text(text);
+    button.connect("pressed", pressed);
+    return button;
 }
 
 // Blocks an object's signals while a control is refilled, and restores them

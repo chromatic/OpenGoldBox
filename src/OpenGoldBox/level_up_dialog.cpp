@@ -63,16 +63,8 @@ void keep_offered(opengold::rules::TrainingChoices &learning,
 
 presentation::NodeOwner<LevelUpDialog> LevelUpDialog::create()
 {
-    auto scene = presentation::instantiate_scene("res://scenes/level_up_dialog.tscn");
-    auto *dialog = Object::cast_to<LevelUpDialog>(scene.get());
-    if (!dialog)
-    {
-        throw std::runtime_error("Invalid level-up dialog scene");
-    }
-
-    // The scene is the dialog: the typed owner takes it over.
-    (void)scene.release();
-    presentation::NodeOwner<LevelUpDialog> owned(dialog);
+    auto owned =
+        presentation::instantiate_control<LevelUpDialog>("res://scenes/level_up_dialog.tscn");
     owned->set_title(i18n::text(N_("Level up")));
     owned->bind_controls();
     return owned;
@@ -681,8 +673,7 @@ void LevelUpDialog::open(opengold::MemberId id, std::function<void()> closed)
     closed_ = std::move(closed);
     if (const auto *parent = get_parent())
     {
-        const auto *focused = parent->get_viewport()->gui_get_focus_owner();
-        opener_ = focused ? ObjectID(focused->get_instance_id()) : ObjectID();
+        opener_ = presentation::focused_control(*parent);
     }
     // The Class row: the starting class at its next level, then the others,
     // a class whose prerequisites are unmet greyed out with them named.

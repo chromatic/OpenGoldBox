@@ -27,17 +27,11 @@ void setup_initiative(godot::Node &root, const godot::Callable &swap, const godo
     auto *allies = dialog_control<OptionButton>(*w, "Ally");
     allies->connect("item_selected", select);
     dialog_control<Label>(*w, "Text");
-    auto *no = dialog_control<Button>(*w, "Keep");
-    no->set_text(i18n::text(N_("Keep initiative")));
-    no->connect("pressed", keep);
-    auto *yes = dialog_control<Button>(*w, "Swap");
-    yes->set_text(i18n::text(N_("Swap initiative")));
-    yes->connect("pressed", swap);
+    dialog_button(*w, "Keep", i18n::text(N_("Keep initiative")), keep);
+    dialog_button(*w, "Swap", i18n::text(N_("Swap initiative")), swap);
     // A Monk's Uncanny Metabolism or a Barbarian's Persistent Rage, used when
     // Initiative is rolled.
-    auto *restore = dialog_control<Button>(*w, "Metabolism");
-    restore->set_text(i18n::text(N_("Uncanny Metabolism")));
-    restore->connect("pressed", metabolism);
+    dialog_button(*w, "Metabolism", i18n::text(N_("Uncanny Metabolism")), metabolism);
 }
 
 void refresh_initiative(godot::Node &root, const opengold::rules::Snapshot &state,

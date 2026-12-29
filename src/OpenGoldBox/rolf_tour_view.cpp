@@ -1180,8 +1180,7 @@ void RolfTourView::close_wait()
 
 void RolfTourView::wait_input(const Ref<InputEvent> &event)
 {
-    const Ref<InputEventKey> key = event;
-    if (key.is_valid() && key->is_pressed() && key->get_keycode() == Key::KEY_ESCAPE)
+    if (presentation::escape_pressed(event))
     {
         close_wait();
         get_viewport()->set_input_as_handled();
@@ -2009,7 +2008,8 @@ void RolfTourView::trade_recipient_clicked(std::int64_t row, Vector2, std::int64
 void RolfTourView::trade_recipient_chosen(std::int64_t row)
 {
     auto &popup = required_node<Window>(*this, "InventoryPanel/%TradePopup");
-    const auto &recipients = required_node<ItemList>(*this, "InventoryPanel/%TradeRecipients");
+    const NodePath recipients_path{"InventoryPanel/%TradeRecipients"};
+    const auto &recipients = required_node<ItemList>(*this, recipients_path);
     if (popup.is_visible() && row >= 0 && row < recipients.get_item_count())
     {
         const auto slot =
@@ -2742,8 +2742,7 @@ void RolfTourView::open_member_sheet(std::int64_t index)
                 " / Save " + std::to_string(s.saving_throws[ability]) + "\n";
     }
     required_node<RichTextLabel>(*this, "MemberSheet/%Text").set_text(String::utf8(text.c_str()));
-    const auto *focused = get_viewport()->gui_get_focus_owner();
-    sheet_opener_ = focused ? ObjectID(focused->get_instance_id()) : ObjectID();
+    sheet_opener_ = presentation::focused_control(*this);
     // Not popup_centered: Godot clamps that to the physical screen, which can
     // be narrower than the stretched view the sheet is fitted to.
     auto &sheet = required_node<Window>(*this, "MemberSheet");
@@ -2856,11 +2855,7 @@ void RolfTourView::buyer_key(Key keycode)
 void RolfTourView::close_sheet()
 {
     required_node<Window>(*this, "MemberSheet").hide();
-    if (auto *opener = Object::cast_to<Control>(ObjectDB::get_instance(sheet_opener_));
-        opener && opener->is_visible_in_tree())
-    {
-        opener->grab_focus();
-    }
+    presentation::return_focus(sheet_opener_);
 }
 
 void RolfTourView::member_sheet_input(const Ref<InputEvent> &event)

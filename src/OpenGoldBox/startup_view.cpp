@@ -555,12 +555,8 @@ void StartupView::open_options_from_game()
 
 void StartupView::open_options()
 {
-    auto owned = presentation::instantiate_scene("res://scenes/game_menu.tscn");
-    auto *options = Object::cast_to<GameMenuView>(owned.get());
-    if (!options)
-    {
-        throw std::runtime_error("Invalid game menu scene");
-    }
+    auto owned = presentation::instantiate_control<GameMenuView>("res://scenes/game_menu.tscn");
+    auto *options = owned.get();
     options->set_name("Options");
     options->connect("closed", presentation::guarded(this, &StartupView::options_closed));
     presentation::attach_child(*this, std::move(owned));
