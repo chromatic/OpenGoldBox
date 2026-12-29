@@ -26,16 +26,6 @@ constexpr std::uint8_t rogue_career = 5;
     return creature.career == rogue_career;
 }
 
-[[nodiscard]] int dice(RandomState &random, int count, int sides)
-{
-    int total = 0;
-    for (int die = 0; die < count; ++die)
-    {
-        total += roll_die(random, std::max(sides, 1));
-    }
-    return total;
-}
-
 // PercentileRoll: true `percent` times in a hundred.
 [[nodiscard]] bool percent(RandomState &random, int chance)
 {
@@ -739,7 +729,7 @@ Injury injury_from(int hit_points, int damage) noexcept
 
 int acid_spit_damage(RandomState &random) noexcept
 {
-    return percent(random, 30) ? dice(random, 2, 8) : 0;
+    return percent(random, 30) ? roll_dice(random, 2, 8) : 0;
 }
 
 void inflict_ground_damage(Creature &creature, int damage, int &dying_count)
@@ -800,7 +790,9 @@ const ProjectileKind &projectile(int kind)
 
 Blast roll_blast(int kind, const ItemType &type, int plus, RandomState &random)
 {
-    Blast blast{dice(random, type.dice_count, type.dice_sides) + type.damage_bonus + plus, 255};
+    // A weapon type with no die to roll still draws for each it lists.
+    const int rolled = roll_dice(random, type.dice_count, std::max<int>(type.dice_sides, 1));
+    Blast blast{rolled + type.damage_bonus + plus, 255};
     switch (kind)
     {
     case 5:

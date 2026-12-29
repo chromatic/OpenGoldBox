@@ -672,26 +672,12 @@ void add_initiate_pools(std::vector<rules::ResourcePool> &pools, const Actor &ac
 
 int stealth_total(const Actor &a)
 {
-    for (const auto &effect : a.effects.active)
-    {
-        if (effect.kind == detail::EffectKind::hidden)
-        {
-            return effect.dc;
-        }
-    }
-    return 0;
+    return detail::effect_dc(a.effects, detail::EffectKind::hidden);
 }
 
 int trait_uses_spent(const Actor &a)
 {
-    for (const auto &effect : a.effects.active)
-    {
-        if (effect.kind == detail::EffectKind::trait_uses)
-        {
-            return effect.dc;
-        }
-    }
-    return 0;
+    return detail::effect_dc(a.effects, detail::EffectKind::trait_uses);
 }
 
 int trait_uses_left(const Actor &a)
@@ -732,19 +718,6 @@ void add_trait_pool(std::vector<rules::ResourcePool> &pools, const Actor &actor,
 Footprint footprint(const Actor &a)
 {
     return a.form && a.form->footprint ? *a.form->footprint : a.source.footprint;
-}
-
-std::vector<Cell> squares_of(Cell anchor, Footprint footprint)
-{
-    std::vector<Cell> squares;
-    for (int dy = 0; dy < footprint.height; ++dy)
-    {
-        for (int dx = 0; dx < footprint.width; ++dx)
-        {
-            squares.push_back({anchor.x + dx, anchor.y + dy});
-        }
-    }
-    return squares;
 }
 
 std::vector<Cell> squares_of(const Actor &a)

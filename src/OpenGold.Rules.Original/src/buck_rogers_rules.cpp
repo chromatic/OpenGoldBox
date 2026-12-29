@@ -21,15 +21,6 @@ constexpr std::uint8_t status_okay = 1;
 // What a general skill can reach (skills.pas MAX_GENERAL_LEVEL).
 constexpr int general_skill_limit = 80;
 
-[[nodiscard]] std::size_t career_index(Profession career)
-{
-    if (!buck_rogers_career(career))
-    {
-        throw std::invalid_argument("Not a Buck Rogers career");
-    }
-    return static_cast<std::size_t>(career) - static_cast<std::size_t>(P::rocket_jock);
-}
-
 // Terran to Lowlander as 0 to 7; the monsters' race has no row.
 [[nodiscard]] std::size_t race_index(Race race)
 {
@@ -440,9 +431,18 @@ void set_saves(Creature &character, const std::array<int, 8> &saves)
 
 } // namespace
 
+std::size_t buck_rogers_career_index(Profession career)
+{
+    if (!buck_rogers_career(career))
+    {
+        throw std::invalid_argument("Not a Buck Rogers career");
+    }
+    return static_cast<std::size_t>(career) - static_cast<std::size_t>(P::rocket_jock);
+}
+
 std::uint8_t record_career(Profession career)
 {
-    return static_cast<std::uint8_t>(career_index(career) + 1);
+    return static_cast<std::uint8_t>(buck_rogers_career_index(career) + 1);
 }
 
 std::optional<Profession> career_from_record(unsigned code) noexcept
@@ -484,7 +484,7 @@ BuckRogersScores race_ability_adjustments(Race race)
 
 BuckRogersScores career_ability_minimums(Profession career)
 {
-    return career_minimums[career_index(career)];
+    return career_minimums[buck_rogers_career_index(career)];
 }
 
 BuckRogersScores roll_buck_rogers_abilities(Race race, Profession career, RandomState &random)
@@ -527,7 +527,7 @@ std::optional<std::uint32_t> career_experience_for_level(Profession career, int 
     {
         return std::nullopt;
     }
-    return experience_table[career_index(career)][static_cast<std::size_t>(level - 2)];
+    return experience_table[buck_rogers_career_index(career)][static_cast<std::size_t>(level - 2)];
 }
 
 int career_base_combat(Profession career, int level, GoldBoxGame game)
@@ -537,7 +537,7 @@ int career_base_combat(Profession career, int level, GoldBoxGame game)
     {
         throw std::out_of_range("No combat value for that level");
     }
-    return base_combat_table[career_index(career)][static_cast<std::size_t>(level)];
+    return base_combat_table[buck_rogers_career_index(career)][static_cast<std::size_t>(level)];
 }
 
 int constitution_level_bonus(int constitution)
@@ -664,7 +664,7 @@ int level_of(const SkillLevels &levels, Skill skill)
 
 std::span<const Skill> career_skills(Profession career)
 {
-    return career_skill_table[career_index(career)];
+    return career_skill_table[buck_rogers_career_index(career)];
 }
 
 bool is_career_skill(Profession career, Skill skill)
@@ -1195,7 +1195,7 @@ std::uint8_t default_icon(Race race, Gender gender, Profession career, RandomSta
     {
         return desert_runner_icons[static_cast<std::size_t>(roll_die(random, 4) - 1)];
     }
-    const auto column = career_index(career);
+    const auto column = buck_rogers_career_index(career);
     if (column >= career_icons[0].size())
     {
         throw std::invalid_argument("No icon for that career");

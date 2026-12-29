@@ -224,9 +224,7 @@ RobeMoon robe_moon(int robe, GoldBoxGame game)
     const auto caster_level = [&](int mage_level, int phase)
     {
         const auto levels = levels_of(ClassSlot::magic_user, mage_level);
-        return game == GoldBoxGame::dark_queen_of_krynn
-                   ? dark_queen_caster_level(levels, SpellClass::magic_user, robe, phase)
-                   : ega_krynn_caster_level(levels, SpellClass::magic_user, robe, phase, game);
+        return krynn_caster_level(levels, SpellClass::magic_user, robe, phase, game);
     };
     constexpr int highest_mage_level = 18;
     for (int phase = 0; phase < 4; ++phase)

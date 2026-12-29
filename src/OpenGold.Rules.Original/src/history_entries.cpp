@@ -136,6 +136,22 @@ std::optional<std::uint64_t> decode_krynn_calendar(std::string_view data)
     return days;
 }
 
+namespace
+{
+// The number that is all `text` holds, or none.
+template <typename Number> std::optional<Number> only_number(std::string_view text)
+{
+    std::istringstream in{std::string(text)};
+    Number number{};
+    std::string rest;
+    if (!(in >> number) || (in >> rest))
+    {
+        return std::nullopt;
+    }
+    return number;
+}
+} // namespace
+
 std::string encode_age(int years)
 {
     return std::string(age_word) + ' ' + std::to_string(years);
@@ -147,10 +163,8 @@ std::optional<int> decode_age(std::string_view data)
     {
         return std::nullopt;
     }
-    std::istringstream in{std::string(data.substr(age_word.size()))};
-    int years{};
-    std::string rest;
-    if (!(in >> years) || (in >> rest) || years == 0)
+    const auto years = only_number<int>(data.substr(age_word.size()));
+    if (!years || *years == 0)
     {
         throw std::invalid_argument("Unreadable original-rules age");
     }
@@ -168,14 +182,12 @@ std::optional<ClassSlot> decode_class_change(std::string_view data)
     {
         return std::nullopt;
     }
-    std::istringstream in{std::string(data.substr(class_change_word.size()))};
-    unsigned slot{};
-    std::string rest;
-    if (!(in >> slot) || (in >> rest) || slot >= class_slot_count)
+    const auto slot = only_number<unsigned>(data.substr(class_change_word.size()));
+    if (!slot || *slot >= class_slot_count)
     {
         throw std::invalid_argument("Unreadable original-rules change of class");
     }
-    return static_cast<ClassSlot>(slot);
+    return static_cast<ClassSlot>(*slot);
 }
 
 std::string encode_charisma_loss(int points)
@@ -189,10 +201,8 @@ std::optional<int> decode_charisma_loss(std::string_view data)
     {
         return std::nullopt;
     }
-    std::istringstream in{std::string(data.substr(charisma_word.size()))};
-    int points{};
-    std::string rest;
-    if (!(in >> points) || (in >> rest) || points <= 0)
+    const auto points = only_number<int>(data.substr(charisma_word.size()));
+    if (!points || *points <= 0)
     {
         throw std::invalid_argument("Unreadable original-rules Charisma loss");
     }

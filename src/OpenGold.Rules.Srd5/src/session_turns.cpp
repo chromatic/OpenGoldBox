@@ -448,10 +448,7 @@ bool Session::begin_turn()
             const auto &spell = *detail::find_spell(
                 zone.kind == ZoneKind::embers ? "incendiary_cloud" : "cloudkill");
             const auto before = zone;
-            auto cells = area_cells(spell, spell.id, origin_toward(a, to), to);
-            std::erase(cells, to);
-            cells.insert(cells.begin(), to);
-            zone.cells = std::move(cells);
+            zone.cells = cells_from_center(a, spell, spell.id, to);
             const auto after = zone;
             log("The cloud drifts.", {"The cloud drifts.", {}});
             for (auto &other : actors_)

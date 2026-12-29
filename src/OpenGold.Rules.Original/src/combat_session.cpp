@@ -48,15 +48,7 @@ bool adjacent(const Fighter &a, const Fighter &b)
 // The squares a creature covers.
 std::vector<Cell> squares_of(const Fighter &f)
 {
-    std::vector<Cell> squares;
-    for (int dy = 0; dy < f.footprint.height; ++dy)
-    {
-        for (int dx = 0; dx < f.footprint.width; ++dx)
-        {
-            squares.push_back({f.cell.x + dx, f.cell.y + dy});
-        }
-    }
-    return squares;
+    return squares_of(f.cell, f.footprint);
 }
 
 // The original's distance between two creatures: a straight line's steps
@@ -226,11 +218,8 @@ int unaided_caster_level(const Fighter &caster, const Spell &spell, GoldBoxGame 
     {
         const auto *moon = caster.find_effect(dkk_effect::casting_moon);
         const int encoded = moon ? moon->strength : 3;
-        return game == GoldBoxGame::dark_queen_of_krynn
-                   ? dark_queen_caster_level(caster.numbers.class_levels, spell.caster_class,
-                                             encoded / 4, encoded % 4)
-                   : ega_krynn_caster_level(caster.numbers.class_levels, spell.caster_class,
-                                            encoded / 4, encoded % 4, game);
+        return krynn_caster_level(caster.numbers.class_levels, spell.caster_class, encoded / 4,
+                                  encoded % 4, game);
     }
     if (game == GoldBoxGame::pool_of_radiance)
     {
@@ -1627,28 +1616,14 @@ void Session::step_to(Fighter &mover, Cell next)
 {
     // A Buck Rogers creature leaving an enemy is not struck for it; guards
     // strike it as it steps (cbtacts.pas CombatMoveCreature).
-    if (mover.ground)
+    if (!mover.ground)
     {
-        const auto price = grid_for(mover).step_price(mover.cell, next);
-        if (!price || price->need > mover.half_moves)
+        free_attacks(mover, next);
+        if (!mover.able())
         {
             mover.half_moves = 0;
             return;
         }
-        mover.half_moves -= price->charge;
-        mover.direction = direction_toward(mover.cell, next);
-        mover.facing_left = next.x < mover.cell.x || (next.x == mover.cell.x && mover.facing_left);
-        movement_cues_.push_back({mover.id, mover.cell, next, mover.facing_left});
-        mover.cell = next;
-        mover.flank_count = mover.flank_spread = 0;
-        ground_after_step(mover);
-        return;
-    }
-    free_attacks(mover, next);
-    if (!mover.able())
-    {
-        mover.half_moves = 0;
-        return;
     }
     const auto price = grid_for(mover).step_price(mover.cell, next);
     if (!price || price->need > mover.half_moves)
@@ -1662,6 +1637,11 @@ void Session::step_to(Fighter &mover, Cell next)
     movement_cues_.push_back({mover.id, mover.cell, next, mover.facing_left});
     mover.cell = next;
     mover.flank_count = mover.flank_spread = 0;
+    if (mover.ground)
+    {
+        ground_after_step(mover);
+        return;
+    }
     breathe_cloud(mover);
     guards_strike(mover);
     if (!mover.able())
@@ -1796,17 +1776,22 @@ void Session::hold_fast(Fighter &holder, Fighter &victim, int hold, int victim_e
     victim.half_moves = 0;
 }
 
-bool Session::weapon_named(const Fighter &f, int word) const
+bool Session::readied_named(const Fighter &f, std::uint8_t slot, int word) const
 {
-    constexpr std::uint8_t weapon_slot = 0;
     return std::ranges::any_of(held_now(f),
-                               [word](const Held &h)
+                               [slot, word](const Held &h)
                                {
                                    return !h.gone && h.carried.item.readied() &&
-                                          h.carried.type.worn_location == weapon_slot &&
+                                          h.carried.type.worn_location == slot &&
                                           std::ranges::find(h.carried.item.name_components, word) !=
                                               h.carried.item.name_components.end();
                                });
+}
+
+bool Session::weapon_named(const Fighter &f, int word) const
+{
+    constexpr std::uint8_t weapon_slot = 0;
+    return readied_named(f, weapon_slot, word);
 }
 
 int Session::undead_bane_bonus(const Fighter &attacker, const Fighter &defender) const
@@ -1821,14 +1806,7 @@ int Session::undead_bane_bonus(const Fighter &attacker, const Fighter &defender)
 bool Session::armor_named(const Fighter &f, int word) const
 {
     constexpr std::uint8_t armor_slot = 2;
-    return std::ranges::any_of(held_now(f),
-                               [word](const Held &h)
-                               {
-                                   return !h.gone && h.carried.item.readied() &&
-                                          h.carried.type.worn_location == armor_slot &&
-                                          std::ranges::find(h.carried.item.name_components, word) !=
-                                              h.carried.item.name_components.end();
-                               });
+    return readied_named(f, armor_slot, word);
 }
 
 // What a hit that leaves its target standing carries (cbtacts.pas, RollAttacks;
@@ -3227,13 +3205,7 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
             }
             const auto healed =
                 roll_wound_cure(number, game_, caster.record ? caster.record->deity : 0, random_);
-            f.hit_points = std::min(f.hit_points + healed, f.numbers.max_hit_points);
-            if (f.condition == Condition::dying)
-            {
-                f.condition = Condition::unconscious;
-                f.overkill = 0;
-            }
-            log({"{name} is healed.", {{"name", f.name}}});
+            close_wounds(f, healed);
         }
         break;
     case 4:
@@ -3723,13 +3695,7 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
             {
                 continue;
             }
-            f.hit_points = std::min(f.hit_points + healed, f.numbers.max_hit_points);
-            if (f.condition == Condition::dying)
-            {
-                f.condition = Condition::unconscious;
-                f.overkill = 0;
-            }
-            log({"{name} is healed.", {{"name", f.name}}});
+            close_wounds(f, healed);
         }
         break;
     }
@@ -5112,15 +5078,8 @@ void Session::cast_generic(Fighter &caster, int number, int level,
         }
         if (known.range_fixed == 255)
         {
-            const int natural = roll(20);
-            auto modifiers = attack_modifiers(caster, target, game_);
-            modifiers.add("Romance", love_modifier(caster, target));
-            log_attack_roll(caster, target, natural, target.numbers.armor_class, modifiers);
-            if (!attack_hits(natural, caster.numbers.thac0, target.numbers.armor_class,
-                             modifiers.total))
+            if (!touch_hits(caster, target))
             {
-                log({"{attacker} misses {name}.",
-                     {{"attacker", caster.name}, {"name", target.name}}});
                 saved = true;
                 damage = 0;
             }
@@ -5707,11 +5666,7 @@ void Session::cast_darkness_spell(Fighter &caster, int number, int level,
                 log({"{name} is unaffected.", {{"name", target.name}}});
                 continue;
             }
-            target.condition = Condition::gone;
-            target.hit_points = 0;
-            target.initiative = 0;
-            log({"{name} is destroyed.", {{"name", target.name}}});
-            end_effects_at_zero(target);
+            destroy(target);
             went_down(target);
         }
         break;
@@ -5751,15 +5706,8 @@ void Session::cast_darkness_spell(Fighter &caster, int number, int level,
             {
                 continue;
             }
-            const int natural = roll(20);
-            auto modifiers = attack_modifiers(caster, target, game_);
-            modifiers.add("Romance", love_modifier(caster, target));
-            log_attack_roll(caster, target, natural, target.numbers.armor_class, modifiers);
-            if (!attack_hits(natural, caster.numbers.thac0, target.numbers.armor_class,
-                             modifiers.total))
+            if (!touch_hits(caster, target))
             {
-                log({"{attacker} misses {name}.",
-                     {{"attacker", caster.name}, {"name", target.name}}});
                 continue;
             }
             (void)add_with_message(target, {effect::dancing, roll(4) + 1, level, false}, false,
@@ -6889,11 +6837,7 @@ void Session::turn_undead(Fighter &cleric)
         }
         else
         {
-            target->condition = Condition::gone;
-            target->hit_points = 0;
-            target->initiative = 0;
-            log({"{name} is destroyed.", {{"name", target->name}}});
-            end_effects_at_zero(*target);
+            destroy(*target);
         }
         at_least = std::max(at_least - 1, 0);
         --budget;
@@ -7048,11 +6992,7 @@ void Session::darkness_turn_undead(Fighter &cleric)
         }
         else
         {
-            target->condition = Condition::gone;
-            target->hit_points = 0;
-            target->initiative = 0;
-            log({"{name} is destroyed.", {{"name", target->name}}});
-            end_effects_at_zero(*target);
+            destroy(*target);
         }
         at_least = std::max(at_least - 1, 0);
         --*budget;
@@ -7217,11 +7157,7 @@ void Session::treasures_turn_undead(Fighter &turner)
         }
         else
         {
-            target->condition = Condition::gone;
-            target->hit_points = 0;
-            target->initiative = 0;
-            log({"{name} is destroyed.", {{"name", target->name}}});
-            end_effects_at_zero(*target);
+            destroy(*target);
         }
         at_least = std::max(at_least - 1, 0);
         --left;
@@ -7235,6 +7171,65 @@ void Session::treasures_turn_undead(Fighter &turner)
         log({"Nothing happens.", {}});
     }
     end_actions(turner);
+}
+
+void Session::destroy(Fighter &victim)
+{
+    victim.condition = Condition::gone;
+    victim.hit_points = 0;
+    victim.initiative = 0;
+    log({"{name} is destroyed.", {{"name", victim.name}}});
+    end_effects_at_zero(victim);
+}
+
+void Session::close_wounds(Fighter &f, int healed)
+{
+    f.hit_points = std::min(f.hit_points + healed, f.numbers.max_hit_points);
+    if (f.condition == Condition::dying)
+    {
+        f.condition = Condition::unconscious;
+        f.overkill = 0;
+    }
+    log({"{name} is healed.", {{"name", f.name}}});
+}
+
+bool Session::touch_hits(const Fighter &caster, const Fighter &target)
+{
+    const int natural = roll(20);
+    auto modifiers = attack_modifiers(caster, target, game_);
+    modifiers.add("Romance", love_modifier(caster, target));
+    log_attack_roll(caster, target, natural, target.numbers.armor_class, modifiers);
+    if (attack_hits(natural, caster.numbers.thac0, target.numbers.armor_class, modifiers.total))
+    {
+        return true;
+    }
+    log({"{attacker} misses {name}.", {{"attacker", caster.name}, {"name", target.name}}});
+    return false;
+}
+
+std::optional<std::size_t> Session::loose_weapon(const Fighter &f) const
+{
+    constexpr std::uint8_t weapon_slot = 0;
+    const auto held = held_now(f);
+    const auto weapon =
+        std::ranges::find_if(held,
+                             [](const Held &item)
+                             {
+                                 return !item.gone && !item.conjured &&
+                                        item.carried.item.readied() &&
+                                        item.carried.item.cursed_raw == 0 &&
+                                        item.carried.type.worn_location == weapon_slot;
+                             });
+    return weapon == held.end() ? std::nullopt
+                                : std::optional(static_cast<std::size_t>(weapon - held.begin()));
+}
+
+void Session::bank_weapon(Fighter &loser, std::size_t at, Message message)
+{
+    toggle_readied(loser, at);
+    loser.numbers.effects.push_back(
+        {effect::baaz_banked_weapon, 0, static_cast<int>(at + 1), false});
+    log(std::move(message));
 }
 
 // Killed outright, whatever its Hit Points.
@@ -7935,24 +7930,11 @@ void Session::went_down(Fighter &f, int element)
             if (attacker && attacker->record && distance(*attacker, f) <= 1 &&
                 roll(20) >= attacker->record->current_abilities.dexterity - 3)
             {
-                const auto held = held_now(*attacker);
-                const auto weapon =
-                    std::ranges::find_if(held,
-                                         [](const Held &item)
-                                         {
-                                             return !item.gone && !item.conjured &&
-                                                    item.carried.item.readied() &&
-                                                    item.carried.item.cursed_raw == 0 &&
-                                                    item.carried.type.worn_location == 0;
-                                         });
-                if (weapon != held.end())
+                if (const auto weapon = loose_weapon(*attacker))
                 {
-                    const auto at = static_cast<std::size_t>(weapon - held.begin());
-                    toggle_readied(*attacker, at);
-                    attacker->numbers.effects.push_back(
-                        {effect::baaz_banked_weapon, 0, static_cast<int>(at + 1), false});
-                    log({"{name} loses a weapon in the Baaz's stone body.",
-                         {{"name", attacker->name}}});
+                    bank_weapon(*attacker, *weapon,
+                                {"{name} loses a weapon in the Baaz's stone body.",
+                                 {{"name", attacker->name}}});
                 }
             }
         }
@@ -8589,23 +8571,12 @@ int Session::weapon_damage_defenses(Fighter &attacker, Fighter &defender, int da
         distance(attacker, defender) <= 1 && damage > 0 && damage % 3 == 0 &&
         roll(20) >= attacker.record->current_abilities.dexterity - 3)
     {
+        const auto weapon = loose_weapon(attacker);
         const auto held = held_now(attacker);
-        const auto weapon = std::ranges::find_if(held,
-                                                 [](const Held &item)
-                                                 {
-                                                     return !item.gone && !item.conjured &&
-                                                            item.carried.item.readied() &&
-                                                            item.carried.item.cursed_raw == 0 &&
-                                                            item.carried.type.worn_location == 0;
-                                                 });
-        if (weapon != held.end() &&
-            !(weapon->carried.item.type == 6 && weapon->carried.item.name_components[2] == 121))
+        if (weapon && !(held[*weapon].carried.item.type == 6 &&
+                        held[*weapon].carried.item.name_components[2] == 121))
         {
-            const auto at = static_cast<std::size_t>(weapon - held.begin());
-            toggle_readied(attacker, at);
-            attacker.numbers.effects.push_back(
-                {effect::baaz_banked_weapon, 0, static_cast<int>(at + 1), false});
-            log({"{name} loses a weapon.", {{"name", attacker.name}}});
+            bank_weapon(attacker, *weapon, {"{name} loses a weapon.", {{"name", attacker.name}}});
         }
     }
     return damage;

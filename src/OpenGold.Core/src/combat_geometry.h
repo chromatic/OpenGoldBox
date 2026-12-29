@@ -8,8 +8,7 @@
 // rolls dice or changes a fight.
 namespace opengold::combat_geometry
 {
-// The squares a footprint fills from its top-left square.
-[[nodiscard]] std::vector<rules::Cell> squares_of(rules::Cell start, rules::Footprint footprint);
+// The squares a combatant fills.
 [[nodiscard]] std::vector<rules::Cell> squares_of(const rules::CombatantView &a);
 
 // Squares from `cell` to the nearest square `a` fills: 1 when beside it.

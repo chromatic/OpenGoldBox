@@ -1697,20 +1697,27 @@ class OriginalCharacterRules final : public rules::CharacterRules
         return from;
     }
 
-    // A character brought from another game, as its draft keeps it.
-    [[nodiscard]] CharacterSheet imported_sheet(const CharacterDraft &draft,
-                                                const Imported &from) const
+    // A sheet that names who the character is, with no numbers yet.
+    [[nodiscard]] CharacterSheet named_sheet(const CharacterDraft &draft, Race race,
+                                             Profession profession, Alignment alignment) const
     {
-        const auto race = static_cast<Race>(from.race);
-        const auto profession = static_cast<Profession>(from.profession);
         CharacterSheet sheet;
         sheet.identity = identity();
         sheet.name = draft.name;
         sheet.race = std::string(named(races, race).label);
         sheet.gender = std::string(named(genders, gender_from_id(draft.gender)).label);
         sheet.character_class = std::string(named(professions, profession).label);
-        sheet.alignment =
-            std::string(named(alignments, static_cast<Alignment>(from.alignment)).label);
+        sheet.alignment = std::string(named(alignments, alignment).label);
+        return sheet;
+    }
+
+    // A character brought from another game, as its draft keeps it.
+    [[nodiscard]] CharacterSheet imported_sheet(const CharacterDraft &draft,
+                                                const Imported &from) const
+    {
+        const auto race = static_cast<Race>(from.race);
+        const auto profession = static_cast<Profession>(from.profession);
+        auto sheet = named_sheet(draft, race, profession, static_cast<Alignment>(from.alignment));
         sheet.base = from.scores;
         sheet.scores = from.scores;
         sheet.level = std::max(1, *std::max_element(from.levels.begin(), from.levels.end()));
@@ -1805,13 +1812,7 @@ class OriginalCharacterRules final : public rules::CharacterRules
         const auto profession = record_profession(record);
         const auto alignment =
             find_id(alignments, draft.alignment).value_or(Alignment::true_neutral);
-        CharacterSheet sheet;
-        sheet.identity = identity();
-        sheet.name = draft.name;
-        sheet.race = std::string(named(races, race).label);
-        sheet.gender = std::string(named(genders, gender_from_id(draft.gender)).label);
-        sheet.character_class = std::string(named(professions, profession).label);
-        sheet.alignment = std::string(named(alignments, alignment).label);
+        auto sheet = named_sheet(draft, race, profession, alignment);
         sheet.base = record_scores(record.abilities);
         sheet.scores = ability;
         sheet.level = std::max(1, *std::max_element(levels.begin(), levels.end()));

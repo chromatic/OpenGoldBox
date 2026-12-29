@@ -1,5 +1,6 @@
 #ifndef OPENGOLD_SRD5_WORN_ITEMS_H
 #define OPENGOLD_SRD5_WORN_ITEMS_H
+#include "catalog.h"
 #include "opengold/item_key.h"
 #include <array>
 #include <string_view>
@@ -137,15 +138,7 @@ inline constexpr std::array worn_items{
 // The worn item a key names, with or without its enchantment and flags.
 inline constexpr const WornItem *worn_item(std::string_view key)
 {
-    const auto base = rules::base_item_key(key);
-    for (const auto &item : worn_items)
-    {
-        if (item.key == base)
-        {
-            return &item;
-        }
-    }
-    return nullptr;
+    return find_entry(worn_items, &WornItem::key, rules::base_item_key(key));
 }
 } // namespace opengold::srd5::detail
 #endif

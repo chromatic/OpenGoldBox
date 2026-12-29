@@ -32,21 +32,6 @@ Battlefield Session::zoned_board() const
     }
     for (const auto &zone : zones_)
     {
-        // Wall of Thorns: 4 feet of movement for each foot, as Overgrowth.
-        if (zone.kind == ZoneKind::thorns)
-        {
-            for (const auto cell : zone.cells)
-            {
-                if (board.at(cell) != Terrain::obstacle)
-                {
-                    board.terrain[static_cast<std::size_t>(cell.y * board.width + cell.x)] =
-                        Terrain::overgrown;
-                }
-            }
-        }
-    }
-    for (const auto &zone : zones_)
-    {
         if (zone.kind == ZoneKind::plants || zone.kind == ZoneKind::grease ||
             zone.kind == ZoneKind::web || zone.kind == ZoneKind::gust ||
             zone.kind == ZoneKind::spikes || zone.kind == ZoneKind::swarm ||
@@ -64,10 +49,10 @@ Battlefield Session::zoned_board() const
             }
         }
     }
-    // Plant Growth's Overgrowth: 4 feet of movement for each foot.
+    // Plant Growth's Overgrowth and Wall of Thorns: 4 feet of movement for each foot.
     for (const auto &zone : zones_)
     {
-        if (zone.kind == ZoneKind::overgrowth)
+        if (zone.kind == ZoneKind::overgrowth || zone.kind == ZoneKind::thorns)
         {
             for (const auto cell : zone.cells)
             {
@@ -805,62 +790,53 @@ Snapshot Session::build_snapshot() const
                                                         c.item == item.id;
                                              })});
                     }
+                    const auto offer = [&](auto &attacks, const char *verb, const char *label)
+                    {
+                        attacks.push_back(
+                            {item.id,
+                             verb,
+                             {label, {{"weapon", item.label.source, true}, {"hand", hand, true}}},
+                             std::any_of(offered.begin(), offered.end(),
+                                         [&](const auto &c)
+                                         {
+                                             return c.actor == a.source.id && c.verb == verb &&
+                                                    c.item == item.id;
+                                         })});
+                    };
                     if (nick_weapon(a, item.id))
                     {
-                        const auto option = [&](const char *verb, const char *label)
-                        {
-                            view.nick_attacks.push_back(
-                                {item.id,
-                                 verb,
-                                 {label,
-                                  {{"weapon", item.label.source, true}, {"hand", hand, true}}},
-                                 std::any_of(offered.begin(), offered.end(),
-                                             [&](const auto &c)
-                                             {
-                                                 return c.actor == a.source.id && c.verb == verb &&
-                                                        c.item == item.id;
-                                             })});
-                        };
                         if (!item.stowed && !w->ranged)
                         {
-                            option("nick_melee", "Nick attack — {weapon} ({hand})");
+                            offer(view.nick_attacks, "nick_melee",
+                                  "Nick attack — {weapon} ({hand})");
                         }
                         if (!item.stowed && w->ranged)
                         {
-                            option("nick_ranged", "Nick ranged attack — {weapon} ({hand})");
+                            offer(view.nick_attacks, "nick_ranged",
+                                  "Nick ranged attack — {weapon} ({hand})");
                         }
                         if (w->thrown)
                         {
-                            option("nick_throw", "Nick throw — {weapon} ({hand})");
+                            offer(view.nick_attacks, "nick_throw",
+                                  "Nick throw — {weapon} ({hand})");
                         }
                     }
                     if (w->light && !a.light_origins.empty())
                     {
-                        const auto option = [&](const char *verb, const char *label)
-                        {
-                            view.light_attacks.push_back(
-                                {item.id,
-                                 verb,
-                                 {label,
-                                  {{"weapon", item.label.source, true}, {"hand", hand, true}}},
-                                 std::any_of(offered.begin(), offered.end(),
-                                             [&](const auto &c)
-                                             {
-                                                 return c.actor == a.source.id && c.verb == verb &&
-                                                        c.item == item.id;
-                                             })});
-                        };
                         if (!item.stowed && !w->ranged)
                         {
-                            option("light_melee", "Light attack — {weapon} ({hand})");
+                            offer(view.light_attacks, "light_melee",
+                                  "Light attack — {weapon} ({hand})");
                         }
                         if (!item.stowed && w->ranged)
                         {
-                            option("light_ranged", "Light ranged attack — {weapon} ({hand})");
+                            offer(view.light_attacks, "light_ranged",
+                                  "Light ranged attack — {weapon} ({hand})");
                         }
                         if (w->thrown)
                         {
-                            option("light_throw", "Light throw — {weapon} ({hand})");
+                            offer(view.light_attacks, "light_throw",
+                                  "Light throw — {weapon} ({hand})");
                         }
                     }
                 }

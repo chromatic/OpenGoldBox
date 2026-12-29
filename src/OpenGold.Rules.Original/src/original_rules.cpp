@@ -604,12 +604,7 @@ constexpr std::array<std::array<int, 5>, 11> thief_dexterity_adjustments{{{-15, 
 
 [[nodiscard]] int roll_dice(RandomState &random, Dice dice)
 {
-    int total = 0;
-    for (int n = 0; n < dice.count; ++n)
-    {
-        total += roll_die(random, dice.sides);
-    }
-    return total;
+    return opengold::roll_dice(random, dice.count, dice.sides);
 }
 
 [[nodiscard]] std::array<int, 4> age_thresholds(Race race, GoldBoxGame game)
@@ -747,7 +742,9 @@ constexpr std::array<std::array<int, 5>, 11> thief_dexterity_adjustments{{{-15, 
     }
 }
 
-[[nodiscard]] int divided_among_classes(int total, int bonus, int class_count)
+} // namespace
+
+int divided_among_classes(int total, int bonus, int class_count)
 {
     if (bonus < 0 && total <= -bonus + class_count)
     {
@@ -755,8 +752,6 @@ constexpr std::array<std::array<int, 5>, 11> thief_dexterity_adjustments{{{-15, 
     }
     return (total + bonus) / class_count;
 }
-
-} // namespace
 
 FirstLevelHitDice first_level_hit_dice(ClassSlot slot, GoldBoxGame game, KrynnOrders orders)
 {
@@ -2268,28 +2263,35 @@ std::optional<int> realms_experience_for_level(ClassSlot slot, int level, GoldBo
     return needed == 0 ? std::nullopt : std::optional<int>{needed};
 }
 
-std::vector<int> dark_queen_known_spells(const ClassLevels &levels, int wisdom,
-                                         std::span<const int> learned, GoldBoxGame)
+namespace
+{
+// The spells a character of these levels knows once the game's own figures are
+// worked out: what it learned and what its priest levels give.
+std::vector<int> recalculated_spells(const ClassLevels &levels, int wisdom,
+                                     std::span<const int> learned,
+                                     void (*recalculate)(rules::CharacterSheet::Original &,
+                                                         const rules::AbilityArray<int> &))
 {
     rules::CharacterSheet::Original numbers;
     numbers.class_levels = levels;
     numbers.known_spells.assign(learned.begin(), learned.end());
     rules::AbilityArray<int> scores{};
     scores[Ability::wisdom] = wisdom;
-    recalculate_dark_queen_numbers(numbers, scores);
+    recalculate(numbers, scores);
     return numbers.known_spells;
+}
+} // namespace
+
+std::vector<int> dark_queen_known_spells(const ClassLevels &levels, int wisdom,
+                                         std::span<const int> learned, GoldBoxGame)
+{
+    return recalculated_spells(levels, wisdom, learned, recalculate_dark_queen_numbers);
 }
 
 std::vector<int> death_knights_known_spells(const ClassLevels &levels, int wisdom,
                                             std::span<const int> learned, GoldBoxGame)
 {
-    rules::CharacterSheet::Original numbers;
-    numbers.class_levels = levels;
-    numbers.known_spells.assign(learned.begin(), learned.end());
-    rules::AbilityArray<int> scores{};
-    scores[Ability::wisdom] = wisdom;
-    recalculate_death_knights_numbers(numbers, scores);
-    return numbers.known_spells;
+    return recalculated_spells(levels, wisdom, learned, recalculate_death_knights_numbers);
 }
 
 std::vector<int> realms_known_spells(const ClassLevels &levels, int wisdom,

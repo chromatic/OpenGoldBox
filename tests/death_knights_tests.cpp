@@ -769,12 +769,12 @@ void native_monster_effects_and_casting_survive_combat()
           "A Death Knights drain never becomes Champions' Baaz weapon seizure");
     ClassLevels mage{};
     mage[5] = 8;
-    check(ega_krynn_caster_level(mage, SpellClass::magic_user, 1, 0, game) == 7 &&
-              ega_krynn_caster_level(mage, SpellClass::magic_user, 1, 1, game) == 8 &&
-              ega_krynn_caster_level(mage, SpellClass::magic_user, 1, 2, game) == 9,
+    check(krynn_caster_level(mage, SpellClass::magic_user, 1, 0, game) == 7 &&
+              krynn_caster_level(mage, SpellClass::magic_user, 1, 1, game) == 8 &&
+              krynn_caster_level(mage, SpellClass::magic_user, 1, 2, game) == 9,
           "Low, waxing and full moons change casting level independently from preparation slots");
     mage[5] = 5;
-    check(ega_krynn_caster_level(mage, SpellClass::magic_user, 1, 2, game) == 5,
+    check(krynn_caster_level(mage, SpellClass::magic_user, 1, 2, game) == 5,
           "A mage below six receives no full-moon casting-level increase");
     const auto moon_duration = [](std::uint64_t days, GoldBoxGame title)
     {

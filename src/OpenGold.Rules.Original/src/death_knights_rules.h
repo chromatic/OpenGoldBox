@@ -26,8 +26,10 @@ void learn_druid_spells(rules::CharacterSheet::Original &numbers, GoldBoxGame ga
                                                                     KrynnOrders orders = {});
 [[nodiscard]] int krynn_moon_allowance(const rules::CharacterSheet::Original &numbers);
 void krynn_calendar(rules::CharacterSheet::Original &numbers, std::uint64_t days);
-[[nodiscard]] int ega_krynn_caster_level(const ClassLevels &levels, SpellClass caster, int robe,
-                                         int phase, GoldBoxGame game);
+// The level a creature of any Krynn game casts at, by its classes, its robe and
+// that robe's moon.
+[[nodiscard]] int krynn_caster_level(const ClassLevels &levels, SpellClass caster, int robe,
+                                     int phase, GoldBoxGame game);
 [[nodiscard]] int death_knights_thac0(const ClassLevels &levels);
 [[nodiscard]] std::array<int, 5> death_knights_saving_throws(const ClassLevels &levels);
 void recalculate_death_knights_numbers(rules::CharacterSheet::Original &numbers,

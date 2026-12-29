@@ -6,19 +6,6 @@ namespace opengold::combat_geometry
 {
 using namespace rules;
 
-std::vector<Cell> squares_of(Cell start, Footprint footprint)
-{
-    std::vector<Cell> squares;
-    for (int dy = 0; dy < footprint.height; ++dy)
-    {
-        for (int dx = 0; dx < footprint.width; ++dx)
-        {
-            squares.push_back({start.x + dx, start.y + dy});
-        }
-    }
-    return squares;
-}
-
 std::vector<Cell> squares_of(const CombatantView &a)
 {
     return squares_of(a.cell, a.footprint);

@@ -79,16 +79,6 @@ constexpr std::array<ScriptTagFix, 4> script_tag_fixes{{
     return status_of(character) == status;
 }
 
-[[nodiscard]] int roll_dice(int count, int sides, RandomState &random)
-{
-    int total = 0;
-    for (int die = 0; die < count; ++die)
-    {
-        total += roll_die(random, sides);
-    }
-    return total;
-}
-
 // A single character's check succeeds (SelectSkillCharacter with that
 // character).
 [[nodiscard]] bool succeeds(const Creature &character, Skill skill, int difficulty,
@@ -234,7 +224,7 @@ bool treat_wounds(std::span<TeamMember> team, std::size_t patient, RandomState &
                 continue;
             }
 
-            int amount = roll_dice(step.dice, step.sides, random) + step.bonus;
+            int amount = roll_dice(random, step.dice, step.sides) + step.bonus;
             if (pass == 0)
             {
                 amount = std::min(amount, first_aid_ceiling - injured.hit_points);

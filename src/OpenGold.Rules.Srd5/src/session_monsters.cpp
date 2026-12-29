@@ -21,16 +21,25 @@ void Session::fey_frighten(Actor &caster, Actor &target)
         {"{name} is Frightened.", {{"name", target.source.name}}});
 }
 
+bool Session::shrugs_off_charm(const Actor &target)
+{
+    const bool immune = mindless(target) || aura_of_devotion(target) ||
+                        detail::has_effect(target.effects, detail::EffectKind::mind_blank);
+    if (immune)
+    {
+        log(target.source.name + " is immune to the charm.",
+            {"{name} is immune to the charm.", {{"name", target.source.name}}});
+    }
+    return immune;
+}
+
 void Session::enthrall(Actor &pirate, Actor &target)
 {
     log(pirate.source.name + " uses Enthralling Panache on " + target.source.name + ".",
         {"{name} uses Enthralling Panache on {target}.",
          {{"name", pirate.source.name}, {"target", target.source.name}}});
-    if (mindless(target) || aura_of_devotion(target) ||
-        detail::has_effect(target.effects, detail::EffectKind::mind_blank))
+    if (shrugs_off_charm(target))
     {
-        log(target.source.name + " is immune to the charm.",
-            {"{name} is immune to the charm.", {{"name", target.source.name}}});
         return;
     }
     if (charm_or_fear_save(target, detail::Ability::wisdom, def(pirate).panache_dc,
@@ -108,16 +117,11 @@ void Session::bite(Actor &vampire, Actor &target)
             break;
         }
         const int amount = resolved_damage(target, type, dice(rolled));
-        const auto name = std::string(detail::damage_name(type));
-        log(target.source.name + " takes " + std::to_string(amount) + " " + name + " damage.",
-            {"{name} takes {damage} {type} damage.",
-             {{"name", target.source.name},
-              {"damage", std::to_string(amount)},
-              {"type", name, true}}});
+        log_damage(target, amount, type);
         damage(target, amount, false);
         if (type == detail::DamageType::necrotic)
         {
-            lower_hit_point_maximum(vampire, target, amount);
+            lower_hit_point_maximum(vampire, target, amount, detail::EffectKind::life_drained);
             (void)heal(vampire, amount);
         }
     }
@@ -175,11 +179,8 @@ void Session::captains_charm(Actor &captain, Actor &target)
     log(captain.source.name + " uses Captain's Charm on " + target.source.name + ".",
         {"{name} uses Captain's Charm on {target}.",
          {{"name", captain.source.name}, {"target", target.source.name}}});
-    if (mindless(target) || aura_of_devotion(target) ||
-        detail::has_effect(target.effects, detail::EffectKind::mind_blank))
+    if (shrugs_off_charm(target))
     {
-        log(target.source.name + " is immune to the charm.",
-            {"{name} is immune to the charm.", {{"name", target.source.name}}});
         return;
     }
     if (charm_or_fear_save(target, detail::Ability::wisdom, d.charm_dc, def(target).fey_ancestry))
@@ -415,12 +416,7 @@ void Session::thunderclap(Actor &dragon, Cell center)
         }
         const auto type = detail::DamageType::thunder;
         const int amount = resolved_damage(target, type, dice(spell.dice));
-        const auto name = std::string(detail::damage_name(type));
-        log(target.source.name + " takes " + std::to_string(amount) + " " + name + " damage.",
-            {"{name} takes {damage} {type} damage.",
-             {{"name", target.source.name},
-              {"damage", std::to_string(amount)},
-              {"type", name, true}}});
+        log_damage(target, amount, type);
         damage(target, amount, false);
     }
 }
@@ -493,17 +489,15 @@ void Session::drain_life(Actor &wight, Actor &target)
     }
     const auto type = detail::DamageType::necrotic;
     const int amount = resolved_damage(target, type, dice(d.life_drain));
-    const auto name = std::string(detail::damage_name(type));
-    log(target.source.name + " takes " + std::to_string(amount) + " " + name + " damage.",
-        {"{name} takes {damage} {type} damage.",
-         {{"name", target.source.name}, {"damage", std::to_string(amount)}, {"type", name, true}}});
+    log_damage(target, amount, type);
     damage(target, amount, false);
-    lower_hit_point_maximum(wight, target, amount);
+    lower_hit_point_maximum(wight, target, amount, detail::EffectKind::life_drained);
 }
 
-// Life Drain's lowering: the Hit Point maximum drops by the damage taken, never
-// below 1, unless Aura of Life guards it; a Long Rest restores it.
-void Session::lower_hit_point_maximum(const Actor &drainer, Actor &target, int amount)
+// Life Drain's and Harm's lowering: the Hit Point maximum drops by the damage
+// taken, never below 1, unless Aura of Life guards it.
+void Session::lower_hit_point_maximum(const Actor &drainer, Actor &target, int amount,
+                                      detail::EffectKind kind)
 {
     if (amount <= 0 || target.life.dead || in_aura_of_life(target) ||
         !detail::can_apply(target.effects))
@@ -514,7 +508,7 @@ void Session::lower_hit_point_maximum(const Actor &drainer, Actor &target, int a
     if (lowered > 0)
     {
         detail::apply_spell_benefit(target.effects, effect_source(drainer), drainer.source.name,
-                                    detail::EffectKind::life_drained, lowered);
+                                    kind, lowered);
         target.life.hp = std::min(target.life.hp, max_hp(target));
         log(target.source.name + "'s Hit Point maximum drops by " + std::to_string(lowered) + ".",
             {"{name}'s Hit Point maximum drops by {amount}.",
@@ -862,11 +856,7 @@ void Session::trample(Actor &centaur, const Trample &run)
         }
         const int amount =
             resolved_damage(target, detail::DamageType::bludgeoning, dice(d.trample_damage));
-        log(target.source.name + " takes " + std::to_string(amount) + " Bludgeoning damage.",
-            {"{name} takes {damage} {type} damage.",
-             {{"name", target.source.name},
-              {"damage", std::to_string(amount)},
-              {"type", "Bludgeoning", true}}});
+        log_damage(target, amount, detail::DamageType::bludgeoning);
         damage(target, amount, false);
         if (!target.life.dead && !target.effects.prone)
         {

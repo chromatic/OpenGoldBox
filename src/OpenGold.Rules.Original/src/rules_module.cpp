@@ -356,6 +356,48 @@ int slots_for(const CharacterSheet::Original &numbers, const Spell &known)
                : 0;
 }
 
+// Forgets the memorized spells a character has no slots left for, the first
+// memorized kept. A mage keeps the moon's extra spells as well, except where
+// the game gives them only at a spell level the mage has slots of.
+template <typename Entry, typename NumberOf>
+void trim_to_slots(std::vector<Entry> &spells, const NumberOf &number_of,
+                   const CharacterSheet::Original &numbers, GoldBoxGame game)
+{
+    const int moon = krynn_game(game) ? krynn_moon_allowance(numbers) : 0;
+    std::map<std::pair<SpellClass, int>, int> taken;
+    int extra = 0;
+    std::erase_if(spells,
+                  [&](const Entry &entry)
+                  {
+                      const auto *known = spell(number_of(entry), game);
+                      if (!known)
+                      {
+                          return true;
+                      }
+                      const int base = slots_for(numbers, *known);
+                      if (++taken[{known->caster_class, known->level}] <= base)
+                      {
+                          return false;
+                      }
+                      return known->caster_class != SpellClass::magic_user ||
+                             (base == 0 && game != GoldBoxGame::champions_of_krynn) ||
+                             ++extra > moon;
+                  });
+}
+
+// Marks a character for the level the game gives back (lasting_changes).
+void mark_restoring(const CharacterSheet &sheet, VitalState &state)
+{
+    change_conditions(sheet, state,
+                      [](std::vector<Effect> &effects)
+                      {
+                          if (std::ranges::find(effects, restoring, &Effect::code) == effects.end())
+                          {
+                              effects.push_back({restoring, 0, 0, false});
+                          }
+                      });
+}
+
 // The classes whose items a character may use: its current ones, and a
 // dual-class human's earlier one once it is below the highest level it has
 // (classcal.pas, RecalcClassStats).
@@ -2390,6 +2432,10 @@ void OriginalModule::take_advancement(CharacterSheet &sheet, VitalState &state,
         return;
     }
     const auto &numbers = original_numbers(sheet);
+    const auto spell_number_of = [game = game_of(sheet.identity)](const std::string &id)
+    {
+        return spell_number(id, game).value_or(0);
+    };
     if (const auto days = decode_krynn_calendar(choice.rules_data))
     {
         const auto game = game_of(sheet.identity);
@@ -2412,27 +2458,7 @@ void OriginalModule::take_advancement(CharacterSheet &sheet, VitalState &state,
                 ? spells_left(sheet, state)
                 : std::vector<int>{};
         const auto planned = sheet.prepared_spells.size();
-        std::map<std::pair<SpellClass, int>, int> taken;
-        int extra = 0;
-        std::erase_if(sheet.prepared_spells,
-                      [&](const std::string &id)
-                      {
-                          const auto number = spell_number(id, game_of(sheet.identity));
-                          const auto *known =
-                              number ? spell(*number, game_of(sheet.identity)) : nullptr;
-                          if (!known)
-                          {
-                              return true;
-                          }
-                          const int base = slots_for(*sheet.original, *known);
-                          if (++taken[{known->caster_class, known->level}] <= base)
-                          {
-                              return false;
-                          }
-                          return known->caster_class != SpellClass::magic_user ||
-                                 (base == 0 && game != GoldBoxGame::champions_of_krynn) ||
-                                 ++extra > moon;
-                      });
+        trim_to_slots(sheet.prepared_spells, spell_number_of, *sheet.original, game);
         if (!held.empty() && sheet.prepared_spells.size() < planned)
         {
             auto live = character_combatant(sheet);
@@ -2475,41 +2501,11 @@ void OriginalModule::take_advancement(CharacterSheet &sheet, VitalState &state,
         }
         state.hit_points = loss->dead ? 0 : std::max(0, sheet.hit_points - missing);
         state.dead = state.dead || loss->dead;
-        const auto trim = [&](auto &spells, const auto &number_of)
-        {
-            std::map<std::pair<SpellClass, int>, int> taken;
-            int extra = 0;
-            const int moon = krynn_game(game) ? krynn_moon_allowance(*sheet.original) : 0;
-            std::erase_if(spells,
-                          [&](const auto &entry)
-                          {
-                              const auto *known = spell(number_of(entry), game);
-                              if (!known)
-                              {
-                                  return true;
-                              }
-                              const int base = slots_for(*sheet.original, *known);
-                              if (++taken[{known->caster_class, known->level}] <= base)
-                              {
-                                  return false;
-                              }
-                              return known->caster_class != SpellClass::magic_user || base == 0 ||
-                                     ++extra > moon;
-                          });
-        };
-        trim(sheet.prepared_spells,
-             [game](const std::string &id)
-             {
-                 return spell_number(id, game).value_or(0);
-             });
+        trim_to_slots(sheet.prepared_spells, spell_number_of, *sheet.original, game);
         auto carried = carried_state(state.resources, game);
         if (carried.last_fight)
         {
-            trim(carried.last_fight->spells,
-                 [](int number)
-                 {
-                     return number;
-                 });
+            trim_to_slots(carried.last_fight->spells, std::identity{}, *sheet.original, game);
             carried.last_fight->class_levels = sheet.original->class_levels;
             carried.last_fight->max_hit_points = sheet.hit_points;
             carried.last_fight->hit_points = state.hit_points;
@@ -4185,12 +4181,7 @@ void OriginalModule::temple_service(VitalState &state, const CharacterSheet &she
     const auto game = game_of(sheet.identity);
     const auto heal_wounds = [&](int dice, int bonus)
     {
-        int healing = bonus;
-        for (int die = 0; die < dice; ++die)
-        {
-            healing += roll_die(random_state, 8);
-        }
-        heal_ordinary(sheet, state, healing);
+        heal_ordinary(sheet, state, bonus + roll_dice(random_state, dice, 8));
     };
     switch (service)
     {
@@ -4284,15 +4275,7 @@ void OriginalModule::temple_service(VitalState &state, const CharacterSheet &she
     case TempleService::restoration:
         // Marked for the level the game gives back, as the spell does
         // (temple.pas, Restoration; lasting_changes).
-        change_conditions(sheet, state,
-                          [](std::vector<Effect> &effects)
-                          {
-                              if (std::ranges::find(effects, restoring, &Effect::code) ==
-                                  effects.end())
-                              {
-                                  effects.push_back({restoring, 0, 0, false});
-                              }
-                          });
+        mark_restoring(sheet, state);
         return;
     case TempleService::stone_to_flesh:
         // A statue comes back into play okay at 1 Hit Point (temple.pas,
@@ -4549,15 +4532,7 @@ void cure_in_camp(const CharacterSheet &caster, const CharacterSheet &target,
         // with no level drained it does nothing, as the original's.
         if (restoration_of(target))
         {
-            change_conditions(target, target_state,
-                              [](std::vector<Effect> &effects)
-                              {
-                                  if (std::ranges::find(effects, restoring, &Effect::code) ==
-                                      effects.end())
-                                  {
-                                      effects.push_back({restoring, 0, 0, false});
-                                  }
-                              });
+            mark_restoring(target, target_state);
         }
         return;
     case slow_poison:

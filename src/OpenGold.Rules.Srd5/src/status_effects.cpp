@@ -31,6 +31,40 @@ bool recorded(EffectSource source, const std::string &name)
 {
     return source.scope && source.actor && !name.empty() && name.size() <= 160;
 }
+
+// Whether an effect that lasts to the end of a turn may be added: it is
+// recorded and lasts no longer than `most_rounds`.
+bool can_apply_timed(const EffectState &effects, EffectSource source, const std::string &name,
+                     unsigned duration_ms, unsigned most_rounds)
+{
+    return can_apply(effects) && recorded(source, name) && duration_ms &&
+           duration_ms <= most_rounds * round_ms;
+}
+
+// Whether an effect that a save of difficulty `dc` resists or ends may be added.
+bool can_apply_saved(const EffectState &effects, EffectSource source, const std::string &name,
+                     int dc)
+{
+    return can_apply(effects) && recorded(source, name) && dc >= -2 && dc <= 38;
+}
+
+// The same for one whose save repeats, the first within a round.
+bool can_apply_saved(const EffectState &effects, EffectSource source, const std::string &name,
+                     RepeatingSave save)
+{
+    return can_apply_saved(effects, source, name, save.dc) && save.first_save_ms &&
+           save.first_save_ms <= round_ms;
+}
+
+// An effect that ends after a minute unless something ends it sooner.
+constexpr unsigned minute_ms = 60000;
+
+void add_effect(EffectState &effects, EffectSource source, std::string name, EffectKind kind,
+                int dc, unsigned duration_ms, unsigned first_save_ms = 0)
+{
+    effects.active.push_back({effects.next_id++, source.scope, source.actor, std::move(name), kind,
+                              dc, duration_ms, first_save_ms});
+}
 } // namespace
 
 int d20(RollModifiers modifiers, std::uint64_t &rng, bool *lucky_reroll)
@@ -112,25 +146,21 @@ bool healing_blocked(const EffectState &effects, std::uint64_t after_ms) noexcep
 void apply_chill_touch(EffectState &effects, EffectSource source, std::string name,
                        unsigned duration_ms)
 {
-    if (!can_apply(effects) || !recorded(source, name) || !duration_ms ||
-        duration_ms > 2 * round_ms)
+    if (!can_apply_timed(effects, source, name, duration_ms, 2))
     {
         throw std::runtime_error("Invalid Chill Touch application");
     }
-    effects.active.push_back({effects.next_id++, source.scope, source.actor, std::move(name),
-                              EffectKind::chill_touch, 0, duration_ms, 0});
+    add_effect(effects, source, std::move(name), EffectKind::chill_touch, 0, duration_ms);
 }
 
 void apply_guiding_bolt(EffectState &effects, EffectSource source, std::string name,
                         unsigned duration_ms)
 {
-    if (!can_apply(effects) || !recorded(source, name) || !duration_ms ||
-        duration_ms > 2 * round_ms)
+    if (!can_apply_timed(effects, source, name, duration_ms, 2))
     {
         throw std::runtime_error("Invalid Guiding Bolt application");
     }
-    effects.active.push_back({effects.next_id++, source.scope, source.actor, std::move(name),
-                              EffectKind::guiding_bolt, 0, duration_ms, 0});
+    add_effect(effects, source, std::move(name), EffectKind::guiding_bolt, 0, duration_ms);
 }
 
 void apply_poisoned(EffectState &effects, EffectSource source, std::string name,
@@ -152,18 +182,16 @@ void apply_poisoned(EffectState &effects, EffectSource source, std::string name,
          kind != EffectKind::lifted && kind != EffectKind::hand_ready &&
          kind != EffectKind::hurled && kind != EffectKind::fey_fright &&
          kind != EffectKind::glared && kind != EffectKind::enthralled &&
-         kind != EffectKind::hampered &&
-         kind != EffectKind::poised && kind != EffectKind::turn_charmed &&
-         kind != EffectKind::clawed && kind != EffectKind::rampaging &&
-         kind != EffectKind::thorned && kind != EffectKind::swum && kind != EffectKind::clouded &&
-         kind != EffectKind::rooted && kind != EffectKind::jigging) ||
-        !can_apply(effects) || !recorded(source, name) || !duration_ms ||
-        duration_ms > 2 * round_ms)
+         kind != EffectKind::hampered && kind != EffectKind::poised &&
+         kind != EffectKind::turn_charmed && kind != EffectKind::clawed &&
+         kind != EffectKind::rampaging && kind != EffectKind::thorned && kind != EffectKind::swum &&
+         kind != EffectKind::clouded && kind != EffectKind::rooted &&
+         kind != EffectKind::jigging) ||
+        !can_apply_timed(effects, source, name, duration_ms, 2))
     {
         throw std::runtime_error("Invalid timed condition");
     }
-    effects.active.push_back(
-        {effects.next_id++, source.scope, source.actor, std::move(name), kind, 0, duration_ms, 0});
+    add_effect(effects, source, std::move(name), kind, 0, duration_ms);
 }
 
 bool opportunity_blocked(const EffectState &effects) noexcept
@@ -179,13 +207,13 @@ bool opportunity_blocked(const EffectState &effects) noexcept
 void apply_brutal_blow(EffectState &effects, EffectKind kind, EffectSource source, std::string name,
                        unsigned duration_ms)
 {
-    if ((kind != EffectKind::staggering && kind != EffectKind::sundered) || !can_apply(effects) ||
-        !recorded(source, name) || !duration_ms || duration_ms > round_ms)
+    if ((kind != EffectKind::staggering && kind != EffectKind::sundered) ||
+        !can_apply_timed(effects, source, name, duration_ms, 1))
     {
         throw std::runtime_error("Invalid Brutal Strike blow");
     }
-    effects.active.push_back({effects.next_id++, source.scope, source.actor, std::move(name), kind,
-                              kind == EffectKind::staggering ? 1 : 0, duration_ms, 0});
+    add_effect(effects, source, std::move(name), kind, kind == EffectKind::staggering ? 1 : 0,
+               duration_ms);
 }
 
 bool spend_staggering(EffectState &effects)
@@ -221,12 +249,11 @@ bool spend_sundering(EffectState &effects, EffectSource attacker)
 void apply_shocking_grasp(EffectState &effects, EffectSource source, std::string name,
                           unsigned duration_ms)
 {
-    if (!can_apply(effects) || !recorded(source, name) || !duration_ms || duration_ms > round_ms)
+    if (!can_apply_timed(effects, source, name, duration_ms, 1))
     {
         throw std::runtime_error("Invalid Shocking Grasp application");
     }
-    effects.active.push_back({effects.next_id++, source.scope, source.actor, std::move(name),
-                              EffectKind::shocking_grasp, 0, duration_ms, 0});
+    add_effect(effects, source, std::move(name), EffectKind::shocking_grasp, 0, duration_ms);
 }
 
 int speed_penalty(const EffectState &effects) noexcept
@@ -262,12 +289,11 @@ bool frosted(const EffectState &effects) noexcept
 void apply_ray_of_frost(EffectState &effects, EffectSource source, std::string name,
                         unsigned duration_ms)
 {
-    if (!can_apply(effects) || !recorded(source, name) || !duration_ms || duration_ms > round_ms)
+    if (!can_apply_timed(effects, source, name, duration_ms, 1))
     {
         throw std::runtime_error("Invalid Ray of Frost application");
     }
-    effects.active.push_back({effects.next_id++, source.scope, source.actor, std::move(name),
-                              EffectKind::ray_of_frost, 0, duration_ms, 0});
+    add_effect(effects, source, std::move(name), EffectKind::ray_of_frost, 0, duration_ms);
 }
 
 bool heightened_against(const EffectState &effects, std::uint64_t source_scope,
@@ -313,26 +339,24 @@ std::string_view repeated_save_spell(EffectKind kind)
 void apply_hamstring(EffectState &effects, EffectSource source, std::string name,
                      unsigned duration_ms)
 {
-    if (!can_apply(effects) || !recorded(source, name) || !duration_ms || duration_ms > round_ms)
+    if (!can_apply_timed(effects, source, name, duration_ms, 1))
     {
         throw std::runtime_error("Invalid Hamstring Blow application");
     }
     remove_effects(effects, EffectKind::hamstrung);
-    effects.active.push_back({effects.next_id++, source.scope, source.actor, std::move(name),
-                              EffectKind::hamstrung, 0, duration_ms, 0});
+    add_effect(effects, source, std::move(name), EffectKind::hamstrung, 0, duration_ms);
 }
 
 void apply_frosts_chill(EffectState &effects, EffectSource source, std::string name,
                         unsigned duration_ms)
 {
-    if (!can_apply(effects) || !recorded(source, name) || !duration_ms || duration_ms > round_ms)
+    if (!can_apply_timed(effects, source, name, duration_ms, 1))
     {
         throw std::runtime_error("Invalid Frost's Chill application");
     }
     // A second chill renews the first rather than slowing further.
     remove_effects(effects, EffectKind::frosts_chill);
-    effects.active.push_back({effects.next_id++, source.scope, source.actor, std::move(name),
-                              EffectKind::frosts_chill, 0, duration_ms, 0});
+    add_effect(effects, source, std::move(name), EffectKind::frosts_chill, 0, duration_ms);
 }
 
 bool sapped(const EffectState &effects) noexcept
@@ -373,13 +397,11 @@ void apply_studied(EffectState &effects, EffectSource source, std::string name,
                       return e.kind == EffectKind::studied && e.source_scope == source.scope &&
                              e.source_actor == source.actor;
                   });
-    if (!can_apply(effects) || !recorded(source, name) || !duration_ms ||
-        duration_ms > 2 * round_ms)
+    if (!can_apply_timed(effects, source, name, duration_ms, 2))
     {
         throw std::runtime_error("Invalid Studied Attacks application");
     }
-    effects.active.push_back({effects.next_id++, source.scope, source.actor, std::move(name),
-                              EffectKind::studied, 0, duration_ms, 0});
+    add_effect(effects, source, std::move(name), EffectKind::studied, 0, duration_ms);
 }
 
 bool has_attack_mastery(const EffectState &effects) noexcept
@@ -437,8 +459,7 @@ void apply_attack_mastery(EffectState &effects, EffectKind kind, EffectSource so
     {
         throw std::runtime_error("Attack mastery effect storage exhausted");
     }
-    effects.active.push_back(
-        {effects.next_id++, source.scope, source.actor, std::move(name), kind, 0, duration, 0});
+    add_effect(effects, source, std::move(name), kind, 0, duration);
 }
 
 void consume_attack_masteries(EffectState &attacker, EffectState &target, EffectSource source)
@@ -484,8 +505,7 @@ void apply_asleep(EffectState &effects, EffectSource source, std::string name)
     {
         throw std::runtime_error("Invalid sleep");
     }
-    effects.active.push_back({effects.next_id++, source.scope, source.actor, std::move(name),
-                              EffectKind::asleep, 0, 60000, 0});
+    add_effect(effects, source, std::move(name), EffectKind::asleep, 0, minute_ms);
     effects.prone = true;
 }
 
@@ -509,36 +529,32 @@ void apply_repeating_condition(EffectState &effects, EffectKind kind, EffectSour
          kind != EffectKind::knocked_out && kind != EffectKind::confused &&
          kind != EffectKind::time_slowed && kind != EffectKind::paralysis_ray &&
          kind != EffectKind::envenomed) ||
-        !can_apply(effects) || !recorded(source, name) || save.dc < -2 || save.dc > 38 ||
-        !save.first_save_ms || save.first_save_ms > round_ms)
+        !can_apply_saved(effects, source, name, save))
     {
         throw std::runtime_error("Invalid repeated condition");
     }
-    effects.active.push_back({effects.next_id++, source.scope, source.actor, std::move(name), kind,
-                              save.dc, 60000, save.first_save_ms});
+    add_effect(effects, source, std::move(name), kind, save.dc, minute_ms, save.first_save_ms);
 }
 
 void apply_hold_person(EffectState &effects, EffectSource source, std::string name,
                        RepeatingSave save)
 {
-    if (!can_apply(effects) || !recorded(source, name) || save.dc < -2 || save.dc > 38 ||
-        !save.first_save_ms || save.first_save_ms > round_ms)
+    if (!can_apply_saved(effects, source, name, save))
     {
         throw std::runtime_error("Invalid Hold Person application");
     }
-    effects.active.push_back({effects.next_id++, source.scope, source.actor, std::move(name),
-                              EffectKind::hold_person, save.dc, 60000, save.first_save_ms});
+    add_effect(effects, source, std::move(name), EffectKind::hold_person, save.dc, minute_ms,
+               save.first_save_ms);
 }
 
 void apply_sanctuary(EffectState &effects, EffectSource source, std::string name, int dc)
 {
-    if (!can_apply(effects) || !recorded(source, name) || dc < -2 || dc > 38)
+    if (!can_apply_saved(effects, source, name, dc))
     {
         throw std::runtime_error("Invalid Sanctuary application");
     }
     remove_effects(effects, EffectKind::sanctuary);
-    effects.active.push_back({effects.next_id++, source.scope, source.actor, std::move(name),
-                              EffectKind::sanctuary, dc, 60000, 0});
+    add_effect(effects, source, std::move(name), EffectKind::sanctuary, dc, minute_ms);
 }
 
 bool restrained(const EffectState &effects) noexcept
@@ -557,22 +573,20 @@ void apply_entangle(EffectState &effects, EffectSource source, std::string name,
 {
     if ((kind != EffectKind::entangle && kind != EffectKind::webbed &&
          kind != EffectKind::tentacled) ||
-        !can_apply(effects) || !recorded(source, name) || dc < -2 || dc > 38)
+        !can_apply_saved(effects, source, name, dc))
     {
         throw std::runtime_error("Invalid Entangle application");
     }
-    effects.active.push_back(
-        {effects.next_id++, source.scope, source.actor, std::move(name), kind, dc, 60000, 0});
+    add_effect(effects, source, std::move(name), kind, dc, minute_ms);
 }
 
 void apply_ensnaring_strike(EffectState &effects, EffectSource source, std::string name, int dc)
 {
-    if (!can_apply(effects) || !recorded(source, name) || dc < -2 || dc > 38)
+    if (!can_apply_saved(effects, source, name, dc))
     {
         throw std::runtime_error("Invalid Ensnaring Strike application");
     }
-    effects.active.push_back({effects.next_id++, source.scope, source.actor, std::move(name),
-                              EffectKind::ensnaring_strike, dc, 60000, 0});
+    add_effect(effects, source, std::move(name), EffectKind::ensnaring_strike, dc, minute_ms);
 }
 
 bool blinded(const EffectState &effects) noexcept
@@ -595,23 +609,21 @@ bool can_apply(const EffectState &effects) noexcept
 void apply_blindness(EffectState &effects, EffectSource source, std::string name,
                      RepeatingSave save)
 {
-    if (!can_apply(effects) || !recorded(source, name) || save.dc < -2 || save.dc > 38 ||
-        !save.first_save_ms || save.first_save_ms > round_ms)
+    if (!can_apply_saved(effects, source, name, save))
     {
         throw std::runtime_error("Invalid blindness application");
     }
-    effects.active.push_back({effects.next_id++, source.scope, source.actor, std::move(name),
-                              EffectKind::blindness, save.dc, 60000, save.first_save_ms});
+    add_effect(effects, source, std::move(name), EffectKind::blindness, save.dc, minute_ms,
+               save.first_save_ms);
 }
 
 void apply_searing_smite(EffectState &effects, EffectSource source, std::string name, int dc)
 {
-    if (!can_apply(effects) || !recorded(source, name) || dc < -2 || dc > 38)
+    if (!can_apply_saved(effects, source, name, dc))
     {
         throw std::runtime_error("Invalid Searing Smite application");
     }
-    effects.active.push_back({effects.next_id++, source.scope, source.actor, std::move(name),
-                              EffectKind::searing_smite, dc, 60000, 0});
+    add_effect(effects, source, std::move(name), EffectKind::searing_smite, dc, minute_ms);
 }
 
 namespace
@@ -844,8 +856,7 @@ void apply_spell_benefit(EffectState &effects, EffectSource source, std::string 
     {
         throw std::runtime_error("Invalid spell benefit");
     }
-    effects.active.push_back(
-        {effects.next_id++, source.scope, source.actor, std::move(name), kind, value, duration, 0});
+    add_effect(effects, source, std::move(name), kind, value, duration);
 }
 
 void apply_command(EffectState &effects, EffectSource source, std::string name,
@@ -859,8 +870,7 @@ void apply_command(EffectState &effects, EffectSource source, std::string name,
     }
     // A newer Command replaces an earlier one.
     remove_effects(effects, EffectKind::command);
-    effects.active.push_back({effects.next_id++, source.scope, source.actor, std::move(name),
-                              EffectKind::command, stored, duration_ms, 0});
+    add_effect(effects, source, std::move(name), EffectKind::command, stored, duration_ms);
 }
 
 const Effect *command_effect(const EffectState &effects)
@@ -903,6 +913,12 @@ bool has_effect(const EffectState &effects, EffectKind kind) noexcept
                        {
                            return e.kind == kind;
                        });
+}
+
+int effect_dc(const EffectState &effects, EffectKind kind) noexcept
+{
+    const auto found = std::ranges::find(effects.active, kind, &Effect::kind);
+    return found == effects.active.end() ? 0 : found->dc;
 }
 
 std::size_t remove_effects(EffectState &effects, EffectKind kind)

@@ -40,12 +40,7 @@ std::optional<WoundCureDice> wound_cure_dice(int number, GoldBoxGame game, int c
 int roll_wound_cure(int number, GoldBoxGame game, int caster_deity, RandomState &random)
 {
     const auto dice = wound_cure_dice(number, game, caster_deity).value_or(WoundCureDice{1, 0});
-    int healed = dice.bonus;
-    for (int die = 0; die < dice.count; ++die)
-    {
-        healed += roll_die(random, 8);
-    }
-    return healed;
+    return dice.bonus + roll_dice(random, dice.count, 8);
 }
 
 // Disease as its cures take it away (temple.pas, cureDiseaseEffects): the
@@ -262,14 +257,10 @@ int camp_caster_level(const CharacterSheet &caster, const Spell &known)
         const int phase = n.robe_order >= 1 && n.robe_order <= 3
                               ? n.krynn_moon_phases[static_cast<std::size_t>(n.robe_order - 1)]
                               : 3;
-        return game_of(caster.identity) == GoldBoxGame::dark_queen_of_krynn
-                   ? dark_queen_caster_level(n.class_levels, known.caster_class, n.robe_order,
-                                             phase)
-                   : ega_krynn_caster_level(
-                         game_of(caster.identity) == GoldBoxGame::champions_of_krynn
-                             ? active_class_levels(n)
-                             : n.class_levels,
-                         known.caster_class, n.robe_order, phase, game_of(caster.identity));
+        return krynn_caster_level(
+            game_of(caster.identity) == GoldBoxGame::champions_of_krynn ? active_class_levels(n)
+                                                                        : n.class_levels,
+            known.caster_class, n.robe_order, phase, game_of(caster.identity));
     }
     const auto levels = active_class_levels(original_numbers(caster));
     if (known.caster_class == SpellClass::druid)

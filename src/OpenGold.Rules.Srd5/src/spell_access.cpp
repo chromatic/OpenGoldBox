@@ -1,4 +1,5 @@
 #include "spell_access.h"
+#include "feature_grants.h"
 #include <algorithm>
 #include <array>
 #include <concepts>
@@ -1643,13 +1644,9 @@ SpellChoiceOptions class_spell_choice_options(const CharacterSheet &sheet, Chara
         return result;
     }
     const auto access = class_spell_access(sheet.grants, klass, level, prepared);
-    auto known = [&](std::string_view id)
+    const auto known = [&](std::string_view id)
     {
-        return std::any_of(sheet.grants.begin(), sheet.grants.end(),
-                           [&](const auto &g)
-                           {
-                               return g.id == "spell:" + std::string(id);
-                           });
+        return has_grant(sheet.grants, "spell:" + std::string(id));
     };
     // Advancement (including creation at level one) learns the current level's
     // spells; a Long Rest only prepares or replaces.
@@ -1733,6 +1730,35 @@ SpellChoiceOptions class_spell_choice_options(const CharacterSheet &sheet, Chara
     return result;
 }
 
+template <typename Option> bool offers(const std::vector<Option> &options, std::string_view id)
+{
+    return std::ranges::any_of(options,
+                               [&](const auto &option)
+                               {
+                                   return option.id == id;
+                               });
+}
+
+// The cantrip given up and the one taken for it must both be offered.
+void require_offered_replacement(const SpellChoiceOptions &options, const SpellChoices &choices)
+{
+    require(options.may_replace && offers(options.replaceable, choices.replace_cantrip) &&
+            offers(options.replacements, choices.replacement));
+}
+
+// Throws while a spell that could be learned has not been chosen.
+void require_learned_all(const SpellChoiceOptions &remaining)
+{
+    if (std::ranges::any_of(remaining.learning,
+                            [](const auto &group)
+                            {
+                                return !group.options.empty() && group.count;
+                            }))
+    {
+        throw std::runtime_error("Complete the available spell choices.");
+    }
+}
+
 // Checks each spell `choices` learns against its group in `options` and adds
 // it to `candidate`: an initiate's as its feat grants it, a class spell from
 // the source `source_of` returns.
@@ -1792,17 +1818,7 @@ void apply_multiclass_spell_choices(CharacterSheet &sheet, const SpellChoices &c
     if (!choices.replace_cantrip.empty())
     {
         // A Wizard's Long Rest cantrip, the only one a rest replaces.
-        require(options.may_replace &&
-                std::any_of(options.replaceable.begin(), options.replaceable.end(),
-                            [&](const auto &o)
-                            {
-                                return o.id == choices.replace_cantrip;
-                            }) &&
-                std::any_of(options.replacements.begin(), options.replacements.end(),
-                            [&](const auto &o)
-                            {
-                                return o.id == choices.replacement;
-                            }));
+        require_offered_replacement(options, choices);
         auto existing = std::find_if(candidate.grants.begin(), candidate.grants.end(),
                                      [&](const auto &g)
                                      {
@@ -1892,13 +1908,7 @@ void apply_multiclass_spell_choices(CharacterSheet &sheet, const SpellChoices &c
     if (complete)
     {
         const auto remaining = spell_choice_options(candidate, context);
-        for (const auto &group : remaining.learning)
-        {
-            if (!group.options.empty() && group.count)
-            {
-                throw std::runtime_error("Complete the available spell choices.");
-            }
-        }
+        require_learned_all(remaining);
         if (advancing && options.may_prepare &&
             class_prepared_spells(candidate.prepared_spells, *advancing, starting).size() !=
                 std::min<std::size_t>(options.prepared_count, remaining.preparation.size()))
@@ -1933,17 +1943,7 @@ void apply_spell_choices(CharacterSheet &sheet, const SpellChoices &choices,
     require(choices.replace_cantrip.empty() == choices.replacement.empty());
     if (!choices.replace_cantrip.empty())
     {
-        require(options.may_replace &&
-                std::any_of(options.replaceable.begin(), options.replaceable.end(),
-                            [&](const auto &o)
-                            {
-                                return o.id == choices.replace_cantrip;
-                            }) &&
-                std::any_of(options.replacements.begin(), options.replacements.end(),
-                            [&](const auto &o)
-                            {
-                                return o.id == choices.replacement;
-                            }));
+        require_offered_replacement(options, choices);
         auto existing = std::find_if(candidate.grants.begin(), candidate.grants.end(),
                                      [&](const auto &g)
                                      {
@@ -1983,13 +1983,7 @@ void apply_spell_choices(CharacterSheet &sheet, const SpellChoices &choices,
     if (complete)
     {
         const auto remaining = spell_choice_options(candidate, context);
-        for (const auto &group : remaining.learning)
-        {
-            if (!group.options.empty() && group.count)
-            {
-                throw std::runtime_error("Complete the available spell choices.");
-            }
-        }
+        require_learned_all(remaining);
         // A place left open, such as one a swap freed, is a choice to finish.
         if (options.may_prepare &&
             candidate.prepared_spells.size() !=
@@ -2201,15 +2195,6 @@ std::vector<std::string> casting_ids(const SpellAccess &access)
 
 namespace
 {
-bool offers(std::span<const AdvancementOption> options, std::string_view id)
-{
-    return std::any_of(options.begin(), options.end(),
-                       [&](const auto &o)
-                       {
-                           return o.id == id;
-                       });
-}
-
 // A swap is legal when both ids come from the offer, or neither is given.
 bool swap_allowed(const LevelSwap &swap, const SwapOffer &offer)
 {
@@ -2258,11 +2243,7 @@ SwapOffer cantrip_swap_offer(const CharacterSheet &sheet, CharacterClass klass)
     }
     const auto known = [&](std::string_view id)
     {
-        return std::any_of(sheet.grants.begin(), sheet.grants.end(),
-                           [&](const auto &g)
-                           {
-                               return g.id == "spell:" + std::string(id);
-                           });
+        return has_grant(sheet.grants, "spell:" + std::string(id));
     };
     for (const auto &g : sheet.grants)
     {

@@ -1,5 +1,6 @@
 #ifndef OPENGOLD_SRD5_BEAST_FORMS_H
 #define OPENGOLD_SRD5_BEAST_FORMS_H
+#include "catalog.h"
 #include "damage_roll.h"
 #include "opengold/rules.h"
 #include <array>
@@ -123,14 +124,7 @@ inline constexpr std::array beast_forms{
 
 inline constexpr const BeastForm *beast_form(std::string_view key)
 {
-    for (const auto &form : beast_forms)
-    {
-        if (form.key == key)
-        {
-            return &form;
-        }
-    }
-    return nullptr;
+    return find_entry(beast_forms, &BeastForm::key, key);
 }
 } // namespace opengold::srd5::detail
 #endif

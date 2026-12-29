@@ -163,20 +163,30 @@ void Session::ask_reaction(const Actor &target, Asked asked, bool deflectable, b
     }
 }
 
-bool Session::takes_shield(const Actor &target, Asked asked)
+bool Session::spend_answer(const Actor &target, Asked asked, std::string_view verb,
+                           std::string_view spent)
 {
-    const auto found = std::find_if(reaction_answers_.begin(), reaction_answers_.end(),
-                                    [&](const auto &answer)
-                                    {
-                                        return answer.target == target.source.id &&
-                                               answer.asked == asked && answer.verb == "shield";
-                                    });
+    const auto found = std::ranges::find_if(reaction_answers_,
+                                            [&](const auto &answer)
+                                            {
+                                                return answer.target == target.source.id &&
+                                                       answer.asked == asked && answer.verb == verb;
+                                            });
     if (found == reaction_answers_.end())
     {
         return false;
     }
+    found->verb = spent;
+    return true;
+}
+
+bool Session::takes_shield(const Actor &target, Asked asked)
+{
     // Cast once: a later hit in the same command meets the same Shield.
-    found->verb = "shielded";
+    if (!spend_answer(target, asked, "shield", "shielded"))
+    {
+        return false;
+    }
     // A checkpoint from before Shield was cast in the command has it up already.
     return !detail::has_effect(target.effects, detail::EffectKind::shield);
 }
@@ -215,19 +225,11 @@ void Session::cast_shield(Actor &caster, bool protective)
 
 int Session::dodged(Actor &target, int amount)
 {
-    const auto found = std::find_if(reaction_answers_.begin(), reaction_answers_.end(),
-                                    [&](const auto &answer)
-                                    {
-                                        return answer.target == target.source.id &&
-                                               answer.asked == Asked::hit &&
-                                               answer.verb == "uncanny_dodge";
-                                    });
-    if (found == reaction_answers_.end())
+    // Spent once: a later hit in the same command is taken in full.
+    if (!spend_answer(target, Asked::hit, "uncanny_dodge", "dodged"))
     {
         return amount;
     }
-    // Spent once: a later hit in the same command is taken in full.
-    found->verb = "dodged";
     log(target.source.name + " uses Uncanny Dodge and takes half the damage.",
         {"{name} uses Uncanny Dodge and takes half the damage.", {{"name", target.source.name}}});
     return amount / 2;
@@ -238,19 +240,11 @@ int Session::deflected(const Actor &attacker, Actor &target, int amount, detail:
 {
     // Deflect Attacks: 1d10 + Dexterity + Monk level less damage. Brought to 0,
     // a Focus Point redirects the force at the attacker, if it is near enough.
-    const auto found = std::find_if(reaction_answers_.begin(), reaction_answers_.end(),
-                                    [&](const auto &answer)
-                                    {
-                                        return answer.target == target.source.id &&
-                                               answer.asked == Asked::hit &&
-                                               answer.verb == "deflect";
-                                    });
-    if (found == reaction_answers_.end())
+    // Spent once: a later hit in the same command is not deflected.
+    if (!spend_answer(target, Asked::hit, "deflect", "deflected"))
     {
         return amount;
     }
-    // Spent once: a later hit in the same command is not deflected.
-    found->verb = "deflected";
     const auto &d = def(target);
     const int reduction = roll(10) + d.dexterity + d.class_levels[CharacterClass::monk];
     const int left = std::max(0, amount - reduction);
@@ -476,9 +470,7 @@ void Session::rebuke(const Actor &attacker, Actor &warlock)
     const int amount =
         resolved_damage(foe, detail::DamageType::fire,
                         evaded(foe, spell.save, spell.half_on_success, saved, rolled));
-    log(foe.source.name + " takes " + std::to_string(amount) + " Fire damage.",
-        {"{name} takes {damage} {type} damage.",
-         {{"name", foe.source.name}, {"damage", std::to_string(amount)}, {"type", "Fire", true}}});
+    log_damage(foe, amount, detail::DamageType::fire);
     damage(foe, amount);
 }
 
@@ -500,18 +492,10 @@ void Session::giant_boon(const Actor &attacker, Actor &target, bool critical)
         return;
     }
     ask_reaction(attacker, Asked::boon);
-    const auto used = std::find_if(reaction_answers_.begin(), reaction_answers_.end(),
-                                   [&](const auto &answer)
-                                   {
-                                       return answer.target == attacker.source.id &&
-                                              answer.asked == Asked::boon &&
-                                              answer.verb == "giant_boon";
-                                   });
-    if (used == reaction_answers_.end())
+    if (!spend_answer(attacker, Asked::boon, "giant_boon", "spent"))
     {
         return;
     }
-    used->verb = "spent";
     auto &goliath = actor(attacker.source.id);
     spend_trait_use(goliath);
     const auto label = std::string(giant_boon_label(boon));
@@ -528,10 +512,7 @@ void Session::giant_boon(const Actor &attacker, Actor &target, bool critical)
     const auto type = boon == GiantBoon::fire ? detail::DamageType::fire : detail::DamageType::cold;
     const int amount =
         resolved_damage(target, type, dice({1, boon == GiantBoon::fire ? 10 : 6, 0}, critical));
-    const auto name = std::string(detail::damage_name(type));
-    log(target.source.name + " takes " + std::to_string(amount) + " " + name + " damage.",
-        {"{name} takes {damage} {type} damage.",
-         {{"name", target.source.name}, {"damage", std::to_string(amount)}, {"type", name, true}}});
+    log_damage(target, amount, type);
     if (boon == GiantBoon::frost && detail::can_apply(target.effects))
     {
         detail::apply_frosts_chill(target.effects, effect_source(goliath), goliath.source.name,
@@ -1161,17 +1142,13 @@ void Session::dispatch(const Command &command)
         {
             detail::apply_spell_benefit(a.effects, effect_source(a), a.source.name,
                                         detail::EffectKind::mage_armor, 0);
-            log(a.source.name + " gains Mage Armor.",
-                {"{name} gains {spell}.",
-                 {{"name", a.source.name}, {"spell", "Mage Armor", true}}});
+            log_spell_gained(a, "Mage Armor");
         }
         else
         {
             // Fiendish Vigor takes False Life's highest result: 2d4 + 4 = 12.
             TemporaryHitPoints offered{12, "spell:false_life"};
-            log(a.source.name + " gains False Life.",
-                {"{name} gains {spell}.",
-                 {{"name", a.source.name}, {"spell", "False Life", true}}});
+            log_spell_gained(a, "False Life");
             offer_temporary_hp(a, std::move(offered));
         }
         if (was_invisible)

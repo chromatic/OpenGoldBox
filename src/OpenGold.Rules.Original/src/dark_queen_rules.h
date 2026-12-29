@@ -30,8 +30,6 @@ struct Effect;
 [[nodiscard]] StartingAgeDice dark_queen_starting_age_dice(Race race, Profession profession);
 [[nodiscard]] KrynnSpellRows dark_queen_base_slots(const ClassLevels &levels, int wisdom,
                                                    int intelligence, KrynnOrders orders);
-[[nodiscard]] int dark_queen_caster_level(const ClassLevels &levels, SpellClass caster, int robe,
-                                          int phase);
 [[nodiscard]] int dark_queen_hit_point_maximum(const ModifiedCharacter &character,
                                                int constitution);
 [[nodiscard]] int dark_queen_hit_point_minimum(const ModifiedCharacter &character,

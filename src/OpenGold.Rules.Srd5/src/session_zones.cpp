@@ -355,21 +355,27 @@ bool Session::room_for(const Actor *mover, Footprint size, Cell anchor) const
     return true;
 }
 
+const Actor *Session::nearest_foe(const Actor &a) const
+{
+    const Actor *nearest = nullptr; // Borrowed from actors_.
+    for (const auto &other : actors_)
+    {
+        if (other.source.side != a.source.side && other.life.hp > 0 && !other.life.dead &&
+            (!nearest || distance(a, other) < distance(a, *nearest)))
+        {
+            nearest = &other;
+        }
+    }
+    return nearest;
+}
+
 Cell Session::default_area_center(const Actor &caster, const detail::SpellDef &spell) const
 {
     // Compulsion's aim starts on the nearest foe, so the charmed go away from
     // the Bard unless it is moved.
     if (spell.id == "compulsion_heading")
     {
-        const Actor *nearest = nullptr; // Borrowed from actors_.
-        for (const auto &other : actors_)
-        {
-            if (other.source.side != caster.source.side && other.life.hp > 0 && !other.life.dead &&
-                (!nearest || distance(caster, other) < distance(caster, *nearest)))
-            {
-                nearest = &other;
-            }
-        }
+        const Actor *nearest = nearest_foe(caster); // Borrowed from actors_.
         return nearest ? nearest->source.cell : caster.source.cell;
     }
     // A teleport's preview starts on the caster; it must be moved before casting.
@@ -380,15 +386,7 @@ Cell Session::default_area_center(const Actor &caster, const detail::SpellDef &s
     // Flaming Sphere starts in the open square beside the nearest enemy.
     if (spell.rider == detail::Rider::flaming_sphere)
     {
-        const Actor *nearest = nullptr; // Borrowed from actors_.
-        for (const auto &other : actors_)
-        {
-            if (other.source.side != caster.source.side && other.life.hp > 0 && !other.life.dead &&
-                (!nearest || distance(caster, other) < distance(caster, *nearest)))
-            {
-                nearest = &other;
-            }
-        }
+        const Actor *nearest = nearest_foe(caster); // Borrowed from actors_.
         return nearest ? spectral_cell(*nearest, caster.source.cell) : caster.source.cell;
     }
     // The preview starts on the nearest living enemy in range and in clear
@@ -550,7 +548,6 @@ void Session::damage_area(Actor &caster, const detail::SpellDef &spell, std::str
         second.count += static_cast<int>(upcast_steps(verb, spell) * spell.upcast.extra_dice);
     }
     const int second_total = second.count ? spell_dice(caster, second) : 0;
-    const auto second_type = std::string(detail::damage_name(spell.second_damage));
     auto damage_type = spell.id.starts_with("breath_weapon_")
                            ? *def(caster).breath
                            : cast_damage_type(detail::dragon_type(verb).value_or(spell.damage));
@@ -595,22 +592,13 @@ void Session::damage_area(Actor &caster, const detail::SpellDef &spell, std::str
         }
         const int amount =
             resolved_damage(other, damage_type, evaded(other, spell.save, halved, saved, total));
-        log(other.source.name + " takes " + std::to_string(amount) + " " + type + " damage.",
-            {"{name} takes {damage} {type} damage.",
-             {{"name", other.source.name},
-              {"damage", std::to_string(amount)},
-              {"type", type, true}}});
+        log_damage(other, amount, damage_type);
         damage(other, amount);
         if (second_total && !other.life.dead)
         {
             const int more = resolved_damage(
                 other, spell.second_damage, evaded(other, spell.save, halved, saved, second_total));
-            log(other.source.name + " takes " + std::to_string(more) + " " + second_type +
-                    " damage.",
-                {"{name} takes {damage} {type} damage.",
-                 {{"name", other.source.name},
-                  {"damage", std::to_string(more)},
-                  {"type", second_type, true}}});
+            log_damage(other, more, spell.second_damage);
             damage(other, more);
         }
         if (amount)
@@ -999,12 +987,7 @@ void Session::give_up_spell(const std::string &verb)
 
 void Session::move_moonbeam(Actor &caster, const Actor &onto)
 {
-    auto &beam =
-        *std::find_if(zones_.begin(), zones_.end(),
-                      [&](const auto &zone)
-                      {
-                          return zone.kind == ZoneKind::moonbeam && zone.caster == caster.source.id;
-                      });
+    auto &beam = *zone_of(caster.source.id, ZoneKind::moonbeam);
     const auto before = beam;
     beam.cells = beam_cells(onto.source.cell);
     const auto after = beam;
@@ -1176,12 +1159,7 @@ std::optional<std::vector<Cell>> Session::pack_destination(const Zone &pack,
 
 void Session::move_spirit_pack(Actor &caster, const Actor &onto)
 {
-    auto &pack =
-        *std::find_if(zones_.begin(), zones_.end(),
-                      [&](const auto &zone)
-                      {
-                          return zone.kind == ZoneKind::animals && zone.caster == caster.source.id;
-                      });
+    auto &pack = *zone_of(caster.source.id, ZoneKind::animals);
     const auto before = pack;
     pack.cells = *pack_destination(pack, onto);
     const auto after = pack;
@@ -1346,13 +1324,8 @@ void Session::begin_animating(Actor &caster, const Actor &corpse, const detail::
                               unsigned slot)
 {
     // A minute of casting: Concentration, and the caster's Action each turn.
-    const auto raising =
-        std::find_if(zones_.begin(), zones_.end(),
-                     [&](const auto &zone)
-                     {
-                         return zone.kind == ZoneKind::raising && zone.caster == caster.source.id;
-                     });
-    if (raising != zones_.end())
+    auto *raising = zone_of(caster.source.id, ZoneKind::raising); // Borrowed from zones_.
+    if (raising)
     {
         raising->cells.push_back(corpse.source.cell);
         return;
@@ -1368,18 +1341,13 @@ void Session::begin_animating(Actor &caster, const Actor &corpse, const detail::
 
 void Session::finish_animating(Actor &caster, std::string_view undead)
 {
-    const auto raising =
-        std::find_if(zones_.begin(), zones_.end(),
-                     [&](const auto &zone)
-                     {
-                         return zone.kind == ZoneKind::raising && zone.caster == caster.source.id;
-                     });
-    if (raising == zones_.end())
+    auto *raising = zone_of(caster.source.id, ZoneKind::raising); // Borrowed from zones_.
+    if (!raising)
     {
         return;
     }
     const auto cells = raising->cells;
-    zones_.erase(raising);
+    zones_.erase(zones_.begin() + (raising - zones_.data()));
     for (const auto cell : cells)
     {
         for (auto &corpse : actors_)
@@ -1593,12 +1561,7 @@ bool Session::pillar_reaches(const Zone &pillar, const Actor &onto) const
 
 void Session::move_pillar(Actor &caster, const Actor &onto)
 {
-    auto &pillar =
-        *std::find_if(zones_.begin(), zones_.end(),
-                      [&](const auto &zone)
-                      {
-                          return zone.kind == ZoneKind::pillar && zone.caster == caster.source.id;
-                      });
+    auto &pillar = *zone_of(caster.source.id, ZoneKind::pillar);
     const auto before = pillar;
     pillar.cells = pillar_cells(onto.source.cell);
     const auto after = pillar;
@@ -2245,15 +2208,10 @@ void Session::prismatic_rays(Actor &caster, Actor &struck, bool saved, int dc, c
         if (ray <= 5)
         {
             const auto damage_type = cast_damage_type(types[static_cast<std::size_t>(ray - 1)]);
-            const auto type = std::string(detail::damage_name(damage_type));
             const int amount = resolved_damage(struck, damage_type,
                                                evaded(struck, detail::Ability::dexterity, true,
                                                       saved, spell_dice(caster, rolled)));
-            log(struck.source.name + " takes " + std::to_string(amount) + " " + type + " damage.",
-                {"{name} takes {damage} {type} damage.",
-                 {{"name", struck.source.name},
-                  {"damage", std::to_string(amount)},
-                  {"type", type, true}}});
+            log_damage(struck, amount, damage_type);
             damage(struck, amount);
             continue;
         }
@@ -2820,18 +2778,10 @@ bool Session::enchanted_by_otherworld(const Actor &a) const
 
 void Session::hunters_defense(Actor &target, detail::DamageType type)
 {
-    const auto found = std::find_if(reaction_answers_.begin(), reaction_answers_.end(),
-                                    [&](const auto &answer)
-                                    {
-                                        return answer.target == target.source.id &&
-                                               answer.asked == Asked::hit &&
-                                               answer.verb == "superior_defense";
-                                    });
-    if (found == reaction_answers_.end())
+    if (!spend_answer(target, Asked::hit, "superior_defense", "defended"))
     {
         return;
     }
-    found->verb = "defended";
     const auto name = std::string(detail::damage_name(type));
     if (!detail::can_apply(target.effects))
     {
@@ -2988,11 +2938,7 @@ void Session::ice_burst(Actor &caster, const Actor &target, unsigned steps)
             continue;
         }
         const int amount = resolved_damage(other, detail::DamageType::cold, total);
-        log(other.source.name + " takes " + std::to_string(amount) + " Cold damage.",
-            {"{name} takes {damage} {type} damage.",
-             {{"name", other.source.name},
-              {"damage", std::to_string(amount)},
-              {"type", "Cold", true}}});
+        log_damage(other, amount, detail::DamageType::cold);
         damage(other, amount);
     }
 }

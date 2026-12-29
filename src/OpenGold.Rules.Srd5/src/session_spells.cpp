@@ -24,6 +24,76 @@ namespace opengold::srd5::detail
 {
 using namespace rules;
 
+void Session::take_beast_shape(const Actor &caster, Actor &target, std::string_view verb,
+                               const std::string &spell_id, detail::EffectKind kind)
+{
+    const auto key = detail::without_cast_suffix(verb).substr(spell_id.size() + 1);
+    const auto *form = detail::beast_form(key);
+    const int old_speed = def(target).speed;
+    std::erase_if(target.effects.active,
+                  [&](const auto &e)
+                  {
+                      return e.kind == detail::EffectKind::wild_shape ||
+                             e.kind == detail::EffectKind::polymorphed || e.kind == kind;
+                  });
+    detail::apply_spell_benefit(target.effects, effect_source(caster), caster.source.name, kind,
+                                static_cast<int>(form - detail::beast_forms.data()) + 1);
+    refresh_form(target);
+    target.source.cell = nearest_open(target);
+    change_speed(target, old_speed);
+    // Temporary Hit Points equal to the Beast's Hit Points.
+    if (target.life.temporary_hp.amount < form->hit_points)
+    {
+        detail::grant_temporary_hp(target.life, {form->hit_points, "spell:" + spell_id},
+                                   TemporaryHpChoice::use_new);
+    }
+    log(target.source.name + " turns into a " + std::string(form->label) + ".",
+        {"{name} turns into a {form}.",
+         {{"name", target.source.name}, {"form", std::string(form->label), true}}});
+}
+
+void Session::log_spell_gained(const Actor &target, std::string_view spell)
+{
+    const std::string name(spell);
+    log(target.source.name + " gains " + name + ".",
+        {"{name} gains {spell}.", {{"name", target.source.name}, {"spell", name, true}}});
+}
+
+void Session::renew_spell_benefit(const Actor &caster, Actor &target, const detail::SpellDef &spell,
+                                  detail::EffectKind kind)
+{
+    detail::remove_effects(target.effects, kind);
+    detail::apply_spell_benefit(target.effects, effect_source(caster), caster.source.name, kind, 0);
+    log_spell_gained(target, spell.label);
+}
+
+void Session::push_aside(const std::vector<Cell> &wall)
+{
+    for (auto &other : actors_)
+    {
+        if (other.life.dead || !touches(wall, other))
+        {
+            continue;
+        }
+        if (const auto squares = free_squares_near(other.source.cell, footprint(other));
+            !squares.empty())
+        {
+            other.source.cell = squares.front();
+            log(other.source.name + " is pushed aside by the wall.",
+                {"{name} is pushed aside by the wall.", {{"name", other.source.name}}});
+        }
+    }
+}
+
+std::vector<Cell> Session::cells_from_center(const Actor &caster, const detail::SpellDef &spell,
+                                             std::string_view verb, Cell center) const
+{
+    auto cells = area_cells(spell, verb, origin_toward(caster, center), center);
+    std::erase(cells, center);
+    cells.insert(cells.begin(), center);
+    return cells;
+}
+
 void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, Actor &a,
                           Actor &target, int dc)
 {
@@ -86,9 +156,7 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
     }
     case detail::Rider::sanctuary:
         detail::apply_sanctuary(target.effects, effect_source(a), a.source.name, dc);
-        log(target.source.name + " gains Sanctuary.",
-            {"{name} gains {spell}.",
-             {{"name", target.source.name}, {"spell", "Sanctuary", true}}});
+        log_spell_gained(target, "Sanctuary");
         return;
     case detail::Rider::warding_bond:
     {
@@ -105,9 +173,7 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
         }
         detail::apply_spell_benefit(target.effects, effect_source(a), a.source.name,
                                     detail::EffectKind::warding_bond, 0);
-        log(target.source.name + " gains Warding Bond.",
-            {"{name} gains {spell}.",
-             {{"name", target.source.name}, {"spell", "Warding Bond", true}}});
+        log_spell_gained(target, "Warding Bond");
         return;
     }
     case detail::Rider::protection_from_poison:
@@ -119,16 +185,12 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
                       });
         detail::apply_spell_benefit(target.effects, effect_source(a), a.source.name,
                                     detail::EffectKind::protection_from_poison, 0);
-        log(target.source.name + " gains Protection from Poison.",
-            {"{name} gains {spell}.",
-             {{"name", target.source.name}, {"spell", "Protection from Poison", true}}});
+        log_spell_gained(target, "Protection from Poison");
         return;
     case detail::Rider::mage_armor:
         detail::apply_spell_benefit(target.effects, effect_source(a), a.source.name,
                                     detail::EffectKind::mage_armor, 0);
-        log(target.source.name + " gains Mage Armor.",
-            {"{name} gains {spell}.",
-             {{"name", target.source.name}, {"spell", "Mage Armor", true}}});
+        log_spell_gained(target, "Mage Armor");
         return;
     case detail::Rider::false_life:
     {
@@ -137,18 +199,14 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
         // for Adrenaline Rush.
         TemporaryHitPoints offered{
             dice({2, 4, 4}) + 5 * static_cast<int>(upcast_steps(verb, spell)), "spell:false_life"};
-        log(target.source.name + " gains False Life.",
-            {"{name} gains {spell}.",
-             {{"name", target.source.name}, {"spell", "False Life", true}}});
+        log_spell_gained(target, "False Life");
         offer_temporary_hp(target, std::move(offered));
         return;
     }
     case detail::Rider::expeditious_retreat:
         detail::apply_spell_benefit(target.effects, effect_source(a), a.source.name,
                                     detail::EffectKind::expeditious_retreat, 0);
-        log(target.source.name + " gains Expeditious Retreat.",
-            {"{name} gains {spell}.",
-             {{"name", target.source.name}, {"spell", "Expeditious Retreat", true}}});
+        log_spell_gained(target, "Expeditious Retreat");
         target.movement += def(target).speed;
         ++target.dashes;
         return;
@@ -177,9 +235,7 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
     case detail::Rider::see_invisibility:
         detail::apply_spell_benefit(target.effects, effect_source(a), a.source.name,
                                     detail::EffectKind::see_invisibility, 0);
-        log(target.source.name + " gains See Invisibility.",
-            {"{name} gains {spell}.",
-             {{"name", target.source.name}, {"spell", "See Invisibility", true}}});
+        log_spell_gained(target, "See Invisibility");
         return;
     case detail::Rider::darkness:
     case detail::Rider::gust_of_wind:
@@ -193,9 +249,7 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
         detail::apply_spell_benefit(target.effects, effect_source(a), a.source.name,
                                     detail::EffectKind::flame_blade, 0);
         target.effects.active.back().slot = slot_level_of(verb, spell);
-        log(target.source.name + " gains Flame Blade.",
-            {"{name} gains {spell}.",
-             {{"name", target.source.name}, {"spell", "Flame Blade", true}}});
+        log_spell_gained(target, "Flame Blade");
         return;
     case detail::Rider::vicious_mockery:
         // Disadvantage on its next attack roll before the end of its next turn.
@@ -249,23 +303,13 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
         const auto kind = spell.rider == detail::Rider::shillelagh
                               ? detail::EffectKind::shillelagh
                               : detail::EffectKind::produce_flame;
-        std::erase_if(target.effects.active,
-                      [&](const auto &e)
-                      {
-                          return e.kind == kind;
-                      });
-        detail::apply_spell_benefit(target.effects, effect_source(a), a.source.name, kind, 0);
-        log(target.source.name + " gains " + std::string(spell.label) + ".",
-            {"{name} gains {spell}.",
-             {{"name", target.source.name}, {"spell", std::string(spell.label), true}}});
+        renew_spell_benefit(a, target, spell, kind);
         return;
     }
     case detail::Rider::stoneskin:
         detail::apply_spell_benefit(target.effects, effect_source(a), a.source.name,
                                     detail::EffectKind::stoneskin, 0);
-        log(target.source.name + " gains Stoneskin.",
-            {"{name} gains {spell}.",
-             {{"name", target.source.name}, {"spell", "Stoneskin", true}}});
+        log_spell_gained(target, "Stoneskin");
         return;
     case detail::Rider::conjure_woodland_beings:
     {
@@ -322,9 +366,7 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
         detail::remove_effects(target.effects, detail::EffectKind::mind_blank);
         detail::apply_spell_benefit(target.effects, effect_source(a), a.source.name,
                                     detail::EffectKind::mind_blank, 0);
-        log(target.source.name + " gains Mind Blank.",
-            {"{name} gains {spell}.",
-             {{"name", target.source.name}, {"spell", "Mind Blank", true}}});
+        log_spell_gained(target, "Mind Blank");
         return;
     case detail::Rider::power_word_stun:
         // Stunned at 150 Hit Points or fewer; otherwise Speed 0 until the
@@ -501,11 +543,7 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
     case detail::Rider::contagion:
     {
         const int amount = resolved_damage(target, spell.damage, dice(spell.dice));
-        log(target.source.name + " takes " + std::to_string(amount) + " Necrotic damage.",
-            {"{name} takes {damage} {type} damage.",
-             {{"name", target.source.name},
-              {"damage", std::to_string(amount)},
-              {"type", "Necrotic", true}}});
+        log_damage(target, amount, detail::DamageType::necrotic);
         damage(target, amount);
         if (target.life.dead || !detail::can_apply(target.effects))
         {
@@ -521,9 +559,7 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
     case detail::Rider::dispel_evil_and_good:
         detail::apply_spell_benefit(a.effects, effect_source(a), a.source.name,
                                     detail::EffectKind::dispel_evil, 0);
-        log(a.source.name + " gains Dispel Evil and Good.",
-            {"{name} gains {spell}.",
-             {{"name", a.source.name}, {"spell", "Dispel Evil and Good", true}}});
+        log_spell_gained(a, "Dispel Evil and Good");
         return;
     case detail::Rider::greater_restoration:
     {
@@ -593,9 +629,7 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
     case detail::Rider::true_seeing:
         detail::apply_spell_benefit(target.effects, effect_source(a), a.source.name,
                                     detail::EffectKind::true_seeing, 0);
-        log(target.source.name + " gains True Seeing.",
-            {"{name} gains {spell}.",
-             {{"name", target.source.name}, {"spell", "True Seeing", true}}});
+        log_spell_gained(target, "True Seeing");
         return;
     case detail::Rider::create_undead:
         begin_animating(a, target, spell, slot_level_of(verb, spell) + 10);
@@ -660,63 +694,11 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
             {"{name} is gripped by its worst fears.", {{"name", target.source.name}}});
         return;
     case detail::Rider::animal_shapes:
-    {
-        const auto key =
-            detail::without_cast_suffix(verb).substr(std::string_view("animal_shapes_").size());
-        const auto *form = detail::beast_form(key);
-        const int old_speed = def(target).speed;
-        std::erase_if(target.effects.active,
-                      [](const auto &e)
-                      {
-                          return e.kind == detail::EffectKind::wild_shape ||
-                                 e.kind == detail::EffectKind::polymorphed ||
-                                 e.kind == detail::EffectKind::animal_shaped;
-                      });
-        detail::apply_spell_benefit(target.effects, effect_source(a), a.source.name,
-                                    detail::EffectKind::animal_shaped,
-                                    static_cast<int>(form - detail::beast_forms.data()) + 1);
-        refresh_form(target);
-        target.source.cell = nearest_open(target);
-        change_speed(target, old_speed);
-        if (target.life.temporary_hp.amount < form->hit_points)
-        {
-            detail::grant_temporary_hp(target.life, {form->hit_points, "spell:animal_shapes"},
-                                       TemporaryHpChoice::use_new);
-        }
-        log(target.source.name + " turns into a " + std::string(form->label) + ".",
-            {"{name} turns into a {form}.",
-             {{"name", target.source.name}, {"form", std::string(form->label), true}}});
+        take_beast_shape(a, target, verb, "animal_shapes", detail::EffectKind::animal_shaped);
         return;
-    }
     case detail::Rider::polymorph:
-    {
-        const auto key =
-            detail::without_cast_suffix(verb).substr(std::string_view("polymorph_").size());
-        const auto *form = detail::beast_form(key);
-        const int old_speed = def(target).speed;
-        std::erase_if(target.effects.active,
-                      [](const auto &e)
-                      {
-                          return e.kind == detail::EffectKind::wild_shape ||
-                                 e.kind == detail::EffectKind::polymorphed;
-                      });
-        detail::apply_spell_benefit(target.effects, effect_source(a), a.source.name,
-                                    detail::EffectKind::polymorphed,
-                                    static_cast<int>(form - detail::beast_forms.data()) + 1);
-        refresh_form(target);
-        target.source.cell = nearest_open(target);
-        change_speed(target, old_speed);
-        // Temporary Hit Points equal to the Beast's Hit Points.
-        if (target.life.temporary_hp.amount < form->hit_points)
-        {
-            detail::grant_temporary_hp(target.life, {form->hit_points, "spell:polymorph"},
-                                       TemporaryHpChoice::use_new);
-        }
-        log(target.source.name + " turns into a " + std::string(form->label) + ".",
-            {"{name} turns into a {form}.",
-             {{"name", target.source.name}, {"form", std::string(form->label), true}}});
+        take_beast_shape(a, target, verb, "polymorph", detail::EffectKind::polymorphed);
         return;
-    }
     case detail::Rider::resilient_sphere:
         detail::apply_spell_benefit(target.effects, effect_source(a), a.source.name,
                                     detail::EffectKind::sphered, 0);
@@ -727,16 +709,14 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
         detail::apply_spell_benefit(target.effects, effect_source(a), a.source.name,
                                     detail::EffectKind::hasted,
                                     spell.concentration ? 0 : item_effect_value);
-        log(target.source.name + " gains Haste.",
-            {"{name} gains {spell}.", {{"name", target.source.name}, {"spell", "Haste", true}}});
+        log_spell_gained(target, "Haste");
         // The doubled Speed applies at once; the second action from its next turn.
         return;
     case detail::Rider::blink:
         detail::remove_effects(target.effects, detail::EffectKind::blinking);
         detail::apply_spell_benefit(target.effects, effect_source(a), a.source.name,
                                     detail::EffectKind::blinking, 0);
-        log(target.source.name + " gains Blink.",
-            {"{name} gains {spell}.", {{"name", target.source.name}, {"spell", "Blink", true}}});
+        log_spell_gained(target, "Blink");
         return;
     case detail::Rider::divine_word:
         divine_word(a, dc);
@@ -769,8 +749,7 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
     case detail::Rider::barkskin:
         detail::apply_spell_benefit(target.effects, effect_source(a), a.source.name,
                                     detail::EffectKind::barkskin, 0);
-        log(target.source.name + " gains Barkskin.",
-            {"{name} gains {spell}.", {{"name", target.source.name}, {"spell", "Barkskin", true}}});
+        log_spell_gained(target, "Barkskin");
         return;
     case detail::Rider::hex:
         detail::apply_spell_benefit(target.effects, effect_source(a), a.source.name,
@@ -817,9 +796,7 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
                                     detail::EffectKind::dragons_breath,
                                     static_cast<int>(*detail::dragon_type(verb)));
         target.effects.active.back().slot = slot_level_of(verb, spell);
-        log(target.source.name + " gains Dragon's Breath.",
-            {"{name} gains {spell}.",
-             {{"name", target.source.name}, {"spell", "Dragon's Breath", true}}});
+        log_spell_gained(target, "Dragon's Breath");
         return;
     case detail::Rider::enlarge_reduce:
     {
@@ -835,15 +812,12 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
     case detail::Rider::blur:
         detail::apply_spell_benefit(target.effects, effect_source(a), a.source.name,
                                     detail::EffectKind::blur, 0);
-        log(target.source.name + " gains Blur.",
-            {"{name} gains {spell}.", {{"name", target.source.name}, {"spell", "Blur", true}}});
+        log_spell_gained(target, "Blur");
         return;
     case detail::Rider::mirror_image:
         detail::apply_spell_benefit(target.effects, effect_source(a), a.source.name,
                                     detail::EffectKind::mirror_image, 3);
-        log(target.source.name + " gains Mirror Image.",
-            {"{name} gains {spell}.",
-             {{"name", target.source.name}, {"spell", "Mirror Image", true}}});
+        log_spell_gained(target, "Mirror Image");
         return;
     case detail::Rider::magic_weapon:
         // Casting it again ends the earlier one.
@@ -860,9 +834,7 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
         detail::apply_spell_benefit(
             target.effects, effect_source(a), a.source.name, detail::EffectKind::magic_weapon,
             1 + std::min(static_cast<int>(slot_level_of(verb, spell) / 3), 2));
-        log(target.source.name + " gains Magic Weapon.",
-            {"{name} gains {spell}.",
-             {{"name", target.source.name}, {"spell", "Magic Weapon", true}}});
+        log_spell_gained(target, "Magic Weapon");
         return;
     case detail::Rider::acid_arrow:
         detail::apply_poisoned(target.effects, effect_source(a), a.source.name,
@@ -877,21 +849,23 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
             {"{name} is enfeebled.", {{"name", target.source.name}}});
         return;
     case detail::Rider::hold_person:
-        detail::apply_hold_person(
-            target.effects, effect_source(a), a.source.name,
-            detail::RepeatingSave{.dc = dc, .first_save_ms = next_save_ms(target.source.id)});
-        log(target.source.name + " is Paralyzed.",
-            {"{name} is Paralyzed.", {{"name", target.source.name}}});
-        end_incapacitated_effects(target);
-        return;
     case detail::Rider::paralysis_ray:
-        detail::apply_repeating_condition(
-            target.effects, detail::EffectKind::paralysis_ray, effect_source(a), a.source.name,
-            detail::RepeatingSave{.dc = dc, .first_save_ms = next_save_ms(target.source.id)});
+    {
+        const detail::RepeatingSave save{.dc = dc, .first_save_ms = next_save_ms(target.source.id)};
+        if (spell.rider == detail::Rider::hold_person)
+        {
+            detail::apply_hold_person(target.effects, effect_source(a), a.source.name, save);
+        }
+        else
+        {
+            detail::apply_repeating_condition(target.effects, detail::EffectKind::paralysis_ray,
+                                              effect_source(a), a.source.name, save);
+        }
         log(target.source.name + " is Paralyzed.",
             {"{name} is Paralyzed.", {{"name", target.source.name}}});
         end_incapacitated_effects(target);
         return;
+    }
     case detail::Rider::giant_strength:
         detail::apply_spell_benefit(target.effects, effect_source(a), a.source.name,
                                     detail::EffectKind::giant_strength, 0);
@@ -922,24 +896,18 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
     case detail::Rider::enhance_ability:
         detail::apply_spell_benefit(target.effects, effect_source(a), a.source.name,
                                     detail::EffectKind::enhance_ability, 0);
-        log(target.source.name + " gains Enhance Ability (Strength).",
-            {"{name} gains {spell}.",
-             {{"name", target.source.name}, {"spell", "Enhance Ability (Strength)", true}}});
+        log_spell_gained(target, "Enhance Ability (Strength)");
         return;
     case detail::Rider::breath_ward:
         detail::remove_effects(target.effects, detail::EffectKind::breath_warded);
         detail::apply_spell_benefit(target.effects, effect_source(a), a.source.name,
                                     detail::EffectKind::breath_warded, 0);
-        log(target.source.name + " gains Protection from Dragon Breath.",
-            {"{name} gains {spell}.",
-             {{"name", target.source.name}, {"spell", "Protection from Dragon Breath", true}}});
+        log_spell_gained(target, "Protection from Dragon Breath");
         return;
     case detail::Rider::missile_ward:
         detail::apply_spell_benefit(target.effects, effect_source(a), a.source.name,
                                     detail::EffectKind::missile_ward, 0);
-        log(target.source.name + " gains Protection From Normal Missiles.",
-            {"{name} gains {spell}.",
-             {{"name", target.source.name}, {"spell", "Protection From Normal Missiles", true}}});
+        log_spell_gained(target, "Protection From Normal Missiles");
         return;
     case detail::Rider::snake_charm:
         charm_snakes(a);
@@ -995,15 +963,7 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
         const auto kind = spell.rider == detail::Rider::death_ward
                               ? detail::EffectKind::death_ward
                               : detail::EffectKind::free_moving;
-        std::erase_if(target.effects.active,
-                      [&](const auto &e)
-                      {
-                          return e.kind == kind;
-                      });
-        detail::apply_spell_benefit(target.effects, effect_source(a), a.source.name, kind, 0);
-        log(target.source.name + " gains " + std::string(spell.label) + ".",
-            {"{name} gains {spell}.",
-             {{"name", target.source.name}, {"spell", std::string(spell.label), true}}});
+        renew_spell_benefit(a, target, spell, kind);
         return;
     }
     case detail::Rider::aura_of_life:
@@ -1021,9 +981,7 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
             {
                 detail::apply_spell_benefit(ally.effects, effect_source(a), a.source.name,
                                             detail::EffectKind::hopeful, 0);
-                log(ally.source.name + " gains Beacon of Hope.",
-                    {"{name} gains {spell}.",
-                     {{"name", ally.source.name}, {"spell", "Beacon of Hope", true}}});
+                log_spell_gained(ally, "Beacon of Hope");
             }
         }
         return;
@@ -1038,8 +996,7 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
         const int raise = 5 + 5 * static_cast<int>(upcast_steps(verb, spell));
         detail::apply_spell_benefit(target.effects, effect_source(a), a.source.name,
                                     detail::EffectKind::aid, raise);
-        log(target.source.name + " gains Aid.",
-            {"{name} gains {spell}.", {{"name", target.source.name}, {"spell", "Aid", true}}});
+        log_spell_gained(target, "Aid");
         heal(target, raise);
         return;
     }
@@ -1111,9 +1068,7 @@ void Session::apply_rider(const detail::SpellDef &spell, std::string_view verb, 
             spell.rider == detail::Rider::heroism ? std::max(0, casting_modifier(def(a))) : 0;
         detail::apply_spell_benefit(target.effects, effect_source(a), a.source.name,
                                     rider_effect(spell.rider), value);
-        log(target.source.name + " gains " + std::string(spell.label) + ".",
-            {"{name} gains {spell}.",
-             {{"name", target.source.name}, {"spell", std::string(spell.label), true}}});
+        log_spell_gained(target, spell.label);
         if (spell.rider == detail::Rider::hunters_mark)
         {
             reveal_lore(a, target);
@@ -1613,7 +1568,6 @@ void Session::cast_resolved_spell(const detail::SpellDef &spell, std::string_vie
                 {"{name} casts {spell}.", {{"name", a.source.name}, {"spell", name, true}}});
             const auto first = actor(targets.front()).source.id;
             const int rolled_damage = spell_dice(a, rolled);
-            const auto type = std::string(detail::damage_name(spell.damage));
             for (const auto id : targets)
             {
                 auto &struck = actor(id);
@@ -1626,12 +1580,7 @@ void Session::cast_resolved_spell(const detail::SpellDef &spell, std::string_vie
                 const bool saved = saving_throw_succeeds(struck, spell.save, dc);
                 const int amount = resolved_damage(
                     struck, spell.damage, evaded(struck, spell.save, true, saved, rolled_damage));
-                log(struck.source.name + " takes " + std::to_string(amount) + " " + type +
-                        " damage.",
-                    {"{name} takes {damage} {type} damage.",
-                     {{"name", struck.source.name},
-                      {"damage", std::to_string(amount)},
-                      {"type", type, true}}});
+                log_damage(struck, amount, spell.damage);
                 damage(struck, amount);
             }
             return;
@@ -1665,14 +1614,9 @@ void Session::cast_resolved_spell(const detail::SpellDef &spell, std::string_vie
         // Halving comes before resistance, which resolved_damage applies.
         const int rolled_damage = spell_dice(a, rolled);
         const auto damage_type = cast_damage_type(spell.damage);
-        const auto type = std::string(detail::damage_name(damage_type));
         const int amount = resolved_damage(
             target, damage_type, evaded(target, spell.save, halves, saved, rolled_damage));
-        log(target.source.name + " takes " + std::to_string(amount) + " " + type + " damage.",
-            {"{name} takes {damage} {type} damage.",
-             {{"name", target.source.name},
-              {"damage", std::to_string(amount)},
-              {"type", type, true}}});
+        log_damage(target, amount, damage_type);
         damage(target, amount);
         if (amount)
         {
@@ -1694,22 +1638,10 @@ void Session::cast_resolved_spell(const detail::SpellDef &spell, std::string_vie
             fall(target);
             return;
         }
-        // Harm: the Hit Point maximum drops by the damage, never below 1, unless
-        // Aura of Life guards it.
         if (!saved && spell.rider == detail::Rider::harm && amount > 0 && !target.life.dead &&
             !in_aura_of_life(target) && detail::can_apply(target.effects))
         {
-            const int lowered = std::min(amount, max_hp(target) - 1);
-            if (lowered > 0)
-            {
-                detail::apply_spell_benefit(target.effects, effect_source(a), a.source.name,
-                                            detail::EffectKind::drained, lowered);
-                target.life.hp = std::min(target.life.hp, max_hp(target));
-                log(target.source.name + "'s Hit Point maximum drops by " +
-                        std::to_string(lowered) + ".",
-                    {"{name}'s Hit Point maximum drops by {amount}.",
-                     {{"name", target.source.name}, {"amount", std::to_string(lowered)}}});
-            }
+            lower_hit_point_maximum(a, target, amount, detail::EffectKind::drained);
             return;
         }
         // Finger of Death: a Humanoid it kills rises as the caster's Zombie at
@@ -2499,11 +2431,7 @@ void Session::lightning_javelin(Actor &a, Actor &target, unsigned token)
         const int amount =
             resolved_damage(other, detail::DamageType::lightning,
                             evaded(other, detail::Ability::dexterity, true, saved, rolled));
-        log(other.source.name + " takes " + std::to_string(amount) + " Lightning damage.",
-            {"{name} takes {damage} {type} damage.",
-             {{"name", other.source.name},
-              {"damage", std::to_string(amount)},
-              {"type", "Lightning", true}}});
+        log_damage(other, amount, detail::DamageType::lightning);
         damage(other, amount);
     }
     const detail::SetWhileAlive bolt_flies{a.lightning_throw};
@@ -3117,9 +3045,7 @@ void Session::cast_aimed_area(Actor &a, const PendingArea &aimed)
     if (spell.rider == detail::Rider::cloudkill || spell.rider == detail::Rider::incendiary_cloud)
     {
         begin_concentration(a, spell);
-        auto cells = area_cells(spell, aimed.verb, origin_toward(a, aimed.center), aimed.center);
-        std::erase(cells, aimed.center);
-        cells.insert(cells.begin(), aimed.center);
+        auto cells = cells_from_center(a, spell, aimed.verb, aimed.center);
         Zone cloud{a.source.id,
                    spell.rider == detail::Rider::cloudkill ? ZoneKind::cloud : ZoneKind::embers,
                    std::move(cells)};
@@ -3201,19 +3127,7 @@ void Session::cast_aimed_area(Actor &a, const PendingArea &aimed)
         }
         damage_area(a, spell, aimed.verb, struck, area_dc(a, spell));
         zones_.push_back({a.source.id, ZoneKind::ice_wall, cells});
-        for (auto &other : actors_)
-        {
-            if (!other.life.dead && touches(cells, other))
-            {
-                if (const auto squares = free_squares_near(other.source.cell, footprint(other));
-                    !squares.empty())
-                {
-                    other.source.cell = squares.front();
-                    log(other.source.name + " is pushed aside by the wall.",
-                        {"{name} is pushed aside by the wall.", {{"name", other.source.name}}});
-                }
-            }
-        }
+        push_aside(cells);
         log("A wall of ice rises.", {"A wall of ice rises.", {}});
         return;
     }
@@ -3238,19 +3152,7 @@ void Session::cast_aimed_area(Actor &a, const PendingArea &aimed)
                           });
         }
         zones_.push_back({a.source.id, stone ? ZoneKind::stone_wall : ZoneKind::force_wall, cells});
-        for (auto &other : actors_)
-        {
-            if (!other.life.dead && touches(cells, other))
-            {
-                if (const auto squares = free_squares_near(other.source.cell, footprint(other));
-                    !squares.empty())
-                {
-                    other.source.cell = squares.front();
-                    log(other.source.name + " is pushed aside by the wall.",
-                        {"{name} is pushed aside by the wall.", {{"name", other.source.name}}});
-                }
-            }
-        }
+        push_aside(cells);
         log(stone ? "A wall of stone rises." : "A wall of force springs up.",
             {stone ? "A wall of stone rises." : "A wall of force springs up.", {}});
         return;
@@ -3379,9 +3281,7 @@ void Session::cast_aimed_area(Actor &a, const PendingArea &aimed)
         // The bead waits for the spell to end, growing as each of the
         // caster's turns ends.
         begin_concentration(a, spell);
-        auto cells = area_cells(spell, aimed.verb, origin_toward(a, aimed.center), aimed.center);
-        std::erase(cells, aimed.center);
-        cells.insert(cells.begin(), aimed.center);
+        auto cells = cells_from_center(a, spell, aimed.verb, aimed.center);
         Zone bead{a.source.id, ZoneKind::bead, std::move(cells)};
         bead.save_dc = area_dc(a, spell);
         bead.slot = slot_level_of(aimed.verb, spell);
@@ -3714,10 +3614,7 @@ void Session::divine_spark(Actor &cleric, Actor &target, bool harm)
     const bool saved =
         saving_throw_succeeds(target, detail::Ability::constitution, spell_dc(cleric));
     const int amount = resolved_damage(target, type, saved ? total / 2 : total);
-    const auto name = std::string(detail::damage_name(type));
-    log(target.source.name + " takes " + std::to_string(amount) + " " + name + " damage.",
-        {"{name} takes {damage} {type} damage.",
-         {{"name", target.source.name}, {"damage", std::to_string(amount)}, {"type", name, true}}});
+    log_damage(target, amount, type);
     damage(target, amount, false);
 }
 

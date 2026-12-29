@@ -638,6 +638,9 @@ struct Footprint
            cell.y < anchor.y + footprint.height;
 }
 
+// The squares a creature at `anchor` with `footprint` fills, row by row.
+[[nodiscard]] std::vector<Cell> squares_of(Cell anchor, Footprint footprint);
+
 // A square's geometry, named so a comparison cannot mistake one kind for
 // another (Effective C++ Item 18). The values are the combat checkpoint's
 // encoding and must not change.

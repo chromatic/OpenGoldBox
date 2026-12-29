@@ -740,6 +740,25 @@ bool Session::take_ai_step(Fighter &f, int direction, int &last_direction)
     return true;
 }
 
+bool Session::has_able_foe(const Fighter &f) const
+{
+    return std::ranges::any_of(fighters_,
+                               [&f](const Fighter &other)
+                               {
+                                   return other.side != f.side && other.able();
+                               });
+}
+
+bool Session::foe_beside(const Fighter &f) const
+{
+    return std::ranges::any_of(fighters_,
+                               [&f](const Fighter &other)
+                               {
+                                   return other.side != f.side && other.able() &&
+                                          distance(other, f) <= 1;
+                               });
+}
+
 // An AI uses an item (combatai.pas, SelectItemToUse): 1d7 passes, the k-th
 // taking powers of priority 8 - k or more; the first readied item (not a
 // scroll) whose spell it decides on is used.
@@ -752,11 +771,7 @@ bool Session::ai_use_item(Fighter &f)
         return false;
     }
     const int passes = roll(7);
-    const bool enemy_left = std::any_of(fighters_.begin(), fighters_.end(),
-                                        [&f](const Fighter &o)
-                                        {
-                                            return o.side != f.side && o.able();
-                                        });
+    const bool enemy_left = has_able_foe(f);
     if (!f.item_use_allowed || !enemy_left)
     {
         return false;
@@ -807,11 +822,7 @@ bool Session::ai_cast(Fighter &f, bool magic)
         return treasures_ai_cast(f, magic);
     }
     const int passes = roll(7);
-    const bool enemy_left = std::any_of(fighters_.begin(), fighters_.end(),
-                                        [&f](const Fighter &o)
-                                        {
-                                            return o.side != f.side && o.able();
-                                        });
+    const bool enemy_left = has_able_foe(f);
     const auto &spells = f.numbers.spells;
     // A party member casts only with the party's Quick magic on (Curse's
     // reference card: ALT M); monsters and NPCs always may.
@@ -934,20 +945,12 @@ int Session::treasures_spell_rating(const Fighter &caster, const Fighter &target
                   globe = 57, prayer = 49, held = 52, asleep = 53, minor_globe = 63,
                   immune_fear = 92, immune_fire = 93;
     const bool person = target.numbers.race != 0 || (target.numbers.traits & trait::person) != 0;
-    const auto fighting_beside = [&]
-    {
-        return std::any_of(fighters_.begin(), fighters_.end(),
-                           [&](const Fighter &o)
-                           {
-                               return o.side != target.side && o.able() && distance(o, target) <= 1;
-                           });
-    };
     bool takes = false;
     // The spells by the rules' numbers (canonical_spell).
     switch (number)
     {
     case 1: // Bless, on one no enemy stands beside
-        takes = !has(bless) && !fighting_beside();
+        takes = !has(bless) && !foe_beside(target);
         break;
     case 42: // Prayer
         takes = !caster.has(canonical_effect(prayer, game));
@@ -1177,21 +1180,13 @@ int Session::native_rank_target(const Fighter &caster, const Fighter &target, in
     const bool mind = (target.numbers.traits & trait::mind_spell_target) != 0 || hero ||
                       (saved_record && (target.record->target_flags & 0x02) != 0);
     const bool wounded = target.hit_points < target.numbers.max_hit_points;
-    const auto fighting_beside = [&]
-    {
-        return std::any_of(fighters_.begin(), fighters_.end(),
-                           [&](const Fighter &o)
-                           {
-                               return o.side != target.side && o.able() && distance(o, target) <= 1;
-                           });
-    };
     bool takes = false;
     // The spells by the rules' numbers (canonical_spell), the original's own
     // in brackets.
     switch (number)
     {
     case 1: // Bless [1]
-        takes = !bears(bless) && !fighting_beside();
+        takes = !bears(bless) && !foe_beside(target);
         break;
     case 42: // Prayer [2Ah], while the caster prays not already
         takes = !has(caster, prayer);

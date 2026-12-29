@@ -203,8 +203,8 @@ int krynn_moon_allowance(const rules::CharacterSheet::Original &numbers)
     return phase == 1 || phase == 2 ? phase : 0;
 }
 
-int ega_krynn_caster_level(const ClassLevels &levels, SpellClass caster, int robe, int phase,
-                           GoldBoxGame game)
+int krynn_caster_level(const ClassLevels &levels, SpellClass caster, int robe, int phase,
+                       GoldBoxGame game)
 {
     if (caster == SpellClass::item)
     {
@@ -229,7 +229,7 @@ int ega_krynn_caster_level(const ClassLevels &levels, SpellClass caster, int rob
     {
         effective += phase == 0 ? -1 : phase == 2 && mage > 5 ? 1 : 0;
     }
-    return std::max(effective, game == GoldBoxGame::champions_of_krynn ? ranger - 8 : ranger);
+    return std::max(effective, game == GoldBoxGame::death_knights_of_krynn ? ranger : ranger - 8);
 }
 
 int death_knights_thac0(const ClassLevels &levels)

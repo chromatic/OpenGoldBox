@@ -755,6 +755,8 @@ void apply_command(EffectState &, EffectSource source, std::string name, Command
 // The Command the target must obey, if any.
 [[nodiscard]] const Effect *command_effect(const EffectState &);
 bool has_effect(const EffectState &, EffectKind) noexcept;
+// The value (`dc`) the first effect of the kind holds, or 0 without one.
+[[nodiscard]] int effect_dc(const EffectState &, EffectKind) noexcept;
 // Removes every effect of the kind; how many went.
 std::size_t remove_effects(EffectState &, EffectKind);
 // The effect with the id, or none once it has gone: an effect found before a

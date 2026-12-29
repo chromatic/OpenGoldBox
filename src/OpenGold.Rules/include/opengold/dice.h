@@ -82,5 +82,16 @@ class DiceTally
 {
     return roll_die(state.value, sides);
 }
+
+// So many dice of so many sides, drawn one after another, and their sum.
+[[nodiscard]] inline int roll_dice(RandomState &state, int count, int sides)
+{
+    int total = 0;
+    for (int die = 0; die < count; ++die)
+    {
+        total += roll_die(state, sides);
+    }
+    return total;
+}
 } // namespace opengold
 #endif

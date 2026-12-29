@@ -949,12 +949,7 @@ void Session::throw_gear(Actor &a, Actor &target, const detail::ThrownGear &gear
             const auto type = acid ? detail::DamageType::acid : detail::DamageType::fire;
             const int amount =
                 resolved_damage(target, type, acid ? roll(6) + roll(6) : roll(4), !acid);
-            log(target.source.name + " takes " + std::to_string(amount) + " " +
-                    std::string(detail::damage_name(type)) + " damage.",
-                {"{name} takes {damage} {type} damage.",
-                 {{"name", target.source.name},
-                  {"damage", std::to_string(amount)},
-                  {"type", std::string(detail::damage_name(type)), true}}});
+            log_damage(target, amount, type);
             damage(target, amount, false);
             if (!acid && !target.life.dead)
             {

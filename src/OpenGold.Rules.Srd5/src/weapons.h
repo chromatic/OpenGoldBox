@@ -1,5 +1,6 @@
 #ifndef OPENGOLD_SRD5_WEAPONS_H
 #define OPENGOLD_SRD5_WEAPONS_H
+#include "catalog.h"
 #include "damage.h"
 #include "ammunition.h"
 #include "character_class.h"
@@ -509,15 +510,7 @@ inline bool weapon_proficient(CharacterClass klass, const Weapon &weapon)
 inline constexpr const Weapon *weapon(std::string_view key)
 {
     // An enchanted key ("longsword+2") names its base entry.
-    const auto base = rules::base_item_key(key);
-    for (const auto &value : weapons)
-    {
-        if (value.key == base)
-        {
-            return &value;
-        }
-    }
-    return nullptr;
+    return find_entry(weapons, &Weapon::key, rules::base_item_key(key));
 }
 } // namespace opengold::srd5::detail
 #endif

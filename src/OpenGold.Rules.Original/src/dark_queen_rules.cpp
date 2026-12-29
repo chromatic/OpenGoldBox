@@ -266,33 +266,6 @@ KrynnSpellRows dark_queen_base_slots(const ClassLevels &levels, int wisdom, int 
     return slots;
 }
 
-int dark_queen_caster_level(const ClassLevels &levels, SpellClass caster, int robe, int phase)
-{
-    if (caster == SpellClass::item)
-    {
-        return 12;
-    }
-    const int cleric = level_in(levels, C::cleric), mage = level_in(levels, C::magic_user);
-    const int knight = level_in(levels, C::monk), ranger = level_in(levels, C::ranger);
-    if (cleric == 0 && mage == 0 && knight < 9 && ranger < 8)
-    {
-        return 6;
-    }
-    if (caster == SpellClass::cleric)
-    {
-        return std::max(cleric, knight);
-    }
-    if (caster == SpellClass::druid)
-    {
-        return std::max(ranger - 7, 0);
-    }
-    const int moon = mage > 0 && robe >= 1 && robe <= 3 ? phase == 0               ? -1
-                                                          : phase == 2 && mage > 5 ? 1
-                                                                                   : 0
-                                                        : 0;
-    return std::max(mage + moon, ranger - 8);
-}
-
 namespace
 {
 int hit_point_bound(const ModifiedCharacter &character, int constitution, bool maximum)

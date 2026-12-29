@@ -1,5 +1,6 @@
 #ifndef OPENGOLD_SRD5_ARMOR_H
 #define OPENGOLD_SRD5_ARMOR_H
+#include "catalog.h"
 #include "character_class.h"
 #include "opengold/item_key.h"
 #include <algorithm>
@@ -54,15 +55,7 @@ inline constexpr std::array armors{
 inline constexpr const Armor *armor(std::string_view key)
 {
     // An enchanted key ("longsword+2") names its base entry.
-    const auto base = rules::base_item_key(key);
-    for (const auto &item : armors)
-    {
-        if (item.key == base)
-        {
-            return &item;
-        }
-    }
-    return nullptr;
+    return find_entry(armors, &Armor::key, rules::base_item_key(key));
 }
 
 // A plain or enchanted shield ("shield", "shield+1").

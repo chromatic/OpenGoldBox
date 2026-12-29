@@ -34,8 +34,6 @@ constexpr int distance(Cell a, Cell b)
 // The squares a creature fills now: its Beast form's while it has one (FOOT-1).
 [[nodiscard]] Footprint footprint(const Actor &a);
 
-[[nodiscard]] std::vector<Cell> squares_of(Cell anchor, Footprint footprint);
-
 [[nodiscard]] std::vector<Cell> squares_of(const Actor &a);
 
 [[nodiscard]] bool occupies(const Actor &a, Cell cell);

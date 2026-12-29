@@ -1282,14 +1282,7 @@ class Session final : public rules::CombatSession
     // So many dice of so many sides, drawn one after another, and their sum.
     int roll_sum(int count, int sides)
     {
-        int total = 0;
-
-        for (int die = 0; die < count; ++die)
-        {
-            total += roll(sides);
-        }
-
-        return total;
+        return roll_dice(random_, count, sides);
     }
 
     // A spell's dice and its bonus.
@@ -1405,6 +1398,8 @@ class Session final : public rules::CombatSession
     void diseased_now(Fighter &victim, int level, bool lasting);
     // Whether the creature's readied weapon, or its readied armor, has this
     // name word in any of its parts.
+    // Whether what the creature has readied in the slot has the word in its name.
+    [[nodiscard]] bool readied_named(const Fighter &f, std::uint8_t slot, int word) const;
     [[nodiscard]] bool weapon_named(const Fighter &f, int word) const;
     [[nodiscard]] bool armor_named(const Fighter &f, int word) const;
     // What Gateway's Elven Long Sword +2 vs Undead, a +1 sword in the
@@ -1420,6 +1415,17 @@ class Session final : public rules::CombatSession
     void rot_a_month(Fighter &f, const Effect &ended);
     void manual_moves_on(Fighter &f, int code);
     void kill(Fighter &victim, std::string_view message = "{name} is killed.");
+    // Destroyed, as turning does to undead: gone, with no body left.
+    void destroy(Fighter &victim);
+    // A cure's healing: the creature regains Hit Points and stops dying.
+    void close_wounds(Fighter &f, int healed);
+    // Whether a spell delivered by touch hits, which takes an attack roll.
+    [[nodiscard]] bool touch_hits(const Fighter &caster, const Fighter &target);
+    // The place of the weapon in hand that can be pulled away: not a cursed or
+    // a conjured one.
+    [[nodiscard]] std::optional<std::size_t> loose_weapon(const Fighter &f) const;
+    // The weapon at `at` stays stuck in the one struck until the fight ends.
+    void bank_weapon(Fighter &loser, std::size_t at, Message message);
     void drain_levels(Fighter &victim, int levels);
     void restore_level(Fighter &target);
     void rake(Fighter &attacker, Fighter &victim);
@@ -1708,6 +1714,8 @@ class Session final : public rules::CombatSession
     // The original's AI (combatai.pas).
     // A party member on Quick casts only with Quick magic on (`magic`).
     void ai_turn(Fighter &f, bool magic, bool accurate_weapons);
+    [[nodiscard]] bool has_able_foe(const Fighter &f) const;
+    [[nodiscard]] bool foe_beside(const Fighter &f) const;
     bool ai_use_item(Fighter &f);
     bool ai_cast(Fighter &f, bool magic);
     // The best aims found so far for area spells a party-side caster weighs

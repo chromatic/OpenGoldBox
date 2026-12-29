@@ -1,5 +1,6 @@
 #ifndef OPENGOLD_SRD5_THROWN_GEAR_H
 #define OPENGOLD_SRD5_THROWN_GEAR_H
+#include "catalog.h"
 #include <array>
 #include <string_view>
 
@@ -33,14 +34,7 @@ inline constexpr std::array thrown_gear_items{
 
 inline constexpr const ThrownGear *thrown_gear(std::string_view key)
 {
-    for (const auto &item : thrown_gear_items)
-    {
-        if (item.key == key)
-        {
-            return &item;
-        }
-    }
-    return nullptr;
+    return find_entry(thrown_gear_items, &ThrownGear::key, key);
 }
 } // namespace opengold::srd5::detail
 #endif

@@ -23,6 +23,19 @@ std::vector<Message> opening_opposition(std::span<const std::string> enemy_types
     return messages;
 }
 
+std::vector<Cell> squares_of(Cell anchor, Footprint footprint)
+{
+    std::vector<Cell> squares;
+    for (int dy = 0; dy < footprint.height; ++dy)
+    {
+        for (int dx = 0; dx < footprint.width; ++dx)
+        {
+            squares.push_back({anchor.x + dx, anchor.y + dy});
+        }
+    }
+    return squares;
+}
+
 GridPoint square_midpoint(Cell cell)
 {
     return {cell.x + 0.5, cell.y + 0.5};

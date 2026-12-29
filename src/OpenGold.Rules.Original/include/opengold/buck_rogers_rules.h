@@ -29,6 +29,9 @@ namespace opengold::original
     return career >= Profession::rocket_jock && career <= Profession::scout;
 }
 
+// A career's place among the six, from 0; throws for a profession that is none.
+[[nodiscard]] std::size_t buck_rogers_career_index(Profession career);
+
 // A career's number in a record (1 to 6), and the career a number names.
 [[nodiscard]] std::uint8_t record_career(Profession career);
 [[nodiscard]] std::optional<Profession> career_from_record(unsigned code) noexcept;

@@ -1271,12 +1271,7 @@ std::vector<rules::Command> Session::ground_commands(const Fighter &actor) const
             }
         }
     }
-    const bool enemy_next_to =
-        std::ranges::any_of(fighters_,
-                            [&actor](const Fighter &f)
-                            {
-                                return f.side != actor.side && f.able() && distance(actor, f) <= 1;
-                            });
+    const bool enemy_next_to = foe_beside(actor);
     const bool patient = ground_has_patient(actor);
     const auto menu = ground_menu(creature, items, types,
                                   {actor.half_moves > 0, enemy_next_to, patient, outdoors_});

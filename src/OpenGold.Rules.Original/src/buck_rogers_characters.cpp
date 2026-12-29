@@ -1,4 +1,5 @@
 #include "opengold/buck_rogers_characters.h"
+#include "opengold/buck_rogers_rules.h"
 #include "opengold/original.h"
 
 #include <array>
@@ -31,15 +32,6 @@ constexpr std::array<std::string_view, 6> career_ids{"rocket_jock", "medic", "wa
     return place;
 }
 
-[[nodiscard]] std::size_t career_place(Profession career)
-{
-    if (!buck_rogers_career(career))
-    {
-        throw std::invalid_argument("Not a Buck Rogers career");
-    }
-    return static_cast<std::size_t>(career) - static_cast<std::size_t>(Profession::rocket_jock);
-}
-
 [[nodiscard]] Race record_race_of(const buck_rogers::Creature &creature)
 {
     return static_cast<Race>(static_cast<unsigned>(Race::monster) + creature.race);
@@ -59,7 +51,7 @@ std::string_view buck_rogers_race_name(Race race)
 
 std::string_view buck_rogers_career_name(Profession career)
 {
-    return career_names[career_place(career)];
+    return career_names[buck_rogers_career_index(career)];
 }
 
 std::string_view buck_rogers_race_id(Race race)
@@ -69,7 +61,7 @@ std::string_view buck_rogers_race_id(Race race)
 
 std::string_view buck_rogers_career_id(Profession career)
 {
-    return career_ids[career_place(career)];
+    return career_ids[buck_rogers_career_index(career)];
 }
 
 bool holds_buck_rogers_record(std::string_view rules_data) noexcept

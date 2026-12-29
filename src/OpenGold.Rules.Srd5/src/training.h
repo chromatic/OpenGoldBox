@@ -1,5 +1,6 @@
 #ifndef OPENGOLD_SRD5_TRAINING_H
 #define OPENGOLD_SRD5_TRAINING_H
+#include "catalog.h"
 #include "character_class.h"
 #include "opengold/character_rules.h"
 #include <array>
@@ -27,14 +28,7 @@ inline constexpr std::array expertise_picks{
 // The pick whose grants come from `source`, or none.
 inline constexpr const ExpertisePick *expertise_pick(std::string_view source)
 {
-    for (const auto &pick : expertise_picks)
-    {
-        if (pick.source == source)
-        {
-            return &pick;
-        }
-    }
-    return nullptr;
+    return find_entry(expertise_picks, &ExpertisePick::source, source);
 }
 
 rules::TrainingChoiceGroup expertise_options(const ExpertisePick &pick,

@@ -25,14 +25,7 @@ bool unconscious(const Actor &a)
 
 int return_penalty(const Actor &a)
 {
-    for (const auto &e : a.effects.active)
-    {
-        if (e.kind == detail::EffectKind::returned)
-        {
-            return e.dc;
-        }
-    }
-    return 0;
+    return detail::effect_dc(a.effects, detail::EffectKind::returned);
 }
 
 bool conscious(const Actor &a)

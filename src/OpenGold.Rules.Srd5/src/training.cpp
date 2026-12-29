@@ -253,6 +253,32 @@ TrainingChoiceGroup skill_group(std::string id, std::string label, unsigned coun
     return group;
 }
 
+// The order a Druid or a Cleric follows from its first level, whether taken at
+// creation or as a later class.
+TrainingChoiceGroup primal_order_options()
+{
+    return {
+        "class:druid:primal_order",
+        "Primal Order",
+        1,
+        {{"magician", "Magician",
+          "One extra Druid cantrip; add your Wisdom modifier (minimum +1) to Intelligence (Arcana or Nature) checks."},
+         {"warden", "Warden", "Training with Martial weapons and Medium armor."}},
+        TrainingChoiceControl::single_selection};
+}
+
+TrainingChoiceGroup divine_order_options()
+{
+    return {
+        std::string(divine_order),
+        "Divine Order",
+        1,
+        {{"protector", "Protector", "Training with Martial weapons and Heavy armor."},
+         {"thaumaturge", "Thaumaturge",
+          "One extra Cleric cantrip; add your Wisdom modifier (minimum +1) to Intelligence (Arcana or Religion) checks."}},
+        TrainingChoiceControl::single_selection};
+}
+
 // The choices a species makes at creation (SRD 5.2.1 pp. 84-86). Drow
 // (DROW-1), Darkvision and the spells DM-1 removed are not offered.
 std::vector<TrainingChoiceGroup> species_options(std::string_view race, std::string_view background,
@@ -466,25 +492,11 @@ std::vector<TrainingChoiceGroup> options(std::optional<CharacterClass> klass, st
     }
     if (klass == CharacterClass::druid)
     {
-        result.push_back(
-            {"class:druid:primal_order",
-             "Primal Order",
-             1,
-             {{"magician", "Magician",
-               "One extra Druid cantrip; add your Wisdom modifier (minimum +1) to Intelligence (Arcana or Nature) checks."},
-              {"warden", "Warden", "Training with Martial weapons and Medium armor."}},
-             TrainingChoiceControl::single_selection});
+        result.push_back(primal_order_options());
     }
     if (klass == CharacterClass::cleric)
     {
-        result.push_back(
-            {std::string(divine_order),
-             "Divine Order",
-             1,
-             {{"protector", "Protector", "Training with Martial weapons and Heavy armor."},
-              {"thaumaturge", "Thaumaturge",
-               "One extra Cleric cantrip; add your Wisdom modifier (minimum +1) to Intelligence (Arcana or Religion) checks."}},
-             TrainingChoiceControl::single_selection});
+        result.push_back(divine_order_options());
     }
     if (klass)
     {
@@ -654,25 +666,11 @@ std::vector<TrainingChoiceGroup> multiclass_options(CharacterClass klass,
     }
     if (klass == CharacterClass::druid)
     {
-        result.push_back(
-            {"class:druid:primal_order",
-             "Primal Order",
-             1,
-             {{"magician", "Magician",
-               "One extra Druid cantrip; add your Wisdom modifier (minimum +1) to Intelligence (Arcana or Nature) checks."},
-              {"warden", "Warden", "Training with Martial weapons and Medium armor."}},
-             TrainingChoiceControl::single_selection});
+        result.push_back(primal_order_options());
     }
     if (klass == CharacterClass::cleric)
     {
-        result.push_back(
-            {std::string(divine_order),
-             "Divine Order",
-             1,
-             {{"protector", "Protector", "Training with Martial weapons and Heavy armor."},
-              {"thaumaturge", "Thaumaturge",
-               "One extra Cleric cantrip; add your Wisdom modifier (minimum +1) to Intelligence (Arcana or Religion) checks."}},
-             TrainingChoiceControl::single_selection});
+        result.push_back(divine_order_options());
     }
     // A Rogue's Expertise: two skills it is proficient in, the new one too.
     if (klass == CharacterClass::rogue)
@@ -787,22 +785,38 @@ std::vector<FeatureGrant> without_training(std::span<const FeatureGrant> grants)
     return result;
 }
 
+namespace
+{
+// Whether a source other than `source` gave the grant.
+bool held_elsewhere(std::span<const FeatureGrant> grants, std::string_view id,
+                    std::string_view source)
+{
+    return std::ranges::any_of(grants,
+                               [&](const auto &g)
+                               {
+                                   return g.id == id && g.source_id != source;
+                               });
+}
+
+// Whether `source` can give Expertise in the skill: the skill is known, and no
+// other source, such as a training hall, has given its Expertise already.
+bool may_gain_expertise(std::span<const FeatureGrant> grants, std::string_view skill,
+                        std::string_view source)
+{
+    return has_grant(grants, "skill:" + std::string(skill)) &&
+           !held_elsewhere(grants, "expertise:" + std::string(skill), source);
+}
+} // namespace
+
 TrainingChoiceGroup scholar_options(std::span<const FeatureGrant> grants)
 {
     TrainingChoiceGroup group{"class:wizard:scholar", "Scholar Expertise", 1, {}};
     group.acquired_level = 2;
     for (const auto &skill : skills)
     {
-        // Expertise from another source, such as a training hall, is not offered twice.
-        const auto expertise_id = "expertise:" + std::string(skill.id);
-        const bool expert = std::any_of(grants.begin(), grants.end(),
-                                        [&](const auto &g)
-                                        {
-                                            return g.id == expertise_id && g.source_id != group.id;
-                                        });
         if ((skill.id == "arcana" || skill.id == "history" || skill.id == "investigation" ||
              skill.id == "medicine" || skill.id == "nature" || skill.id == "religion") &&
-            has_grant(grants, "skill:" + std::string(skill.id)) && !expert)
+            may_gain_expertise(grants, skill.id, group.id))
         {
             group.options.push_back({std::string(skill.id), std::string(skill.label), {}});
         }
@@ -818,13 +832,7 @@ TrainingChoiceGroup expertise_options(const ExpertisePick &pick,
     group.control = TrainingChoiceControl::checkboxes;
     for (const auto &skill : skills)
     {
-        const auto expertise_id = "expertise:" + std::string(skill.id);
-        const bool expert = std::any_of(grants.begin(), grants.end(),
-                                        [&](const auto &g)
-                                        {
-                                            return g.id == expertise_id && g.source_id != group.id;
-                                        });
-        if (has_grant(grants, "skill:" + std::string(skill.id)) && !expert)
+        if (may_gain_expertise(grants, skill.id, group.id))
         {
             group.options.push_back({std::string(skill.id), std::string(skill.label), {}});
         }
@@ -1271,16 +1279,10 @@ TrainingChoiceGroup primal_knowledge_options(std::span<const FeatureGrant> grant
     group.acquired_level = 3;
     for (const auto &skill : skills)
     {
-        const auto id = "skill:" + std::string(skill.id);
-        const bool held = std::any_of(grants.begin(), grants.end(),
-                                      [&](const auto &g)
-                                      {
-                                          return g.id == id && g.source_id != group.id;
-                                      });
         if ((skill.id == "animal_handling" || skill.id == "athletics" ||
              skill.id == "intimidation" || skill.id == "nature" || skill.id == "perception" ||
              skill.id == "survival") &&
-            !held)
+            !held_elsewhere(grants, "skill:" + std::string(skill.id), group.id))
         {
             group.options.push_back({std::string(skill.id), std::string(skill.label), {}});
         }
@@ -1419,6 +1421,19 @@ void record_pick(TrainingChoices &choices, const FeatureGrant &grant,
     picks.push_back(grant.id.substr(prefix.size()));
 }
 
+// Records one of the Skilled feat's three proficiencies, which keeps its whole
+// prefixed id.
+void record_skilled_pick(TrainingChoices &choices, const FeatureGrant &grant,
+                         std::span<const FeatureGrant> grants)
+{
+    auto &picks = choices[grant.source_id];
+    require(picks.size() < 3 && std::ranges::find(picks, grant.id) == picks.end());
+    // A proficiency already held from any other source is not offered, so
+    // asserting it here is an invalid save rather than a second grant.
+    require(!held_elsewhere(grants, grant.id, grant.source_id));
+    picks.push_back(grant.id);
+}
+
 TrainingChoices training_choices(std::span<const FeatureGrant> grants,
                                  const ClassHistory &history, std::string_view race,
                                  std::string_view background)
@@ -1497,18 +1512,7 @@ TrainingChoices training_choices(std::span<const FeatureGrant> grants,
             if (grant.source_id == skilled)
             {
                 require(grant.level == skilled_feat_level(grants) && grant.choices.empty());
-                auto &selected = choices[grant.source_id];
-                require(selected.size() < 3 &&
-                        std::find(selected.begin(), selected.end(), grant.id) == selected.end());
-                // A proficiency already held from any other source is not offered,
-                // so asserting it here is an invalid save rather than a second grant.
-                require(std::none_of(grants.begin(), grants.end(),
-                                     [&](const auto &other)
-                                     {
-                                         return other.id == grant.id &&
-                                                other.source_id != grant.source_id;
-                                     }));
-                selected.push_back(grant.id);
+                record_skilled_pick(choices, grant, grants);
                 continue;
             }
             // A training hall teaches one skill or Expertise per level
@@ -1629,16 +1633,7 @@ TrainingChoices training_choices(std::span<const FeatureGrant> grants,
                         grant.level >= history.reached(CharacterClass::warlock, 2) &&
                         grant.choices.empty() && grant.id.starts_with("skill:") &&
                         has_grant(grants, lessons_skilled));
-                auto &selected = choices[grant.source_id];
-                require(selected.size() < 3 &&
-                        std::find(selected.begin(), selected.end(), grant.id) == selected.end());
-                require(std::none_of(grants.begin(), grants.end(),
-                                     [&](const auto &other)
-                                     {
-                                         return other.id == grant.id &&
-                                                other.source_id != grant.source_id;
-                                     }));
-                selected.push_back(grant.id);
+                record_skilled_pick(choices, grant, grants);
                 continue;
             }
             // The level-1 invocation, swapped on gaining a later level for

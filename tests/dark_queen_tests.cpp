@@ -1,6 +1,7 @@
 #include "combat_session_impl.h"
 #include "dark_queen_progression.h"
 #include "dark_queen_rules.h"
+#include "death_knights_rules.h"
 #include "opengold/dice.h"
 #include "installed_games.h"
 #include "line_walk.h"
@@ -278,8 +279,10 @@ void native_progression_and_spells_use_dark_queen_rules()
           "High cleric spells require their native Wisdom");
     ClassLevels ranger{};
     ranger[4] = 12;
-    check(dark_queen_caster_level(ranger, SpellClass::magic_user, 0, 3) == 4 &&
-              dark_queen_caster_level(ranger, SpellClass::druid, 0, 3) == 5,
+    check(krynn_caster_level(ranger, SpellClass::magic_user, 0, 3,
+                             GoldBoxGame::dark_queen_of_krynn) == 4 &&
+              krynn_caster_level(ranger, SpellClass::druid, 0, 3,
+                                 GoldBoxGame::dark_queen_of_krynn) == 5,
           "Ranger mage and druid spells use their distinct native caster levels");
     for (int own = 1; own <= 137; ++own)
     {

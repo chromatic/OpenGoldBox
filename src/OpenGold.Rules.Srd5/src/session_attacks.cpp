@@ -79,6 +79,14 @@ int Session::resolved_damage(Actor &target, detail::DamageType type, int amount,
     return result.total;
 }
 
+void Session::log_damage(const Actor &target, int amount, detail::DamageType type)
+{
+    const auto name = std::string(detail::damage_name(type));
+    log(target.source.name + " takes " + std::to_string(amount) + " " + name + " damage.",
+        {"{name} takes {damage} {type} damage.",
+         {{"name", target.source.name}, {"damage", std::to_string(amount)}, {"type", name, true}}});
+}
+
 void Session::damage(Actor &target, int amount, bool critical)
 {
     if (!amount || target.life.dead || absent(target) ||
@@ -2060,7 +2068,8 @@ bool Session::attack(Actor &a, Actor &target, AttackRange range,
     // A Specter's Life Drain: the damage taken lowers the Hit Point maximum.
     if (hit && !ranged && !spell && def(a).life_drain_attack)
     {
-        lower_hit_point_maximum(a, target, hit_points_before - target.life.hp);
+        lower_hit_point_maximum(a, target, hit_points_before - target.life.hp,
+                                detail::EffectKind::life_drained);
     }
     // A Mummy's Rotting Fist curses the creature it hits.
     if (hit && !ranged && !spell && def(a).rotting_curse && !target.life.dead &&
@@ -2163,12 +2172,7 @@ bool Session::attack(Actor &a, Actor &target, AttackRange range,
         const int extra_roll = dice(added, critical_hit(a, target, natural));
         const int extra = resolved_damage(
             target, type, std::max(0, extra_roll - cut_damage(a, target, extra_roll, type)));
-        const auto name = std::string(detail::damage_name(type));
-        log(target.source.name + " takes " + std::to_string(extra) + " " + name + " damage.",
-            {"{name} takes {damage} {type} damage.",
-             {{"name", target.source.name},
-              {"damage", std::to_string(extra)},
-              {"type", name, true}}});
+        log_damage(target, extra, type);
         damage(target, extra, false);
     }
     // A Gnoll rampages after damaging a creature that was already Bloodied.
@@ -3149,14 +3153,7 @@ int Session::weapon_hit_chance(const Actor &a, const Actor &target, AttackRange 
 
 int Session::magic_weapon_bonus(const Actor &a) const
 {
-    for (const auto &effect : a.effects.active)
-    {
-        if (effect.kind == detail::EffectKind::magic_weapon)
-        {
-            return effect.dc;
-        }
-    }
-    return 0;
+    return detail::effect_dc(a.effects, detail::EffectKind::magic_weapon);
 }
 
 bool Session::strikes_duplicate(const Actor &attacker, Actor &target)

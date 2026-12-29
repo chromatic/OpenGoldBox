@@ -562,6 +562,10 @@ class Session final : public CombatSession
     // The save in progress avoids or ends Poisoned (Dwarven Resilience).
     bool against_poisoned_{};
     [[nodiscard]] const ReactionAnswer *answer_of(EntityId target, Asked asked) const;
+    // Whether the creature answered the question with `verb`. The answer then
+    // becomes `spent`, so a later one in the same command does not use it again.
+    bool spend_answer(const Actor &target, Asked asked, std::string_view verb,
+                      std::string_view spent);
     [[nodiscard]] bool can_shield(const Actor &target) const;
     [[nodiscard]] bool can_deflect(const Actor &target, bool deflectable) const;
     [[nodiscard]] bool can_dodge(const Actor &target) const;
@@ -1115,6 +1119,17 @@ class Session final : public CombatSession
                              std::span<const EntityId> targets);
     void apply_rider(const detail::SpellDef &spell, std::string_view verb, Actor &a, Actor &target,
                      int dc);
+    // Animal Shapes and Polymorph: the target takes the Beast form `verb` names,
+    // in place of any it had, with its Hit Points as Temporary Hit Points.
+    void take_beast_shape(const Actor &caster, Actor &target, std::string_view verb,
+                          const std::string &spell_id, detail::EffectKind kind);
+    // Reports a spell taking hold: "{name} gains Bless."
+    void log_spell_gained(const Actor &target, std::string_view spell);
+    // Gives a lasting benefit, ending an earlier one of the same kind.
+    void renew_spell_benefit(const Actor &caster, Actor &target, const detail::SpellDef &spell,
+                             detail::EffectKind kind);
+    // Moves each creature a wall rose on to the nearest free square.
+    void push_aside(const std::vector<Cell> &wall);
     // Command's Approach and Flee: the commanded creature only moves toward or
     // away from the caster, then ends its turn.
     void obey_command(std::vector<Command> &commands, const Actor &a) const;
@@ -1144,6 +1159,11 @@ class Session final : public CombatSession
     // `origin` is the caster's square, from which cones and cubes extend.
     [[nodiscard]] std::vector<Cell> area_cells(const detail::SpellDef &spell, std::string_view verb,
                                                Cell origin, Cell center) const;
+    // The area's squares as area_cells gives them, its center first: a drifting
+    // or lasting zone is found by its first square.
+    [[nodiscard]] std::vector<Cell> cells_from_center(const Actor &caster,
+                                                      const detail::SpellDef &spell,
+                                                      std::string_view verb, Cell center) const;
     // The area's squares on an open field, before walls block any of them.
     [[nodiscard]] std::vector<Cell> area_shape(const detail::SpellDef &spell, std::string_view verb,
                                                Cell origin, Cell center) const;
@@ -1161,6 +1181,8 @@ class Session final : public CombatSession
         return const_cast<Zone *>(std::as_const(*this).zone_of(caster, kind));
     }
 
+    // The living enemy nearest `a`, or null; it belongs to actors_.
+    [[nodiscard]] const Actor *nearest_foe(const Actor &a) const;
     [[nodiscard]] Cell default_area_center(const Actor &caster,
                                            const detail::SpellDef &spell) const;
     void aim_area(const Command &command);
@@ -1367,6 +1389,8 @@ class Session final : public CombatSession
     void ward_nature();
     // Conjure Fey: Frightened of the caster until the start of its next turn.
     void fey_frighten(Actor &caster, Actor &target);
+    // Whether nothing can charm the creature; says so when it cannot be.
+    bool shrugs_off_charm(const Actor &target);
     // Enthralling Panache (SRD Pirate): a Wisdom save or Charmed by the pirate
     // until the start of its next turn.
     void enthrall(Actor &pirate, Actor &target);
@@ -1725,7 +1749,8 @@ class Session final : public CombatSession
     // would catch, none when it would catch one of its allies.
     [[nodiscard]] int repulsion_catches(const Actor &dragon, Cell toward) const;
     void repulsion_breath(Actor &dragon, Cell toward);
-    void lower_hit_point_maximum(const Actor &drainer, Actor &target, int amount);
+    void lower_hit_point_maximum(const Actor &drainer, Actor &target, int amount,
+                                 detail::EffectKind kind);
     void shed_immune_conditions();
     void recharge_gaze(Actor &a);
     void recharge_innate(Actor &a);
@@ -1831,6 +1856,8 @@ class Session final : public CombatSession
     // The living casters bonded to `target` by Warding Bond within 60 feet.
     [[nodiscard]] std::vector<EntityId> bonds_on(const Actor &target) const;
     void damage(Actor &target, int amount, bool critical = false);
+    // Reports the damage a creature is about to take: "{name} takes 7 Fire damage."
+    void log_damage(const Actor &target, int amount, detail::DamageType type);
     int heal(Actor &target, int amount); // Returns the Hit Points restored.
     void resolve_smite(Actor &a, std::string_view verb);
     [[nodiscard]] int armor_class(const Actor &target) const;

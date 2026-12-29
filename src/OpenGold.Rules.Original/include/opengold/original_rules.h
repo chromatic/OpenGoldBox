@@ -473,6 +473,9 @@ struct StartingAgeDice
 [[nodiscard]] std::vector<int>
 constitution_hit_point_adjustments(Profession profession, int constitution,
                                    GoldBoxGame game = GoldBoxGame::pool_of_radiance);
+// Hit Points and a Constitution bonus shared among a character's classes, 1
+// when a negative bonus would leave too little.
+[[nodiscard]] int divided_among_classes(int total, int bonus, int class_count);
 
 // How many points better (or, below zero, worse) Dexterity makes Armor Class.
 // It is lost against an attack from behind.

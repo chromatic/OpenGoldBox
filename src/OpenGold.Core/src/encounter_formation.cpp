@@ -14,7 +14,6 @@ namespace opengold::por
 {
 namespace
 {
-using combat_geometry::squares_of;
 using rules::Cell;
 
 // Each side is laid out on an 11 by 6 grid over one exploration square. Grid

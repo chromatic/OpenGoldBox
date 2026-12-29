@@ -134,17 +134,6 @@ template <class Visit> void each_class(const ClassLevels &levels, const Visit &v
                                                   }));
 }
 
-// A total and a Constitution bonus divided among the classes, 1 when a
-// negative bonus would leave too little.
-[[nodiscard]] int divided(int total, int bonus, int classes)
-{
-    if (bonus < 0 && total <= -bonus + classes)
-    {
-        return 1;
-    }
-    return (total + bonus) / classes;
-}
-
 // The Constitution bonus Pool of Radiance's and Curse's limits add once
 // (ConHpBonus): Pool of Radiance's each class's table bonus, a single
 // fighter's 1 more at 17 and 2 at 18; Curse's for each class below its Hit
@@ -470,15 +459,16 @@ int modify_hit_point_minimum(const ModifiedCharacter &character, int constitutio
                        dice += level + (slot == C::ranger || slot == C::monk ? 1 : 0);
                        bonus += champions_constitution(slot, constitution);
                    });
-        return divided(dice, bonus, class_count(character.levels));
+        return divided_among_classes(dice, bonus, class_count(character.levels));
     }
     if (hit_point_rules(game) == HitPointRules::darkness)
     {
         return darkness_minimum(character, constitution, game);
     }
     const bool monks = hit_point_rules(game) != HitPointRules::secret;
-    return divided(levels_counted(character.levels, monks),
-                   level_bonus(character, constitution, game), class_count(character.levels));
+    return divided_among_classes(levels_counted(character.levels, monks),
+                                 level_bonus(character, constitution, game),
+                                 class_count(character.levels));
 }
 
 int modify_hit_point_maximum(const ModifiedCharacter &character, int constitution, GoldBoxGame game)
@@ -502,8 +492,8 @@ int modify_hit_point_maximum(const ModifiedCharacter &character, int constitutio
                        const int count = level + ((slot == C::ranger || slot == C::monk) ? 1 : 0);
                        dice += hit_die_sides[at(slot)] * count;
                    });
-        return divided(dice, level_bonus(character, constitution, game),
-                       class_count(character.levels));
+        return divided_among_classes(dice, level_bonus(character, constitution, game),
+                                     class_count(character.levels));
     }
     case HitPointRules::curse:
     case HitPointRules::secret:
