@@ -169,7 +169,11 @@ func run_checks() -> void:
             require(not current_scene.get_node("%Log").get_parsed_text().contains("Hero -> Troll"), "No automatic weapon switch")
             require(current_scene.selected_character_cell() == Vector2i(1, 1), "Out-of-range clicks leave the fighter in place")
             await click(Vector2i(2, 1))
-            require(current_scene.selected_character_cell() == Vector2i(2, 1), "A failed attack leaves movement available: " + prompt())
+            require(current_scene.selected_character_cell() == Vector2i(1, 1)
+                and current_scene.battlefield_visuals()["movement_route"] == [Vector2i(1, 1), Vector2i(2, 1)],
+                "A failed attack leaves the fighter free to preview a route: " + prompt())
+            await key(KEY_M)
+            require(current_scene.selected_character_cell() == Vector2i(2, 1), "Move confirms the route after a failed attack: " + prompt())
             await load_fixture("readied-bow")
             await click(Vector2i(4, 2)) # The lower square of a two-square monster.
             require(current_scene.selected_character_cell() == Vector2i(1, 1), "The archer shoots from the current square")

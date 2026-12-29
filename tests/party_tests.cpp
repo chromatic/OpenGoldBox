@@ -1829,6 +1829,11 @@ class InvalidInitialSession final : public CombatSession
         return {};
     }
 
+    std::vector<Cell> movement_path(EntityId, Cell) const override
+    {
+        return {};
+    }
+
     bool submit(const Command &) override
     {
         return false;

@@ -84,16 +84,29 @@ func run_checks() -> void:
     root.size = Vector2i(1920, 1080)
     for frame in range(4): await process_frame
     var canvas: Control = combat.get_node("BattlefieldScroll/Canvas")
-    var tile: float = canvas.custom_minimum_size.x / 6.0
+    var tile: float = combat.cell_pixels()
+    combat.set_process(true)
+    var movement_log: Label = combat.get_node("%LogHeader")
     for cell in [Vector2i(2, 1), Vector2i(3, 1)]:
+        var origin: Vector2i = combat.selected_character_cell()
         for pressed in [true, false]:
             var click := InputEventMouseButton.new()
             click.button_index = MOUSE_BUTTON_LEFT; click.pressed = pressed
             click.position = canvas.get_global_transform_with_canvas() * ((Vector2(cell) + Vector2(0.5, 0.5)) * tile)
             root.push_input(click, true)
         for frame in range(4): await process_frame
-        require(combat.selected_character_cell() == cell, "Actual mouse input stops on the downed enemy, then steps to a free square")
-    require(combat.get_node("%LogHeader").text.contains("Move 10 ft | Action ready"), "UI reports twenty feet spent and preserves the Action")
+        require(combat.selected_character_cell() == origin,
+            "Selecting a route does not move the actor")
+        require(not combat.get_node("%ConfirmMove").disabled,
+            "Move is available for the route from %s to %s: %s" % [origin, cell, combat.get_node("Prompt").text])
+        key(KEY_M)
+        var remaining := "Move %d ft | Action ready" % (25 - cell.x * 5)
+        for frame in range(60):
+            await process_frame
+            if remaining in movement_log.text:
+                break
+        require(combat.selected_character_cell() == cell and remaining in movement_log.text,
+            "Confirmed movement reaches the square, spends movement, and preserves the Action")
     restore_files()
     print("Opportunity view checks passed: remaining movement, pending reaction, save/load, unconscious transit")
     quit(0)

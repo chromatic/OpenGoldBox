@@ -9844,6 +9844,13 @@ std::vector<rules::MovePreview> Session::move_previews() const
     return moves;
 }
 
+std::vector<Cell> Session::movement_path(EntityId id, Cell destination) const
+{
+    const auto *actor = find(id);
+    return actor ? grid_for(*actor).reachable(actor->half_moves).path_to(destination)
+                 : std::vector<Cell>{};
+}
+
 std::vector<Cell> Session::movement_reach(EntityId id) const
 {
     std::vector<Cell> cells;
@@ -9947,8 +9954,7 @@ bool Session::submit(const rules::Command &command)
                 MoveOrigin{actor.cell, actor.half_moves, actor.direction, actor.facing_left};
         }
         // Step by step along the cheapest path, which free attacks and guards may cut short.
-        for (const auto cell :
-             grid_for(actor).reachable(actor.half_moves).path_to(command.destination))
+        for (const auto cell : movement_path(actor.id, command.destination))
         {
             if (!actor.able() || actor.half_moves <= 0)
             {

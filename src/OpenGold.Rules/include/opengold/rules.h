@@ -1623,6 +1623,10 @@ class CombatSession
     // does not roll dice or predict interruptions such as opportunity attacks.
     [[nodiscard]] virtual std::vector<MovePreview> move_previews() const = 0;
 
+    // The squares traversed for a legal move, before reactions or other interruptions.
+    [[nodiscard]] virtual std::vector<Cell> movement_path(EntityId actor,
+                                                          Cell destination) const = 0;
+
     // Project an offered area action without starting a cast or moving its cursor.
     // No value means this square is not a legal aim.
     [[nodiscard]] virtual std::optional<std::vector<Cell>> preview_area(const Command &, Cell) const

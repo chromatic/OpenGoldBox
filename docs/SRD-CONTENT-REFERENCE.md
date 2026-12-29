@@ -3144,7 +3144,7 @@ OpenGoldBox follows it, with the layout the user approved on 2026-10-09:
   control** stands where End turn does and the prompt says so; Take control
   or Space returns every member to the player. The highlight follows the
   member acting. Each Quick member's card carries a gold QUICK tag.
-- **Quick magic** (Off unless switched on with M, as the original's Magic
+- **Quick magic** (Off unless switched on with M during Quick turns, as the original's Magic
   appears to start) decides whether the computer casts spells, cantrips
   included, for Quick members; the button shows while the computer plays,
   where Flee stands, and M works on any turn.

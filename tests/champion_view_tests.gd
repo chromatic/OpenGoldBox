@@ -88,7 +88,10 @@ func run_checks() -> void:
                 event.button_index = MOUSE_BUTTON_LEFT; event.position = point; event.global_position = point; event.pressed = down
                 root.push_input(event, true)
             await settle()
-            require("10" in hint.text, "Clicking a legal battlefield destination spends free movement")
+            require("15" in hint.text and not current_scene.get_node("%ConfirmMove").disabled,
+                "Clicking a legal destination previews free movement without spending it")
+            await key(root, KEY_M)
+            require("10" in hint.text, "Confirming the destination spends five feet of free movement")
             await load_fixture()
             finish.grab_focus(); await key(root, KEY_SPACE)
             require(finish.text == tr("End turn"), "Finish supports standard keyboard activation")

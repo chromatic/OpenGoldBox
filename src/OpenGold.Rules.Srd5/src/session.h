@@ -285,6 +285,7 @@ class Session final : public CombatSession
         return projectile_cues_;
     }
     [[nodiscard]] std::vector<MovePreview> move_previews() const override;
+    [[nodiscard]] std::vector<Cell> movement_path(EntityId id, Cell destination) const override;
     [[nodiscard]] std::optional<std::vector<Cell>> preview_area(const Command &command,
                                                                 Cell center) const override;
     bool submit(const Command &command) override;

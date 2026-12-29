@@ -115,6 +115,15 @@ func has_move_dot(image: Image, combat: Node, cell: Vector2i) -> bool:
     return center.g > 0.7 and center.b < 0.35
 
 
+func has_route_green(image: Image, viewport_point: Vector2) -> bool:
+    var point := Vector2i(root.get_final_transform() * viewport_point)
+    for offset in [Vector2i.ZERO, Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+        var color := image.get_pixelv(point + offset)
+        if color.g > 0.60 and color.r < 0.30:
+            return true
+    return false
+
+
 func shows_moves(image: Image, combat: Node) -> bool:
     return has_move_dot(image, combat, Vector2i(8, 5)) and not has_move_dot(image, combat, Vector2i(9, 5))
 
@@ -604,10 +613,41 @@ func check_demo() -> void:
     transit_scroll.scroll_vertical = int(destination.y - transit_scroll.size.y / 2)
     for frame in range(4):
         await process_frame
+    var initial_cell: Vector2i = combat.selected_character_cell()
     click.position = canvas.get_global_transform_with_canvas() * destination
+    click.pressed = true
     root.push_input(click, true)
-    require(combat.selected_character_cell() == Vector2i(4, 5),
-        "Clicking a free square moves the active character through two allied spaces")
+    click.pressed = false
+    root.push_input(click, true)
+    var route: Array = combat.battlefield_visuals()["movement_route"]
+    var move: Button = combat.get_node("%ConfirmMove")
+    require(route == [initial_cell, Vector2i(6, 5), Vector2i(5, 5), Vector2i(4, 5)] and
+        combat.selected_character_cell() == initial_cell and move.visible and not move.disabled and
+        combat.get_node("StatusStack/Turn").text.contains("Move %d ft" % initial_movement),
+        "Clicking shows all three steps and preserves position and movement until confirmation")
+    var green_route := func(image: Image) -> bool:
+        var middle := board_point(combat, Vector2i(5, 5), Vector2(0.0, 0.5))
+        var inset := canvas.get_theme_constant("combat_tile_inset", "OpenGoldMetrics")
+        var border := board_point(combat, Vector2i(4, 5), Vector2(0.5, inset / float(combat.cell_pixels())))
+        return has_route_green(image, middle) and has_route_green(image, border)
+    var painted_route := await drawn_when(green_route)
+    require(green_route.call(painted_route), "The path and destination border render green")
+    var confirm := InputEventKey.new()
+    confirm.keycode = KEY_M
+    confirm.pressed = true
+    root.push_input(confirm)
+    var visited := [initial_cell]
+    for frame in range(90):
+        for actor: Dictionary in combat.battlefield_visuals()["actors"]:
+            if actor["id"] == combat.selected_character_id() and actor["cell"] != visited.back():
+                visited.append(actor["cell"])
+        if combat.get_node("StatusStack/Turn").text.contains("Move %d ft" % (initial_movement - 15)):
+            break
+        await process_frame
+    require(visited == route and combat.selected_character_cell() == Vector2i(4, 5) and
+        combat.battlefield_visuals()["movement_route"].is_empty() and move.disabled and
+        combat.get_node("%QuickMagic").text.ends_with("Off"),
+        "M plays all visible steps through the two allies and leaves Quick Magic off: %s" % [visited])
     require(combat.get_node("StatusStack/Turn").text.contains("Move %d ft" % (initial_movement - 15)) and combat.get_node("StatusStack/Turn").text.contains("Action spent"),
         "Transit costs fifteen feet and preserves the spent Disengage action")
     root.push_input(active_key)

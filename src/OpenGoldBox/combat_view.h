@@ -268,7 +268,7 @@ class CombatView : public godot::Control
     bool projectile_defeat_pending_{};
     void advance_projectiles();
 
-    struct AiMovement
+    struct MovementPlayback
     {
         opengold::rules::Command command;
         opengold::rules::Snapshot before, visible;
@@ -277,8 +277,8 @@ class CombatView : public godot::Control
         double interval{}, remaining{};
     };
 
-    std::optional<AiMovement> ai_movement_;
-    void advance_ai_movement(double delta);
+    std::optional<MovementPlayback> movement_playback_;
+    void advance_movement(double delta);
     [[nodiscard]] bool presenting_action() const;
     // Sounds each shot, and poses whoever fires it, as it leaves the bow.
     void release_shots();
@@ -381,6 +381,9 @@ class CombatView : public godot::Control
     // (sheet_requested), which a fight shows to read only.
     void view_selected_member();
     void move_selected(opengold::rules::Cell direction);
+    void preview_move(opengold::rules::Cell destination);
+    void confirm_move();
+    std::vector<opengold::rules::Cell> movement_route_;
     void use_cunning_action();
     void cunning_selected(std::int64_t);
     void open_cast();

@@ -545,6 +545,14 @@ tooltip_text = "Return control of the party to the player."
 text = "Take control"
 metadata/key_hint = "Space"
 
+[node name="ConfirmMove" type="Button" parent="CommandScroll/Rows/TurnCommands"]
+unique_name_in_owner = true
+visible = false
+disabled = true
+custom_minimum_size = Vector2(130, 36)
+text = "Move"
+metadata/key_hint = "M"
+
 [node name="Quick" type="Button" parent="CommandScroll/Rows/TurnCommands"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(130, 36)

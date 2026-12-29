@@ -2110,7 +2110,8 @@ None of these work with Ctrl held.
 | Enter | Continue past the encounter text; otherwise end the turn. |
 | Q | Put the selected member on Quick. |
 | Shift+Q | Put the whole party on Quick (the computer fights for it). |
-| M | Turn Quick magic on or off: whether members on Quick cast spells. |
+| Left click on a reachable square | Preview the route and outline the selected destination in green. |
+| M | Confirm the selected route on a manual turn. During a Quick turn, toggle whether characters on Quick cast spells. |
 | V | View: open the selected member's character sheet, to read only, as the **View** button does. The fight waits; Escape or Close returns to it. |
 | Space, while the computer fights for a member | Take back control of the party. |
 | Alt+X, with `--sting`, on a member's turn | "The Gods intervene!": every enemy drops dead ([`--sting`](#docs-configuration)). |
@@ -2201,8 +2202,6 @@ items.
 <a id="docs-keyboard-known-gaps"></a>
 ### Known gaps
 
-- M opens the Cast menu while exploring but turns Quick magic on or off in
-  combat.
 - In exploration, Ctrl+L and Ctrl+C look and camp too, since the keys ignore
   modifiers.
 - The combat footer does not mention Q and M until the screen first refreshes.

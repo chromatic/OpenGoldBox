@@ -122,6 +122,15 @@ func _draw() -> void:
             draw_rect(rect if kind in ["downed_monster", "silence", "moonbeam", "obscured", "circle", "spirits",
                     "wall"] \
                 else _cell_rect(cell, tile, inset), _palette(color_name))
+    var route: Array = data["movement_route"]
+    if not route.is_empty():
+        var green := _palette("combat_move_attack")
+        var stroke := _metric("combat_selected_border_width")
+        for step in range(1, route.size()):
+            var from := _cell_rect(route[step - 1], tile).get_center()
+            var to := _cell_rect(route[step], tile).get_center()
+            draw_line(from, to, green, stroke)
+        draw_rect(_cell_rect(route.back(), tile, inset), green, false, stroke)
     var font := get_theme_default_font()
     var marker_size := int(_metric("combat_marker_font_size"))
     var advance := _metric("combat_marker_digit_advance")

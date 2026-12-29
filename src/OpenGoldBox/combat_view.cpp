@@ -726,7 +726,7 @@ bool CombatView::quick_key(Key key, bool shift)
         }
         return true;
     }
-    if (key == Key::KEY_M)
+    if (key == Key::KEY_M && !shift && quick_turn(state))
     {
         toggle_quick_magic();
         return true;
@@ -1059,6 +1059,8 @@ void CombatView::_ready()
         .connect("pressed", presentation::guarded(this, &CombatView::immediate).bind("guard"));
     required_node<Button>(*this, "%Delay")
         .connect("pressed", presentation::guarded(this, &CombatView::immediate).bind("delay"));
+    required_node<Button>(*this, "%ConfirmMove")
+        .connect("pressed", presentation::guarded(this, &CombatView::confirm_move));
     required_node<Button>(*this, "%UseCunningAction")
         .connect("pressed", presentation::guarded(this, &CombatView::use_cunning_action));
     required_node<OptionButton>(*this, "%CunningAction")
@@ -1474,7 +1476,7 @@ void CombatView::sync_art(const settings::Settings &settings, bool preserve_effe
         downed_seconds_.clear();
         action_seconds_.clear();
         missile_flights_.clear();
-        ai_movement_.reset();
+        movement_playback_.reset();
         before_projectile_impact_.reset();
         projectile_defeat_pending_ = false;
         spell_casts_.clear();
@@ -1971,7 +1973,7 @@ std::optional<rules::CombatantView> CombatView::inventory_state(rules::EntityId 
 
 std::vector<Command> CombatView::inventory_commands(rules::EntityId member) const
 {
-    if (ai_movement_ || before_projectile_impact_ || !demo_ || !demo_->has_combat() ||
+    if (movement_playback_ || before_projectile_impact_ || !demo_ || !demo_->has_combat() ||
         member != demo_.snapshot().actor || quick_turn(demo_.snapshot()))
     {
         return {};
@@ -2027,7 +2029,7 @@ String CombatView::gear_refusal(rules::EntityId member, std::uint64_t inventory_
     {
         return i18n::text(N_("Take control of the party to change equipment."));
     }
-    if (ai_movement_ || before_projectile_impact_ || state.reaction_pending ||
+    if (movement_playback_ || before_projectile_impact_ || state.reaction_pending ||
         state.free_movement || state.area_targeting || state.spell_targeting ||
         state.effect_targeting)
     {
@@ -2629,6 +2631,44 @@ void CombatView::select_party(EntityId id)
     refresh();
 }
 
+void CombatView::preview_move(Cell destination)
+{
+    const auto &state = demo_.snapshot();
+    const auto actor = std::ranges::find(state.combatants, state.actor, &CombatantView::id);
+    movement_route_ = demo_->combat().movement_path(state.actor, destination);
+    if (actor != state.combatants.end() && !movement_route_.empty())
+    {
+        movement_route_.insert(movement_route_.begin(), actor->cell);
+        error_.clear();
+    }
+    required_node<Button>(*this, "%ConfirmMove").set_disabled(movement_route_.empty());
+    required_node<Control>(*this, "BattlefieldScroll/Canvas").queue_redraw();
+}
+
+void CombatView::confirm_move()
+{
+    if (movement_route_.empty() || presenting_action())
+    {
+        return;
+    }
+    const auto &commands = demo_.legal_commands();
+    const auto move = std::ranges::find_if(commands,
+                                           [&](const Command &command)
+                                           {
+                                               return command.verb == "move" &&
+                                                      command.actor == selected_ &&
+                                                      command.destination == movement_route_.back();
+                                           });
+    if (move != commands.end())
+    {
+        act(*move);
+    }
+    else
+    {
+        refresh();
+    }
+}
+
 void CombatView::move_selected(Cell direction)
 {
     if (!demo_ || !demo_->has_combat())
@@ -3147,9 +3187,9 @@ bool CombatView::MissileFlight::reached_target() const
 
 const Snapshot &CombatView::visible_combat() const
 {
-    if (ai_movement_)
+    if (movement_playback_)
     {
-        return ai_movement_->visible;
+        return movement_playback_->visible;
     }
     return before_projectile_impact_ ? *before_projectile_impact_ : demo_.snapshot();
 }
@@ -3521,12 +3561,12 @@ void CombatView::continue_battle_input(const Ref<InputEvent> &event)
 
 bool CombatView::presenting_action() const
 {
-    return ai_movement_ || before_projectile_impact_ || showing_spell_resolution();
+    return movement_playback_ || before_projectile_impact_ || showing_spell_resolution();
 }
 
 bool CombatView::battle_feedback_pending() const
 {
-    return ai_movement_ || !missile_flights_.empty() || !spell_casts_.empty() ||
+    return movement_playback_ || !missile_flights_.empty() || !spell_casts_.empty() ||
            !skull_seconds_.empty() || !downed_seconds_.empty();
 }
 
@@ -3578,23 +3618,26 @@ void CombatView::act(Command command)
             // Answering a Reaction can resume a different actor's move.
             const auto *walker =
                 steps.empty() ? nullptr : combatant_of(before, steps.front().actor);
-            if (walker &&
-                (walker->side == rules::Side::opposition || flee_mode_ || is_quick(walker->id)) &&
-                ai_movement_interval_ > 0 &&
+            const bool computer = walker && (walker->side == rules::Side::opposition ||
+                                             flee_mode_ || is_quick(walker->id));
+            const auto interval = computer ? ai_movement_interval_ : 0.15;
+            movement_route_.clear();
+            required_node<Button>(*this, "%ConfirmMove").set_disabled(true);
+            if (walker && (computer || steps.size() > 1) && interval > 0 &&
                 !(checking_ || party_check_ || defeat_check_ || expedition_check_))
             {
-                ai_movement_.emplace(AiMovement{std::move(command),
-                                                before,
-                                                std::move(before),
-                                                {steps.begin(), steps.end()},
-                                                0,
-                                                ai_movement_interval_,
-                                                0});
+                movement_playback_.emplace(MovementPlayback{std::move(command),
+                                                            before,
+                                                            std::move(before),
+                                                            {steps.begin(), steps.end()},
+                                                            0,
+                                                            interval,
+                                                            0});
                 if (effect_sound_)
                 {
                     play_effect(*effect_sound_, 10);
                 }
-                advance_ai_movement(0);
+                advance_movement(0);
                 return;
             }
             present_action(command, before);
@@ -3758,9 +3801,9 @@ void CombatView::present_action(const Command &command, const Snapshot &before,
     refresh();
 }
 
-void CombatView::advance_ai_movement(double delta)
+void CombatView::advance_movement(double delta)
 {
-    auto &walk = *ai_movement_;
+    auto &walk = *movement_playback_;
     walk.remaining -= delta;
     if (walk.remaining > 0.000001)
     {
@@ -3769,7 +3812,7 @@ void CombatView::advance_ai_movement(double delta)
     if (walk.next == walk.steps.size())
     {
         auto completed = std::move(walk);
-        ai_movement_.reset();
+        movement_playback_.reset();
         present_action(completed.command, completed.before, &completed.visible);
         return;
     }
@@ -4064,6 +4107,13 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
         {
             return;
         }
+        if (key->get_keycode() == Key::KEY_M && !key->is_meta_pressed() &&
+            !key->is_shift_pressed() && !movement_route_.empty())
+        {
+            confirm_move();
+            get_viewport()->set_input_as_handled();
+            return;
+        }
         if (!key->is_meta_pressed() && (quick_key(key->get_keycode(), key->is_shift_pressed()) ||
                                         command_key(key->get_keycode(), key->is_shift_pressed())))
         {
@@ -4123,6 +4173,12 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
         {
             mode_ = "move";
             inventory_target_.reset();
+            refresh();
+            get_viewport()->set_input_as_handled();
+            return;
+        }
+        if (key->get_keycode() == Key::KEY_ESCAPE && !movement_route_.empty())
+        {
             refresh();
             get_viewport()->set_input_as_handled();
             return;
@@ -4493,7 +4549,17 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
                  (c.verb == "aim" && !c.target)) &&
                 c.destination == cell)
             {
-                act(c);
+                if (c.verb == "move")
+                {
+                    if (!quick_turn(s) && !s.reaction_pending)
+                    {
+                        preview_move(cell);
+                    }
+                }
+                else
+                {
+                    act(c);
+                }
                 get_viewport()->set_input_as_handled();
                 return;
             }
@@ -4514,16 +4580,8 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
             }
         }
     }
-    if (mode_ == "move" &&
-        std::max(std::abs(cell.x - current->cell.x), std::abs(cell.y - current->cell.y)) == 1)
-    {
-        move_selected({cell.x - current->cell.x, cell.y - current->cell.y});
-    }
-    else
-    {
-        error_ = "That square is not a legal destination or target for the selected action.";
-        refresh();
-    }
+    error_ = "That square is not a legal destination or target for the selected action.";
+    refresh();
     get_viewport()->set_input_as_handled();
 }
 
@@ -4646,6 +4704,7 @@ void CombatView::refresh()
 {
     preview_cell_.reset();
     preview_cells_.clear();
+    movement_route_.clear();
     if (!ready_)
     {
         return;
@@ -4685,7 +4744,7 @@ void CombatView::refresh()
             entry->second = actor.dead;
         }
     }
-    if (!ai_movement_ && !before_projectile_impact_)
+    if (!movement_playback_ && !before_projectile_impact_)
     {
         show_continue_question();
     }
@@ -5145,10 +5204,13 @@ void CombatView::refresh()
             .set_text(aiming_spell ? i18n::text(N_("Spell options")) : i18n::text(N_("Cast")));
         const bool normal_turn = party_turn && !reaction && !flee_mode_ && !aiming_spell;
         required_node<Button>(*this, "%End").set_visible(normal_turn);
+        auto &move = required_node<Button>(*this, "%ConfirmMove");
+        move.set_visible(normal_turn);
+        move.set_disabled(movement_route_.empty());
         required_node<Button>(*this, "%Quick").set_visible(normal_turn);
         required_node<Button>(*this, "%QuickAll").set_visible(normal_turn);
         required_node<Button>(*this, "%TakeControl").set_visible(computer);
-        // M switches it on any turn; the button shows while the computer plays.
+        // M switches Quick magic while the computer plays.
         required_node<Button>(*this, "%QuickMagic").set_visible(computer);
         required_node<Button>(*this, "%View").set_visible(selected_member_slot().has_value());
         required_node<Button>(*this, "%QuickMagic")
@@ -5730,6 +5792,12 @@ Dictionary CombatView::battlefield_visuals()
     {
         add_overlay(cell, "obscured");
     }
+    Array movement_route;
+    for (const auto cell : movement_route_)
+    {
+        movement_route.push_back(Vector2i(cell.x, cell.y));
+    }
+    data["movement_route"] = movement_route;
     const auto &area = s.area_targeting && (!preview_cell_ ||
                                             (s.area_targeting->step > 1 && preview_cells_.empty()))
                            ? s.area_targeting->cells
@@ -5996,9 +6064,9 @@ void CombatView::_process(double delta)
                 required_node<Control>(*this, "BattlefieldScroll/Canvas").queue_redraw();
             }
         }
-        if (ai_movement_)
+        if (movement_playback_)
         {
-            advance_ai_movement(delta);
+            advance_movement(delta);
             return;
         }
         for (auto &flight : missile_flights_)

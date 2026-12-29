@@ -912,6 +912,7 @@ class Session final : public rules::CombatSession
     [[nodiscard]] std::vector<rules::GearRefusal> gear_refusals() const override;
     [[nodiscard]] std::vector<Cell> movement_reach(EntityId actor) const override;
     [[nodiscard]] std::vector<rules::MovePreview> move_previews() const override;
+    [[nodiscard]] std::vector<Cell> movement_path(EntityId id, Cell destination) const override;
     [[nodiscard]] std::optional<std::vector<rules::Cell>>
     preview_area(const rules::Command &command, rules::Cell center) const override;
     // The squares a burst at a square covers.

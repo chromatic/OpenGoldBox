@@ -327,7 +327,16 @@ detail::MovementGrid Session::movement_grid(const Actor &mover) const
 
 std::vector<Cell> Session::path_to(const Actor &actor, Cell destination) const
 {
-    return movement_grid(actor).reachable(movement_left(actor)).path_to(destination);
+    const auto budget = champion_move_ && champion_move_->actor == actor.source.id
+                            ? champion_move_->remaining
+                            : movement_left(actor);
+    return movement_grid(actor).reachable(budget).path_to(destination);
+}
+
+std::vector<Cell> Session::movement_path(EntityId id, Cell destination) const
+{
+    const auto *mover = find_actor(id);
+    return mover ? path_to(*mover, destination) : std::vector<Cell>{};
 }
 
 namespace

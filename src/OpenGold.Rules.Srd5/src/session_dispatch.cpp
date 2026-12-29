@@ -931,12 +931,12 @@ void Session::dispatch(const Command &command)
         else
         {
             const auto grid = movement_grid(a);
-            const auto path =
-                grid.reachable(champion_move_->remaining).path_to(command.destination);
-            for (const auto cell : path)
+            for (const auto cell : path_to(a, command.destination))
             {
-                champion_move_->remaining -= *grid.step_cost(a.source.cell, cell);
+                const auto departed = a.source.cell;
+                champion_move_->remaining -= *grid.step_cost(departed, cell);
                 a.source.cell = cell;
+                movement_cues_.push_back({a.source.id, departed, cell, a.facing_left});
                 a.moved = true;
             }
             clear_departed_overlaps();
