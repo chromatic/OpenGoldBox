@@ -484,6 +484,8 @@ constexpr std::array<int, class_slot_count> treasures_level_caps{10, 12, 11, 11,
 {
     switch (game)
     {
+    case GoldBoxGame::pool_of_radiance:
+        return slot == index(C::paladin) ? std::optional{8} : std::nullopt;
     case GoldBoxGame::gateway_to_the_savage_frontier:
         return gateway_level_caps.at(slot);
     case GoldBoxGame::treasures_of_the_savage_frontier:
@@ -773,7 +775,11 @@ TrainingHitDice training_hit_dice(ClassSlot slot, GoldBoxGame game)
 {
     if (game == GoldBoxGame::pool_of_radiance)
     {
-        return {{hit_dice[index(slot)].count, hit_dice[index(slot)].sides}, false, 0, 0};
+        const bool paladin = slot == C::paladin;
+        return {{hit_dice[index(slot)].count, hit_dice[index(slot)].sides},
+                false,
+                paladin ? 10 : 0,
+                paladin ? 3 : 0};
     }
     const int sides = krynn_game(game) && slot == C::monk ? 10 : hit_dice[index(slot)].sides;
     return {{1, sides}, true, fixed_hp_level(slot, game), fixed_hp_amount(slot, game)};
@@ -835,7 +841,8 @@ int melee_attack_rate(const ClassLevels &l, GoldBoxGame game)
     const auto fighter = level_in(l, ClassSlot::fighter);
     // Curse and Gateway give a paladin above level 6 and a ranger above 7
     // the same (their RecalcClassStats).
-    int attacks = fighter > 6 ? 3 : 2;
+    const int paladin = level_in(l, ClassSlot::paladin);
+    int attacks = paladin > 12 ? 4 : std::max(fighter, paladin) > 6 ? 3 : 2;
     if (game != GoldBoxGame::pool_of_radiance)
     {
         const bool warrior = std::max({fighter, level_in(l, ClassSlot::paladin),
@@ -1961,8 +1968,8 @@ int class_constitution_bonus(Profession profession, ClassSlot slot, int score, G
     const int per_class = score == 3 ? -2 : score <= 6 ? -1 : score <= 14 ? 0 : score == 15 ? 1 : 2;
     if (game == GoldBoxGame::pool_of_radiance)
     {
-        return per_class +
-               (profession == P::fighter ? (score > 16 ? 1 : 0) + (score > 17 ? 1 : 0) : 0);
+        const bool warrior = profession == P::fighter || profession == P::paladin;
+        return per_class + (warrior ? (score > 16) + (score > 17) : 0);
     }
     const int warrior_extra = score < 17    ? 0
                               : score == 17 ? 1
@@ -2175,7 +2182,10 @@ int realms_thac0(const ClassLevels &levels, GoldBoxGame game)
             continue;
         }
         const auto level = static_cast<std::size_t>(std::min(levels[slot], curse ? 12 : 10));
-        best = std::max(best, curse ? curse_stored_thac0[slot][level] : stored_thac0[slot][level]);
+        const auto row = game == GoldBoxGame::pool_of_radiance && slot == index(C::paladin)
+                             ? index(C::fighter)
+                             : slot;
+        best = std::max(best, curse ? curse_stored_thac0[row][level] : stored_thac0[row][level]);
     }
     return 60 - best;
 }
@@ -2214,7 +2224,7 @@ std::array<int, 5> realms_saving_throws(const ClassLevels &levels, GoldBoxGame g
         const auto class_slot = static_cast<ClassSlot>(slot);
         const auto row = class_saves(class_slot, std::min(levels[slot], curse ? 12 : 9));
         // Curse's paladin saves 2 better than a fighter of its level.
-        const int paladin_bonus = curse && class_slot == C::paladin ? 2 : 0;
+        const int paladin_bonus = class_slot == C::paladin ? 2 : 0;
         for (std::size_t save = 0; save < best.size(); ++save)
         {
             best[save] = std::min(best[save], row[save] - paladin_bonus);
@@ -2228,6 +2238,16 @@ std::optional<int> realms_experience_for_level(ClassSlot slot, int level, GoldBo
     if (level == 1)
     {
         return 0;
+    }
+    if (game == GoldBoxGame::pool_of_radiance && slot == C::paladin)
+    {
+        if (level < 2 || level > 40)
+        {
+            return std::nullopt;
+        }
+        constexpr auto &early = experience_table_curse[index(C::paladin)];
+        return level <= 11 ? early[static_cast<std::size_t>(level - 2)]
+                           : early[9] + (level - 11) * 350000;
     }
     if (game == GoldBoxGame::unlimited_adventures)
     {
@@ -2836,7 +2856,8 @@ CasterSlots realms_caster_slots(const ClassLevels &levels, int wisdom, int intel
         spell_slots(C::magic_user, level_in(levels, C::magic_user), wisdom, intelligence, game);
     // Their tables end with the game's levels: Curse's at 12, Secret's at 15,
     // Pools of Darkness's where the gains end.
-    const int top = darkness_tables(game)                              ? paladin_last_gain
+    const int top = (darkness_tables(game) || game == GoldBoxGame::pool_of_radiance)
+                        ? paladin_last_gain
                     : game == GoldBoxGame::secret_of_the_silver_blades ? 15
                                                                        : 12;
     for (int level = 9; level <= std::min({level_in(levels, C::paladin), top, paladin_last_gain});

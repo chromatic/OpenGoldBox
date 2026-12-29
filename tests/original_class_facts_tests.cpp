@@ -223,11 +223,11 @@ void game_rules()
               !armor_bars_human_magic(Game::unlimited_adventures),
           "Armor bars a human magic-user's spells from Curse to Death Knights");
     check(turning_undead(Game::secret_of_the_silver_blades) == TurningUndead{false, 0} &&
-              turning_undead(Game::pool_of_radiance) == TurningUndead{true, 0} &&
+              turning_undead(Game::pool_of_radiance) == TurningUndead{true, 3} &&
               turning_undead(Game::champions_of_krynn) == TurningUndead{true, 0} &&
               turning_undead(Game::gateway_to_the_savage_frontier) == TurningUndead{true, 3} &&
               turning_undead(Game::death_knights_of_krynn) == TurningUndead{true, 3},
-          "Secret has no turning; paladins turn from level 3 in the later games");
+          "Secret has no turning; Paladins in Pool, Gateway and Death Knights turn from level 3");
     check(backstab_multiple(1, Game::pool_of_radiance) == 2 &&
               backstab_multiple(4, Game::pool_of_radiance) == 2 &&
               backstab_multiple(5, Game::pool_of_radiance) == 3 &&
@@ -330,6 +330,25 @@ std::vector<std::string> spell_names(const std::vector<int> &numbers, Game game)
 
 void paladins()
 {
+    constexpr auto pool = Game::pool_of_radiance;
+    const auto paladin = [](int level)
+    {
+        return levels_of(ClassSlot::paladin, level);
+    };
+    check(experience_for_level(ClassSlot::paladin, 2, pool) == 2751 &&
+              experience_for_level(ClassSlot::paladin, 8, pool) == 175001 &&
+              experience_for_level(ClassSlot::paladin, 9, pool) == 350001 &&
+              experience_for_level(ClassSlot::paladin, 12, pool) == 1400001 &&
+              highest_level(Race::human, ClassSlot::paladin, every_score(18), pool) == 8,
+          "Pool's Paladin preview uses the First Edition XP table with an eighth-level cap");
+    check(caster_slots(paladin(8), 18, 9, pool).cleric[0] == 0 &&
+              caster_slots(paladin(9), 18, 9, pool).cleric[0] == 1 &&
+              caster_slots(paladin(20), 18, 9, pool).cleric == SpellSlots{3, 3, 3, 3},
+          "The First Edition clerical slots start at nine and stop growing at twenty");
+    check(melee_attack_rate(paladin(6), pool) == 2 && melee_attack_rate(paladin(7), pool) == 3 &&
+              melee_attack_rate(paladin(13), pool) == 4 &&
+              saves_better_than_fighter(ClassSlot::paladin, 8, pool) == 2,
+          "The Pool Paladin uses the First Edition attack rate and two-point saving throw bonus");
     check(protected_from_evil(levels_of(ClassSlot::paladin, 1)) &&
               !protected_from_evil(levels_of(ClassSlot::fighter, 9)),
           "A paladin is protected from evil in every fight, a fighter is not");

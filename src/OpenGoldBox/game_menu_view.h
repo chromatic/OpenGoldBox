@@ -88,6 +88,7 @@ class GameMenuView : public godot::Control
     void combat_speed_changed(double value);
     void ai_movement_pause_changed(double value);
     void always_show_position_selected(std::int64_t index);
+    void pool_paladins_selected(std::int64_t index);
     // How long this game's steps take, and its steps in Search mode
     // (settings::step_time_choices, search_step_time_choices).
     void step_time_selected(std::int64_t index);

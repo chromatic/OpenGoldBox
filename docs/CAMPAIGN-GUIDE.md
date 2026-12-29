@@ -1362,6 +1362,43 @@ visible in places such as the Old Rope Guild. Choosing `off` applies the
 current area's visibility restrictions. The choice takes effect when the menu
 closes and is saved for the next launch.
 
+### Paladins in Pool of Radiance
+
+`[pool_of_radiance] enable_paladins` controls **Enable Paladins in Pool of
+Radiance** under Original Rules. It defaults to `on`. This is an OpenGoldBox
+departure from the 1988 game. Choosing `off` removes the class from new
+character creation. Paladins already in a save can still play and train.
+
+The [First Edition Player’s Handbook](https://drduick.com/D%26D/books/ADnD_Players_Handbook.pdf#page=25)
+defines the class. A Paladin is a lawful-good human with minimum Strength 12,
+Intelligence 9, Wisdom 13, Constitution 9, and Charisma 17. Strength and Wisdom
+of at least 16 grant 10% extra XP. Paladins use fighter equipment and attack
+tables with a +2 saving throw bonus. They use d10 Hit Dice through level 9, then
+gain 3 HP per level. The regular melee rate rises from one attack per round to
+three every two rounds at level 7 and two each round at level 13.
+
+In combat, Detect Evil examines a visible creature within 60 feet without
+spending an attack. The 10-foot Protection from Evil aura reduces evil
+creatures’ attack rolls by 2 and improves saves against them by 2. A Paladin
+is immune to disease and can turn undead as a cleric two levels lower starting
+at level 3. Outside combat, **Cast** offers Lay on Hands once a day for 2 HP per
+level and Cure Disease once a week at levels 1–5, twice at levels 6–10, with
+one more weekly use every five levels. Daily and weekly limits use elapsed
+campaign time and survive a save and reload.
+
+New Phlan’s fighter hall uses Paladin XP thresholds. Pool caps the class at
+level 8, reached at 175,001 XP. The shared class progression includes its
+first cleric slot at level 9 and its last slot increase at level 20. Spell
+slots beyond Pool’s cap therefore take effect in compatible campaigns where
+the class may reach those levels.
+
+Pool has no special warhorse, holy sword dispelling field, or automatic
+followers for this class. The game uses its existing creature targeting and
+Protection from Evil mechanics. Tabletop campaign obligations such as a
+personal tithe, charitable donations, retained magic item and wealth limits,
+company alignment restrictions, and penance are left to roleplay. The party
+uses the same pooled funds and inventory system for all classes.
+
 `[original_shops]` is the Options screen's Original shops, one key per game,
 named by its folder (`POOLRAD`). `on`, the default, also used for any value
 but `off`, keeps the game's shops as they were in the original: the original's

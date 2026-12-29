@@ -1688,9 +1688,9 @@ func run() -> void:
 			continue
 		if kind == "landmark":
 			await check_landmark_offer(x, y, party)
-			# The original rules' hall trains only the classes they have.
+			# The original rules' hall includes the default-on Pool Paladin.
 			if Vector2i(x, y) == Vector2i(8, 0) and await load_fixture("../original-hall.ogs", "original hall"):
-				await check_offer(x, y, 5, "Fighters' Hall", "Trains: Fighter")
+				await check_offer(x, y, 5, "Fighters' Hall", "Trains: Fighter, Paladin")
 			continue
 		if kind == "shop": await check_shop(x, y, party)
 		elif kind == "temple": await check_temple(x, y, party)

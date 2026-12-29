@@ -973,6 +973,16 @@ bool save_always_show_position(bool show)
     return save("exploration", "always_show_position", show ? "on" : "off");
 }
 
+bool pool_paladins()
+{
+    return read("pool_of_radiance", "enable_paladins").to_lower() != "off";
+}
+
+bool save_pool_paladins(bool enable)
+{
+    return save("pool_of_radiance", "enable_paladins", enable ? "on" : "off");
+}
+
 bool save_combat_zoom(int percent)
 {
     return save("combat", "combat_zoom", std::clamp(percent, 10, 1000));

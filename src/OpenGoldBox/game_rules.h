@@ -7,6 +7,7 @@
 #include "opengold/original_rules.h"
 #include <filesystem>
 #include <functional>
+#include <functional>
 #include <map>
 #include <memory>
 
@@ -37,6 +38,7 @@ struct RulesFiles
     std::filesystem::path srd_pack, original_game;
     opengold::GoldBoxGame game{opengold::GoldBoxGame::pool_of_radiance};
     std::filesystem::path design;
+    std::function<bool()> allow_pool_paladins;
 };
 
 // Both new-party choices start with Original. SRD requires an explicit selection.

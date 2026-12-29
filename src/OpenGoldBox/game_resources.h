@@ -49,7 +49,8 @@ inline RulesFiles game_rules_files(const settings::Settings &settings)
     return {presentation::path_from_godot(game_rules_file()),
             presentation::path_from_godot(settings.game_folder(game)), game,
             design ? presentation::path_from_godot(settings.design_folder())
-                   : std::filesystem::path{}};
+                   : std::filesystem::path{},
+            settings::pool_paladins};
 }
 
 #endif

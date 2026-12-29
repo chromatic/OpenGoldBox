@@ -969,6 +969,8 @@ if(OPENGOLD_BUILD_TESTS)
         "-DRESTART_EXPECTED=Rope Guild minimap off preference restored")
     set_tests_properties(opengold_godot_rope_guild_minimap PROPERTIES
         FIXTURES_REQUIRED "godot_project;expedition_fixtures")
+    opengold_settings_check(pool_paladin pool_paladin_view_tests "Pool Paladin default passed"
+        -DRESTART_ARGS=--pool-paladins-off "-DRESTART_EXPECTED=Pool Paladin Off restored")
     opengold_settings_check(startup startup_tests "Startup check passed: OpenGoldBox's title")
     # The startup menu: Options, a button for each game and Exit to desktop.
     opengold_settings_check(startup_menu startup_menu_tests "Startup menu passed: Options")

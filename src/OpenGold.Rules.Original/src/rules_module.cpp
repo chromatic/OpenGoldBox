@@ -799,7 +799,16 @@ Combatant character_combatant(const CharacterSheet &sheet, std::span<const Carri
     // harder (createPlayer in its reconstruction).
     if (protected_from_evil(c.class_levels))
     {
-        innate(8);
+        constexpr int protection_from_evil = 8, protection_from_evil_aura = 45, disease_proof = 676;
+        if (game_of(sheet.identity) == GoldBoxGame::pool_of_radiance)
+        {
+            innate(protection_from_evil_aura);
+            innate(disease_proof);
+        }
+        else
+        {
+            innate(protection_from_evil);
+        }
     }
     if (level_in(c.class_levels, ClassSlot::ranger) > 0)
     {

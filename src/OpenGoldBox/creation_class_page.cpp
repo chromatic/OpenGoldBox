@@ -1300,7 +1300,14 @@ String abilities_text(const Subject &subject, const CharacterDraft &draft)
             facts.push_back(i18n::text(
                 "In camp, lays on hands once a day, healing 2 Hit Points for each paladin level."));
             facts.push_back(cures_text(subject));
-            if (protected_from_evil(levels_of(slot, 1)))
+            if (subject.game == GoldBoxGame::pool_of_radiance)
+            {
+                facts.push_back(i18n::text(
+                    "Detect Evil reveals whether a visible creature within 60 feet is evil without spending an attack."));
+                facts.push_back(i18n::text(
+                    "Immune to disease. The 10-foot Protection from Evil aura penalizes evil attackers by 2 and improves saves against them by 2."));
+            }
+            else if (protected_from_evil(levels_of(slot, 1)))
             {
                 facts.push_back(i18n::text(
                     "Protected from evil in every fight: evil attackers have 2 less to hit it, and it saves 2 better against the spells and attacks of evil creatures."));

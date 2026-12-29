@@ -342,13 +342,20 @@ struct Choices
     Profession profession;
 };
 
+[[nodiscard]] bool pool_paladin(Race race, Profession profession, GoldBoxGame game)
+{
+    return game == GoldBoxGame::pool_of_radiance && race == Race::human &&
+           profession == Profession::paladin;
+}
+
 [[nodiscard]] Choices read_choices(const CharacterDraft &draft, GoldBoxGame game)
 {
     const Choices choices{require_id(races, draft.race, "race"),
                           require_id(genders, draft.gender, "gender"),
                           require_id(professions, draft.character_class, "class")};
     const auto offered = professions_for(choices.race, game);
-    if (std::ranges::find(offered, choices.profession) == offered.end())
+    if (std::ranges::find(offered, choices.profession) == offered.end() &&
+        !pool_paladin(choices.race, choices.profession, game))
     {
         throw std::invalid_argument("The original rules do not offer this race that class");
     }
@@ -721,8 +728,10 @@ constexpr std::string_view read_magic_id = "magic_user:read_magic";
 class OriginalCharacterRules final : public rules::CharacterRules
 {
   public:
-    OriginalCharacterRules(Aging aging, GoldBoxGame game, std::optional<StartingStock> start = {})
-        : aging_(aging), game_(game), start_(start)
+    OriginalCharacterRules(Aging aging, GoldBoxGame game, std::optional<StartingStock> start = {},
+                           std::function<bool()> allow_pool_paladins = {})
+        : aging_(aging), game_(game), start_(start),
+          allow_pool_paladins_(std::move(allow_pool_paladins))
     {
     }
 
@@ -1049,10 +1058,16 @@ class OriginalCharacterRules final : public rules::CharacterRules
         {
             // The classes some race may take in this game.
             auto offered = listed(professions);
+            const bool allow = game_ == GoldBoxGame::pool_of_radiance && allow_pool_paladins_ &&
+                               allow_pool_paladins_();
             std::erase_if(offered,
-                          [this](const CreationChoice &choice)
+                          [this, allow](const CreationChoice &choice)
                           {
                               const auto profession = *find_id(professions, choice.id);
+                              if (allow && profession == Profession::paladin)
+                              {
+                                  return false;
+                              }
                               return std::ranges::none_of(
                                   races,
                                   [&](const auto &race)
@@ -1221,7 +1236,9 @@ class OriginalCharacterRules final : public rules::CharacterRules
                 return false;
             }
             const auto offered = professions_for(*race, game_);
-            return std::ranges::find(offered, *profession) != offered.end();
+            return std::ranges::find(offered, *profession) != offered.end() ||
+                   (pool_paladin(*race, *profession, game_) && allow_pool_paladins_ &&
+                    allow_pool_paladins_());
         }
         case CreationField::alignment:
         {
@@ -1943,6 +1960,7 @@ class OriginalCharacterRules final : public rules::CharacterRules
     Aging aging_;
     GoldBoxGame game_;
     std::optional<StartingStock> start_;
+    std::function<bool()> allow_pool_paladins_;
 };
 } // namespace
 
@@ -1966,9 +1984,11 @@ std::optional<Profession> creation_profession(std::string_view id)
     return find_id(professions, id);
 }
 
-std::unique_ptr<rules::CharacterRules> character_rules(Aging aging, GoldBoxGame game)
+std::unique_ptr<rules::CharacterRules> character_rules(Aging aging, GoldBoxGame game,
+                                                       std::function<bool()> allow_pool_paladins)
 {
-    return std::make_unique<OriginalCharacterRules>(aging, game);
+    return std::make_unique<OriginalCharacterRules>(aging, game, std::nullopt,
+                                                    std::move(allow_pool_paladins));
 }
 
 std::unique_ptr<rules::CharacterRules> design_character_rules(Aging aging, StartingStock start)

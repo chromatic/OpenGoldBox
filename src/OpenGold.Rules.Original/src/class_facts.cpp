@@ -78,12 +78,11 @@ bool armor_bars_human_magic(GoldBoxGame game) noexcept
 TurningUndead turning_undead(GoldBoxGame game) noexcept
 {
     // As the fight's own test reads the games (combat_session.cpp, may_turn):
-    // Secret has no turning, and Pool, Curse and Champions no paladin's.
+    // Secret has no turning. Curse and Champions have no paladin turning.
     switch (game)
     {
     case GoldBoxGame::secret_of_the_silver_blades:
         return {false, 0};
-    case GoldBoxGame::pool_of_radiance:
     case GoldBoxGame::curse_of_the_azure_bonds:
     case GoldBoxGame::champions_of_krynn:
         return {true, 0};

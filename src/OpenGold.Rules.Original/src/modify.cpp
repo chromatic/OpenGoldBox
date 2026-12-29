@@ -146,7 +146,9 @@ template <class Visit> void each_class(const ClassLevels &levels, const Visit &v
     if (hit_point_rules(game) == HitPointRules::pool)
     {
         const int fighter_extra =
-            profession == Profession::fighter ? (constitution > 16) + (constitution > 17) : 0;
+            (profession == Profession::fighter || profession == Profession::paladin)
+                ? (constitution > 16) + (constitution > 17)
+                : 0;
         return table_bonus(constitution) * class_count(character.levels) + fighter_extra;
     }
     if (hit_point_rules(game) == HitPointRules::secret)

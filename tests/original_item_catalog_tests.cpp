@@ -924,8 +924,8 @@ std::array<int, 8> class_bits(GoldBoxGame game)
 {
     switch (game)
     {
-    case GoldBoxGame::pool_of_radiance:
-        return {0x02, 0x10, 0x08, 0x40, 0x80, 0x01, 0x04, 0x20};
+    case GoldBoxGame::pool_of_radiance: // The optional Paladin uses the fighter mask.
+        return {0x02, 0x10, 0x08, 0x08, 0x80, 0x01, 0x04, 0x20};
     case GoldBoxGame::curse_of_the_azure_bonds:
     case GoldBoxGame::gateway_to_the_savage_frontier:
         return {0x02, 0x10, 0x08, 0x40, 0x40, 0x01, 0x04, 0x20};

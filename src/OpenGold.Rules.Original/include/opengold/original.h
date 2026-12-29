@@ -1,5 +1,6 @@
 #ifndef OPENGOLD_ORIGINAL_H
 #define OPENGOLD_ORIGINAL_H
+#include <functional>
 #include "opengold/character_rules.h"
 #include "opengold/original_combat.h"
 #include "opengold/original_game.h"
@@ -13,7 +14,8 @@ namespace opengold::original
 {
 // Character creation under a game's original rules, with this aging rule.
 [[nodiscard]] std::unique_ptr<rules::CharacterRules>
-character_rules(Aging aging = default_aging, GoldBoxGame game = GoldBoxGame::pool_of_radiance);
+character_rules(Aging aging = default_aging, GoldBoxGame game = GoldBoxGame::pool_of_radiance,
+                std::function<bool()> allow_pool_paladins = {});
 
 // Creation under Unlimited Adventures' rules for a design whose characters
 // start with `start`.

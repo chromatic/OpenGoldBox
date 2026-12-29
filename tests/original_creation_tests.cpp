@@ -5301,6 +5301,147 @@ void mummy_rot_blocks_ordinary_healing()
     }
 }
 
+void pool_paladin_progression_and_camp()
+{
+    const auto pool = GoldBoxGame::pool_of_radiance;
+    bool enabled = true;
+    const std::shared_ptr<const rules::CharacterRules> creation =
+        original::character_rules(original::Aging::off, pool,
+                                  [&]
+                                  {
+                                      return enabled;
+                                  });
+    CampaignParty party(original::rules_module({{}, {}, pool}), creation);
+    const auto paladin = member_with(party, creation, "paladin", "Rowan");
+    const auto ally = member_with(party, creation, "fighter", "Gareth");
+    const auto &sheet = party.member(paladin).character.sheet();
+    check(sheet.level == 1 && sheet.character_class == "Paladin" &&
+              sheet.alignment == "Lawful Good" && sheet.base[rules::Ability::strength] >= 12 &&
+              sheet.base[rules::Ability::intelligence] >= 9 &&
+              sheet.base[rules::Ability::wisdom] >= 13 &&
+              sheet.base[rules::Ability::constitution] >= 9 &&
+              sheet.base[rules::Ability::charisma] >= 17,
+          "The new Pool Paladin has the First Edition eligibility scores and alignment");
+    auto initial = party.checkpoint();
+    initial.wealth[3] = 50'000;
+    initial.roster[1].vitals = left_with(party.member(ally).character.sheet(), {{34, 0, 2, false}});
+    initial.roster[1].vitals.hit_points = 1;
+    party.restore(initial);
+    constexpr std::string_view hands = "paladin:lay_on_hands", cure = "paladin:cure_disease";
+    const auto offers = [&](std::string_view action)
+    {
+        const auto actions = party.camp_actions(paladin);
+        return std::ranges::find(actions, action, &rules::CampAction::id) != actions.end();
+    };
+    const auto reload = [&]
+    {
+        const auto saved = encode_campaign(party, nullptr, "pool-paladin", pool);
+        party.restore(
+            decode_campaign(saved, *creation, party.rule_module(), "pool-paladin", nullptr).party);
+    };
+    party.use_camp_action(paladin, ally, hands);
+    check(party.member(ally).vitals.hit_points ==
+              std::min(3, party.member(ally).character.sheet().hit_points),
+          "The Paladin heals up to two points on another party member");
+    party.use_camp_action(paladin, ally, cure);
+    check(!carries(party.member(ally).character.sheet(), party.member(ally).vitals, 34),
+          "The Paladin cures disease on another party member");
+    enabled = false;
+    reload();
+    const auto choices = creation->choices(CreationField::character_class);
+    check(
+        std::ranges::find(choices, "paladin", &rules::CreationChoice::id) == choices.end() &&
+            party.member(paladin).character.sheet().character_class == "Paladin" &&
+            !offers(hands) && !offers(cure),
+        "Off removes the creation choice and reload preserves the Paladin and its spent abilities");
+    party.advance_time(std::chrono::minutes{1440});
+    check(offers(hands) && !offers(cure), "The daily ability refreshes before the weekly cure");
+    party.advance_time(std::chrono::minutes{6 * 1440});
+    check(offers(cure), "The weekly cure refreshes after seven days");
+
+    for (const auto [level, xp] : {std::pair{2, 2751u},
+                                   {3, 5501u},
+                                   {4, 12001u},
+                                   {5, 24001u},
+                                   {6, 45001u},
+                                   {7, 95001u},
+                                   {8, 175001u}})
+    {
+        auto ready = party.checkpoint();
+        ready.roster[0].experience = xp - 1;
+        party.restore(ready);
+        check(party.hall_training(paladin, TrainingHall::fighters).denial ==
+                  TrainingDenial::experience,
+              "One point below the threshold, the fighter hall cannot train a Paladin");
+        ready.roster[0].experience = xp;
+        party.restore(std::move(ready));
+        const auto offer = party.hall_training(paladin, 0x08U);
+        check(offer.denial == TrainingDenial::none &&
+                  offer.classes == std::vector<std::string>{"paladin"},
+              "The original fighter hall's script mask trains Paladins at their own XP threshold");
+        party.train_at_hall_level(paladin, 0x08U, {});
+        check(party.member(paladin).character.sheet().level == level,
+              "The same level the class table shows is gained at the training hall");
+    }
+    auto capped = party.checkpoint();
+    capped.roster[0].experience = 350001;
+    party.restore(std::move(capped));
+    check(party.hall_training(paladin, TrainingHall::fighters).classes.empty(),
+          "Pool caps the Paladin at eight even when it has enough XP for nine");
+    const auto profile = original::Combatant::decode(party.profile(paladin).data);
+    check(profile &&
+              std::ranges::find(profile->effects, 45, &original::Effect::code) !=
+                  profile->effects.end() &&
+              std::ranges::find(profile->effects, 676, &original::Effect::code) !=
+                  profile->effects.end(),
+          "The Paladin starts fights with the protection aura and disease immunity");
+
+    rules::Encounter battle;
+    battle.battlefield = {12, 8, std::vector<rules::Terrain>(96, rules::Terrain::open)};
+    battle.participants = party.participants();
+    const auto enemy = [](rules::EntityId id, rules::Cell cell, int alignment)
+    {
+        original::Combatant creature;
+        creature.hit_points = creature.max_hit_points = 12;
+        creature.alignment = alignment;
+        creature.undead_level = 1;
+        return rules::Participant{id,   "test-undead",    "Undead", rules::Side::opposition,
+                                  cell, creature.encode()};
+    };
+    battle.participants.push_back(enemy(101, {4, 1}, 8));
+    battle.participants.push_back(enemy(102, {10, 7}, 8));
+    auto combat = party.rule_module().create(std::move(battle), 19);
+    for (unsigned attempt = 0; attempt < 20 && combat->snapshot().actor != paladin; ++attempt)
+    {
+        const auto commands = combat->legal_commands();
+        const auto next = std::ranges::find(commands, "end", &rules::Command::verb);
+        const auto quick = std::ranges::find(commands, "quick", &rules::Command::verb);
+        check(next != commands.end() ? combat->submit(*next)
+                                     : quick != commands.end() && combat->submit(*quick),
+              "Wait for the Paladin's turn");
+    }
+    const auto commands = combat->legal_commands();
+    const auto detect =
+        std::ranges::find_if(commands,
+                             [](const rules::Command &entry)
+                             {
+                                 return entry.verb == "detect_evil" && entry.target == 101;
+                             });
+    check(detect != commands.end() && !std::ranges::any_of(commands,
+                                                           [](const rules::Command &entry)
+                                                           {
+                                                               return entry.verb == "detect_evil" &&
+                                                                      entry.target == 102;
+                                                           }),
+          "Detect Evil is directed at a visible creature within sixty feet");
+    check(combat->submit(*detect) && combat->snapshot().actor == paladin,
+          "Detect Evil leaves the Paladin's combat turn available");
+    const auto after = combat->legal_commands();
+    const auto turn = std::ranges::find(after, "turn", &rules::Command::verb);
+    check(turn != after.end() && combat->submit(*turn),
+          "A Pool Paladin may use the shared undead turning command");
+}
+
 void ua_paladins_confirm_healthy_cures()
 {
     const auto ua = GoldBoxGame::unlimited_adventures;
@@ -7921,6 +8062,7 @@ int main(int argc, char **argv)
         a_black_pudding_eats_armor();
         time_passes_between_rests();
         mummy_rot_blocks_ordinary_healing();
+        pool_paladin_progression_and_camp();
         ua_paladins_confirm_healthy_cures();
         barkskin_in_camp_uses_the_titles_handler();
         camp_invisibility_to_animals_follows_each_dispatch();

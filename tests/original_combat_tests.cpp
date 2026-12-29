@@ -3249,6 +3249,23 @@ void a_mummy_rots()
                                   return logged(session, "{name} is diseased.") > 0;
                               });
     check(logged(*fight.session, "{name} is diseased.") == 1, "Mummy rot, once");
+
+    auto paladin = fighter(16, 50);
+    auto &levels = paladin.original->class_levels;
+    levels = {};
+    levels[static_cast<std::size_t>(original::ClassSlot::paladin)] = 1;
+    const auto profile = fight.module->character_profile(paladin, {});
+    const auto defender = original::Combatant::decode(profile.data);
+    check(defender.has_value(), "A Paladin enters the fight with a valid combat profile");
+    auto immune = attack_until(mummy, *defender,
+                               [](const rules::CombatSession &session)
+                               {
+                                   return logged(session, "{attacker} hits {name} for {damage}.",
+                                                 "Monster") > 0;
+                               });
+    check(logged(*immune.session, "{attacker} hits {name} for {damage}.", "Monster") > 0 &&
+              logged(*immune.session, "{name} is diseased.") == 0,
+          "The same mummy touch deals damage to a Pool Paladin without transmitting rot");
 }
 
 // The victim's numbers as the fight leaves them (CombatantView::persistent).
@@ -11515,8 +11532,10 @@ void gateway_turning_uses_the_active_cleric_or_paladin()
         check(!offered(*encounter(pc, 42, gateway).session, "turn"),
               "Gateway requires an active cleric or at least a third-level paladin");
     }
-    check(!offered(*encounter(paladin(10), 42, GoldBoxGame::pool_of_radiance).session, "turn"),
-          "Pool keeps its cleric-only Turn");
+    const auto pool = GoldBoxGame::pool_of_radiance;
+    check(!offered(*encounter(paladin(2), 42, pool).session, "turn") &&
+              offered(*encounter(paladin(3), 42, pool).session, "turn"),
+          "Pool offers Turn when a Paladin advances to level three");
     for (int level : {1, 8})
     {
         for (unsigned seed : {1, 2, 3, 4, 5, 6, 7, 8})

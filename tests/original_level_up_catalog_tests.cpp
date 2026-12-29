@@ -1621,13 +1621,12 @@ void humans_change_class(const Campaign &campaign, Tally &tally)
 void class_powers(GoldBoxGame game)
 {
     const std::string title(game_title(game));
-    // cbtacts.pas: Secret's fights turn no undead, and only from Gateway on
-    // does a paladin, from level 3, as a cleric two levels lower.
+    // Secret's fights turn no undead. Pool's optional Paladin gains turning
+    // at level three, two levels behind a cleric, as in the later titles.
     const auto turning = original::turning_undead(game);
     const bool secret = game == GoldBoxGame::secret_of_the_silver_blades;
-    const bool clerics_only = game == GoldBoxGame::pool_of_radiance ||
-                              game == GoldBoxGame::curse_of_the_azure_bonds ||
-                              game == GoldBoxGame::champions_of_krynn;
+    const bool clerics_only =
+        game == GoldBoxGame::curse_of_the_azure_bonds || game == GoldBoxGame::champions_of_krynn;
     check(turning.clerics == !secret &&
               turning.paladins_from_level == (secret || clerics_only ? 0 : 3),
           title + ": who turns undead");

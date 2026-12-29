@@ -224,6 +224,10 @@ bool save_ai_movement_pause_ms(int delay);
 // ("off", the default).
 bool always_show_position();
 bool save_always_show_position(bool show);
+
+// Pool of Radiance Original Rules character creation, on for a fresh profile.
+bool pool_paladins();
+bool save_pool_paladins(bool enable);
 // [sound] effects and music: each a percentage, 0-100, of the games' full
 // loudness, the same for every game. Effects are the games' samples (a fight,
 // thunder, a title's sound, footsteps); music is a title's music.

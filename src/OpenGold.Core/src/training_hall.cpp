@@ -141,7 +141,9 @@ std::vector<std::string_view> original_mask_classes(unsigned class_mask, GoldBox
     std::vector<std::string_view> classes;
     for (const auto &[klass, bit] : class_bits)
     {
-        if ((class_mask & bit) != 0)
+        const bool pool_paladin =
+            game == GoldBoxGame::pool_of_radiance && klass == "paladin" && (class_mask & 0x08) != 0;
+        if ((class_mask & bit) != 0 || pool_paladin)
         {
             if (game == GoldBoxGame::champions_of_krynn && klass == "monk")
             {

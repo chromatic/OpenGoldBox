@@ -196,12 +196,13 @@ String original_action_label(const Command &command)
         return i18n::format(command.verb == "ready" ? N_("Ready {item}") : N_("Put away {item}"),
                             {{"item", String::utf8(command.label.c_str())}});
     }
-    const char *label = command.verb == "undo_move"  ? N_("Undo move")
-                        : command.verb == "turn"     ? N_("Turn undead")
-                        : command.verb == "yell"     ? N_("Yell")
-                        : command.verb == "bandage"  ? N_("Bandage")
-                        : command.verb == "aim_done" ? N_("Done aiming")
-                        : command.verb == "abort"    ? N_("Abort the spell")
+    const char *label = command.verb == "undo_move"     ? N_("Undo move")
+                        : command.verb == "turn"        ? N_("Turn undead")
+                        : command.verb == "detect_evil" ? N_("Detect Evil")
+                        : command.verb == "yell"        ? N_("Yell")
+                        : command.verb == "bandage"     ? N_("Bandage")
+                        : command.verb == "aim_done"    ? N_("Done aiming")
+                        : command.verb == "abort"       ? N_("Abort the spell")
                         : command.verb == "cast_later"
                             ? N_("Choose the target when the spell goes off")
                         : command.verb == "cast_cancel" ? N_("Do not cast")

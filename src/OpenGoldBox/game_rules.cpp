@@ -57,7 +57,8 @@ std::shared_ptr<const opengold::rules::CharacterRules> character_rules(const Gam
     }
     if (files.game != opengold::GoldBoxGame::unlimited_adventures)
     {
-        return opengold::original::character_rules(rules.aging, files.game);
+        return opengold::original::character_rules(rules.aging, files.game,
+                                                   files.allow_pool_paladins);
     }
     // A design's characters start as its game record says.
     const opengold::ua::DesignFiles design(files.original_game, files.design);

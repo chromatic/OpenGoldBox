@@ -497,6 +497,8 @@ void GameMenuView::build_options()
                     &GameMenuView::downed_monsters_block_selected},
           std::pair{"Options/Gameplay/Scroll/Page/Choices/AlwaysShowPosition",
                     &GameMenuView::always_show_position_selected},
+          std::pair{"Options/Gameplay/Scroll/Page/Choices/PoolPaladins",
+                    &GameMenuView::pool_paladins_selected},
           std::pair{"Options/Gameplay/Scroll/Page/Choices/OriginalShops",
                     &GameMenuView::original_shops_selected},
           std::pair{"Options/Gameplay/Scroll/Page/Choices/TreasuresMoney",
@@ -925,6 +927,11 @@ void GameMenuView::always_show_position_selected(std::int64_t index)
     settings::save_always_show_position(index == 0);
 }
 
+void GameMenuView::pool_paladins_selected(std::int64_t index)
+{
+    settings::save_pool_paladins(index == 0);
+}
+
 // Only Pool of Radiance has modified shops so far.
 void GameMenuView::original_shops_selected(std::int64_t index)
 {
@@ -991,6 +998,12 @@ void GameMenuView::show_game_options()
     const auto game = application_settings(*this).chosen_game();
     const bool buck_rogers = opengold::is_buck_rogers(game);
     auto &gameplay = required_node<Control>(*this, "Options/Gameplay/Scroll/Page/Choices");
+    const bool pool = game == opengold::GoldBoxGame::pool_of_radiance && !srd_rules_;
+    for (const char *name : {"PoolPaladinsLabel", "PoolPaladins", "PoolPaladinsNote"})
+    {
+        required_node<Control>(gameplay, name).set_visible(pool);
+    }
+    required_node<OptionButton>(gameplay, "PoolPaladins").select(settings::pool_paladins() ? 0 : 1);
     // Unlimited Adventures' Design difficulty steps aside too, for the solar
     // map's rows.
     for (const char *name : {"OriginalShopsLabel",    "OriginalShops",    "OriginalShopsNote",

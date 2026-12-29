@@ -2101,7 +2101,7 @@ void Session::on_hit(Fighter &attacker, Fighter &defender, int phase, int primar
         case 87:
             // Mummy rot: no healing for 10 days, and death in 1d6 months
             // unless cured (effhndlr.pas, EffRotTouch).
-            if (!defender.has(effect::rot))
+            if (!defender.has(effect::rot) && !defender.has(effect::disease_proof))
             {
                 defender.numbers.effects.push_back({effect::rot, 14400, 0, true});
                 defender.numbers.effects.push_back(
@@ -6792,8 +6792,9 @@ void Session::turn_undead(Fighter &cleric)
     }
     cleric.tried_turning = true;
     log({"{name} turns undead.", {{"name", cleric.name}}});
-    const int level = gateway() ? cleric_or_paladin_turning_level(cleric)
-                                : level_in(cleric.numbers.class_levels, ClassSlot::cleric);
+    const int level = (gateway() || game_ == GoldBoxGame::pool_of_radiance)
+                          ? cleric_or_paladin_turning_level(cleric)
+                          : level_in(cleric.numbers.class_levels, ClassSlot::cleric);
     const auto column = static_cast<std::size_t>(level <= 8 ? level - 1 : level <= 13 ? 8 : 9);
     int budget = roll(12);
     int at_least = 6;
@@ -7048,7 +7049,7 @@ bool Session::may_turn(const Fighter &f, bool computer) const
         }
         return champions_cleric_level(f) > 0;
     }
-    if (gateway())
+    if (gateway() || game == GoldBoxGame::pool_of_radiance)
     {
         return cleric_or_paladin_turning_level(f) > 0 && !f.tried_turning;
     }
@@ -9512,6 +9513,19 @@ std::vector<rules::Command> Session::legal_commands() const
     {
         offer("undo_move");
     }
+    if (game_ == GoldBoxGame::pool_of_radiance &&
+        level_in(actor->numbers.class_levels, ClassSlot::paladin) > 0 && !actor->planning_cast)
+    {
+        constexpr int detect_evil_range = 6; // Six ten-foot squares.
+        for (const auto &target : fighters_)
+        {
+            if (target.id != actor->id && target.able() &&
+                distance(*actor, target) <= detect_evil_range && sees(board_, *actor, target))
+            {
+                offer("detect_evil", target.id);
+            }
+        }
+    }
     // Cast, while it may and has a spell ready for a fight (combat.pas, CombatMenu).
     if (actor->cast_allowed && !silenced(*actor) && !actor->has(effect::no_magic))
     {
@@ -10024,6 +10038,15 @@ bool Session::submit(const rules::Command &command)
     else if (command.verb == "yell")
     {
         kender_yell(actor);
+    }
+    else if (command.verb == "detect_evil")
+    {
+        const auto &target = *find(command.target);
+        const auto alignment = target.numbers.alignment;
+        log({alignment == 2 || alignment == 5 || alignment == 8
+                 ? "{name} detects evil in {target}."
+                 : "{name} detects no evil in {target}.",
+             {{"name", actor.name}, {"target", target.name}}});
     }
     else if (command.verb == "turn")
     {
