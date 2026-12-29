@@ -879,7 +879,7 @@ void camp_prepares_its_healing()
         state.roster.back().vitals.hit_points = maximum - 1;
         party->restore(state);
 
-        auto script = camp_script(1, chance);
+        auto script = camp_script(1, static_cast<std::uint8_t>(chance));
         auto resources = std::make_shared<por::PhlanResources>();
         resources->programs[0] = script;
         por::RolfTourSession town(por::GeoMap{}, std::move(script), std::array<Image, 3>{}, 0x9914,
