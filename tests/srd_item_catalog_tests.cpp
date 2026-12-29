@@ -4710,9 +4710,9 @@ void older_saves()
                  "cloak_of_protection+1", 1, 1, false, false},
                 {"scroll", original_item(39, {47, 114, 0}), "por:unsupported:39",
                  "scroll:arcane:fireball,flesh_to_stone", 1, 1, false, false}});
-    // A Shield it held as a sword, and a two-handed sword beside its own shield,
-    // go to the pack.
-    older_save(secret, {{"Shield", original_item(37), "shortsword", "shield", 1, 1, true, false}});
+    // A shield misidentified as a sword can still occupy its corrected slot.
+    // A two-handed sword beside an occupied shield slot goes to the pack.
+    older_save(secret, {{"Shield", original_item(37), "shortsword", "shield", 1, 1, true, true}});
     older_save(
         secret,
         {{"Two-Handed Sword", original_item(20), "warhammer", "greatsword", 1, 1, true, false}},

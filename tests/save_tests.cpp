@@ -1,6 +1,7 @@
 #include "opengold/campaign_save.h"
 #include "opengold/buck_rogers_characters.h"
 #include "opengold/save_file.h"
+#include "opengold/item_conversion.h"
 #include "opengold/srd5.h"
 #include "opengold/combat_demo.h"
 #include "opengold/original.h"
@@ -474,6 +475,63 @@ void read_old_town(std::string_view version)
     check(loaded.town && loaded.town->can_leave() && loaded.party.roster.size() == 1 &&
               loaded.party.roster.front().character.sheet().name == "Save test fighter",
           "A frozen exploration save restores its party and idle script: " + name);
+}
+
+void legacy_converted_equipment_retains_usable_items()
+{
+    constexpr auto game = GoldBoxGame::champions_of_krynn;
+    CampaignParty party(module(), srd5::character_rules(), game);
+    const auto fighter = party.add_pc(character("fighter"));
+    const auto cleric = party.add_pc(character("cleric"));
+    por::Equipment later_leather;
+    later_leather.stored.type = 31;
+    later_leather.stored.stored_name = "Leather Armor";
+    const auto earlier = earlier_conversion(later_leather);
+    check(earlier.definition == "spear" && equipment_conversion(later_leather, game) == "leather",
+          "The legacy conversion confused Krynn's leather with a Pool of Radiance spear");
+
+    auto legacy = party.state();
+    std::vector<std::uint64_t> converted;
+    std::vector<std::uint64_t> spares;
+    std::uint64_t original_armor{};
+    for (auto &member : legacy.roster)
+    {
+        auto inventory = member.character.inventory();
+        const auto id = inventory.add({.definition_id = earlier.definition,
+                                       .name = "Leather Armor",
+                                       .quantity = 1,
+                                       .original_type = later_leather.stored.type});
+        const auto spare = inventory.add({.definition_id = "club", .name = "Club", .quantity = 1});
+        converted.push_back(id);
+        spares.push_back(spare);
+        member.item_sources.emplace(id, later_leather);
+        member.equipped = {id};
+        if (member.id == cleric)
+        {
+            original_armor =
+                inventory.add({.definition_id = "chain_mail", .name = "Chain Mail", .quantity = 1});
+            member.equipped.push_back(original_armor);
+        }
+        member.character.replace_inventory(std::move(inventory));
+    }
+    party.restore(std::move(legacy));
+    const auto saved = encode_campaign(party, nullptr, "legacy-armor", game);
+    party.restore(decode_campaign(saved, *party.character_rules(), party.rule_module(),
+                                  "legacy-armor", nullptr)
+                      .party);
+    const auto &restored_fighter = party.member(fighter);
+    const auto &restored_cleric = party.member(cleric);
+    const auto fighter_armor = restored_fighter.character.inventory().find(converted[0]);
+    const auto cleric_pack = restored_cleric.character.inventory().find(converted[1]);
+    check(restored_fighter.equipped == std::vector{converted[0]} && fighter_armor &&
+              fighter_armor->get().definition_id == "leather",
+          "Reload keeps the same equipped instance when its corrected slot is available");
+    check(restored_cleric.equipped == std::vector{original_armor} && cleric_pack &&
+              cleric_pack->get().definition_id == "leather",
+          "Reload keeps the unchanged armor when the migrated item conflicts");
+    check(restored_fighter.character.inventory().find(spares[0]) &&
+              restored_cleric.character.inventory().find(spares[1]),
+          "Reload keeps each member's unequipped spare");
 }
 
 void planned_spell_preparation_roundtrips()
@@ -1075,6 +1133,7 @@ int main()
         read_old_town("65");
         read_old_town("66");
         planned_spell_preparation_roundtrips();
+        legacy_converted_equipment_retains_usable_items();
         roundtrip(directory.path());
         level_four_roundtrip(directory.path());
         fog_saves(directory.path());

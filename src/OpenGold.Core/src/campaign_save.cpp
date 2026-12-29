@@ -1873,8 +1873,8 @@ bool can_hold_gear(const PartyMember &member, const rules::RulesModule &module)
 
 // Saves made before 2026-12-23 hold every game's items as Pool of Radiance's
 // numbers name them: a later game's Long Sword as a halberd. Each becomes what
-// its own game's numbers make it, with what is left of its charges, and goes to
-// the pack where it can no longer be readied as it was.
+// its own game's numbers make it, with what is left of its charges. Keep its
+// readied record when the corrected item fits the character's loadout.
 void reread_items(PartyMember &member, const rules::RulesModule &module, GoldBoxGame game)
 {
     auto inventory = member.character.inventory();
@@ -1904,22 +1904,44 @@ void reread_items(PartyMember &member, const rules::RulesModule &module, GoldBox
             inventory.set_quantity(id, left == earlier.quantity ? whole : std::min(left, whole));
         }
         inventory.redefine(id, definition);
-        const bool readied = std::ranges::find(member.equipped, id) != member.equipped.end();
-        if (readied && module.equipment_info(definition).slot ==
-                           module.equipment_info(earlier.definition).slot)
+        if (std::ranges::find(member.equipped, id) != member.equipped.end())
         {
             changed.push_back(id);
         }
-        else
-        {
-            std::erase(member.equipped, id);
-        }
     }
     member.character.replace_inventory(std::move(inventory));
-    while (!changed.empty() && !can_hold_gear(member, module))
+    if (changed.empty())
     {
-        std::erase(member.equipped, changed.back());
-        changed.pop_back();
+        return;
+    }
+
+    // Give unchanged gear priority. Reinsert migrated items in their saved
+    // order (including weapon hands), one at a time, so a conflict only puts
+    // the conflicting migrated item back in the pack.
+    const auto saved_order = member.equipped;
+    const auto migrated = [&](std::uint64_t id)
+    {
+        return std::ranges::find(changed, id) != changed.end();
+    };
+    std::erase_if(member.equipped, migrated);
+    for (auto slot = saved_order.begin(); slot != saved_order.end(); ++slot)
+    {
+        if (!migrated(*slot))
+        {
+            continue;
+        }
+        const auto &item = member.character.inventory().find(*slot)->get();
+        if (module.equipment_info(item.definition_id).slot == rules::EquipmentSlot::carried)
+        {
+            continue;
+        }
+        const auto position = std::find_first_of(member.equipped.begin(), member.equipped.end(),
+                                                 std::next(slot), saved_order.end());
+        member.equipped.insert(position, *slot);
+        if (!can_hold_gear(member, module))
+        {
+            std::erase(member.equipped, *slot);
+        }
     }
 }
 

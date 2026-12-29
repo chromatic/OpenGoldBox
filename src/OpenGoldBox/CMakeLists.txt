@@ -1069,6 +1069,12 @@ if(OPENGOLD_BUILD_TESTS)
         "-DRESTART_EXPECTED=Autosave preferences and destination restored")
     set_tests_properties(opengold_godot_autosave PROPERTIES
         FIXTURES_REQUIRED "godot_project;expedition_fixtures")
+    foreach(rules original srd)
+        opengold_settings_check(equipment_reload_${rules} equipment_reload_tests "Saved two distinct loadouts"
+            "-DARGS=--game=POOLRAD\;--rules=${rules}\;--default-party"
+            "-DRESTART_ARGS=--verify-equipment-reload"
+            "-DRESTART_EXPECTED=Equipment reload restored both loadouts")
+    endforeach()
     opengold_settings_check(quick_save_pool quick_save_tests "Quick save passed: POOLRAD"
         "-DARGS=--game=POOLRAD\;--rules=srd\;--default-party")
     opengold_settings_check(quick_save_curse quick_save_tests "Quick save passed: CURSE"
