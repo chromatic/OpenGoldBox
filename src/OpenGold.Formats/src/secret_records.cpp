@@ -35,16 +35,13 @@ std::uint8_t shared_race(std::uint8_t race)
 
 std::optional<por::CharacterRecord> decode_creature(std::span<const std::uint8_t> b)
 {
-    if (b.size() != creature_size || b[0] > 15)
+    auto decoded = format::named_record_with_paired_abilities(
+        b, creature_size, GoldBoxGame::secret_of_the_silver_blades);
+    if (!decoded)
     {
         return std::nullopt;
     }
-    por::CharacterRecord c;
-    c.game = GoldBoxGame::secret_of_the_silver_blades;
-    c.raw.assign(b.begin(), b.end());
-    c.name.assign(b.begin() + 1, b.begin() + 1 + b[0]);
-    c.abilities = format::paired_abilities(b, 16, format::AbilityScore::permanent);
-    c.current_abilities = format::paired_abilities(b, 16, format::AbilityScore::current);
+    auto &c = *decoded;
     c.memorized_spells.assign(b.begin() + 30, b.begin() + 30 + 75);
     c.spell_byte_44_raw = b[105];
     c.base_thac0 = 60 - b[106];
@@ -64,10 +61,7 @@ std::optional<por::CharacterRecord> decode_creature(std::span<const std::uint8_t
     c.undead_level = b[242];
     format::copy_bytes(b, 243, c.thief_skills);
     c.npc_flag = b[255];
-    for (std::size_t i = 0; i < c.wealth.size(); ++i)
-    {
-        c.wealth[i] = format::read_u16(b, 259 + 2 * i);
-    }
+    format::read_wealth(c, b, 259);
     c.levels = format::class_levels(b, 273, classes);
     c.levels_before_class_change = format::class_levels(b, 280, classes);
     c.gender = b[287];
@@ -94,12 +88,8 @@ std::optional<por::CharacterRecord> decode_creature(std::span<const std::uint8_t
     c.save_bonus = format::signed_byte(b[410]);
     c.encumbrance = format::read_u16(b, 411);
     c.magic_resistance = b[421];
-    c.status = b[422];
-    c.enabled = b[423];
-    c.hostile = b[424];
-    c.quick_fight = b[425];
-    c.current = format::current_stats(b, 426);
-    return c;
+    format::read_fight_state(c, b, 422);
+    return decoded;
 }
 
 } // namespace opengold::secret

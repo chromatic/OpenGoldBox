@@ -134,13 +134,12 @@ std::optional<std::string> slot_text(std::span<const std::uint8_t> image, const 
 
 std::optional<CharacterRecord> decode_character(std::span<const std::uint8_t> b)
 {
-    if (b.size() != 285 || b[0] > 15)
+    auto decoded = format::named_record(b, 285, GoldBoxGame::pool_of_radiance);
+    if (!decoded)
     {
         return std::nullopt;
     }
-    CharacterRecord c;
-    c.raw.assign(b.begin(), b.end());
-    c.name.assign(b.begin() + 1, b.begin() + 1 + b[0]);
+    auto &c = *decoded;
     c.abilities = {b[16], b[17], b[18], b[19], b[20], b[21], b[22]};
     c.current_abilities = c.abilities;
     c.base_thac0 = 60 - b[45];
@@ -174,22 +173,15 @@ std::optional<CharacterRecord> decode_character(std::span<const std::uint8_t> b)
     c.experience = format::read_u32(b, 172);
     c.base_xp_award = format::read_u16(b, 184);
     c.xp_per_hit_point = b[186];
-    for (std::size_t i = 0; i < c.wealth.size(); ++i)
-    {
-        c.wealth[i] = format::read_u16(b, 136 + 2 * i);
-    }
+    format::read_wealth(c, b, 136);
     c.strength_bonus_flag_raw = b[170];
     c.item_count = b[199];
     c.item_limit = b[176];
     c.hands_equipped = b[256];
     c.save_bonus = signed_byte(b[257]);
     c.encumbrance = format::read_u16(b, 258);
-    c.status = b[268];
-    c.enabled = b[269];
-    c.hostile = b[270];
-    c.quick_fight = b[271];
-    c.current = format::current_stats(b, 272);
-    return c;
+    format::read_fight_state(c, b, 268);
+    return decoded;
 }
 
 std::optional<CharacterRecord> decode_character(std::span<const std::uint8_t> bytes,

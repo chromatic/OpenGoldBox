@@ -4,8 +4,10 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 
+#include "little_endian.h"
 #include "opengold/pool_radiance.h"
 
 // The fields every Gold Box game's creature records keep the same way, read
@@ -116,6 +118,64 @@ base_attacks(std::span<const std::uint8_t> bytes, std::size_t offset)
     current.hit_points_raw = bytes[offset + 11];
     current.movement = bytes[offset + 12];
     return current;
+}
+
+// The start of a record of `size` bytes: its name behind a length byte, at
+// most 15 letters. None when the bytes hold no such record.
+[[nodiscard]] inline std::optional<por::CharacterRecord>
+named_record(std::span<const std::uint8_t> bytes, std::size_t size, GoldBoxGame game)
+{
+    constexpr std::size_t longest_name = 15;
+    if (bytes.size() != size || bytes[0] > longest_name)
+    {
+        return std::nullopt;
+    }
+    por::CharacterRecord record;
+    record.game = game;
+    record.raw.assign(bytes.begin(), bytes.end());
+    record.name.assign(bytes.begin() + 1, bytes.begin() + 1 + bytes[0]);
+    return record;
+}
+
+// The same with the paired abilities that follow the name in every game from
+// Curse of the Azure Bonds on.
+[[nodiscard]] inline std::optional<por::CharacterRecord>
+named_record_with_paired_abilities(std::span<const std::uint8_t> bytes, std::size_t size,
+                                   GoldBoxGame game)
+{
+    constexpr std::size_t abilities = 16;
+    auto record = named_record(bytes, size, game);
+    if (record)
+    {
+        record->abilities = paired_abilities(bytes, abilities, AbilityScore::permanent);
+        record->current_abilities = paired_abilities(bytes, abilities, AbilityScore::current);
+    }
+    return record;
+}
+
+// The kinds of money from `first_kind` on, a word each: copper, silver,
+// electrum, gold, platinum, gems and jewelry. The later games keep only the
+// last three.
+inline constexpr std::size_t platinum_kind = 4;
+
+inline void read_wealth(por::CharacterRecord &record, std::span<const std::uint8_t> bytes,
+                        std::size_t offset, std::size_t first_kind = 0)
+{
+    for (std::size_t kind = first_kind; kind < record.wealth.size(); ++kind)
+    {
+        record.wealth[kind] = read_u16(bytes, offset + 2 * (kind - first_kind));
+    }
+}
+
+// The state in a fight that ends a record: four bytes, then the current figures.
+inline void read_fight_state(por::CharacterRecord &record, std::span<const std::uint8_t> bytes,
+                             std::size_t offset)
+{
+    record.status = bytes[offset];
+    record.enabled = bytes[offset + 1];
+    record.hostile = bytes[offset + 2];
+    record.quick_fight = bytes[offset + 3];
+    record.current = current_stats(bytes, offset + 4);
 }
 
 } // namespace opengold::format

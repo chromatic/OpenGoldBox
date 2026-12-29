@@ -1,6 +1,7 @@
 #include "archive_io.h"
 #include "opengold/path_text.h"
 #include "opengold/character_art.h"
+#include "opengold/formats.h"
 #include <algorithm>
 #include <cmath>
 #include <fstream>
@@ -303,27 +304,11 @@ void validate_character_appearance(const CharacterAppearance &a)
 
 std::array<std::uint8_t, 3> character_color(unsigned index)
 {
-    static constexpr std::array<std::array<std::uint8_t, 3>, 16> palette{{{0, 0, 0},
-                                                                          {0, 0, 170},
-                                                                          {0, 170, 0},
-                                                                          {0, 170, 170},
-                                                                          {170, 0, 0},
-                                                                          {170, 0, 170},
-                                                                          {170, 85, 0},
-                                                                          {170, 170, 170},
-                                                                          {85, 85, 85},
-                                                                          {85, 85, 255},
-                                                                          {85, 255, 85},
-                                                                          {85, 255, 255},
-                                                                          {255, 85, 85},
-                                                                          {255, 85, 255},
-                                                                          {255, 255, 85},
-                                                                          {255, 255, 255}}};
-    if (index >= palette.size())
+    if (index >= 16)
     {
         throw std::runtime_error("Invalid character color");
     }
-    return palette[index];
+    return ega_picture_rgb(static_cast<std::uint8_t>(index));
 }
 
 IndexedIcon decode_character_icon(std::span<const std::uint8_t> record)

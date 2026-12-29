@@ -97,22 +97,29 @@ std::vector<EclOpcode> secret_opcodes()
     return opcodes;
 }
 
-std::vector<EclOpcode> death_knights_opcodes()
+// The commands Death Knights and Pools of Darkness both replace in Secret's
+// table; the machine runs all but PLAY SOUND and STORE, which the host does.
+std::vector<EclOpcode> later_dungeon_opcodes()
 {
     auto opcodes = secret_opcodes();
-    opcodes.at(0x0C).operands = 4;
+    opcodes.at(0x0C).operands = 4; // SETUP MONSTER gains the fight's directions.
     opcodes.at(0x1D) = {"WAIT KEY", 0, false, true};
     opcodes.at(0x1F) = {"JOURNAL ENTRY", 1, false, true};
     opcodes.at(0x22) = {"YES NO", 0, false, true};
     opcodes.at(0x23) = {"CLEAR AND EXIT", 0, false, true};
-    // Steel, gems and jewelry, followed by the item-template list.
-    opcodes.at(0x27) = {"TREASURE", 4, true, true, true};
     opcodes.at(0x29) = {"UNUSED 29", 0, false, true};
-    // As in the earlier engine, sound commands are native host calls.
     opcodes.at(0x2C) = {"PLAY SOUND", 1, false, true, true};
     opcodes.at(0x31) = {"ACTION MENU", 2, true, true};
-    opcodes.at(0x37) = {"LOAD FILES", 3, false, true, true};
     opcodes.at(0x3C) = {"STORE", 1, false, true, true};
+    return opcodes;
+}
+
+std::vector<EclOpcode> death_knights_opcodes()
+{
+    auto opcodes = later_dungeon_opcodes();
+    // Steel, gems and jewelry, followed by the item-template list.
+    opcodes.at(0x27) = {"TREASURE", 4, true, true, true};
+    opcodes.at(0x37) = {"LOAD FILES", 3, false, true, true};
     return opcodes;
 }
 
@@ -122,20 +129,11 @@ std::vector<EclOpcode> death_knights_opcodes()
 // the host the rest of the new ones.
 std::vector<EclOpcode> darkness_opcodes()
 {
-    auto opcodes = secret_opcodes();
-    opcodes.at(0x0C).operands = 4; // SETUP MONSTER gains the fight's directions.
-    opcodes.at(0x1D) = {"WAIT KEY", 0, false, true};
-    opcodes.at(0x1F) = {"JOURNAL ENTRY", 1, false, true};
+    auto opcodes = later_dungeon_opcodes();
     opcodes.at(0x21).operands = 2; // LOAD FILES: a map and one wall set.
-    opcodes.at(0x22) = {"YES NO", 0, false, true};
-    opcodes.at(0x23) = {"CLEAR AND EXIT", 0, false, true};
     opcodes.at(0x27).operands = 4; // TREASURE: three kinds of wealth, then a list of items.
     opcodes.at(0x27).variable_list = true;
-    opcodes.at(0x29) = {"UNUSED 29", 0, false, true};
-    opcodes.at(0x2C) = {"PLAY SOUND", 1, false, true, true};
-    opcodes.at(0x31) = {"ACTION MENU", 2, true, true};
     opcodes.at(0x37) = {"FIND NPC", 2, false, true, true};
-    opcodes.at(0x3C) = {"STORE", 1, false, true, true};
     return opcodes;
 }
 

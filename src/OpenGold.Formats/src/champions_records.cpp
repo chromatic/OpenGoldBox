@@ -9,16 +9,13 @@ namespace opengold::champions
 
 std::optional<por::CharacterRecord> decode_creature(std::span<const std::uint8_t> b)
 {
-    if (b.size() != 409 || b[0] > 15)
+    auto decoded =
+        format::named_record_with_paired_abilities(b, 409, GoldBoxGame::champions_of_krynn);
+    if (!decoded)
     {
         return std::nullopt;
     }
-    por::CharacterRecord c;
-    c.game = GoldBoxGame::champions_of_krynn;
-    c.raw.assign(b.begin(), b.end());
-    c.name.assign(b.begin() + 1, b.begin() + 1 + b[0]);
-    c.abilities = format::paired_abilities(b, 16, format::AbilityScore::permanent);
-    c.current_abilities = format::paired_abilities(b, 16, format::AbilityScore::current);
+    auto &c = *decoded;
     c.memorized_spells.assign(b.begin() + 30, b.begin() + 88);
     c.spell_byte_44_raw = b[88];
     c.base_thac0 = 60 - b[89];
@@ -41,10 +38,7 @@ std::optional<por::CharacterRecord> decode_creature(std::span<const std::uint8_t
     c.undead_level = b[218];
     format::copy_bytes(b, 219, c.thief_skills);
     c.npc_flag = b[231];
-    for (std::size_t i = 0; i < c.wealth.size(); ++i)
-    {
-        c.wealth[i] = format::read_u16(b, 235 + 2 * i);
-    }
+    format::read_wealth(c, b, 235);
     c.levels = format::class_levels(b, 249);
     c.levels_before_class_change = format::class_levels(b, 257);
     c.gender = b[265];
@@ -69,11 +63,7 @@ std::optional<por::CharacterRecord> decode_creature(std::span<const std::uint8_t
     c.save_bonus = format::signed_byte(b[380]);
     c.encumbrance = format::read_u16(b, 381);
     c.magic_resistance = b[391];
-    c.status = b[392];
-    c.enabled = b[393];
-    c.hostile = b[394];
-    c.quick_fight = b[395];
-    c.current = format::current_stats(b, 396);
-    return c;
+    format::read_fight_state(c, b, 392);
+    return decoded;
 }
 } // namespace opengold::champions

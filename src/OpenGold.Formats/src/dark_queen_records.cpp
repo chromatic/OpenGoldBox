@@ -159,10 +159,7 @@ std::optional<por::CharacterRecord> decode_character(std::span<const std::uint8_
     record.knight_order = raw[0x19A];
     record.deity = static_cast<std::uint8_t>(format::read_u16(raw, 0x19B));
     record.robe_order = raw[0x19D];
-    for (std::size_t coin = 0; coin < 3; ++coin)
-    {
-        record.wealth[4 + coin] = format::read_u16(raw, 0x4C + 2 * coin);
-    }
+    format::read_wealth(record, raw, 0x4C, format::platinum_kind);
     const auto spells = spell_block(raw);
     record.memorized_spells.assign(spells.memorized.begin(), spells.memorized.end());
     for (std::size_t spell = 0; spell < 128; ++spell)

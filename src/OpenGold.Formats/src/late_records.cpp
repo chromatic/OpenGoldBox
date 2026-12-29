@@ -36,17 +36,16 @@ std::optional<por::CharacterRecord> decode_creature(std::span<const std::uint8_t
                                                     GoldBoxGame game)
 {
     const bool darkness = game == GoldBoxGame::pools_of_darkness;
-    if ((!darkness && game != GoldBoxGame::treasures_of_the_savage_frontier) ||
-        b.size() != creature_size || b[0] > 15)
+    if (!darkness && game != GoldBoxGame::treasures_of_the_savage_frontier)
     {
         return std::nullopt;
     }
-    por::CharacterRecord c;
-    c.game = game;
-    c.raw.assign(b.begin(), b.end());
-    c.name.assign(b.begin() + 1, b.begin() + 1 + b[0]);
-    c.abilities = format::paired_abilities(b, 16, format::AbilityScore::permanent);
-    c.current_abilities = format::paired_abilities(b, 16, format::AbilityScore::current);
+    auto decoded = format::named_record_with_paired_abilities(b, creature_size, game);
+    if (!decoded)
+    {
+        return std::nullopt;
+    }
+    auto &c = *decoded;
     c.memorized_spells.assign(b.begin() + 30, b.begin() + 30 + 141);
     c.spell_byte_44_raw = b[171];
     c.base_thac0 = 60 - b[172];
@@ -70,10 +69,7 @@ std::optional<por::CharacterRecord> decode_creature(std::span<const std::uint8_t
     format::copy_bytes(b, 315, c.thief_skills);
     c.npc_flag = b[327];
     // Only platinum, gems and jewelry are kept.
-    for (std::size_t i = 0; i < 3; ++i)
-    {
-        c.wealth[4 + i] = format::read_u16(b, 331 + 2 * i);
-    }
+    format::read_wealth(c, b, 331, format::platinum_kind);
     c.levels = format::class_levels(b, 337, classes);
     c.levels_before_class_change = format::class_levels(b, 344, classes);
     c.gender = b[358];
@@ -106,12 +102,8 @@ std::optional<por::CharacterRecord> decode_creature(std::span<const std::uint8_t
     c.hands_equipped = b[479];
     c.save_bonus = format::signed_byte(b[480]);
     c.encumbrance = format::read_u16(b, 481);
-    c.status = b[493];
-    c.enabled = b[494];
-    c.hostile = b[495];
-    c.quick_fight = b[496];
-    c.current = format::current_stats(b, 497);
-    return c;
+    format::read_fight_state(c, b, 493);
+    return decoded;
 }
 
 std::optional<std::vector<por::ItemRecord>> decode_items(std::span<const std::uint8_t> bytes)

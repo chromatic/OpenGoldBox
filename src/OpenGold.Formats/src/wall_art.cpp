@@ -99,23 +99,6 @@ std::optional<WallArtSet> decode_wall_art(std::span<const std::uint8_t> definiti
         return std::nullopt;
     }
 
-    // Normal EGA palette. Wall index 8 is gray; black (0) is opaque.
-    static constexpr std::array<std::array<std::uint8_t, 3>, 16> palette{{{0, 0, 0},
-                                                                          {0, 0, 170},
-                                                                          {0, 170, 0},
-                                                                          {0, 170, 170},
-                                                                          {170, 0, 0},
-                                                                          {170, 0, 170},
-                                                                          {170, 85, 0},
-                                                                          {170, 170, 170},
-                                                                          {85, 85, 85},
-                                                                          {85, 85, 255},
-                                                                          {85, 255, 85},
-                                                                          {85, 255, 255},
-                                                                          {255, 85, 85},
-                                                                          {255, 85, 255},
-                                                                          {255, 255, 85},
-                                                                          {255, 255, 255}}};
     WallArtSet result;
     result.appearances.resize(definitions.size() / slice_size);
     for (std::size_t appearance = 0; appearance < result.appearances.size(); ++appearance)
@@ -134,7 +117,8 @@ std::optional<WallArtSet> decode_wall_art(std::span<const std::uint8_t> definiti
                                                    (y / 8) * columns[view] + x / 8];
                     const auto color = tiles[index][(y % 8) * 8 + x % 8];
                     const auto output = (y * image.width + x) * 4;
-                    std::copy(palette[color].begin(), palette[color].end(), rgba.begin() + output);
+                    // The normal EGA colors: index 8 is gray and black (0) is opaque.
+                    std::ranges::copy(ega_picture_rgb(color), rgba.begin() + output);
                     // Blank tile zero and the pink color key reveal the backdrop.
                     rgba[output + 3] = index == 0 || color == 13 ? 0 : 255;
                 }

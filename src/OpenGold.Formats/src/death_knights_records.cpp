@@ -10,16 +10,13 @@ namespace opengold::death_knights
 
 std::optional<por::CharacterRecord> decode_creature(std::span<const std::uint8_t> bytes)
 {
-    if (bytes.size() != 216 || bytes[0] > 15)
+    auto decoded =
+        format::named_record_with_paired_abilities(bytes, 216, GoldBoxGame::death_knights_of_krynn);
+    if (!decoded)
     {
         return std::nullopt;
     }
-    por::CharacterRecord record;
-    record.game = GoldBoxGame::death_knights_of_krynn;
-    record.raw.assign(bytes.begin(), bytes.end());
-    record.name.assign(bytes.begin() + 1, bytes.begin() + 1 + bytes[0]);
-    record.abilities = format::paired_abilities(bytes, 16, format::AbilityScore::permanent);
-    record.current_abilities = format::paired_abilities(bytes, 16, format::AbilityScore::current);
+    auto &record = *decoded;
     record.spell_byte_44_raw = bytes[30];
     record.base_thac0 = 60 - bytes[31];
     record.race = bytes[32];
@@ -36,10 +33,7 @@ std::optional<por::CharacterRecord> decode_creature(std::span<const std::uint8_t
     record.undead_level = bytes[49];
     format::copy_bytes(bytes, 50, record.thief_skills);
     record.npc_flag = bytes[62];
-    for (std::size_t at = 0; at < 3; ++at)
-    {
-        record.wealth[4 + at] = format::read_u16(bytes, 63 + 2 * at);
-    }
+    format::read_wealth(record, bytes, 63, format::platinum_kind);
     record.levels = format::class_levels(bytes, 69);
     record.levels_before_class_change = format::class_levels(bytes, 77);
     record.gender = bytes[85];
@@ -60,12 +54,8 @@ std::optional<por::CharacterRecord> decode_creature(std::span<const std::uint8_t
     record.save_bonus = format::signed_byte(bytes[182]);
     record.encumbrance = format::read_u16(bytes, 183);
     record.magic_resistance = bytes[193];
-    record.status = bytes[199];
-    record.enabled = bytes[200];
-    record.hostile = bytes[201];
-    record.quick_fight = bytes[202];
-    record.current = format::current_stats(bytes, 203);
-    return record;
+    format::read_fight_state(record, bytes, 199);
+    return decoded;
 }
 
 std::optional<SpellBlock> decode_spells(std::span<const std::uint8_t> bytes)

@@ -110,15 +110,6 @@ constexpr std::array<std::array<std::uint8_t, 3>, 16> ega_palette{{{0, 0, 0},
                                                                    {255, 255, 85},
                                                                    {255, 255, 255}}};
 
-// Pictures and combat icons draw color 13 as bright magenta; sprites and
-// ega_rgb() draw it black, as ega_palette has it.
-constexpr std::array<std::uint8_t, 3> bright_magenta{255, 85, 255};
-
-constexpr std::array<std::uint8_t, 3> picture_rgb(std::uint8_t index) noexcept
-{
-    return index == 13 ? bright_magenta : ega_palette[index];
-}
-
 // A picture's or combat icon's 17-byte header, then its frames: rows and
 // width in 8-pixel cells as words, the frame count at byte 8.
 struct EgaFrames
@@ -159,6 +150,13 @@ std::uint8_t ega_index(std::span<const std::uint8_t> pixels, std::size_t pixel) 
 std::array<std::uint8_t, 3> ega_rgb(std::uint8_t index)
 {
     return ega_palette.at(index);
+}
+
+std::array<std::uint8_t, 3> ega_picture_rgb(std::uint8_t index)
+{
+    // Sprites draw color 13 black, as ega_palette has it.
+    static constexpr std::array<std::uint8_t, 3> bright_magenta{255, 85, 255};
+    return index == 13 ? bright_magenta : ega_rgb(index);
 }
 
 DaxDecodeResult decode_dax_archive(std::span<const std::uint8_t> bytes)
@@ -294,7 +292,7 @@ ImageDecodeResult decode_ega_combat_icon(std::span<const std::uint8_t> dax, std:
          ++pixel)
     {
         const auto index = ega_index(pixels, pixel);
-        const auto rgb = picture_rgb(index);
+        const auto rgb = ega_picture_rgb(index);
         std::copy(rgb.begin(), rgb.end(), rgba.begin() + pixel * 4);
         if (index == 8)
         {
@@ -323,7 +321,7 @@ ImageDecodeResult decode_ega_picture(std::span<const std::uint8_t> record)
     for (std::size_t pixel = 0; pixel < static_cast<std::size_t>(image.width) * image.height;
          ++pixel)
     {
-        const auto rgb = picture_rgb(ega_index(pixels, pixel));
+        const auto rgb = ega_picture_rgb(ega_index(pixels, pixel));
         std::copy(rgb.begin(), rgb.end(), rgba.begin() + pixel * 4);
         rgba[pixel * 4 + 3] = 255;
     }

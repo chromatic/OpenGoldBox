@@ -154,6 +154,8 @@ struct ImageDecodeResult
                                                        std::uint8_t frame_index = 0);
 // The red, green and blue of an EGA color, 0 to 15, as the decoders draw it.
 [[nodiscard]] std::array<std::uint8_t, 3> ega_rgb(std::uint8_t index);
+// The same, but color 13 is the bright magenta that pictures, icons and walls keep.
+[[nodiscard]] std::array<std::uint8_t, 3> ega_picture_rgb(std::uint8_t index);
 
 // A decompressed 17-byte-header HEAD/BODY/PIC record, using normal EGA colors.
 [[nodiscard]] ImageDecodeResult decode_ega_picture(std::span<const std::uint8_t> record);

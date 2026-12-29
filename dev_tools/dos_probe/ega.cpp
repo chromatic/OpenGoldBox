@@ -1,4 +1,5 @@
 #include "ega.h"
+#include "opengold/formats.h"
 
 namespace opengold::probe
 {
@@ -167,22 +168,6 @@ std::vector<std::uint8_t> Ega::rgb_screen() const
 {
     // In 200-line modes the monitor reads palette bit 4 as intensity; colour 6
     // is drawn brown, as on the CGA palette these modes copy.
-    static constexpr std::array<std::array<std::uint8_t, 3>, 16> colours{{{0, 0, 0},
-                                                                          {0, 0, 170},
-                                                                          {0, 170, 0},
-                                                                          {0, 170, 170},
-                                                                          {170, 0, 0},
-                                                                          {170, 0, 170},
-                                                                          {170, 85, 0},
-                                                                          {170, 170, 170},
-                                                                          {85, 85, 85},
-                                                                          {85, 85, 255},
-                                                                          {85, 255, 85},
-                                                                          {85, 255, 255},
-                                                                          {255, 85, 85},
-                                                                          {255, 85, 255},
-                                                                          {255, 255, 85},
-                                                                          {255, 255, 255}}};
     const unsigned start = (unsigned{crtc_[12]} << 8U) | crtc_[13];
     std::vector<std::uint8_t> rgb;
     rgb.reserve(320 * 200 * 3);
@@ -198,8 +183,9 @@ std::vector<std::uint8_t> Ega::rgb_screen() const
                 index |= ((planes_[p][offset] >> bit) & 1U) << p;
             }
             const unsigned value = attribute_[index];
-            const unsigned colour = (value & 7U) | ((value & 0x10U) ? 8U : 0U);
-            for (const auto channel : colours[colour])
+            const auto colour =
+                static_cast<std::uint8_t>((value & 7U) | ((value & 0x10U) ? 8U : 0U));
+            for (const auto channel : ega_picture_rgb(colour))
             {
                 rgb.push_back(channel);
             }
