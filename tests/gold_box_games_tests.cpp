@@ -21069,7 +21069,10 @@ bool CensusWalk::run(GoldBoxGame game) const
             if (session.take_treasure(session.snapshot().continue_ticket, at))
             {
                 const auto taken = party->member(id).character.inventory().items().back().id;
-                party->join_like_items(id, taken);
+                if (party->pack_action_refusal(id, taken, opengold::PackAction::join).empty())
+                {
+                    party->join_like_items(id, taken);
+                }
                 std::cout << "  " << party->member(id).character.sheet().name << " takes and packs "
                           << label << " for shielded enemies\n";
                 return true;

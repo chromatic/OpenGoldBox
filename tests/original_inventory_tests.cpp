@@ -421,7 +421,21 @@ void split_join_and_trade_native_items(GoldBoxGame game, por::RolfTourSession &w
             decode_campaign(saved, creation, party.rule_module(), "pack trade", nullptr).party);
         const auto moved = party.member(recipient).character.inventory().items().back().id;
         party.trade_item(recipient, moved, first);
+        test::rejects(
+            [&]
+            {
+                party.join_like_items(first, stack);
+            });
+        party.unequip(first, stack);
+        const auto returned = party.member(first).character.inventory().items().back().id;
+        party.equip(first, returned, rules::EquipmentOperation::equip);
+        check(!party.pack_action_refusal(first, stack, PackAction::join).empty(),
+              "A readied matching stack cannot be absorbed");
+        party.unequip(first, returned);
         party.join_like_items(first, stack);
+        const auto joined = encode_campaign(party, nullptr, "pack trade", game);
+        party.restore(
+            decode_campaign(joined, creation, party.rule_module(), "pack trade", nullptr).party);
         check(party.member(first).item_sources.at(stack).stored.stack_size == count &&
                   party.member(first).character.inventory().find(stack)->get().quantity == count,
               "Joining the returned half restores its selected native record");
@@ -717,6 +731,17 @@ void write_shop_trade_fixture(const std::filesystem::path &folder,
     test::walk_original_creation(mage);
     const auto recipient = party.add_pc(mage.create_character());
     check(party.member(recipient).equipped.empty(), "The magic-user starts without armor");
+    por::Equipment dart;
+    dart.stored.type = 9;
+    dart.stored.stack_size = 4;
+    dart.stored.weight = 1;
+    dart.stored.stored_name = "Dart";
+    dart.stored.write_item_fields();
+    dart.base = world.resources()->item_templates.at(dart.stored.type);
+    for (unsigned stack = 0; stack < 10; ++stack)
+    {
+        party.take_item(recipient, dart, ItemAcquisition::native_import);
+    }
 
     por::Equipment bracers;
     bracers.stored.type = 77; // Pool's Bracers, separate from its gauntlets.

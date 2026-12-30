@@ -636,16 +636,13 @@ class CampaignParty
     [[nodiscard]] std::uint64_t undo_shop_sale(const ShopSale &sale);
     // Drop: the whole entry is gone for good, taken off first when equipped.
     // Throws, changing nothing, for a cursed item as sell() does.
-    [[nodiscard]] std::string combat_pack_refusal(MemberId id, std::uint64_t item,
+    [[nodiscard]] std::string pack_action_refusal(MemberId id, std::uint64_t item,
                                                   PackAction action) const;
     bool change_combat_pack(rules::CombatSession &combat, MemberId id, std::uint64_t item,
                             PackAction action);
     void drop(MemberId id, std::uint64_t item);
-    // The original's JOIN (viewchar.pas, JoinItem): every other stack of the
-    // member's like the item (the same record and name, a stack in the
-    // original with fewer than two charges) joins it, up to 255 a stack, the
-    // rest staying in the last stack touched. Throws for an item that is
-    // not such a stack.
+    // Join matching unequipped stacks, up to 255 per stack. An equipped
+    // stack or an item without a compatible partner cannot be joined.
     void join_like_items(MemberId id, std::uint64_t item);
     // Secret and UA JOIN use the game's type-73 template for the new bundle.
     [[nodiscard]] bool joins_scrolls(MemberId id, std::uint64_t item) const;

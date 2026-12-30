@@ -2346,29 +2346,49 @@ void set_stack_size(PartyMember &holder, Inventory &inventory, std::uint64_t id,
     inventory.set_quantity(id, count);
 }
 
-void join_native_stacks(PartyMember &holder, Inventory &inventory, std::uint64_t selected,
-                        GoldBoxGame game, bool exact = false)
+enum class StackJoin
+{
+    acquisition,
+    dart_purchase,
+    manual,
+    manual_srd,
+};
+
+void join_pack_stacks(PartyMember &holder, Inventory &inventory, std::uint64_t selected,
+                      GoldBoxGame game, StackJoin mode)
 {
     const bool match_identification = game == GoldBoxGame::pools_of_darkness ||
                                       game == GoldBoxGame::treasures_of_the_savage_frontier ||
                                       game == GoldBoxGame::dark_queen_of_krynn ||
                                       game == GoldBoxGame::unlimited_adventures;
+    const auto dest = holder.item_sources.at(selected).stored;
+    const auto selected_item = inventory.find(selected)->get();
+    const bool manual = mode == StackJoin::manual || mode == StackJoin::manual_srd;
+    const bool exact = mode != StackJoin::acquisition;
     auto kept = selected;
-    unsigned count = inventory.find(kept)->get().quantity;
-    // Removal compacts the pack. Only advance past surviving candidates.
-    for (std::size_t i = 0; i < inventory.items().size();)
+    unsigned count = selected_item.quantity;
+    // Keep the selected record out of the candidate list even when another
+    // stack becomes the destination after filling the selected one.
+    const std::vector<InventoryItem> entries(inventory.items().begin(), inventory.items().end());
+    for (const auto &entry : entries)
     {
-        const auto entry = inventory.items()[i];
         const auto candidate = holder.item_sources.find(entry.id);
-        const auto &dest = holder.item_sources.at(kept).stored;
-        if (entry.id == kept || candidate == holder.item_sources.end() ||
-            (!exact && candidate->second.stored.stack_size == 0) ||
-            candidate->second.stored.effect_codes[0] >= 2 ||
-            !same_stack(candidate->second.stored, dest, exact) ||
-            (match_identification &&
-             candidate->second.stored.hidden_name_words != dest.hidden_name_words))
+        if (entry.id == selected || candidate == holder.item_sources.end())
         {
-            ++i;
+            continue;
+        }
+        const auto &source = candidate->second;
+        const bool different_srd_item =
+            mode == StackJoin::manual_srd && (entry.definition_id != selected_item.definition_id ||
+                                              entry.name != selected_item.name);
+        if (different_srd_item ||
+            (manual && (std::ranges::find(holder.equipped, entry.id) != holder.equipped.end() ||
+                        !source.bundle_scrolls.empty())) ||
+            (mode != StackJoin::dart_purchase && source.stored.stack_size == 0 &&
+             !(manual && is_dart(source, game))) ||
+            source.stored.effect_codes[0] >= 2 || !same_stack(source.stored, dest, exact) ||
+            (match_identification && source.stored.hidden_name_words != dest.hidden_name_words))
+        {
             continue;
         }
         if (count + entry.quantity <= stack_limit)
@@ -2383,11 +2403,11 @@ void join_native_stacks(PartyMember &holder, Inventory &inventory, std::uint64_t
             set_stack_size(holder, inventory, kept, stack_limit);
             count = entry.quantity - (stack_limit - count);
             kept = entry.id;
-            ++i;
         }
     }
     set_stack_size(holder, inventory, kept, count);
 }
+
 } // namespace
 
 ShopCurrency CampaignParty::shop_currency() const
@@ -2560,7 +2580,8 @@ void CampaignParty::take_into(PartyState &state, MemberId id, const por::Equipme
     holder.item_sources.emplace(key, item);
     if (native_join || existing_darts)
     {
-        join_native_stacks(holder, inventory, existing_darts.value_or(key), game, darts);
+        join_pack_stacks(holder, inventory, existing_darts.value_or(key), game,
+                         darts ? StackJoin::dart_purchase : StackJoin::acquisition);
     }
     holder.character.replace_inventory(std::move(inventory));
     member = std::move(holder);
@@ -3289,9 +3310,11 @@ void CampaignParty::move_gift_morale(MemberId donor, MemberId recipient, unsigne
 bool CampaignParty::joins_scrolls(MemberId id, std::uint64_t item) const
 {
     const auto game = original::game_of(rules_->identity());
-    const auto &sources = member(id).item_sources;
+    const auto &holder = member(id);
+    const auto &sources = holder.item_sources;
     const auto source = sources.find(item);
     if (!rules_->plays_original_records() || source == sources.end() ||
+        std::ranges::find(holder.equipped, item) != holder.equipped.end() ||
         (game != GoldBoxGame::unlimited_adventures &&
          game != GoldBoxGame::secret_of_the_silver_blades))
     {
@@ -3379,7 +3402,8 @@ void CampaignParty::join_scrolls(MemberId id, std::uint64_t item,
     const auto initial = bundle.bundle_scrolls.size();
     for (const auto &entry : before.character.inventory().items())
     {
-        if (entry.id == item || bundle.bundle_scrolls.size() == 10)
+        if (entry.id == item || bundle.bundle_scrolls.size() == 10 ||
+            std::ranges::find(holder.equipped, entry.id) != holder.equipped.end())
         {
             continue;
         }
@@ -3431,50 +3455,23 @@ void join_stacks(PartyMember &holder, std::uint64_t item, const rules::RulesModu
 {
     // The original joins a stack (its record's count above 0) whose charges
     // are fewer than two; potions and wands stay apart.
-    const auto joinable = [&holder](std::uint64_t entry)
+    const auto game = original::game_of(rules.identity());
+    const auto joinable = [&holder, game](std::uint64_t entry)
     {
         const auto source = holder.item_sources.find(entry);
-        return source != holder.item_sources.end() && source->second.stored.stack_size > 0 &&
-               source->second.stored.effect_codes[0] < 2;
+        return source != holder.item_sources.end() &&
+               (source->second.stored.stack_size > 0 || is_dart(source->second, game)) &&
+               source->second.stored.effect_codes[0] < 2 && source->second.bundle_scrolls.empty() &&
+               std::ranges::find(holder.equipped, entry) == holder.equipped.end();
     };
     const auto selected = holder.character.inventory().find(item);
     if (!selected || !joinable(item))
     {
         throw std::runtime_error("That cannot be joined");
     }
-    if (rules.plays_original_records())
-    {
-        auto inventory = holder.character.inventory();
-        join_native_stacks(holder, inventory, item, original::game_of(rules.identity()));
-        holder.character.replace_inventory(std::move(inventory));
-        return;
-    }
-    const auto like = selected->get();
     auto inventory = holder.character.inventory();
-    const std::vector<InventoryItem> entries(inventory.items().begin(), inventory.items().end());
-    constexpr std::uint32_t most = 255;
-    std::uint64_t kept = item;
-    std::uint32_t total = like.quantity;
-    for (const auto &entry : entries)
-    {
-        if (entry.id == item || entry.definition_id != like.definition_id ||
-            entry.name != like.name || !joinable(entry.id))
-        {
-            continue;
-        }
-        if (total + entry.quantity <= most)
-        {
-            total += entry.quantity;
-            inventory.remove(entry.id, entry.quantity);
-            std::erase(holder.equipped, entry.id);
-            holder.item_sources.erase(entry.id);
-            continue;
-        }
-        inventory.set_quantity(kept, most);
-        total = entry.quantity - (most - total);
-        kept = entry.id;
-    }
-    inventory.set_quantity(kept, total);
+    const auto mode = rules.plays_original_records() ? StackJoin::manual : StackJoin::manual_srd;
+    join_pack_stacks(holder, inventory, item, game, mode);
     holder.character.replace_inventory(std::move(inventory));
 }
 
@@ -3508,11 +3505,11 @@ void CampaignParty::join_like_items(MemberId id, std::uint64_t item)
 {
     editable();
     auto holder = member(id);
-    join_stacks(holder, item, *rules_);
+    change_member_pack(holder, item, PackAction::join);
     edit(id) = std::move(holder);
 }
 
-std::string CampaignParty::combat_pack_refusal(MemberId id, std::uint64_t item,
+std::string CampaignParty::pack_action_refusal(MemberId id, std::uint64_t item,
                                                PackAction action) const
 {
     try

@@ -2044,7 +2044,7 @@ String CombatView::pack_action_refusal(rules::EntityId member, std::uint64_t ite
     {
         return i18n::text(N_("Equipment can be changed only on this member's own turn."));
     }
-    const auto refusal = campaign_->combat_pack_refusal(member, item, action);
+    const auto refusal = campaign_->pack_action_refusal(member, item, action);
     return refusal.empty() ? String() : i18n::text(refusal);
 }
 

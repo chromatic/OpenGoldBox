@@ -1749,7 +1749,13 @@ void RolfTourView::refresh_inventory()
     const bool native = dax() && campaign_->rule_module().plays_original_records() &&
                         !opengold::is_buck_rogers(dax()->game());
     const bool design = campaign_->rule_module().plays_original_records() && played_design();
-    required_node<Control>(*this, "InventoryPanel/%OriginalActions").set_visible(native || design);
+    const bool stacked = std::ranges::any_of(m.item_sources,
+                                             [](const auto &item)
+                                             {
+                                                 return item.second.stored.stack_size > 0;
+                                             });
+    required_node<Control>(*this, "InventoryPanel/%OriginalActions")
+        .set_visible(native || design || stacked);
     required_node<Button>(*this, "InventoryPanel/%Halve").set_visible(native);
     required_node<Button>(*this, "InventoryPanel/%Trade").set_visible(native);
     if (design)
@@ -1863,10 +1869,12 @@ void RolfTourView::inventory_selected(std::int64_t index)
         const bool stack = source != m.item_sources.end() && source->second.stored.stack_size > 0;
         required_node<Button>(*this, "InventoryPanel/%Halve")
             .set_disabled(!stack || item.quantity < 2 || items.size() >= 16);
-        const bool joins_scrolls = campaign_->joins_scrolls(m.id, item.id);
-        const bool joins_stack = dax() && stack;
+        const bool equipped = std::ranges::find(m.equipped, item.id) != m.equipped.end();
+        const bool joins_scrolls = !equipped && campaign_->joins_scrolls(m.id, item.id);
         required_node<Button>(*this, "InventoryPanel/%Join")
-            .set_disabled(!joins_scrolls && !joins_stack);
+            .set_disabled(
+                !joins_scrolls &&
+                !campaign_->pack_action_refusal(m.id, item.id, opengold::PackAction::join).empty());
         required_node<Button>(*this, "InventoryPanel/%Trade")
             .set_disabled(occupied_slots().size() < 2 || !campaign_->can_trade_item(m.id, item.id));
     }
@@ -1926,13 +1934,16 @@ void RolfTourView::change_stack(bool halve)
         {
             campaign_->halve_item(donor, item);
         }
-        else if (auto *design = played_design())
+        else if (campaign_->joins_scrolls(donor, item))
         {
-            design->join_scrolls(donor, item);
-        }
-        else if (dax() && campaign_->joins_scrolls(donor, item))
-        {
-            dax_session().join_scrolls(donor, item);
+            if (auto *design = played_design())
+            {
+                design->join_scrolls(donor, item);
+            }
+            else
+            {
+                dax_session().join_scrolls(donor, item);
+            }
         }
         else
         {

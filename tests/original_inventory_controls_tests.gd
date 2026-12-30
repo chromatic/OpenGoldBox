@@ -170,7 +170,7 @@ func check_shop_trade(town: Node, rows: Node) -> void:
         mage.emit_signal("inventory_requested")
         await settle()
         bracers = bracers_row(items)
-        require(bracers >= 0 and items.item_count == 1, "The recipient gets the same bracers once")
+        require(bracers >= 0 and items.item_count == 11, "The recipient gets the same bracers once")
         var shown: PackedStringArray = items.get("_rows")[bracers]
         require(shown[2] == ("Equipped" if enabled else "Not equipped"),
             "Trade respects the game's Auto-Equip setting: " + shown[2])
@@ -181,6 +181,19 @@ func check_shop_trade(town: Node, rows: Node) -> void:
             await trade_bracers(panel, items, bracers, 0)
         await press(panel.get_node("%Close"))
     await check_armor_swap(panel, items, rows.get_node("Member0"))
+    mage.emit_signal("inventory_requested")
+    await settle()
+    var darts := range(items.item_count).filter(func(row: int) -> bool:
+        return items.get_item_metadata(row).name == "Dart ×4")
+    require(darts.size() == 10, "The magic-user opens ten separate stacks of four darts")
+    items.select(darts[0])
+    items.item_selected.emit(darts[0])
+    await press(panel.get_node("%Join"))
+    var joined := items.get_selected_items()[0]
+    require(items.item_count == 2 and items.get_item_metadata(joined).name == "Dart ×40",
+        "One Join combines all ten bundles and keeps selection on Dart ×40")
+    require(panel.get_node("%Join").disabled, "A lone dart bundle cannot be joined again")
+    await press(panel.get_node("%Close"))
 
 func check_full_pack_layout(panel: Control, member: Button) -> void:
     member.emit_signal("inventory_requested")
