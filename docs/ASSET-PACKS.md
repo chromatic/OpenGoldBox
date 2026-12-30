@@ -30,6 +30,7 @@ bundled with the game: the packaging step fails if a package contains new art
 - [The load order](#asset-packs-load-order)
 - [How the game uses the installed packs](#asset-packs-runtime)
 - [Building and publishing](#asset-packs-publishing)
+  - [Category packs for Pool of Radiance](#category-packs-for-pool-of-radiance)
 - [Tests](#asset-packs-tests)
 - [Limits](#asset-packs-limits)
 - [Known gaps](#asset-packs-gaps)
@@ -655,6 +656,49 @@ gives the commands. In terms of the mechanism above:
 A catalog entry names its own release `tag`, so a pack that did not change
 stays in its older release. Older releases must stay available, because a
 game with a cached catalog downloads from the tags that catalog names.
+
+### Category packs for Pool of Radiance
+
+The split uses four categories. Each pack has its own ID, so players can install
+and enable the categories independently in **Options → Interface → Manage asset
+packs**.
+
+| Pack | Source files | How the builder handles them |
+| --- | --- | --- |
+| Portraits | Player portraits, `portraits/NPCs/`, and service portraits in `portraits/shops/` | Resize player portraits to 120 × 120. Scale NPC and service portraits to 120/1254 of their original width and height, a 90.43% reduction per side. Keep the filenames and player catalog so existing characters and the portrait picker continue to use the same entries. |
+| Monster Combat Sprites | `monsters/` | Keep the PNGs as supplied, with both the ready and action frame for each equipment variant. |
+| First-Person Walls | `walls/` | Keep the PNGs as supplied, with all ten views for each wall set. |
+| Projectiles and Misc | `missiles/` and any `closeups/` | Keep the PNGs as supplied. The current source has one boulder and no replacement close-ups. |
+
+From the repository root, use Python 3.11 or later with Pillow. The four
+scripts take the combined source folder and share the same options. Use an
+unused release tag and set the version of each pack you are releasing.
+
+```powershell
+python tools/build_portrait_pack.py asset-pack --out build/art-packs --tag packs-004 --version 1.0.0
+python tools/build_monster_pack.py asset-pack --out build/art-packs --tag packs-004 --version 1.0.0
+python tools/build_wall_pack.py asset-pack --out build/art-packs --tag packs-004 --version 1.0.0
+python tools/build_misc_pack.py asset-pack --out build/art-packs --tag packs-004 --version 1.0.0
+```
+
+Each script scans the source folder on every run, so new art in the supported
+paths enters the next build automatically. Add new player portraits to
+`portraits/portraits.json`, supply both frames for new monster variants, and
+supply all ten views for new wall sets. The shared builder also accepts
+repeated `--category` options for building several packs with one version.
+
+The script reads the original art and stages a temporary layout for each
+category. It keeps applicable credits and previews and uses
+`tools/asset_packs.py build` to validate each pack and produce its ZIP and
+catalog entry. The source images stay in place.
+
+Use **Add local pack** to check the resulting ZIPs. To make them downloadable
+in the game, include the four split pack entries in the signed catalog and use the
+existing maintainer publishing command. Leave Complete Art out of the new
+catalog. Keep previous releases available for players whose games still have
+cached catalogs. Installing a split pack
+alongside Complete Art leaves both on disk. Once the split packs you want are
+installed, uninstall Complete Art to reclaim the space used by the combined pack.
 
 <a id="asset-packs-tests"></a>
 ## Tests
