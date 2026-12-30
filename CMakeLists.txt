@@ -226,9 +226,25 @@ set(ZSTD_LEGACY_SUPPORT OFF)
 set(ZSTD_MULTITHREAD_SUPPORT OFF)
 FetchContent_Declare(zstd
     GIT_REPOSITORY https://github.com/facebook/zstd.git
-    GIT_TAG f8745da6ff1ad1e7bab384bd1f9d742439278e99
-    SOURCE_SUBDIR build/cmake)
+    GIT_TAG f8745da6ff1ad1e7bab384bd1f9d742439278e99)
+# The source root has no CMake project. Load build/cmake under our own diagnostic scope.
 FetchContent_MakeAvailable(zstd)
+function(opengold_add_zstd)
+    # Zstandard 1.5.7 enables generic ASM with MSVC but only compiles C sources there.
+    if(MSVC AND POLICY CMP0194)
+        set(CMAKE_POLICY_DEFAULT_CMP0194 OLD)
+    endif()
+    # Keep CMake 4.5's warnings about upstream directory-wide flags visible.
+    if(CMAKE_VERSION VERSION_GREATER_EQUAL 4.5)
+        cmake_diagnostic(PUSH)
+        cmake_diagnostic(DEMOTE CMD_NON_TARGET_DIRECTIVE WARN)
+    endif()
+    add_subdirectory("${zstd_SOURCE_DIR}/build/cmake" "${zstd_BINARY_DIR}" EXCLUDE_FROM_ALL)
+    if(CMAKE_VERSION VERSION_GREATER_EQUAL 4.5)
+        cmake_diagnostic(POP)
+    endif()
+endfunction()
+opengold_add_zstd()
 set_target_properties(libzstd_static PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 add_library(opengold_core STATIC
