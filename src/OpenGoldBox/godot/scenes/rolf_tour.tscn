@@ -427,6 +427,24 @@ mouse_filter = 2
 theme_type_variation = &"MinimapLegendGap"
 script = ExtResource("15_minimap_legend")
 
+[node name="MapFunds" type="VBoxContainer" parent="Layout/Page/Body/Main/Top/Side"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"VBoxContainerGap4"
+
+[node name="MapFundsDivider" type="HSeparator" parent="Layout/Page/Body/Main/Top/Side/MapFunds"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+
+[node name="MapGold" type="Label" parent="Layout/Page/Body/Main/Top/Side/MapFunds"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"LabelGoldText16"
+autowrap_mode = 3
+
 [node name="MapTitle" type="Label" parent="Layout/Page/Body/Main/Top/Side"]
 unique_name_in_owner = true
 layout_mode = 2

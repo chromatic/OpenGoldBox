@@ -4093,10 +4093,19 @@ void RolfTourView::refresh()
     location.set_text(shop_name);
     location.set_visible(false);
     const bool map_hidden = map_withheld();
+    const bool show_pool_map = loaded && !map_hidden && campaign_ &&
+                               game == opengold::GoldBoxGame::pool_of_radiance &&
+                               session_->area_map();
     required_node<Control>(*this, "%MinimapLegend")
-        .set_visible(loaded && !map_hidden && campaign_ && dax() &&
-                     game == opengold::GoldBoxGame::pool_of_radiance &&
-                     (s.area_id == 0 || s.area_id == 8 || s.area_id == 11));
+        .set_visible(show_pool_map && (s.area_id == 0 || s.area_id == 8 || s.area_id == 11));
+    if (show_pool_map)
+    {
+        required_node<Label>(*this, "%MapGold")
+            .set_text(
+                i18n::format(N_("Party gold {balance}"),
+                             {{"balance", shop_amount(*campaign_, campaign_->purse_gold())}}));
+    }
+    required_node<Control>(*this, "%MapFunds").set_visible(show_pool_map);
     auto &map_title = required_node<Label>(*this, "%MapTitle");
     map_title.set_text(map_hidden ? i18n::text(N_("No map here")) : String());
     map_title.set_visible(map_hidden);

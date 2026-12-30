@@ -21,7 +21,13 @@ func settle() -> void:
 
 func check_minimap_legend(scene: Control, grow_text: bool) -> void:
     var legend: Container = scene.get_node("%MinimapLegend")
+    var funds := scene.get_node_or_null("%MapFunds") as Control
+    if funds == null:
+        return fail("The minimap legend needs a divider and party gold balance")
     legend.show()
+    funds.show()
+    var gold: Label = scene.get_node("%MapGold")
+    gold.text = "Party gold 842 gp"
     var cards := range(6).map(func(slot: int) -> Button: return scene.get_node("%PartyList/Rows/Member" + str(slot)))
     for card: Button in cards:
         card.show()
@@ -73,6 +79,17 @@ func check_minimap_legend(scene: Control, grow_text: bool) -> void:
     if not grow_text and row_gaps != 2:
         return fail("The minimap legend must have three rows at the reference text size")
     var map := rect(scene, "MapBounds")
+    var legend_rect := legend.get_global_rect()
+    var divider := rect(scene, "MapFundsDivider")
+    var gold_rect := gold.get_global_rect()
+    if absf(divider.position.x - legend_rect.position.x) > 1.0 \
+            or absf(divider.end.x - legend_rect.end.x) > 1.0 \
+            or divider.position.y < legend_rect.end.y or gold_rect.position.y < divider.end.y \
+            or not root.get_visible_rect().encloses(gold_rect):
+        return fail("Gold layout at %s: legend %s, divider %s, balance %s, viewport %s" % [
+            "enlarged text" if grow_text else "normal text", legend_rect, divider, gold_rect,
+            root.get_visible_rect()])
+    funds.hide()
     var widest: float = places.map(func(place: Rect2) -> float: return place.size.x).max()
     var column_span: float = 3 * widest + 2 * float(legend.get_theme_constant("h_separation"))
     if grow_text:

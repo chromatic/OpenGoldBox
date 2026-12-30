@@ -25,6 +25,14 @@ func passage() -> String:
     return str(town().get_node("%Dialogue").call("current_passage"))
 
 
+func displayed_gold() -> int:
+    var gold := town().get_node_or_null("%MapGold") as Label
+    if gold == null or not gold.is_visible_in_tree():
+        require(false, "Exploration shows the shared gold balance below the minimap")
+        return -1
+    return gold.text.trim_prefix("Party gold ").trim_suffix(" gp").to_int()
+
+
 func click(control: Control, local: Vector2) -> void:
     var at := control.get_global_transform_with_canvas() * local
     for pressed in [true, false]:
@@ -278,6 +286,7 @@ func run_checks() -> void:
     TranslationServer.set_locale("en")
     await open_fixture(fixture, SAVE_NAME)
     await check_secret_door()
+    var saved_gold := displayed_gold()
     var display := root.get_node("DisplayLayout")
     var baseline := {}
     for percent in [100, 200]:
@@ -301,8 +310,9 @@ func run_checks() -> void:
     INPUT.tap(root, KEY_3)
     await settle()
     await click(take, take.size / 2)
-    require(count(grid) == 8 and passage().contains("The party takes 842"),
-            "Taking the gold with the loaded character selected pays the party")
+    require(count(grid) == 8 and passage().contains("The party takes 842")
+            and displayed_gold() == saved_gold + 842,
+            "Taking the gold with the loaded character selected updates the shared balance")
     INPUT.tap(root, KEY_1)
     await settle()
     for name in ["gem", "gem", "gem", "gem", "jewelry", "jewelry"]:
@@ -366,6 +376,8 @@ func run_checks() -> void:
             "Arden received one bundle of ten Arrows +1")
     require(await inventory_count(1, "short") == 0 and await inventory_count(2, "short") == 0,
         "The attempts left both refused recipients' packs unchanged")
+    await open_fixture(fixture, SAVE_NAME)
+    require(displayed_gold() == saved_gold, "Reloading a save restores its gold balance")
     await check_archway()
     await check_passive_secret_door()
     print("Slums treasure checks passed")

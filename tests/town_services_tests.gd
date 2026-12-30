@@ -969,6 +969,12 @@ func buyer() -> Array:
 	var found := buyer_pattern.search(town().get_node("%Speaker").text)
 	return [found.get_string(1), int(found.get_string(2)), int(found.get_string(3))] if found else ["", -1, -1]
 
+func check_map_gold(expected: int) -> void:
+	var gold := town().get_node_or_null("%MapGold") as Label
+	if gold == null or not gold.is_visible_in_tree() or gold.text != "Party gold %d gp" % expected:
+		bug("the minimap gold balance does not match the party purse", str(expected))
+
+
 func purchase_line(shown: String, recipient: String, paid: int) -> String:
 	var name := shown.get_slice(" / ", 0)
 	var prefix := name.get_slice(" ", 0)
@@ -988,6 +994,7 @@ func check_repeat_purchase(stock: Array) -> void:
 	var line := purchase_line(stock[index], buyer()[0], 25)
 	var before := str(log.call("history_text")).count(line)
 	var buyer_before := buyer()
+	check_map_gold(buyer_before[1])
 	var list: ItemList = town().get_node("%Choices")
 	var button: Button = town().get_node("%Continue")
 	list.select(index)
@@ -1006,6 +1013,7 @@ func check_repeat_purchase(stock: Array) -> void:
 	EXPLORATION_INPUT.tap(root, KEY_B)
 	await settle()
 	var buyer_after := buyer()
+	check_map_gold(buyer_after[1])
 	if buyer_after[0] != buyer_before[0] or buyer_after[1] != before_b[1] - 25 \
 			or str(log.call("history_text")).count(line) != recorded_before_b + 1:
 		bug("B did not buy the selected item once for the active buyer", str(buyer_after))
