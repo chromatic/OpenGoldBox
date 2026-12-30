@@ -4414,7 +4414,7 @@ int Session::weapon_priority(const Fighter &f, const Held &weapon, int other_han
 // is thrown with Strength or has no enemy next to it; else its best melee
 // weapon; and the shield of the best plus its hands leave room for. A cursed
 // item is never put away.
-void Session::equip_best(Fighter &f, std::optional<std::size_t> preferred)
+void Session::equip_best(Fighter &f)
 {
     if (!f.record)
     {
@@ -4526,7 +4526,7 @@ void Session::equip_best(Fighter &f, std::optional<std::size_t> preferred)
     const bool shoots = best_ranged && !gateway_underwater_ &&
                         best_ranged_score > best_melee_score / 2 && supplied &&
                         (thrown_with_strength || !enemy_next_to(f));
-    const auto chosen = preferred ? preferred : shoots ? best_ranged : best_melee;
+    const auto chosen = shoots ? best_ranged : best_melee;
     const auto cursed = [&after](std::optional<std::size_t> at)
     {
         return at && after[*at].carried.item.cursed_raw != 0;
@@ -4577,24 +4577,12 @@ std::optional<Cell> Session::equip_for_quick(Fighter &f)
     {
         return std::nullopt;
     }
-    constexpr std::uint8_t weapon_slot = 0, shield_slot = 1;
+    constexpr std::uint8_t weapon_slot = 0;
     const auto held = held_now(f);
     const auto is_ready = [](const Held &item)
     {
         return !item.gone && item.carried.item.readied();
     };
-    auto equipped = std::ranges::find_if(held,
-                                         [&](const Held &item)
-                                         {
-                                             return is_ready(item) &&
-                                                    item.carried.type.worn_location == weapon_slot;
-                                         });
-    auto shield = std::ranges::find_if(held,
-                                       [&](const Held &item)
-                                       {
-                                           return is_ready(item) &&
-                                                  item.carried.type.worn_location == shield_slot;
-                                       });
     namespace weapon_property = por::item_property;
     const auto available_weapon = [&](const Held &item)
     {
@@ -4608,29 +4596,22 @@ std::optional<Cell> Session::equip_for_quick(Fighter &f)
         return type.has(weapon_property::fires_ammunition) ||
                (type.has(weapon_property::thrown) && type.range > 1);
     };
-    // A single weapon usable both ways, or a collection of weapons of only
-    // one kind, uses the existing targeting and movement tactics.
-    const auto ranged =
-        std::ranges::find_if(held,
+    // Keep the existing all-melee tactics. An unarmed character with one
+    // packed missile weapon must still compare its shot with an unarmed swing.
+    if (std::ranges::none_of(held,
                              [&](const Held &item)
                              {
                                  return available_weapon(item) && ranged_weapon(item);
-                             });
-    if (ranged == held.end() ||
-        std::ranges::none_of(held,
-                             [&](const Held &item)
-                             {
-                                 return &item != &*ranged && available_weapon(item) &&
-                                        !item.carried.type.has(weapon_property::fires_ammunition);
                              }))
     {
         return std::nullopt;
     }
-    const auto reach = grid_for(f).reachable(f.half_moves);
+    const bool may_move = f.half_moves >= 2 && !f.ai_holds_position();
+    const auto reach = grid_for(f).reachable(may_move ? f.half_moves : 0);
     std::optional<std::size_t> preferred;
     EntityId best_target{};
     Cell best_approach = f.cell;
-    std::tuple<bool, int, bool, int> best_score{};
+    std::tuple<int, bool, bool, int> best_score{};
     const auto consider = [&](Fighter armed, std::optional<std::size_t> candidate)
     {
         if (armed.attacks() <= 0)
@@ -4664,16 +4645,12 @@ std::optional<Cell> Session::equip_for_quick(Fighter &f)
                 const bool deflects = displaced && (displaced->strength & effect::displaced) == 0;
                 const int armor = attack_armor(armed, aimed, false, can_backstab(armed, aimed));
                 const int bonus = weapon_modifiers(armed, aimed).total;
-                int chance = aimed.helpless() ? 20 : 0;
-                if (!aimed.helpless() && !deflects)
-                {
-                    for (int roll = 1; roll <= 20; ++roll)
-                    {
-                        chance += attack_hits(roll, armed.numbers.thac0, armor, bonus);
-                    }
-                }
+                const int chance =
+                    aimed.helpless() ? 20
+                    : deflects       ? 0
+                                     : 21 - minimum_attack_roll(armed.numbers.thac0, armor, bonus);
                 const auto score =
-                    std::tuple{!moved && *verb == "melee", chance, !candidate, -move_cost};
+                    std::tuple{chance, !moved && *verb == "melee", !candidate, -move_cost};
                 if (!best_target || score > best_score)
                 {
                     best_score = score;
@@ -4683,8 +4660,7 @@ std::optional<Cell> Session::equip_for_quick(Fighter &f)
                 }
             };
             check_from(f.cell, 0);
-            if (std::get<0>(best_score) ||
-                (armed.numbers.missile && !armed.numbers.missile->throwable))
+            if (!may_move || (armed.numbers.missile && !armed.numbers.missile->throwable))
             {
                 continue;
             }
@@ -4705,69 +4681,48 @@ std::optional<Cell> Session::equip_for_quick(Fighter &f)
     };
 
     consider(f, std::nullopt);
-    if (equipped == held.end() || equipped->carried.item.cursed_raw == 0)
+    for (std::size_t slot = 0; slot < held.size(); ++slot)
     {
-        for (std::size_t slot = 0; slot < held.size(); ++slot)
+        const auto &item = held[slot];
+        if (!available_weapon(item) || is_ready(item) ||
+            aligned_weapon_burn(item.carried.item, f.numbers.alignment, game_))
         {
-            const auto &item = held[slot];
-            if (item.gone || is_ready(item) || item.carried.type.worn_location != weapon_slot ||
-                weapon_priority(f, item, 0) == 0 ||
-                too_heavy_a_boulder(item.carried.item, f.numbers.strength, game_))
-            {
-                continue;
-            }
-            const bool banked =
-                std::ranges::any_of(f.numbers.effects,
-                                    [slot](const Effect &power)
-                                    {
-                                        return power.code == effect::baaz_banked_weapon &&
-                                               power.strength == static_cast<int>(slot + 1);
-                                    });
-            if (banked)
-            {
-                continue;
-            }
-            auto loadout = held;
-            if (equipped != held.end())
-            {
-                place_readied(loadout, static_cast<std::size_t>(equipped - held.begin()), false);
-            }
-            if (item.carried.type.hands == 2 && shield != held.end() &&
-                shield->carried.item.cursed_raw == 0)
-            {
-                place_readied(loadout, static_cast<std::size_t>(shield - held.begin()), false);
-            }
-            std::vector<CarriedItem> readied;
-            for (const auto &gear : loadout)
-            {
-                if (is_ready(gear))
-                {
-                    readied.push_back(gear.carried);
-                }
-            }
-            if (readying_refusal(item.carried, readied, item_user(*f.record), game_))
-            {
-                continue;
-            }
-            place_readied(loadout, slot, true);
-            auto armed = f;
-            rework_gear(armed, held, loadout);
-            consider(armed, slot);
+            continue;
         }
+        const bool banked =
+            std::ranges::any_of(f.numbers.effects,
+                                [slot](const Effect &power)
+                                {
+                                    return power.code == effect::baaz_banked_weapon &&
+                                           power.strength == static_cast<int>(slot + 1);
+                                });
+        if (banked)
+        {
+            continue;
+        }
+        const auto swap = swap_to_ready(f, held, slot);
+        if (swap.refusal)
+        {
+            continue;
+        }
+        auto loadout = held;
+        for (const auto at : swap.put_away)
+        {
+            place_readied(loadout, at, false);
+        }
+        place_readied(loadout, slot, true);
+        auto armed = f;
+        rework_gear(armed, held, std::move(loadout));
+        consider(armed, slot);
     }
     if (!best_target)
     {
         return std::nullopt;
     }
-    if (!preferred && equipped != held.end())
+    if (preferred)
     {
-        preferred = static_cast<std::size_t>(equipped - held.begin());
+        toggle_readied(f, *preferred);
     }
-    if (!preferred)
-    {
-        return std::nullopt;
-    }
-    equip_best(f, preferred);
     f.lock = best_target;
     return best_approach;
 }

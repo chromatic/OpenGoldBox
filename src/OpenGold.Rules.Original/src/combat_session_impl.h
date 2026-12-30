@@ -582,6 +582,16 @@ struct Fighter
         return attacks_left[0] + attacks_left[1];
     }
 
+    [[nodiscard]] bool ai_holds_position() const noexcept
+    {
+        return !fleeing && level_in(numbers.class_levels, ClassSlot::magic_user) > 0 &&
+               std::ranges::count_if(numbers.class_levels,
+                                     [](int level)
+                                     {
+                                         return level > 0;
+                                     }) == 1;
+    }
+
     [[nodiscard]] bool has(int code) const noexcept
     {
         return std::any_of(numbers.effects.begin(), numbers.effects.end(),
@@ -1363,7 +1373,7 @@ class Session final : public rules::CombatSession
     [[nodiscard]] bool can_backstab(const Fighter &attacker, const Fighter &defender) const;
     [[nodiscard]] AttackModifiers weapon_modifiers(const Fighter &attacker,
                                                    const Fighter &defender) const;
-    void equip_best(Fighter &f, std::optional<std::size_t> preferred = std::nullopt);
+    void equip_best(Fighter &f);
     [[nodiscard]] int weapon_priority(const Fighter &f, const Held &weapon, int other_hands) const;
     [[nodiscard]] bool opposition_stands() const;
     void next_actor(bool settle_after_last_enemy = false);

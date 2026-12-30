@@ -13929,10 +13929,14 @@ void quick_ranks_original_weapons_by_accuracy()
     bow_type.rate_of_fire = 2;
     bow_type.properties = bit::fires_arrows | bit::fires_ammunition | bit::dexterity_missile;
     bow_type.small_medium_damage = bow_type.large_damage = {1, 4, 0};
-    for (const auto &[more_accurate, adjacent, cursed] :
-         {std::array{true, false, false}, std::array{false, false, false},
-          std::array{true, true, false}, std::array{true, false, true}})
+    for (const auto &[more_accurate, adjacent, cursed, throwable] :
+         {std::array{true, false, false, false}, std::array{false, false, false, false},
+          std::array{true, true, false, false}, std::array{true, false, true, false},
+          std::array{true, true, false, true}, std::array{false, true, false, true}})
     {
+        bow_type.properties =
+            throwable ? bit::thrown | bit::strength_bonus
+                      : bit::fires_arrows | bit::fires_ammunition | bit::dexterity_missile;
         por::ItemRecord sword;
         sword.type = sword_slot;
         sword.readied_raw = 1;
@@ -13970,8 +13974,8 @@ void quick_ranks_original_weapons_by_accuracy()
         check(encounter.session->submit(choose_quick_command(*encounter.session, false)),
               "The Original Quick turn is legal");
         const bool shot = !encounter.session->projectile_cues().empty();
-        check(shot == (more_accurate && !adjacent && !cursed),
-              "Original Quick weighs hit chance, adjacent melee, and a cursed readied weapon "
+        check(shot == (more_accurate && (!adjacent || throwable) && !cursed),
+              "Original Quick compares legal attacks by hit chance and respects cursed gear "
               "(more accurate bow " +
                   std::to_string(more_accurate) + ", adjacent hostile " + std::to_string(adjacent) +
                   ", cursed sword " + std::to_string(cursed) + ", fired " + std::to_string(shot) +
@@ -13980,6 +13984,91 @@ void quick_ranks_original_weapons_by_accuracy()
         {
             check(encounter.session->projectile_cues().front().target == exposed_id,
                   "Original Quick shoots at the target it has the best chance of hitting");
+        }
+        else
+        {
+            check(logged(*encounter.session, "{attacker} hits {name} for {damage}.", "Fighter") ||
+                      logged(*encounter.session, "{attacker} misses {name}.", "Fighter"),
+                  "Quick makes a melee attack when that is its best legal option");
+        }
+    }
+}
+
+void quick_magic_user_readies_darts_when_melee_is_unreachable()
+{
+    namespace bit = por::item_property;
+    constexpr std::uint8_t dart_type = 9;
+    auto record = kobold_record();
+    record.race = 6;
+    record.character_class = static_cast<std::uint8_t>(original::Profession::magic_user);
+    record.levels = {};
+    record.levels.mage = 1;
+    record.item_limit = 0x01;
+    record.base_attacks[0].damage = {3, 8, 0};
+    record.base_thac0 = 10;
+    record.current.hit_points_raw = record.max_hit_points = 30;
+    std::vector<por::ItemTemplate> types(dart_type + 1);
+    auto &dart = types[dart_type];
+    dart.hands = 1;
+    dart.class_restrictions = 255;
+    dart.range = 6;
+    dart.rate_of_fire = 6;
+    dart.properties = bit::thrown | bit::dexterity_missile;
+    dart.small_medium_damage = dart.large_damage = {1, 3, 0};
+    por::ItemRecord bundle;
+    bundle.type = dart_type;
+    bundle.stack_size = 4;
+    bundle.write_item_fields();
+
+    auto mage = original::combatant_from_record(record);
+    mage.initiative_bonus = 20;
+    for (const bool walled : {false, true})
+    {
+        auto fight = arrange(
+            {{"Magic-User", rules::Side::party, {2, 2}, mage},
+             {"Orc", rules::Side::opposition, {5, 2}, creature(100)}},
+            4, walled ? std::vector<rules::Cell>{{3, 2}} : std::vector<rules::Cell>{}, 100,
+            GoldBoxGame::pool_of_radiance, false, false,
+            [&](rules::Encounter &battle)
+            {
+                auto &member = battle.participants.front();
+                member.character_record = original::encode_fight_record(record);
+                member.inventory = {{7, por::original_item_key(bundle), 4, -1, "Dart"}};
+            },
+            types);
+        until_turn_of(*fight.session, "Magic-User");
+        if (!walled)
+        {
+            const auto folder =
+                std::filesystem::path(OPENGOLD_BINARY_DIR) / "original-combat-fixtures";
+            std::filesystem::create_directories(folder);
+            std::ofstream fixture(folder / "quick_dart.save", std::ios::binary);
+            fixture << fight.session->save();
+            check(bool(fixture), "Write the Quick magic-user combat fixture");
+        }
+        const auto orc = view_of(fight.session->snapshot(), "Orc").id;
+        check(fight.session->submit(choose_quick_command(*fight.session, false)),
+              "Quick directs the magic-user's turn");
+        const auto launches = fight.session->projectile_cues();
+        const auto &user = view_of(fight.session->snapshot(), "Magic-User");
+        check(user.cell == rules::Cell{2, 2},
+              "The magic-user takes the turn from the original square");
+        if (walled)
+        {
+            check(launches.empty() && user.remaining_item_uses(7).value_or(4) == 4,
+                  "Quick cannot throw through the intervening wall");
+        }
+        else
+        {
+            check(launches.size() == 3 &&
+                      std::ranges::all_of(launches,
+                                          [orc](const auto &launch)
+                                          {
+                                              return launch.target == orc &&
+                                                     launch.missile == rules::Missile::dart;
+                                          }) &&
+                      user.remaining_item_uses(7) == 1,
+                  "Quick readies the magic-user's only weapon and throws three darts at the orc");
         }
     }
 }
@@ -15862,6 +15951,7 @@ int main()
         a_giant_bane_weapon_bites_giants();
         a_blast_waits();
         write_view_fixture();
+        quick_magic_user_readies_darts_when_melee_is_unreachable();
         quick_ranks_original_weapons_by_accuracy();
         quick_dwarf_reaches_the_kobold_after_switching_weapons();
         sleep_takes_the_weak();
