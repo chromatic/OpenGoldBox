@@ -157,6 +157,7 @@ class EncounterHost
 
     // An event begins: no meeting yet.
     void begin_event() noexcept;
+    static void clear_distance_sprite(TourHost &tour);
     // The event ends: how a pre-combat meeting ended without a fight is said.
     void end_meeting(TourSnapshot &snapshot);
 

@@ -967,11 +967,14 @@ bool EncounterHost::resolve_combat(TourHost &tour, const rules::Snapshot &result
     {
         // Clear the resolved encounter before its script can show another
         // picture. Loot collection resumes exploration before that script runs.
-        tour.encounter_sprites() = {};
-        tour.screen().sprite_frame = -1;
+        clear_distance_sprite(tour);
         tour.shown_picture().reset();
         tour.shown_animation().reset();
         ++tour.screen().picture_revision;
+    }
+    if (result.outcome == rules::Outcome::fled)
+    {
+        clear_distance_sprite(tour);
     }
     combat_request_ = 0;
     encounter_.reset();
@@ -1921,6 +1924,14 @@ void EncounterHost::field_party_side_monsters()
     staged_art_ = std::move(art);
     staged_records_ = std::move(records);
     party_side_monsters_.clear();
+}
+
+void EncounterHost::clear_distance_sprite(TourHost &tour)
+{
+    tour.encounter_sprites() = {};
+    tour.screen().sprite_frame = -1;
+    tour.screen().sprite_id = 255;
+    tour.screen().approach = 0;
 }
 
 void EncounterHost::begin_event() noexcept

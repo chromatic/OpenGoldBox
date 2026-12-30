@@ -10402,6 +10402,109 @@ bool walk_to_door(por::RolfTourSession &town, const std::shared_ptr<CampaignPart
     return false;
 }
 
+void fleeing_tavern_brawl_clears_encounter(const std::filesystem::path &directory)
+{
+    for (const auto outcome : {rules::Outcome::victory, rules::Outcome::fled})
+    {
+        bool met_brawl = false;
+        for (unsigned seed = 0; seed < 32 && !met_brawl; ++seed)
+        {
+            auto party = original_fighters(directory);
+            auto town =
+                por::RolfTourSession::load(directory, repository_encounters(), {}, game_monsters());
+            town.campaign_party(party);
+            settle(town, party);
+            check(walk_to_door(town, party, 10, 8, "tavern"), "Reach the New Phlan tavern");
+            test::TourAccess::seed_dice(town, seed);
+            check(route_explore(town, por::ExplorationCommand::forward), "Enter the tavern");
+            bool saw_goblin = false;
+            for (unsigned frame = 0; frame < 150; ++frame)
+            {
+                const auto &screen = town.snapshot();
+                if (screen.phase == por::TourPhase::completed)
+                {
+                    break;
+                }
+                if (screen.dialogue.find("DRUNKEN BRAWL") != std::string::npos)
+                {
+                    saw_goblin |= screen.sprite_frame >= 0 &&
+                                  town.sprites().at(screen.sprite_frame).width > 0;
+                }
+                if (screen.phase == por::TourPhase::combat)
+                {
+                    if (town.monster_picture())
+                    {
+                        check(town.start_encounter(), "Dismiss the brawl close-up");
+                    }
+                    check(saw_goblin && town.pending_encounter(),
+                          "The real brawl shows its goblin");
+                    CombatDemo combat(fight_module(*party));
+                    combat.campaign_party(party);
+                    combat.encounter(*town.pending_encounter(), seed);
+                    auto result = combat.combat().snapshot();
+                    result.outcome = outcome;
+                    for (auto &unit : result.combatants)
+                    {
+                        if (outcome == rules::Outcome::fled && unit.side == rules::Side::party)
+                        {
+                            unit.fled = true;
+                        }
+                        if (outcome == rules::Outcome::victory &&
+                            unit.side == rules::Side::opposition)
+                        {
+                            unit.hit_points = 0;
+                        }
+                    }
+                    party->apply_combat(result);
+                    party->end_combat();
+                    check(town.resolve_combat(result),
+                          "The tavern script accepts the brawl result");
+                    met_brawl = true;
+                    break;
+                }
+                if (screen.phase == por::TourPhase::awaiting_continue)
+                {
+                    check(route_choose(town, screen.continue_ticket, peaceful(screen)),
+                          "Continue through the tavern and decline gambling");
+                }
+                else
+                {
+                    town.advance(.5);
+                }
+            }
+            if (!met_brawl)
+            {
+                continue;
+            }
+            bool fled_watch = false;
+            settle(town, party,
+                   [&](const por::TourSnapshot &screen)
+                   {
+                       auto run = std::ranges::find(screen.choices, "RUN");
+                       if (run == screen.choices.end())
+                       {
+                           return peaceful(screen);
+                       }
+                       check(screen.sprite_frame >= 0 &&
+                                 town.sprites().at(screen.sprite_frame).width > 0,
+                             "The city watch is visible before Run");
+                       fled_watch = true;
+                       return static_cast<std::size_t>(run - screen.choices.begin());
+                   });
+            check(fled_watch == (outcome == rules::Outcome::victory),
+                  "Winning the brawl leads to the watch, fleeing it exits directly");
+            check(town.snapshot().phase == por::TourPhase::completed &&
+                      town.snapshot().sprite_frame == -1,
+                  "The encounter sprite is absent on the first exploration view after fleeing");
+            check(route_explore(town, por::ExplorationCommand::turn_right),
+                  "The party can turn immediately after fleeing");
+            settle(town, party);
+            check(town.snapshot().sprite_frame == -1, "The old sprite does not return on turning");
+        }
+        check(met_brawl, "The New Phlan tavern rolls its authentic brawl");
+    }
+}
+
 // On Hard, a temple offers no Resurrection, and its Raise Dead list names
 // those it cannot help, dead too long or dust, with the reason (TEMPLE-1).
 void temple_on_hard(const std::filesystem::path &directory)
@@ -11445,6 +11548,7 @@ int main(int argc, char **argv)
             post_battle_loot_save(directory);
             original_script_treasure_experience();
             original_inn(directory);
+            fleeing_tavern_brawl_clears_encounter(directory);
             original_inn_memorization();
             wait_for_time_gated_shop();
             flight_experience(directory);

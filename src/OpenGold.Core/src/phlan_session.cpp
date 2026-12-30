@@ -3180,9 +3180,22 @@ bool RolfTourSession::choose(std::uint64_t ticket, std::size_t choice)
         {
             reply.reset();
         }
+        // ECL3:0 offers Run when the watch responds to either tavern incident.
+        // It returns control to the party without clearing the watch's sprite.
+        constexpr auto watch_after_brawl = 0xA81B;
+        constexpr auto watch_after_pickpocket = 0xADC6;
+        const bool fled_watch = game() == GoldBoxGame::pool_of_radiance && current_script_ == 0 &&
+                                snapshot_.choices[choice] == "RUN" && pending &&
+                                pending->instruction &&
+                                (pending->instruction->address == watch_after_brawl ||
+                                 pending->instruction->address == watch_after_pickpocket);
         if (!machine_.resume(menu_request_, reply))
         {
             return false;
+        }
+        if (fled_watch)
+        {
+            EncounterHost::clear_distance_sprite(*this);
         }
         if (declined_shop_offer)
         {
