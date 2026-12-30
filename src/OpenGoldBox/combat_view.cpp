@@ -24,6 +24,7 @@
 #include "display_units.h"
 #include "godot_nodes.h"
 #include "inventory_label.h"
+#include "spell_preparation.h"
 #include <godot_cpp/classes/popup_menu.hpp>
 #include "game_resources.h"
 #include "game_combat_looks.h"
@@ -2198,11 +2199,13 @@ void CombatView::open_cast()
     const auto &offered = demo_.legal_commands();
     combat_choices_.clear();
     Array entries;
-    const auto append = [&](const String &label, std::optional<Command> command)
+    const auto append =
+        [&](const String &label, std::optional<Command> command, const String &tooltip = String())
     {
         Dictionary entry;
         entry["label"] = label;
         entry["available"] = command.has_value();
+        entry["tooltip"] = tooltip;
         entries.push_back(entry);
         combat_choices_.push_back(std::move(command));
     };
@@ -2220,6 +2223,9 @@ void CombatView::open_cast()
     else if (state.identity.module == original::identity().module)
     {
         const auto game = original::game_of(state.identity);
+        const auto numbers = original::Combatant::decode(active->persistent.resources, game);
+        const int deity =
+            numbers && numbers->native_progression ? numbers->native_progression->deity : 0;
         std::set<unsigned> spells;
         for (const auto &command : offered)
         {
@@ -2232,10 +2238,12 @@ void CombatView::open_cast()
                                                             return other.verb == "cast_at" &&
                                                                    other.item == command.item;
                                                         });
-                append(i18n::text(command.label), aimed == offered.end() ? command : *aimed);
+                append(i18n::text(command.label), aimed == offered.end() ? command : *aimed,
+                       presentation::original_cast_description(game, static_cast<int>(command.item),
+                                                               deity));
             }
         }
-        if (const auto numbers = original::Combatant::decode(active->persistent.resources, game))
+        if (numbers)
         {
             for (const int number : numbers->spells)
             {
@@ -2244,7 +2252,8 @@ void CombatView::open_cast()
                 {
                     append(i18n::format(N_("{spell} (unavailable)"),
                                         {{"spell", i18n::text(known->name)}}),
-                           std::nullopt);
+                           std::nullopt,
+                           presentation::original_cast_description(game, number, deity));
                 }
             }
         }
@@ -2265,7 +2274,8 @@ void CombatView::open_cast()
                 found = true;
                 if (spells.insert(command.verb).second)
                 {
-                    append(i18n::text(command.label), command);
+                    append(i18n::text(command.label), command,
+                           presentation::srd_cast_description(id));
                 }
             }
             if (!found && spells.insert(id).second)
@@ -2273,7 +2283,7 @@ void CombatView::open_cast()
                 const auto label = srd5::spell_label(id);
                 append(i18n::format(N_("{spell} (unavailable)"),
                                     {{"spell", i18n::text(label.empty() ? id : label)}}),
-                       std::nullopt);
+                       std::nullopt, presentation::srd_cast_description(id));
             }
         }
     }

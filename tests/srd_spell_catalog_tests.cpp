@@ -7102,6 +7102,19 @@ int main()
     {
         Report report;
         check_headings(report);
+        report.attempt("Cast descriptions",
+                       []
+                       {
+                           for (const auto &spell : srd5::detail::spell_table())
+                           {
+                               const auto reference = srd5::spell_reference(spell.id);
+                               check(reference && !reference->second.empty() &&
+                                         !reference->second.front().source.starts_with("Range ") &&
+                                         !reference->second.front().source.starts_with("Targets "),
+                                     "A Cast tooltip describes the result of " +
+                                         std::string(spell.label));
+                           }
+                       });
         check_damage(report);
         check_conditions(report);
         check_cantrips_and_healing(report);

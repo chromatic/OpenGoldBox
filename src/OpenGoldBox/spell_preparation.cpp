@@ -24,17 +24,19 @@ struct SpellText
     std::string group;
 };
 
-SpellText original_details(const CharacterSheet &sheet, std::string_view id)
+SpellText original_details(GoldBoxGame game, int number, int deity)
 {
-    const auto game = original::game_of(sheet.identity);
-    const auto number = original::spell_number(id, game);
-    const auto *spell = number ? original::spell(*number, game) : nullptr;
+    const auto *spell = original::spell(number, game);
     if (!spell)
     {
         return {};
     }
     PackedStringArray notes;
-    if (const auto dice = original::wound_cure_dice(*number, game, sheet.original->deity))
+    if (const auto effect = original::spell_effect_description(number, game); !effect.empty())
+    {
+        notes.push_back(i18n::text(effect));
+    }
+    if (const auto dice = original::wound_cure_dice(number, game, deity))
     {
         const auto roll = std::to_string(dice->count) + "d8" +
                           (dice->bonus ? "+" + std::to_string(dice->bonus) : "");
@@ -42,16 +44,16 @@ SpellText original_details(const CharacterSheet &sheet, std::string_view id)
                             ? i18n::format(N_("Heals {dice} hit points."), {{"dice", gs(roll)}})
                             : i18n::text(N_("This spell has no healing effect in this game.")));
     }
-    else if (*number == 1)
+    else if (number == 1)
     {
         notes.push_back(i18n::text(
             N_("Allies gain +1 to attack rolls. Allies next to an enemy are unaffected.")));
     }
-    else if (*number == 47)
+    else if (number == 47)
     {
         notes.push_back(i18n::text(N_("Deals 1d6 fire damage per caster level.")));
     }
-    else if (*number == 15)
+    else if (number == 15)
     {
         notes.push_back(i18n::text(
             game == GoldBoxGame::pool_of_radiance
@@ -110,12 +112,8 @@ SpellText original_details(const CharacterSheet &sheet, std::string_view id)
                 std::to_string(spell->level)};
 }
 
-SpellText spell_text(const CharacterSheet &sheet, std::string_view id)
+SpellText srd_details(std::string_view id)
 {
-    if (sheet.original)
-    {
-        return original_details(sheet, id);
-    }
     if (const auto description = srd5::spell_reference(id))
     {
         PackedStringArray notes;
@@ -128,11 +126,46 @@ SpellText spell_text(const CharacterSheet &sheet, std::string_view id)
     return {};
 }
 
+SpellText spell_text(const CharacterSheet &sheet, std::string_view id)
+{
+    if (!sheet.original)
+    {
+        return srd_details(id);
+    }
+    const auto game = original::game_of(sheet.identity);
+    const auto number = original::spell_number(id, game);
+    return number ? original_details(game, *number, sheet.original->deity) : SpellText{};
+}
+
 std::string spell_key(std::string_view id)
 {
     return std::string(id.substr(0, id.find_first_of("#@")));
 }
 } // namespace
+
+String original_cast_description(GoldBoxGame game, int number, int deity)
+{
+    return original_details(game, number, deity).details;
+}
+
+String srd_cast_description(std::string_view spell)
+{
+    return srd_details(spell).details;
+}
+
+String camp_cast_description(const CharacterSheet &sheet, std::string_view action)
+{
+    if (sheet.original)
+    {
+        constexpr std::string_view prefix = "cast:";
+        if (const auto start = action.find(prefix); start != action.npos)
+        {
+            action.remove_prefix(start + prefix.size());
+        }
+        return spell_text(sheet, action).details;
+    }
+    return srd_cast_description(action);
+}
 
 bool has_spell_preparation(const RulesModule &rules, const CharacterSheet &sheet)
 {

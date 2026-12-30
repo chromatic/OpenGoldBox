@@ -14359,7 +14359,7 @@ void write_planned_cast_fixtures(const std::filesystem::path &folder)
                                   fireball_seed(orc_beside_the_mage, "{name} loses a spell.")));
     write("planned_cure.save", fight_before_a_cure(cure_seed()));
 
-    auto mage = caster(original::ClassSlot::magic_user, 1, {21});
+    auto mage = caster(original::ClassSlot::magic_user, 1, {15, 21});
     mage.initiative_bonus = 15;
     auto goblin = creature(20, 1);
     goblin.movement = 0;

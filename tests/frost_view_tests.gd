@@ -57,6 +57,10 @@ func run_checks() -> void:
         require(modal.visible and chosen >= 0,
                 "C opens the acting Wizard's spells, including the localized cantrip: " +
                 str(range(choices.item_count).map(func(i): return choices.get_item_text(i))))
+        if locale == "en":
+            var description := choices.get_item_tooltip(chosen)
+            require("Cold damage" in description and "speed" in description.to_lower(),
+                    "The SRD wizard's Cast list describes damage and slower movement: " + description)
         await key(KEY_ESCAPE)
         require(not modal.visible and not cast.disabled, "Escape closes the spell list without spending the action")
         current_scene.get_node("%Cast").pressed.emit()

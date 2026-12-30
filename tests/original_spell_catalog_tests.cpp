@@ -2231,6 +2231,13 @@ void the_classes_learn_their_tables_spells(GoldBoxGame game)
     const auto castable = original::castable_spells(game);
     const std::set<int> learned(castable.begin(), castable.end());
     check(learned.size() == castable.size(), game_name(game) + " lists each spell once");
+    for (const int number : castable)
+    {
+        const auto *spell = original::spell(number, game);
+        check(spell && !original::spell_effect_description(number, game).empty(),
+              game_name(game) + ": a Cast tooltip describes " +
+                  (spell ? std::string(spell->name) : std::to_string(number)));
+    }
     std::set<int> of_a_class;
     for (const auto &row : test::original_spell_rows)
     {

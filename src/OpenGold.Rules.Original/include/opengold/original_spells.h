@@ -143,6 +143,7 @@ inline constexpr int treasures_jump = 510, treasures_empowerment = 511;
 [[nodiscard]] int kit_saved_spell(int number, bool charged_item, bool writing) noexcept;
 // The spells a game's characters may know, in its table's order.
 [[nodiscard]] std::vector<int> castable_spells(GoldBoxGame game);
+[[nodiscard]] std::string_view spell_effect_description(int number, GoldBoxGame game);
 
 // A spell's stable ID, its class and name ("magic_user:sleep"), as sheets
 // and saves keep it; empty for a number that is no cleric or magic-user spell.

@@ -19,6 +19,7 @@
 #include "game_wall_art.h"
 #include "rolf_tour_view.h"
 #include "spell_preparation.h"
+#include <godot_cpp/classes/popup_menu.hpp>
 #include "rolf_tour_view_internal.h"
 #include "opengold/buck_rogers_characters.h"
 #include "opengold/campaign_session.h"
@@ -2637,7 +2638,10 @@ void RolfTourView::refresh_cast()
     const auto add = [&](const String &label, const std::string &id, bool whole_party)
     {
         action->add_item(label);
-        action->set_item_metadata(action->get_item_count() - 1, String::utf8(id.c_str()));
+        const int row = action->get_item_count() - 1;
+        action->set_item_metadata(row, presentation::gs(id));
+        action->get_popup()->set_item_tooltip(
+            row, presentation::camp_cast_description(member.character.sheet(), id));
         cast_options_.push_back({id, whole_party});
     };
     if (scroll_item_)

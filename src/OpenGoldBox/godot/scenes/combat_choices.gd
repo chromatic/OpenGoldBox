@@ -27,6 +27,7 @@ func open_choices(heading: String, action: String, empty: String, entries: Array
         var row := _choices.add_item(entry.label)
         var available: bool = entry.available
         _choices.set_item_disabled(row, not available)
+        _choices.set_item_tooltip(row, entry.get("tooltip", ""))
         if available and first_enabled < 0:
             first_enabled = row
     if first_enabled >= 0:

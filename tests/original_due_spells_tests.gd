@@ -56,6 +56,15 @@ func click_square(cell: Vector2i, button := MOUSE_BUTTON_LEFT) -> void:
 func choose_spell(spell: String) -> void:
     current_scene.get_node("%Cast").pressed.emit()
     var choices: ItemList = current_scene.get_node("CombatChoices").get_node("%Choices")
+    var effects := {"Fireball": "fire damage", "Cure Light Wounds": "heals", "Sleep": "sleep",
+        "Magic Missile": "damage", "Bless": "attack rolls", "Curse": "attack rolls",
+        "Stinking Cloud": "cloud"}
+    for index in range(choices.item_count):
+        var name := choices.get_item_text(index)
+        if name in effects:
+            var hover := choices.get_item_tooltip(index).to_lower()
+            require(hover != name.to_lower() and hover.contains(effects[name]),
+                "The Cast row for %s describes its own effect: %s" % [name, hover])
     for index in range(choices.item_count):
         if choices.get_item_text(index) == spell:
             choices.select(index)
@@ -259,6 +268,19 @@ func check_enemy_sleep() -> void:
     const GOBLIN_ID := 3
     const LOOKOUT_ID := 4
     await load_turn("enemy_sleep.save", "Mage")
+    current_scene.get_node("%Cast").pressed.emit()
+    var dialog: Window = current_scene.get_node("CombatChoices")
+    var choices: ItemList = dialog.get_node("%Choices")
+    await settle()
+    for row in range(2):
+        require(choices.get_item_at_position(choices.get_item_rect(row).get_center()) == row,
+            "The pointer identifies the proper adjacent spell row")
+    require(choices.get_item_text(0) == "Magic Missile" and choices.get_item_text(1) == "Sleep" and
+        choices.get_item_tooltip(0).contains("damage") and
+        "sleep" in choices.get_item_tooltip(1).to_lower() and
+        choices.get_item_tooltip(0) != choices.get_item_tooltip(1),
+        "Adjacent Magic Missile and Sleep rows show distinct spell effects")
+    dialog.hide()
     await choose_spell("Sleep")
     await click_square(target)
     for frame in range(1200):
