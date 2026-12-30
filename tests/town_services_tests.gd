@@ -1335,14 +1335,10 @@ func check_inn_controls(change_options: bool) -> void:
 	if not spells.button_pressed:
 		bug("the inn does not enable healing spells by default", "")
 	var memorize := window.get_node_or_null("Content/Memorize") as CheckBox
-	if not memorize or not memorize.visible or memorize.button_pressed or memorize.text != "Rest until spells are memorized":
-		bug("the inn does not show the default-off memorization option", "")
-	else:
-		memorize.button_pressed = true
-		await settle()
-		if not spells.button_pressed or not window.get_node("Content/Projected").text.contains("minutes"):
-			bug("the inn memorization option must preserve healing and preview the elapsed time", "")
-		memorize.button_pressed = false
+	if not memorize or not memorize.visible or not memorize.button_pressed or memorize.text != "Rest until spells are memorized":
+		bug("the inn does not check memorization by default", "")
+	if not spells.button_pressed or not window.get_node("Content/Projected").text.contains("minutes"):
+		bug("the inn memorization option must preserve healing and preview the elapsed time", "")
 	var wake: CheckBox = window.get_node("Content/WakeTime/Wake")
 	var hours: OptionButton = window.get_node("Content/WakeTime/Hour")
 	var minutes: SpinBox = window.get_node("Content/WakeTime/Minute")
@@ -1378,12 +1374,14 @@ func check_memorization_preview(expected: int) -> void:
 	await settle()
 	var projected: Label = content.get_node("Projected")
 	var memorize: CheckBox = content.get_node("Memorize")
-	if memorize.button_pressed or not projected.text.ends_with("5 minutes"):
-		bug("the default-off rest checkbox must respect the requested five minutes", projected.text)
+	if not memorize.button_pressed or not projected.text.ends_with("%d minutes" % expected):
+		bug("the default rest preview must account for the planned spell copies", projected.text)
+	memorize.button_pressed = false
+	await settle()
+	if not projected.text.ends_with("5 minutes"):
+		bug("clearing memorization must respect the requested five minutes", projected.text)
 	memorize.button_pressed = true
 	await settle()
-	if not projected.text.ends_with("%d minutes" % expected):
-		bug("the preview must account for the planned spell copies", projected.text)
 
 func check_inn_memorization() -> void:
 	place = Vector2i(4, 12)
@@ -1561,13 +1559,10 @@ func check_refusal() -> void:
 func check_watch() -> void:
 	await press("CampaignTown/%Camp")
 	var memorize := inn_dialog().get_node_or_null("Content/Memorize") as CheckBox
-	if not memorize or not memorize.visible or memorize.button_pressed:
-		bug("camp does not show the same default-off memorization option", "")
-	else:
-		memorize.button_pressed = true
-		await settle()
-		if not inn_dialog().get_node("Content/Heal").button_pressed:
-			bug("camp spell memorization changes automatic healing", "")
+	if not memorize or not memorize.visible or not memorize.button_pressed:
+		bug("camp does not check memorization by default", "")
+	if not inn_dialog().get_node("Content/Heal").button_pressed:
+		bug("camp spell memorization changes automatic healing", "")
 	if not await press("CampaignTown/InnRestDialog/Content/Actions/Confirm"):
 		bug("the camp cannot start", "")
 		return

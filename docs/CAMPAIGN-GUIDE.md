@@ -2099,6 +2099,8 @@ lists these keys.
 <a id="docs-keyboard-camp"></a>
 ### Camp
 
+Camp and inn rest start with **Rest until spells are memorized** checked. The selected rest extends to cover outstanding spell preparation. Clear the checkbox to keep the selected duration when resting for a set time.
+
 | Key | Does |
 | --- | --- |
 | Esc | Finish resting and close the Camp dialog. |

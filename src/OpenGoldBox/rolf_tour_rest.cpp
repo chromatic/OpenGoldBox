@@ -148,7 +148,7 @@ void RolfTourView::show_rest_options(bool camp)
     set_number("Duration/Hours", duration % day / 60);
     set_number("Duration/Minutes", duration % 60);
     required_node<CheckBox>(content, "Heal").set_pressed_no_signal(true);
-    required_node<CheckBox>(content, "Memorize").set_pressed_no_signal(false);
+    required_node<CheckBox>(content, "Memorize").set_pressed_no_signal(true);
     required_node<CheckBox>(content, "WakeTime/Wake").set_pressed_no_signal(true);
     auto &hours = required_node<OptionButton>(content, "WakeTime/Hour");
     hours.clear();
