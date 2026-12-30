@@ -563,6 +563,8 @@ class CampaignParty
     inventory_item_weight(const PartyMember &member, const InventoryItem &item,
                           std::optional<unsigned> remaining = std::nullopt) const;
     [[nodiscard]] unsigned carried_weight(MemberId id) const;
+    [[nodiscard]] rules::InventoryLoad
+    inventory_load(MemberId id, const rules::CombatantView *combatant = nullptr) const;
     // The most the member can carry, in pounds.
     [[nodiscard]] unsigned carrying_capacity(MemberId id) const;
     // Whether the member could use `item` fully (the rules' can_use_item):
@@ -1122,7 +1124,8 @@ class CampaignParty
     std::optional<rules::HazardAttackResult> refuse_bound_weapon(MemberId id, std::uint64_t item);
     void take_into(PartyState &state, MemberId id, const por::Equipment &item,
                    ItemAcquisition acquisition) const;
-    [[nodiscard]] unsigned carried_weight(const PartyMember &holder) const;
+    [[nodiscard]] unsigned carried_weight(const PartyMember &holder,
+                                          const rules::CombatantView *combatant = nullptr) const;
     [[nodiscard]] unsigned quote_sale(MemberId seller, const por::Equipment &item,
                                       unsigned quantity, const SaleMarket &market) const;
     std::unique_ptr<rules::RulesModule> rules_;

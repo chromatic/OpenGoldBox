@@ -661,10 +661,17 @@ bool needs_item_uncursed(const rules::EquipmentRules &rules, const PartyMember &
 // The definitions of a member's equipped items, which the rules read as gear,
 // and of a Stone of Good Luck it carries, which works from the pack
 // (SECRET-1); a second stone adds nothing.
-std::vector<std::string> equipped_definitions(const PartyMember &member)
+std::vector<std::string> equipped_definitions(const PartyMember &member,
+                                              const rules::CombatantView *combatant = nullptr)
 {
+    if (combatant && combatant->equipment_destroyed)
+    {
+        return {};
+    }
     std::vector<std::string> definitions;
-    for (const auto equipped : member.equipped)
+    const auto &readied =
+        combatant && combatant->readied_items ? *combatant->readied_items : member.equipped;
+    for (const auto equipped : readied)
     {
         const auto item = member.character.inventory().find(equipped);
         if (!item)
@@ -2600,8 +2607,27 @@ unsigned CampaignParty::carried_weight(MemberId id) const
     return carried_weight(member(id));
 }
 
-unsigned CampaignParty::carried_weight(const PartyMember &m) const
+rules::InventoryLoad CampaignParty::inventory_load(MemberId id,
+                                                   const rules::CombatantView *combatant) const
 {
+    const auto &m = member(id);
+    const auto record = game_record(id);
+    const auto live_record = combatant && !combatant->persistent.resources.empty()
+                                 ? std::string_view(combatant->persistent.resources)
+                                 : std::string_view(record);
+    return rules_->inventory_load(m.character.sheet(), equipped_definitions(m, combatant),
+                                  carried_weight(m, combatant), live_record);
+}
+
+unsigned CampaignParty::carried_weight(const PartyMember &m,
+                                       const rules::CombatantView *combatant) const
+{
+    if (combatant && combatant->equipment_destroyed)
+    {
+        return 0;
+    }
+    const auto &worn =
+        combatant && combatant->readied_items ? *combatant->readied_items : m.equipped;
     std::uint64_t total = 0, readied = 0;
     bool bag = false;
     const bool pool = rules_->plays_original_records() &&
@@ -2609,9 +2635,14 @@ unsigned CampaignParty::carried_weight(const PartyMember &m) const
     for (const auto &item : m.character.inventory().items())
     {
         const auto source = m.item_sources.find(item.id);
-        const auto weight = inventory_item_weight(m, item);
+        const auto remaining = combatant ? combatant->remaining_item_uses(item.id) : std::nullopt;
+        if (remaining == 0u)
+        {
+            continue;
+        }
+        const auto weight = inventory_item_weight(m, item, remaining);
         total += weight;
-        if (pool && std::ranges::find(m.equipped, item.id) != m.equipped.end())
+        if (pool && std::ranges::find(worn, item.id) != worn.end())
         {
             readied += weight;
             bag = bag || (source != m.item_sources.end() &&

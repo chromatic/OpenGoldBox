@@ -2527,7 +2527,7 @@ void CombatView::open_member_inventory(EntityId member)
     {
         for (const auto &item : member_record->character.inventory().items())
         {
-            const auto remaining = remaining_item_uses(&*unit, item.id);
+            const auto remaining = unit->remaining_item_uses(item.id);
             if (remaining == 0u)
             {
                 continue;
@@ -2634,7 +2634,8 @@ void CombatView::open_member_inventory(EntityId member)
     auto &window = required_node<Window>(*this, "CombatGear");
     window.call("show_inventory", static_cast<std::int64_t>(member),
                 i18n::format(N_("{name} · Inventory"), {{"name", gs(unit->name)}}), items,
-                Dictionary(), true);
+                Dictionary(), true, false,
+                member_record ? inventory_load_text(*campaign_, member, &*unit) : String());
     if (!blocker.is_empty())
     {
         window.call("show_status", blocker);

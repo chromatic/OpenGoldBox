@@ -856,10 +856,18 @@ void write_shop_trade_fixture(const std::filesystem::path &folder,
     take_armor(55, "Chain Mail", false);
     take_armor(58, "Plate Mail", true);
     party.equip(donor, leather, rules::EquipmentOperation::equip);
-    for (unsigned index = 0; index < 16; ++index)
+    for (unsigned index = 0; index < 15; ++index)
     {
         party.take_item(full_pack, filler);
     }
+    auto heavy = filler;
+    heavy.stored.stored_name = "Heavy pack filler";
+    heavy.stored.weight = static_cast<std::uint16_t>(party.carrying_capacity(full_pack) * 10 - 15);
+    heavy.stored.write_item_fields();
+    party.take_item(full_pack, heavy);
+    const auto load = party.inventory_load(full_pack);
+    check(load.carried == load.capacity && load.loaded_movement_feet < load.free_movement_feet,
+          "The full pack reaches the rules' carrying limit and reduces movement");
 
     // Start on the street square outside Ashforge Arms (13, 8).
     for (const auto facing : {por::MapDirection::north, por::MapDirection::east,

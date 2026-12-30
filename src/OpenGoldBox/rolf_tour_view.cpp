@@ -1716,8 +1716,10 @@ bool matches_equipped_item(const opengold::PartyMember &member, const opengold::
 
 void RolfTourView::refresh_inventory()
 {
+    auto &panel = required_node<Control>(*this, "InventoryPanel");
     auto *items = &required_node<ItemList>(*this, "InventoryPanel/%Items");
     const auto holder = inventory_holder();
+    panel.call("show_load", holder ? inventory_load_text(*campaign_, holder) : String());
     if (!holder)
     {
         displayed_inventory_owner_ = 0;
