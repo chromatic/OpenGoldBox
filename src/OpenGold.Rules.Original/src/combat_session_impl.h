@@ -780,11 +780,11 @@ struct Cloud
     {
         const auto all = squares();
         std::vector<Cell> covered;
-        for (std::size_t index = 0; index < all.size(); ++index)
+        for (std::size_t square = 0; square < all.size(); ++square)
         {
-            if (covers[index])
+            if (covers[square])
             {
-                covered.push_back(all[index]);
+                covered.push_back(all[square]);
             }
         }
         return covered;

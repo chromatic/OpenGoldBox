@@ -1100,9 +1100,9 @@ struct CombatantView
 
     [[nodiscard]] std::optional<unsigned> remaining_item_uses(std::uint64_t item) const
     {
-        for (const auto &[id, remaining] : item_uses_left)
+        for (const auto &[item_id, remaining] : item_uses_left)
         {
-            if (id == item)
+            if (item_id == item)
             {
                 return remaining;
             }

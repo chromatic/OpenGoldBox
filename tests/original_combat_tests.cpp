@@ -14067,7 +14067,7 @@ void quick_magic_user_readies_darts_when_melee_is_unreachable()
                                               return launch.target == orc &&
                                                      launch.missile == rules::Missile::dart;
                                           }) &&
-                      user.remaining_item_uses(7) == 1,
+                      user.remaining_item_uses(7) == 1U,
                   "Quick readies the magic-user's only weapon and throws three darts at the orc");
         }
     }

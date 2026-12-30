@@ -1399,6 +1399,10 @@ if(OPENGOLD_BUILD_TESTS)
     target_link_libraries(opengold_expedition_tests PRIVATE opengold_ai_scenario opengold_rules_srd5
         opengold_rules_original)
     target_compile_definitions(opengold_expedition_tests PRIVATE OPENGOLD_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+    if(MSVC)
+        # The file has more sections than MSVC's default object format holds (C1128).
+        target_compile_options(opengold_expedition_tests PRIVATE /bigobj)
+    endif()
     if(OPENGOLD_BUILD_GAME)
         # The game's Godot checks of the other maps' events load saves that
         # only the whole route can write, so this run writes them as it goes
