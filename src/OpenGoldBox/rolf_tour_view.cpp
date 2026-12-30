@@ -3589,23 +3589,6 @@ namespace
                                                  N_("Silver Items"), N_("Jewelry"),
                                                  N_("Rogue's Shop"), N_("Magic User's Shop")};
 
-// A bonus as the roll log shows it: "+5", "-1".
-String signed_number(int number)
-{
-    return (number < 0 ? String() : String("+")) + String::num_int64(number);
-}
-
-// Damage dice as "1d8+3"; a fixed damage as its number.
-String damage_dice(int dice, int sides, int bonus)
-{
-    if (!sides)
-    {
-        return String::num_int64(bonus);
-    }
-    return String::num_int64(dice) + "d" + String::num_int64(sides) +
-           (bonus ? signed_number(bonus) : String());
-}
-
 // A weapon's hover lines for its buyer: the d20 roll that hits the benchmark Armor Class
 // (a natural 1 always misses and a 20 always hits) and the damage a hit deals.
 String weapon_hover(const opengold::rules::WeaponAttackView &attack)
@@ -3613,7 +3596,7 @@ String weapon_hover(const opengold::rules::WeaponAttackView &attack)
     const std::initializer_list<i18n::Argument> to_hit{
         {"ac", attack.target_armor_class},
         {"roll", attack.minimum_roll},
-        {"bonus", signed_number(attack.attack_bonus)}};
+        {"bonus", presentation::signed_modifier(attack.attack_bonus)}};
     String text =
         attack.disadvantage
             ? i18n::format(N_("To hit AC {ac}: roll {roll} or more ({bonus}), with Disadvantage"),
@@ -3623,15 +3606,17 @@ String weapon_hover(const opengold::rules::WeaponAttackView &attack)
     {
         text += "\n" + i18n::text(N_("Not trained: no training bonus to hit"));
     }
-    const auto damage = damage_dice(attack.dice, attack.sides, attack.damage_bonus);
+    const auto damage =
+        presentation::damage_dice_text(attack.dice, attack.sides, attack.damage_bonus);
     const auto type = i18n::text(attack.damage_type);
     text += "\n" +
             (attack.two_handed_sides
                  ? i18n::format(N_("Damage: {dice} {type}; {two_handed} with both hands"),
                                 {{"dice", damage},
                                  {"type", type},
-                                 {"two_handed", damage_dice(attack.dice, attack.two_handed_sides,
-                                                            attack.damage_bonus)}})
+                                 {"two_handed",
+                                  presentation::damage_dice_text(
+                                      attack.dice, attack.two_handed_sides, attack.damage_bonus)}})
                  : i18n::format(N_("Damage: {dice} {type}"), {{"dice", damage}, {"type", type}}));
     return text;
 }

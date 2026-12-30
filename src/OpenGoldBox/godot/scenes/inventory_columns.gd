@@ -31,8 +31,9 @@ static func text_row(entry: Dictionary, fields: Array) -> PackedStringArray:
 
 
 static func tooltip(entry: Dictionary) -> String:
-    var quantity: String = entry.get("quantity_hint", "")
-    var reason: String = entry.get("reason", "")
-    if quantity.is_empty():
-        return reason
-    return quantity if reason.is_empty() else quantity + "\n" + reason
+    var lines := PackedStringArray()
+    for field in ["quantity_hint", "combat_stats", "reason"]:
+        var line: String = entry.get(field, "")
+        if not line.is_empty():
+            lines.append(line)
+    return "\n".join(lines)

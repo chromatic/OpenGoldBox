@@ -12,6 +12,7 @@
 #include "opengold/item_key.h"
 #include "opengold/original.h"
 #include "opengold/scroll_key.h"
+#include "opengold/sheet_display.h"
 #include "opengold/srd5.h"
 #include <algorithm>
 
@@ -136,6 +137,130 @@ inline godot::String inventory_weight_text(unsigned hundredths)
     return display_units::weight(hundredths / 100.0) + " " + display_units::weight_unit();
 }
 
+namespace presentation
+{
+inline godot::String signed_modifier(int value)
+{
+    return (value < 0 ? godot::String() : godot::String("+")) + godot::String::num_int64(value);
+}
+
+inline godot::String damage_dice_text(int count, int sides, int modifier)
+{
+    if (!sides)
+    {
+        return godot::String::num_int64(modifier);
+    }
+    return godot::String::num_int64(count) + "d" + godot::String::num_int64(sides) +
+           (modifier ? signed_modifier(modifier) : godot::String());
+}
+
+inline godot::String inventory_combat_stats(const opengold::CampaignParty &party,
+                                            const opengold::PartyMember &member,
+                                            const opengold::InventoryItem &item)
+{
+    using opengold::rules::EquipmentSlot;
+    const auto &rules = party.rule_module();
+    auto key = opengold::rules_definition(member, item);
+    const auto slot = rules.equipment_info(key).slot;
+    if (slot != EquipmentSlot::weapon && slot != EquipmentSlot::armor &&
+        slot != EquipmentSlot::shield)
+    {
+        return {};
+    }
+    const auto source = member.item_sources.find(item.id);
+    if (rules.plays_original_records() && source != member.item_sources.end() &&
+        !source->second.identified())
+    {
+        auto plain = source->second.stored;
+        plain.magic_bonus = 0;
+        plain.write_item_fields();
+        key = opengold::por::original_item_key(plain);
+    }
+    else if (const auto parsed = opengold::rules::parse_item_key(key); parsed.unidentified)
+    {
+        key = std::string(parsed.base);
+    }
+    const std::array gear{key};
+    const auto &sheet = member.character.sheet();
+    const auto *display = rules.sheet_display();
+    if (slot == EquipmentSlot::armor || slot == EquipmentSlot::shield)
+    {
+        int value;
+        if (display)
+        {
+            const auto parts = display->armor_class_parts(sheet, gear);
+            value = slot == EquipmentSlot::shield ? parts.shield : parts.armor;
+        }
+        else
+        {
+            value = rules.gear_rating(sheet, gear, opengold::rated_armor_class).armor_class;
+            if (slot == EquipmentSlot::shield)
+            {
+                value -= rules.gear_rating(sheet, {}, opengold::rated_armor_class).armor_class;
+            }
+        }
+        return slot == EquipmentSlot::shield
+                   ? i18n::format(N_("Armor Class modifier: {modifier}"),
+                                  {{"modifier", signed_modifier(value)}})
+                   : i18n::format(N_("Armor Class: {ac}"), {{"ac", value}});
+    }
+    if (display)
+    {
+        const auto attack = display->attack_display(sheet, gear);
+        const auto dice = [&](const opengold::rules::DamageDice &damage)
+        {
+            return damage_dice_text(damage.count, damage.sides, damage.modifier);
+        };
+        const auto small = dice(attack.small_medium);
+        const auto large = dice(attack.large);
+        const bool uses_ammunition =
+            attack.unloaded ||
+            (source != member.item_sources.end() &&
+             source->second.base.has(opengold::por::item_property::fires_ammunition));
+        godot::String text = i18n::format(
+            uses_ammunition ? N_("Damage with ordinary ammunition: {dice}") : N_("Damage: {dice}"),
+            {{"dice", small}});
+        if (large != small)
+        {
+            text += "\n" + i18n::format(N_("Against large targets: {dice}"), {{"dice", large}});
+        }
+        if (attack.range)
+        {
+            text +=
+                "\n" + i18n::format(N_("Range: {distance} squares"), {{"distance", *attack.range}});
+        }
+        return text;
+    }
+    const auto attack = rules.weapon_attack(sheet, gear, opengold::rated_armor_class);
+    if (!attack)
+    {
+        return {};
+    }
+    const auto damage = damage_dice_text(attack->dice, attack->sides, attack->damage_bonus);
+    const auto range = opengold::srd5::weapon_range(key);
+    godot::String text =
+        i18n::format(range.fires_ammunition ? N_("Damage with ordinary ammunition: {dice} {type}")
+                                            : N_("Damage: {dice} {type}"),
+                     {{"dice", damage}, {"type", i18n::text(attack->damage_type)}});
+    if (attack->two_handed_sides)
+    {
+        text +=
+            "\n" + i18n::format(N_("With both hands: {dice}"),
+                                {{"dice", damage_dice_text(attack->dice, attack->two_handed_sides,
+                                                           attack->damage_bonus)}});
+    }
+    if (range.normal_feet > 0)
+    {
+        text += "\n" + i18n::format(display_units::metric()
+                                        ? N_("Range: {normal} m normal, {farthest} m long")
+                                        : N_("Range: {normal} ft normal, {farthest} ft long"),
+                                    {{"normal", display_units::distance(range.normal_feet)},
+                                     {"farthest", display_units::distance(range.long_feet)}});
+    }
+    return text;
+}
+} // namespace presentation
+
 inline godot::Dictionary inventory_display_row(std::int64_t id, const godot::String &label,
                                                bool equipped, const godot::String &status)
 {
@@ -170,6 +295,7 @@ inline godot::Dictionary inventory_display_row(const opengold::CampaignParty &pa
     row["weight"] = inventory_weight_text(weight);
     row["weight_amount"] = weight;
     row["quantity"] = remaining.value_or(item.quantity);
+    row["combat_stats"] = presentation::inventory_combat_stats(party, member, item);
     if (item.quantity > 1 && opengold::srd5::charge_noun(item.definition_id).empty())
     {
         row["quantity_hint"] =

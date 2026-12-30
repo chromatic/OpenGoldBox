@@ -5,6 +5,7 @@
 #include "armor.h"
 #include "magic_items.h"
 #include "worn_items.h"
+#include "weapons.h"
 #include "equipment_rules.h"
 #include "character_definition.h"
 #include "effect_labels.h"
@@ -226,6 +227,14 @@ std::string_view charge_noun(std::string_view item) noexcept
 {
     const auto *magic = detail::magic_item(item);
     return magic ? magic->noun : std::string_view{};
+}
+
+WeaponRange weapon_range(std::string_view item) noexcept
+{
+    const auto *weapon = detail::weapon(item);
+    return weapon ? WeaponRange{weapon->range, weapon->long_range,
+                                weapon->ammunition != detail::Ammunition::none}
+                  : WeaponRange{};
 }
 
 std::string equipment_note(const CharacterSheet &sheet, std::string_view item)

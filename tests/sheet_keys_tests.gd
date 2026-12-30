@@ -301,6 +301,14 @@ func check_fight() -> void:
 	var items: ItemList = quick_inventory.get_node("Panel/%Items")
 	require(items.column_headings() == PackedStringArray(["Item", "Value", "Equipped", "Weight"]),
 		"Combat opens the same inventory column layout")
+	if fight_bandit and fixture.is_empty():
+		var bow := range(items.item_count).find_custom(func(row: int) -> bool:
+			return items.get_item_metadata(row).name == "Longbow")
+		require(bow >= 0, "The SRD fighter's combat inventory includes their longbow")
+		var hover := items.get_item_tooltip(bow)
+		require("Damage with ordinary ammunition: 1d8" in hover and
+			("150 ft normal, 600 ft long" in hover or "46 m normal, 183 m long" in hover),
+			"The SRD longbow hover shows its damage and both range bands: " + hover)
 	if not fixture.is_empty():
 		var summary: Label = quick_inventory.get_node("Panel/%LoadSummary")
 		var expected: String = town_inventory_load.get(quick_inventory.title.trim_suffix(" · Inventory"), "")

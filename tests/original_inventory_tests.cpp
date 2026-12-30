@@ -862,6 +862,17 @@ void write_shop_trade_fixture(const std::filesystem::path &folder,
     take_gear(donor, 43, "Long Bow", 1, false);
     take_gear(donor, 12, "Flail", 1, true);
     take_gear(donor, 59, "Shield", 1, false);
+    por::Equipment unknown;
+    unknown.stored.type = 23;
+    unknown.stored.stored_name = "Unappraised Mace";
+    unknown.stored.name_components[2] = 1;
+    unknown.stored.hidden_name_words = 1;
+    unknown.stored.magic_bonus = 3;
+    unknown.stored.weight = 1;
+    unknown.stored.write_item_fields();
+    unknown.base = world.resources()->item_templates.at(unknown.stored.type);
+    check(!unknown.identified(), "The hover fixture hides its magic bonus");
+    party.take_item(donor, unknown);
     for (unsigned index = 0; index < 14; ++index)
     {
         party.take_item(full_pack, filler);

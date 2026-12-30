@@ -101,13 +101,13 @@ func run_checks() -> void:
         print("Original linked scroll scribing passed: ", game)
         quit(0)
         return
-    require(items.item_count == 1 and items.get_item_tooltip(0) == "Quantity: 5", "The donor carries five units")
+    require(items.item_count == 1 and items.get_item_tooltip(0).get_slice("\n", 0) == "Quantity: 5", "The donor carries five units")
     await press(panel.get_node("%Halve"))
-    require(items.item_count == 2 and items.get_item_tooltip(0) == "Quantity: 3" and items.get_item_tooltip(1) == "Quantity: 2", "Halve leaves three and makes a separate two")
+    require(items.item_count == 2 and items.get_item_tooltip(0).get_slice("\n", 0) == "Quantity: 3" and items.get_item_tooltip(1).get_slice("\n", 0) == "Quantity: 2", "Halve leaves three and makes a separate two")
     items.select(1)
     items.item_selected.emit(1)
     await press(panel.get_node("%Join"))
-    require(items.item_count == 1 and items.get_item_tooltip(0) == "Quantity: 5", "Join restores the selected stack")
+    require(items.item_count == 1 and items.get_item_tooltip(0).get_slice("\n", 0) == "Quantity: 5", "Join restores the selected stack")
     await press(panel.get_node("%Halve"))
     items.select(1)
     items.item_selected.emit(1)
@@ -119,11 +119,11 @@ func run_checks() -> void:
     menu = await open_trade(panel)
     EXPLORATION_INPUT.tap(panel.get_node("%TradePopup"), KEY_ENTER)
     await settle()
-    require(items.item_count == 1 and items.get_item_tooltip(0) == "Quantity: 3", "Only the selected two units leave the donor")
+    require(items.item_count == 1 and items.get_item_tooltip(0).get_slice("\n", 0) == "Quantity: 3", "Only the selected two units leave the donor")
     await press(panel.get_node("%Close"))
     town.get_node("%PartyList/Rows/Member1").emit_signal("inventory_requested")
     await settle()
-    require(items.item_count == 1 and items.get_item_tooltip(0) == "Quantity: 2", "The recipient carries the transferred two units: " + str(items.get_item_text(0) if items.item_count else "empty"))
+    require(items.item_count == 1 and items.get_item_tooltip(0).get_slice("\n", 0) == "Quantity: 2", "The recipient carries the transferred two units: " + str(items.get_item_text(0) if items.item_count else "empty"))
     restore_files()
     print("Original inventory controls passed: ", game)
     quit(0)
@@ -160,6 +160,7 @@ func check_shop_trade(town: Node, rows: Node) -> void:
     rows.get_node("Member0").emit_signal("inventory_requested")
     await settle()
     await INVENTORY.check_sort(items, require, true)
+    await check_equipment_hovers(items)
     await check_recipient_colors(panel, items, rows)
     await press(panel.get_node("%Close"))
     for enabled in [false, true]:
@@ -235,8 +236,16 @@ func check_shop_trade(town: Node, rows: Node) -> void:
     await press(panel.get_node("%Close"))
     await press(town.get_node("%LeaveShop"))
     await check_weapon_swap(panel, items, rows.get_node("Member0"))
+    rows.get_node("Member0").inventory_requested.emit()
+    await settle()
+    await check_equipment_hovers(items)
+    await press(panel.get_node("%Close"))
     rows.get_node("Member1").inventory_requested.emit()
     await settle()
+    require(gear_row(items, "Long Bow") < 0 and gear_row(items, "Chain Mail") >= 0,
+        "Changing members uses the new inventory rows")
+    require(not "Range" in items.get_item_tooltip(gear_row(items, "Chain Mail")),
+        "The new character's armor tooltip does not inherit a previous bow's stats")
     require(mage_summary.text == shop_load, "Exploration and shop inventory agree for the same load")
     await press(panel.get_node("%Close"))
 
@@ -371,6 +380,22 @@ func check_full_pack_layout(panel: Control, member: Button) -> void:
 
 func gear_row(items: ItemList, name: String) -> int:
     return items.get("_rows").find_custom(func(row: PackedStringArray) -> bool: return row[0].begins_with(name))
+
+func check_equipment_hovers(items: ItemList) -> void:
+    for sorting in ["name", "weight"]:
+        await INVENTORY.click_sort(items, sorting)
+        for entry in [["Shield", "Armor Class modifier: -1"], ["Plate Mail", "Armor Class: 3"],
+                      ["Mace", "Damage:"], ["Long Bow", "Range:"]]:
+            var row := gear_row(items, entry[0])
+            require(row >= 0 and items.get_item_tooltip(row).contains(entry[1]),
+                "%s shows its own combat stats after sorting by %s: %s" %
+                    [entry[0], sorting, items.get_item_tooltip(row) if row >= 0 else "missing row"])
+        var bow := items.get_item_tooltip(gear_row(items, "Long Bow"))
+        require(bow.contains("Damage with ordinary ammunition:") and bow.contains("squares"),
+            "The bow shows potential damage with ordinary ammunition and its range: " + bow)
+        var mace := items.get_item_tooltip(gear_row(items, "Mace")).get_slice("\n", 0)
+        var unknown := items.get_item_tooltip(gear_row(items, "Unappraised Mace")).get_slice("\n", 0)
+        require(mace == unknown, "The unidentified mace shows the plain mace's damage: " + unknown)
 
 func check_weapon_swap(panel: Control, items: ItemList, fighter: Button) -> void:
     fighter.inventory_requested.emit()

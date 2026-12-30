@@ -16,6 +16,14 @@ namespace opengold::srd5
 // save version covers (docs/CAMPAIGN-GUIDE.md): a new tag needs a new save version.
 [[nodiscard]] std::vector<std::string_view> saved_record_formats();
 [[nodiscard]] std::string equipment_note(const rules::CharacterSheet &sheet, std::string_view item);
+
+struct WeaponRange
+{
+    int normal_feet{}, long_feet{};
+    bool fires_ammunition{};
+};
+
+[[nodiscard]] WeaponRange weapon_range(std::string_view item) noexcept;
 // What one charged item's quantity counts ("charges", "missiles"); empty when the
 // quantity counts items (MAGIC-3).
 [[nodiscard]] std::string_view charge_noun(std::string_view item) noexcept;
