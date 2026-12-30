@@ -8834,7 +8834,7 @@ msgstr "Cela n’apporterait rien pour l’instant"
 msgid "It's cursed"
 msgstr "Cet objet est maudit."
 
-#: src/OpenGoldBox/godot/scenes/inventory_columns.gd:15 src/OpenGoldBox/godot/scenes/loot_items.gd:40 src/OpenGoldBox/godot/scenes/loot_items.gd:66
+#: src/OpenGoldBox/godot/scenes/inventory_columns.gd:15 src/OpenGoldBox/godot/scenes/loot_items.gd:43 src/OpenGoldBox/godot/scenes/loot_items.gd:69
 msgid "Item"
 msgstr "Objet"
 
@@ -18301,7 +18301,7 @@ msgstr "Château de Valjevo, quartier sud-est"
 msgid "Valjevo Castle, the tower's upper level"
 msgstr "Château de Valjevo, étage supérieur de la tour"
 
-#: src/OpenGoldBox/creation_race_page.cpp:419 src/OpenGoldBox/godot/scenes/inventory_columns.gd:16 src/OpenGoldBox/godot/scenes/loot_items.gd:40 src/OpenGoldBox/godot/scenes/loot_items.gd:67
+#: src/OpenGoldBox/creation_race_page.cpp:419 src/OpenGoldBox/godot/scenes/inventory_columns.gd:16 src/OpenGoldBox/godot/scenes/loot_items.gd:43 src/OpenGoldBox/godot/scenes/loot_items.gd:70
 msgid "Value"
 msgstr "Valeur"
 

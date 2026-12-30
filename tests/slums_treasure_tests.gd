@@ -94,6 +94,26 @@ func check_layout(grid: Tree, take: Button) -> void:
         "The room keeps its single-item pickup controls")
 
 
+func check_pairs_fill_width(grid: Tree, pairs: int) -> void:
+    require(grid.columns == pairs * 2, "The grid shows %d Item/Value pairs for this pile" % pairs)
+    var row := grid.get_root().get_first_child()
+    var last := grid.get_item_area_rect(row, grid.columns - 1)
+    var edge := grid.size.x - grid.get_theme_stylebox("panel").get_margin(SIDE_RIGHT)
+    for child in grid.get_children(true):
+        if child is VScrollBar and child.visible:
+            edge = child.position.x - grid.get_theme_constant("h_separation")
+            break
+    require(absf(last.end.x - edge) <= 2.0,
+            "The last Value cell reaches the usable right edge (%s): %s in %s" % [edge, last, grid.size])
+    if pairs == 2:
+        var first_group := grid.get_column_width(0) + grid.get_column_width(1)
+        var last_group := grid.get_column_width(2) + grid.get_column_width(3)
+        var selection := grid.get_theme_stylebox("selected") as StyleBoxFlat
+        var gutter := grid.get_column_width(1) - selection.expand_margin_right
+        require(gutter >= 12 and absf(first_group - gutter - last_group) <= 2.0,
+                "The two item groups are equal with a visible gutter between them")
+
+
 func check_layout_after_pickup() -> void:
     var description: RichTextLabel = town().get_node("%LootDescription")
     require(description.is_visible_in_tree() and description.text.to_lower().contains("treasure room"),
@@ -162,6 +182,7 @@ func run_checks() -> void:
         require(display.set_text_size(percent), "Set the loot text size")
         await settle(12)
         check_layout(grid, take)
+        check_pairs_fill_width(grid, 2)
         require_same_layout(baseline[percent])
     var overlay_rect := overlay.get_global_rect()
     var grid_rect := grid.get_global_rect()
@@ -184,6 +205,10 @@ func run_checks() -> void:
     await select_item(grid, "short")
     await click(take, take.size / 2)
     require(count(grid) == 1 and passage().contains("Arden takes"), "Take gives Arden the bow")
+    check_pairs_fill_width(grid, 1)
+    require(overlay.get_global_rect().is_equal_approx(overlay_rect) and
+            grid.get_global_rect().is_equal_approx(grid_rect),
+            "Changing from two item pairs to one retains the overlay and list bounds")
     await select_item(grid, "arrow")
     var ammunition := grid.get_selected().get_text(grid.get_selected_column())
     require(ammunition.begins_with("20 ") and ammunition.contains("+1"),

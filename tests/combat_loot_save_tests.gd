@@ -88,19 +88,20 @@ func loot_names(loot: Tree) -> Array[String]:
 func count_rows(loot: Tree, item: String) -> int:
     return loot_names(loot).count(item)
 
-func check_four_loot_pairs(loot: Tree) -> void:
-    require(loot.columns == 8, "The loot table has four Item and Value pairs")
+func check_loot_pairs(loot: Tree, pairs: int) -> void:
+    require(loot.columns == 2 * pairs, "The Loot table has %d Item and Value pairs" % pairs)
     var row := loot.get_root().get_first_child()
-    var width := loot.get_column_width(0) + loot.get_column_width(1)
     var selection_style := loot.get_theme_stylebox("selected") as StyleBoxFlat
-    require(loot.get_column_width(1) - selection_style.expand_margin_right >= 12.0,
-            "There is visible space after the highlighted value")
+    var gutter := loot.get_column_width(1) - selection_style.expand_margin_right
+    require(gutter >= 12.0, "There is visible space after the highlighted value")
+    var width := loot.get_column_width(0) + loot.get_column_width(1) - gutter
     for column in range(0, loot.columns, 2):
-        require(loot.get_column_width(column) + loot.get_column_width(column + 1) == width and
-                loot.get_column_width(column + 1) == loot.get_column_width(1),
-                "Every item pair reserves the same width and gutter")
-        require(not row.get_text(column).is_empty(), "The first row fills all four item positions")
-    require(not row.get_next().get_text(0).is_empty(), "The fifth item begins the second row")
+        var trailing := gutter if column + 2 < loot.columns else 0.0
+        require(absf(loot.get_column_width(column) + loot.get_column_width(column + 1) - trailing - width) <= 1.0
+                and loot.get_column_width(column + 1) - trailing == loot.get_column_width(1) - gutter,
+                "Every item pair occupies the same width, with an even gap between pairs")
+        require(not row.get_text(column).is_empty(), "The first row fills every item slot")
+    require(not row.get_next().get_text(0).is_empty(), "The next item begins the second row")
     loot.call("select_row", 0)
     await settle()
     for column in [2, 3]:
@@ -117,7 +118,7 @@ func check_four_loot_pairs(loot: Tree) -> void:
         await settle()
         require(loot.get_selected() == row and loot.get_selected_column() == 2,
                 "Clicking column %d selects pair 2 (got %d)" % [column, loot.get_selected_column()])
-    loot.call("select_row", 3)
+    loot.call("select_row", pairs - 1)
     loot.grab_focus()
     var right := InputEventKey.new()
     right.pressed = true
@@ -125,7 +126,7 @@ func check_four_loot_pairs(loot: Tree) -> void:
     root.push_input(right, true)
     await settle()
     require(loot.get_selected() == row.get_next() and loot.get_selected_column() == 0,
-            "Right moves from the fourth pair to the next row")
+            "Right moves from the last pair to the next row")
     loot.call("select_row", 0)
 
 
@@ -159,7 +160,7 @@ func check_loot_layout(loot: Tree) -> void:
             "The checkbox is immediately left of Take")
     require(not town().get_node("%DialogueBottom").has_node("LootOptions"),
             "The inventory uses the space freed by the old checkbox and explanation")
-    await check_four_loot_pairs(loot)
+    await check_loot_pairs(loot, 4)
     var names := loot_names(loot)
     var sorted := names.duplicate()
     sorted.sort_custom(func(a: String, b: String) -> bool: return a.naturalnocasecmp_to(b) < 0)
@@ -172,7 +173,7 @@ func check_loot_layout(loot: Tree) -> void:
     loot.call("select_row", 0)
     await settle()
     var first := loot.get_item_area_rect(loot.get_root().get_first_child(), 0)
-    await check_four_loot_pairs(loot)
+    await check_loot_pairs(loot, 3)
     require(first.end.y <= loot.size.y,
         "At 200%% text the grid makes enough room to show a full item row: %s within %s" % [first, loot.size])
     for name in ["%LootItems", "%LootEligibleOnly", "%TakeAll", "%LeaveShop", "%Continue", "%LootLog"]:
