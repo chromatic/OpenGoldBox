@@ -1700,6 +1700,60 @@ func takes(name: String) -> bool:
 		if name.begins_with(prefix): return false
 	return true
 
+func check_tavern_gambling(file: String) -> void:
+	for slot in [0, 5]:
+		if not await load_fixture(file):
+			return
+		EXPLORATION_INPUT.tap(root, KEY_1 + slot)
+		await settle()
+		await press("CampaignTown/%Forward")
+		var answer: LineEdit = town().get_node("%Answer")
+		for prompt in range(20):
+			if "WHO WILL GAMBLE" in dialogue():
+				bug("the shared-purse wager asks for a character", dialogue())
+				return
+			if answer.is_visible_in_tree():
+				break
+			if not await choose("YES") and not await choose("IGNORE"):
+				await press("CampaignTown/%Continue")
+		if not answer.is_visible_in_tree() or "WILL YOU WAGER" not in dialogue():
+			bug("choosing to gamble should open the wager directly", dialogue())
+			return
+		var balance := party_gold()
+		answer.text = str((ceili(balance / 10.0) + 1) * 10)
+		await press("CampaignTown/%Continue")
+		if "CAN'T ACCEPT THAT WAGER" not in dialogue() or party_gold() != balance:
+			bug("an unaffordable wager should leave the purse untouched", dialogue())
+		for prompt in range(12):
+			if answer.is_visible_in_tree():
+				break
+			if not await choose("YES"):
+				await press("CampaignTown/%Continue")
+		if not answer.is_visible_in_tree():
+			bug("the tavern does not allow another wager after refusing one", dialogue())
+			return
+		answer.text = "10"
+		await press("CampaignTown/%Continue")
+		var result := dialogue()
+		var expected := balance
+		if "GREEN" in result:
+			expected += 10
+		elif "RED" in result:
+			expected -= 10
+		elif "BLUE" not in result:
+			bug("a valid wager should report a result", result)
+		for prompt in range(12):
+			if await choose("NO"):
+				break
+			await press("CampaignTown/%Continue")
+		if party_gold() != expected:
+			bug("gambling applies the wager result to the party purse",
+				"%s | expected %d gp, got %d gp" % [result, expected, party_gold()])
+		var member: Button = town().get_node("%%PartyList/Rows/Member%d" % slot)
+		if member.theme_type_variation != &"SelectedMemberRow":
+			bug("gambling should leave the roster selection in place", str(slot + 1))
+
+
 func check_tavern(file: String) -> void:
 	var outside := position()
 	var walked_in := false
@@ -1767,6 +1821,8 @@ func run() -> void:
 			continue
 		if kind == "tavern":
 			await check_tavern(file)
+			if x == 8 and y == 9:
+				await check_tavern_gambling(file)
 			continue
 		if kind == "inn" and party == "memorize":
 			await check_inn_memorization()

@@ -3515,15 +3515,17 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         read_character();
         if (campaign_)
         {
-            // The inn uses a character record to access the shared purse.
-            // Skip its individual payer-status test and continue at the
-            // funds check (Pool of Radiance, ECL3:0).
+            // The inn and tavern use a character record to access the shared
+            // purse. Continue past the individual payer's status check to
+            // the funds check or the wager setup (Pool of Radiance, ECL3:0).
+            constexpr std::uint16_t inn_payer = 0xA1B4, tavern_wager = 0xA4F2;
+            const auto address = request.instruction->address;
             if (game() == GoldBoxGame::pool_of_radiance && current_area_ == 0 &&
-                current_script_ == 0 && request.instruction->address == 0xA1B4)
+                current_script_ == 0 && (address == inn_payer || address == tavern_wager))
             {
                 selected_character_ = campaign_->state().selected_slot;
                 reply = character_reply(selected_character_);
-                reply.continue_at = 0xA1E5;
+                reply.continue_at = address == inn_payer ? 0xA1E5 : 0xA50C;
                 break;
             }
             who_slots_.clear();
