@@ -145,6 +145,7 @@ class CombatView : public godot::Control
 
   private:
     void respond_to_notification(int what);
+    void loadout_selected(std::int64_t index);
     void respond_to_input(const godot::Ref<godot::InputEvent> &event);
     void draw_view();
     presentation::CachedCombat demo_;

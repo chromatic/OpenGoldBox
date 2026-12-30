@@ -6,6 +6,7 @@ signal combat_action_requested(member: int, item: int, command: int)
 signal strategy_chosen(index: int)
 signal pack_action_requested(member: int, item: int, action: int, retained: int)
 signal split_requested(item: int, retained: int)
+signal equipment_set_requested(slot: int, save_set: bool)
 
 enum PackAction { DROP, HALVE, JOIN }
 
@@ -30,6 +31,10 @@ func _ready() -> void:
     %Close.pressed.connect(func(): closed.emit())
     %AutoEquipStrategy.item_selected.connect(func(index: int): strategy_chosen.emit(index))
     %Equip.pressed.connect(_apply)
+    %SaveSet1.pressed.connect(func(): equipment_set_requested.emit(0, true))
+    %LoadSet1.pressed.connect(func(): equipment_set_requested.emit(0, false))
+    %SaveSet2.pressed.connect(func(): equipment_set_requested.emit(1, true))
+    %LoadSet2.pressed.connect(func(): equipment_set_requested.emit(1, false))
     %UseItem.pressed.connect(_use_selected)
     %UseMenu.id_pressed.connect(_confirm_combat_command)
     %Drop.pressed.connect(_request_drop)
@@ -78,6 +83,7 @@ func show_inventory(member: int, heading: String, entries: Array, strategy: Dict
     %Status.custom_minimum_size.y = 0
     for control in [%Unequip, %Identify, %CastIdentify, %Sell, %UndoSale, %Trade]:
         control.hide()
+    %EquipmentSets.visible = not combat
     %OriginalActions.visible = manage_pack
     %Split.visible = manage_pack
     %Drop.visible = manage_pack

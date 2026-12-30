@@ -467,6 +467,12 @@ void read_old_town(std::string_view version)
     check(loaded.town && loaded.town->can_leave() && loaded.party.roster.size() == 1 &&
               loaded.party.roster.front().character.sheet().name == "Save test fighter",
           "A frozen exploration save restores its party and idle script: " + name);
+    check(std::ranges::none_of(loaded.party.roster.front().equipment_sets,
+                               [](const auto &set)
+                               {
+                                   return set.has_value();
+                               }),
+          "Older saves start with both equipment slots empty: " + name);
 }
 
 void dialogue_roundtrip()
@@ -1201,6 +1207,7 @@ int main()
         read_old_town("67");
         read_old_town("68");
         read_old_town("69");
+        read_old_town("70");
         dialogue_roundtrip();
         planned_spell_preparation_roundtrips();
         legacy_converted_equipment_retains_usable_items();

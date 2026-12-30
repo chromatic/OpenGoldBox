@@ -233,12 +233,12 @@ func check_turn_toolbar(combat: Node, expect_wrapped: bool, quick := false) -> v
         return
 
     var expected := [
-        "CombatActions", "AimShot", "Cast", "Delay", "End", "Flee", "Guard", "Inventory",
+        "CombatActions", "AimShot", "Cast", "Delay", "End", "Flee", "Guard", "Inventory", "Loadout",
         "ConfirmMove", "Quick", "QuickAll", "QuickMagic", "TakeControl", "View",
     ]
     var names := buttons.map(func(button: Button) -> String: return String(button.name))
     require(names == expected.filter(func(name: String) -> bool: return names.has(name)),
-        "Visible toolbar actions follow the alphabetical order: %s" % [names])
+        "Visible toolbar actions stay in order, with Loadout immediately after Inventory: %s" % [names])
     if quick:
         require(names.has("QuickAll") and names.has("QuickMagic") and names.has("TakeControl")
             and not names.has("ConfirmMove"),

@@ -562,6 +562,13 @@ text = "Inventory"
 tooltip_text = "I opens the selected character's inventory. U opens the acting character's inventory."
 metadata/key_hint = "I / U"
 
+[node name="Loadout" type="OptionButton" parent="CommandScroll/Rows/TurnCommands"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(130, 36)
+fit_to_longest_item = false
+tooltip_text = "Load a saved equipment set for the acting character."
+
 [node name="ConfirmMove" type="Button" parent="CommandScroll/Rows/TurnCommands"]
 unique_name_in_owner = true
 visible = false

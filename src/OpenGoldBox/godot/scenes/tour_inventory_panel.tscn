@@ -168,6 +168,33 @@ unique_name_in_owner = true
 layout_mode = 2
 
 
+[node name="EquipmentSets" type="HBoxContainer" parent="Margin/Rows/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 2
+theme_type_variation = &"HBoxContainerGap16"
+
+[node name="SaveSet1" type="Button" parent="Margin/Rows/Buttons/EquipmentSets"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Save Set 1"
+
+[node name="LoadSet1" type="Button" parent="Margin/Rows/Buttons/EquipmentSets"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Load Set 1"
+
+[node name="SaveSet2" type="Button" parent="Margin/Rows/Buttons/EquipmentSets"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Save Set 2"
+
+[node name="LoadSet2" type="Button" parent="Margin/Rows/Buttons/EquipmentSets"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Load Set 2"
+
 [node name="DropConfirmation" type="ConfirmationDialog" parent="."]
 unique_name_in_owner = true
 title = "Drop"

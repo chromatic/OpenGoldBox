@@ -430,6 +430,7 @@ class CharacterCreationView : public godot::Control
     void open_party_inventory();
     void open_roster_inventory(std::int64_t row);
     void refresh_party_inventory(opengold::MemberId member);
+    void change_party_inventory_set(std::int64_t slot, bool save_set);
     void use_party_inventory_item(std::int64_t item);
     void choose_inventory_strategy(std::int64_t index);
     // The member the party screen's character sheet shows, which a change to

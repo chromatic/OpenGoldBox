@@ -222,6 +222,7 @@ struct PartyMember
     bool quick{}; // The computer plays it in fights (Quick) until the player takes control.
     GearPreference gear_preference{GearPreference::defense};
     Purse personal_wealth{}; // Champions of Krynn Original character record.
+    std::array<std::optional<std::vector<std::uint64_t>>, 2> equipment_sets;
 };
 
 struct HazardHit
@@ -528,6 +529,9 @@ class CampaignParty
     // what readying it does to its bearer (stone, a burn) was done there.
     void ready_as_saved(MemberId id, std::uint64_t item);
     void unequip(MemberId id, std::uint64_t item);
+    void save_equipment_set(MemberId id, unsigned slot);
+    void load_equipment_set(MemberId id, unsigned slot);
+    [[nodiscard]] const std::vector<std::uint64_t> &equipment_set(MemberId id, unsigned slot) const;
     // Why equip() or unequip() would refuse this change now, in the words it
     // throws; none when it would go through. Changes nothing.
     [[nodiscard]] std::optional<std::string>

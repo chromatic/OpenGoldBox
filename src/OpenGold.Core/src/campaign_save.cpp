@@ -38,6 +38,10 @@ std::optional<unsigned> readable_version(std::string_view header)
     {
         return save_version;
     }
+    if (header == "70")
+    {
+        return 70;
+    }
     if (header == "69")
     {
         return 69;
@@ -759,6 +763,28 @@ template <bool Reading> struct SaveCodec
         if (const auto personal = part("Original Champions individual wealth", champions_purses))
         {
             field(v.personal_wealth);
+        }
+        bool has_sets = std::ranges::any_of(v.equipment_sets,
+                                            [](const auto &set)
+                                            {
+                                                return set.has_value();
+                                            });
+        if constexpr (reading)
+        {
+            stream >> std::ws;
+            has_sets = source_version >= 71 && stream.peek() == 'L';
+        }
+        if (const auto sets = part("tag L (equipment sets)", has_sets))
+        {
+            if constexpr (reading)
+            {
+                stream.get();
+            }
+            else if (!describing)
+            {
+                stream << "L ";
+            }
+            field(v.equipment_sets);
         }
         // Grants are derived by replaying creation and advancement. Storing them
         // lets a load detect rules that would rebuild a different character.

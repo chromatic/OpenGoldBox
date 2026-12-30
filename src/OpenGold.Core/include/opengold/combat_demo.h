@@ -64,6 +64,7 @@ class CombatDemo
     bool change_pack(rules::EntityId member, std::uint64_t item, PackAction action,
                      std::optional<unsigned> retained = std::nullopt);
     bool submit(const rules::Command &command);
+    void load_equipment_set(unsigned slot);
     // The original's "Attack Ally", once the player says yes: the attacker's
     // own side loses every companion and every creature fighting beside it
     // that still stands, who fight for the opposition from now on.

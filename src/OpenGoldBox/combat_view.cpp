@@ -1139,6 +1139,8 @@ void CombatView::_ready()
         .connect("pressed", presentation::guarded(this, &CombatView::begin_throw));
     required_node<Button>(*this, "%Inventory")
         .connect("pressed", presentation::guarded(this, &CombatView::open_inventory).bind(false));
+    required_node<OptionButton>(*this, "%Loadout")
+        .connect("item_selected", presentation::guarded(this, &CombatView::loadout_selected));
     required_node<Button>(*this, "%CombatActions")
         .connect("pressed", presentation::guarded(this, &CombatView::open_combat_actions));
     required_node<Window>(*this, "CombatGear")
@@ -2467,6 +2469,29 @@ void CombatView::open_combat_actions()
         required_node<Window>(*this, "CombatChoices")
             .call("open_choices", i18n::text(N_("Actions")), i18n::text(N_("Confirm")), String(),
                   entries);
+    }
+}
+
+void CombatView::loadout_selected(std::int64_t index)
+{
+    auto &loadout = required_node<OptionButton>(*this, "%Loadout");
+    loadout.select(-1);
+    loadout.set_text(i18n::text(N_("Loadout")));
+    const auto actor = demo_.snapshot().actor;
+    if (index < 0 || index > 1 || !inventory_action_blocker(actor).is_empty())
+    {
+        return;
+    }
+    try
+    {
+        demo_.change().load_equipment_set(static_cast<unsigned>(index));
+        error_.clear();
+        refresh_units();
+    }
+    catch (const std::exception &failure)
+    {
+        error_ = failure.what();
+        refresh();
     }
 }
 
@@ -5362,6 +5387,26 @@ void CombatView::refresh()
                                              return unit.id == (selected_ ? selected_ : s.actor) &&
                                                     unit.side == rules::Side::party;
                                          }));
+    auto &loadout = required_node<OptionButton>(*this, "%Loadout");
+    const bool from_party =
+        campaign_ && s.actor && s.outcome == Outcome::ongoing &&
+        std::ranges::find(campaign_->state().slots, s.actor) != campaign_->state().slots.end();
+    loadout.set_visible(from_party && player && !s.reaction_pending);
+    loadout.set_disabled(!from_party || !inventory_action_blocker(s.actor).is_empty());
+    if (loadout.is_visible())
+    {
+        const auto name = String::utf8(campaign_->member(s.actor).character.sheet().name.c_str());
+        const auto first = i18n::format(N_("Load Set 1 for {name}"), {{"name", name}});
+        const auto second = i18n::format(N_("Load Set 2 for {name}"), {{"name", name}});
+        if (loadout.get_item_count() != 2 || loadout.get_item_text(0) != first)
+        {
+            loadout.clear();
+            loadout.add_item(first);
+            loadout.add_item(second);
+            loadout.select(-1);
+            loadout.set_text(i18n::text(N_("Loadout")));
+        }
+    }
     for (const auto &[node, verb] : action_buttons)
     {
         required_node<Button>(*this, node).set_disabled(!enabled(spell_verb(verb, spell_slot_)));

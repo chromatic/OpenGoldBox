@@ -632,6 +632,9 @@ void RolfTourView::prepare_view()
     required_node<Button>(*this, "InventoryPanel/%Unequip")
         .connect("pressed",
                  presentation::guarded(this, &RolfTourView::equip_item).bind(false, false));
+    required_node<Control>(*this, "InventoryPanel")
+        .connect("equipment_set_requested",
+                 presentation::guarded(this, &RolfTourView::change_inventory_set));
     required_node<Button>(*this, "InventoryPanel/%Halve")
         .connect("pressed",
                  presentation::guarded(this, &RolfTourView::change_stack).bind(true, 0, 0));
@@ -2261,6 +2264,33 @@ void RolfTourView::equip_item(bool equip, bool swap)
     catch (const std::exception &e)
     {
         set_inventory_status(i18n::text(e.what()));
+    }
+}
+
+void RolfTourView::change_inventory_set(std::int64_t slot, bool save_set)
+{
+    if (const auto id = inventory_holder())
+    {
+        try
+        {
+            if (save_set)
+            {
+                campaign_->save_equipment_set(id, static_cast<unsigned>(slot));
+            }
+            else
+            {
+                campaign_->load_equipment_set(id, static_cast<unsigned>(slot));
+                refresh_inventory();
+                refresh();
+            }
+            set_inventory_status(i18n::format(save_set ? N_("Saved equipment set {number}.")
+                                                       : N_("Loaded equipment set {number}."),
+                                              {{"number", slot + 1}}));
+        }
+        catch (const std::exception &failure)
+        {
+            set_inventory_status(i18n::text(failure.what()));
+        }
     }
 }
 

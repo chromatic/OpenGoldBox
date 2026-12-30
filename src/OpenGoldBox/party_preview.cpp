@@ -34,6 +34,7 @@
 #include "party_card.h"
 #include "opengold/campaign_save.h"
 #include "opengold/combat_body_catalog.h"
+#include "opengold/creature_catalog.h"
 #include "opengold/default_party.h"
 #include "opengold/original.h"
 #include "opengold/srd5.h"
@@ -150,6 +151,9 @@ void CharacterCreationView::setup_party()
     inventory.connect(
         "strategy_chosen",
         presentation::guarded(this, &CharacterCreationView::choose_inventory_strategy));
+    inventory.connect(
+        "equipment_set_requested",
+        presentation::guarded(this, &CharacterCreationView::change_party_inventory_set));
     inventory.connect("dismissed", Callable(&inventory_action, "grab_focus"));
     required_node<TownSheetDialog>(*this, "TownSheet")
         .connect_host(
@@ -958,6 +962,34 @@ void CharacterCreationView::refresh_party_inventory(MemberId id)
               entries, strategy, false, false, inventory_load_text(*campaign_, id));
 }
 
+void CharacterCreationView::change_party_inventory_set(std::int64_t slot, bool save_set)
+{
+    auto &dialog = required_node<Window>(*this, "PartyPanel/InventoryModal");
+    if (!dialog.is_visible() || campaign_defeated_ || !inventory_member_)
+    {
+        return;
+    }
+    try
+    {
+        if (save_set)
+        {
+            campaign_->save_equipment_set(inventory_member_, static_cast<unsigned>(slot));
+        }
+        else
+        {
+            campaign_->load_equipment_set(inventory_member_, static_cast<unsigned>(slot));
+            refresh_party();
+        }
+        dialog.call("show_status", i18n::format(save_set ? N_("Saved equipment set {number}.")
+                                                         : N_("Loaded equipment set {number}."),
+                                                {{"number", slot + 1}}));
+    }
+    catch (const std::exception &failure)
+    {
+        dialog.call("show_status", i18n::text(failure.what()));
+    }
+}
+
 void CharacterCreationView::use_party_inventory_item(std::int64_t value)
 {
     auto &dialog = required_node<Window>(*this, "PartyPanel/InventoryModal");
@@ -1714,7 +1746,28 @@ void CharacterCreationView::start_check_fight()
     const rules::Cell bandit_cell{9, 4};
     CampaignEncounter encounter;
     encounter.field.geometry = {12, 9, std::vector<rules::Terrain>(108)};
-    encounter.enemies.push_back({1000, "bandit", "Bandit", rules::Side::opposition, bandit_cell});
+    if (campaign_->rule_module().plays_original_records())
+    {
+        const auto files = game_rules_files(application_settings(*this));
+        const auto catalog = por::CreatureCatalog::load(files.original_game, files.game);
+        const auto &monsters = catalog.all();
+        const auto orc = std::ranges::find_if(monsters,
+                                              [](const auto &entry)
+                                              {
+                                                  return entry.second.stored.name == "ORC";
+                                              });
+        if (orc == monsters.end())
+        {
+            throw std::runtime_error("The check fight needs a Pool of Radiance orc.");
+        }
+        encounter.enemies.push_back(
+            {1000, orc->first.key(), "Orc", rules::Side::opposition, bandit_cell});
+    }
+    else
+    {
+        encounter.enemies.push_back(
+            {1000, "bandit", "Bandit", rules::Side::opposition, bandit_cell});
+    }
     for (const auto &member : campaign_->participants())
     {
         encounter.positions.push_back(member.cell);

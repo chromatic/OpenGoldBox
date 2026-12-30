@@ -1864,6 +1864,73 @@ void CampaignParty::unequip(MemberId id, std::uint64_t item)
     change_equipment(id, item, rules::EquipmentOperation::unequip);
 }
 
+void CampaignParty::save_equipment_set(MemberId id, unsigned slot)
+{
+    auto &member = edit(id);
+    member.equipment_sets.at(slot) = member.equipped;
+}
+
+const std::vector<std::uint64_t> &CampaignParty::equipment_set(MemberId id, unsigned slot) const
+{
+    const auto &owner = member(id);
+    const auto &set = owner.equipment_sets.at(slot);
+    if (!set)
+    {
+        throw std::runtime_error("This equipment set has not been saved.");
+    }
+    for (const auto item : *set)
+    {
+        if (!owner.character.inventory().find(item))
+        {
+            throw std::runtime_error("This character no longer carries an item in that set.");
+        }
+    }
+    return *set;
+}
+
+void CampaignParty::load_equipment_set(MemberId id, unsigned slot)
+{
+    editable();
+    const auto wanted = equipment_set(id, slot);
+    const auto equipped = member(id).equipped;
+    if (std::ranges::is_permutation(equipped, wanted))
+    {
+        return;
+    }
+    // A set is one operation. Use the ordinary gear rules for each item and
+    // put the party back if any of those changes is refused.
+    auto before = state_;
+    try
+    {
+        for (const auto item : equipped)
+        {
+            if (std::ranges::find(wanted, item) == wanted.end())
+            {
+                unequip(id, item);
+            }
+        }
+        for (const auto item : wanted)
+        {
+            if (std::ranges::find(equipped, item) == equipped.end())
+            {
+                if (equip(id, item))
+                {
+                    throw std::runtime_error("A weapon in this set refuses this character.");
+                }
+            }
+        }
+        if (!std::ranges::is_permutation(member(id).equipped, wanted))
+        {
+            throw std::runtime_error("The entire equipment set cannot be readied.");
+        }
+    }
+    catch (...)
+    {
+        state_ = std::move(before);
+        throw;
+    }
+}
+
 std::optional<std::string> CampaignParty::equipment_refusal(MemberId id, std::uint64_t item,
                                                             rules::EquipmentOperation operation,
                                                             TakenPlace taken_place) const

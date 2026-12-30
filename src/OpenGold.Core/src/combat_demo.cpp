@@ -1226,6 +1226,134 @@ bool CombatDemo::submit(const Command &command)
     return true;
 }
 
+void CombatDemo::load_equipment_set(unsigned slot)
+{
+    if (!impl_->combat_ || !impl_->campaign_)
+    {
+        throw std::runtime_error("There is no acting party member.");
+    }
+    const auto starting = impl_->combat_->shared_snapshot();
+    const auto actor = starting->actor;
+    const auto &party = *impl_->campaign_;
+    const auto &member = party.member(actor);
+    const auto wanted = party.equipment_set(actor, slot);
+    const auto contains_item = [](const auto &items, auto id)
+    {
+        return std::ranges::find(items, id) != items.end();
+    };
+    const auto worn = [&](const Snapshot &state)
+    {
+        const auto unit = std::ranges::find(state.combatants, actor, &rules::CombatantView::id);
+        if (unit == state.combatants.end())
+        {
+            throw std::runtime_error("There is no acting party member.");
+        }
+        if (unit->readied_items)
+        {
+            return *unit->readied_items;
+        }
+        auto items = member.equipped;
+        if (!party.rule_module().plays_original_records() && unit->shield_off)
+        {
+            std::erase_if(items,
+                          [&](auto id)
+                          {
+                              return party.equipment_info(actor, id).slot ==
+                                     rules::EquipmentSlot::shield;
+                          });
+            if (!unit->weapon_in_hand.empty())
+            {
+                const auto drawn = std::ranges::find_if(
+                    state.held_items,
+                    [&](const auto &item)
+                    {
+                        return item.holder == actor && item.definition == unit->weapon_in_hand;
+                    });
+                if (drawn != state.held_items.end() && drawn->stowed && drawn->inventory_id)
+                {
+                    std::erase_if(items,
+                                  [&](auto id)
+                                  {
+                                      return party.equipment_info(actor, id).slot ==
+                                             rules::EquipmentSlot::weapon;
+                                  });
+                    items.push_back(drawn->inventory_id);
+                }
+            }
+        }
+        return items;
+    };
+    auto current = worn(*starting);
+    if (std::ranges::is_permutation(current, wanted))
+    {
+        return;
+    }
+
+    // Work through the same authorized commands as the combat inventory.
+    // Try the whole set on a restored session first so a blocked command
+    // cannot leave only part of the set equipped or consume the real turn.
+    auto trial = impl_->module_->restore(impl_->combat_->save());
+    std::vector<Command> plan;
+    const auto distance = [&](const auto &items)
+    {
+        return std::ranges::count_if(items,
+                                     [&](auto id)
+                                     {
+                                         return !contains_item(wanted, id);
+                                     }) +
+               std::ranges::count_if(wanted,
+                                     [&](auto id)
+                                     {
+                                         return !contains_item(items, id);
+                                     });
+    };
+    while (!std::ranges::is_permutation(current, wanted))
+    {
+        const auto actions = trial->legal_commands();
+        const auto priority = [&](const Command &action)
+        {
+            if (action.actor != actor || !action.inventory_id)
+            {
+                return 0;
+            }
+            const auto id = action.inventory_id;
+            if ((action.verb == "unready" || action.verb == "doff_shield") &&
+                !contains_item(wanted, id) &&
+                (!action.takes_up_inventory_id ||
+                 contains_item(wanted, action.takes_up_inventory_id)))
+            {
+                return 3;
+            }
+            if ((action.verb == "ready" || action.verb == "weapon_select") &&
+                contains_item(wanted, id) && !contains_item(current, id))
+            {
+                // Ready an item that costs the turn (such as armor) last.
+                return party.equipment_info(actor, id).slot == rules::EquipmentSlot::armor ? 1 : 2;
+            }
+            return 0;
+        };
+        const auto next = std::ranges::max_element(actions, {}, priority);
+        if (next == actions.end() || !priority(*next) || !trial->submit(*next))
+        {
+            throw std::runtime_error("The current combat rules do not allow that equipment set.");
+        }
+        const auto next_worn = worn(*trial->shared_snapshot());
+        if (distance(next_worn) >= distance(current))
+        {
+            throw std::runtime_error("The entire equipment set cannot be readied this turn.");
+        }
+        current = next_worn;
+        plan.push_back(*next);
+    }
+    for (const auto &command : plan)
+    {
+        if (!submit(command))
+        {
+            throw std::runtime_error("The equipment set could not be readied.");
+        }
+    }
+}
+
 void CombatDemo::attack_allies(rules::EntityId attacker)
 {
     if (!impl_->combat_)

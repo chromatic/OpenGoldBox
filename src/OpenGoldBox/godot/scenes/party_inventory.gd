@@ -5,6 +5,7 @@ signal combat_action_requested(member: int, item: int, command: int)
 signal strategy_chosen(index: int)
 signal pack_action_requested(member: int, item: int, action: int, retained: int)
 signal dismissed
+signal equipment_set_requested(slot: int, save_set: bool)
 
 const INVENTORY_PANEL = preload("res://scenes/tour_inventory_panel.gd")
 @onready var _panel: INVENTORY_PANEL = $Panel
@@ -20,6 +21,8 @@ func _ready() -> void:
     _panel.pack_action_requested.connect(
         func(member: int, id: int, action: int, retained: int):
             pack_action_requested.emit(member, id, action, retained))
+    _panel.equipment_set_requested.connect(
+        func(slot: int, save_set: bool): equipment_set_requested.emit(slot, save_set))
     _panel.strategy_chosen.connect(func(index: int): strategy_chosen.emit(index))
     get_parent().visibility_changed.connect(_close_if_roster_hidden)
     get_tree().root.size_changed.connect(_resize_if_visible, CONNECT_DEFERRED)
