@@ -2002,7 +2002,9 @@ void fight(por::RolfTourSession &town, const std::shared_ptr<CampaignParty> &par
         bool fought_on = false;
         // A stage reload retries both the script and combat dice. Otherwise
         // every reload can reach the same fight and repeat the same loss.
-        constexpr std::uint64_t earned_fight_seed = 42;
+        // The base is 42 unless OPENGOLD_FIGHT_SEED_OFFSET asks for other dice;
+        // its steps are wider than the retries, so no two offsets share a seed.
+        const std::uint64_t earned_fight_seed = 42 + fight_seed_offset();
         combat.encounter(*town.pending_encounter(),
                          earned_campaign
                              ? earned_fight_seed + earned_stage_retry * earned_fight_tries + attempt
@@ -10032,6 +10034,10 @@ void original_campaign(const std::filesystem::path &directory, const std::filesy
                 {
                     throw;
                 }
+
+                std::cout << "Stage " << name << " attempt failed the check \"" << error.what()
+                          << "\"\n"
+                          << std::flush;
             }
         }
         check(won_stage, "The earned party completes the stage through actual play");
