@@ -898,7 +898,6 @@ custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 size_flags_vertical = 3
 theme_type_variation = &"LootItemTree"
-columns = 6
 hide_root = true
 script = ExtResource("14_loot_items")
 

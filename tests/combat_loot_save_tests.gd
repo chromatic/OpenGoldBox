@@ -41,6 +41,47 @@ func loot_names(loot: Tree) -> Array[String]:
 func count_rows(loot: Tree, item: String) -> int:
     return loot_names(loot).count(item)
 
+func check_four_loot_pairs(loot: Tree) -> void:
+    require(loot.columns == 8, "The loot table has four Item and Value pairs")
+    var row := loot.get_root().get_first_child()
+    var width := loot.get_column_width(0) + loot.get_column_width(1)
+    var selection_style := loot.get_theme_stylebox("selected") as StyleBoxFlat
+    require(loot.get_column_width(1) - selection_style.expand_margin_right >= 12.0,
+            "There is visible space after the highlighted value")
+    for column in range(0, loot.columns, 2):
+        require(loot.get_column_width(column) + loot.get_column_width(column + 1) == width and
+                loot.get_column_width(column + 1) == loot.get_column_width(1),
+                "Every item pair reserves the same width and gutter")
+        require(not row.get_text(column).is_empty(), "The first row fills all four item positions")
+    require(not row.get_next().get_text(0).is_empty(), "The fifth item begins the second row")
+    loot.call("select_row", 0)
+    await settle()
+    for column in [2, 3]:
+        loot.call("select_row", 0)
+        await settle()
+        var at := loot.get_global_transform_with_canvas() * loot.get_item_area_rect(row, column).get_center()
+        for pressed in [true, false]:
+            var click := InputEventMouseButton.new()
+            click.position = at
+            click.global_position = at
+            click.button_index = MOUSE_BUTTON_LEFT
+            click.pressed = pressed
+            root.push_input(click, true)
+        await settle()
+        require(loot.get_selected() == row and loot.get_selected_column() == 2,
+                "Clicking column %d selects pair 2 (got %d)" % [column, loot.get_selected_column()])
+    loot.call("select_row", 3)
+    loot.grab_focus()
+    var right := InputEventKey.new()
+    right.pressed = true
+    right.keycode = KEY_RIGHT
+    root.push_input(right, true)
+    await settle()
+    require(loot.get_selected() == row.get_next() and loot.get_selected_column() == 0,
+            "Right moves from the fourth pair to the next row")
+    loot.call("select_row", 0)
+
+
 func check_loot_layout(loot: Tree) -> void:
     root.size = Vector2i(1920, 1080)
     await settle(10)
@@ -71,11 +112,12 @@ func check_loot_layout(loot: Tree) -> void:
             "The checkbox is immediately left of Take")
     require(not town().get_node("%DialogueBottom").has_node("LootOptions"),
             "The inventory uses the space freed by the old checkbox and explanation")
+    await check_four_loot_pairs(loot)
     var names := loot_names(loot)
     var sorted := names.duplicate()
     sorted.sort_custom(func(a: String, b: String) -> bool: return a.naturalnocasecmp_to(b) < 0)
     require(names == sorted and names.size() == loot.call("item_count"),
-            "Read all three item columns alphabetically from left to right, then down")
+            "Read all four item columns alphabetically from left to right, then down")
     var display := root.get_node("DisplayLayout")
     require(display.set_text_size(200), "Enlarge the loot screen text")
     root.size = Vector2i(1120, 800)
@@ -83,7 +125,8 @@ func check_loot_layout(loot: Tree) -> void:
     loot.call("select_row", 0)
     await settle()
     var first := loot.get_item_area_rect(loot.get_root().get_first_child(), 0)
-    require(loot.columns < 6 and first.end.y <= loot.size.y,
+    await check_four_loot_pairs(loot)
+    require(first.end.y <= loot.size.y,
         "At 200%% text the grid makes enough room to show a full item row: %s within %s" % [first, loot.size])
     for name in ["%LootItems", "%LootEligibleOnly", "%TakeAll", "%LeaveShop", "%Continue", "%LootLog"]:
         var control: Control = town().get_node(name)
@@ -168,7 +211,7 @@ func check_right_hand_pickup() -> void:
         row.get_text(4) == "Valuable dagger", "Three different items share the first row in alphabetical order")
     loot.grab_focus()
     loot.call("select_row", 0)
-    for column in [2, 4, 0]:
+    for column in [2, 4, 6, 0]:
         for down in [true, false]:
             var arrow := InputEventKey.new()
             arrow.keycode = KEY_RIGHT
@@ -194,7 +237,7 @@ func check_right_hand_pickup() -> void:
             "Clicking either half of an Item/Value pair selects the name once")
     var highlight := loot.get_theme_stylebox("selected") as StyleBoxFlat
     require(highlight != null and
-        is_equal_approx(highlight.expand_margin_right, loot.get_column_width(3)) and
+        loot.get_column_width(3) - highlight.expand_margin_right >= 12.0 and
         loot.get_theme_constant("inner_item_margin_left") > highlight.get_border_width(SIDE_LEFT),
         "A single highlight reaches across the value and leaves an inset around the item text")
     await press("CampaignTown/%Continue")
@@ -202,8 +245,7 @@ func check_right_hand_pickup() -> void:
             count_rows(loot, "Fireball scroll") == 1,
             "Take collects the selected dagger without collecting the scroll")
     var last := loot.get_root().get_child(loot.get_root().get_child_count() - 1)
-    require(last.get_text(4).is_empty() and not last.is_selectable(4) and not last.is_selectable(5),
-            "A partial row leaves an empty, unselectable third pair")
+    require(not last.get_text(6).is_empty(), "Eight remaining items fill two rows")
 
 func check_take_all_both_ranks(strict: bool) -> void:
     await reload_loot(RANKS)
@@ -341,7 +383,7 @@ func run_checks() -> void:
     require_no_rolf_history()
     var loot: Tree = town().get_node("%LootItems")
     require(loot.call("item_count") > 0, "The defeated orcs leave equipment")
-    require(loot.columns == 6, "The loot table has three Item and Value pairs")
+    require(loot.columns == 8, "The loot table has four Item and Value pairs")
     for column in range(0, loot.columns, 2):
         require(loot.get_column_title(column) == "Item" and loot.get_column_title(column + 1) == "Value",
             "Each loot pair has Item and Value headings")

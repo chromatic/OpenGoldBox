@@ -65,8 +65,11 @@ func select_item(grid: Tree, name: String) -> void:
     for row in grid.get_root().get_children():
         for column in range(0, grid.columns, 2):
             if row.get_text(column).to_lower().contains(name):
-                await click(grid, grid.get_item_area_rect(row, column + 1).get_center())
-                require(grid.get_selected() == row and grid.get_selected_column() == column,
+                var area := grid.get_item_area_rect(row, column + 1)
+                require(Rect2(Vector2.ZERO, grid.size).has_point(area.get_center()),
+                    "The value is clickable: %s within %s" % [area, grid.size])
+                await click(grid, area.get_center())
+                require(is_instance_valid(row) and grid.get_selected() == row and grid.get_selected_column() == column,
                     "Clicking the value selects the associated item")
                 return
     require(false, "The pile contains " + name)

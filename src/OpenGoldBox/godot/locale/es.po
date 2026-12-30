@@ -8830,7 +8830,7 @@ msgstr "Ahora no serviría de nada"
 msgid "It's cursed"
 msgstr "Está maldito"
 
-#: src/OpenGoldBox/godot/scenes/inventory_columns.gd:15 src/OpenGoldBox/godot/scenes/loot_items.gd:43 src/OpenGoldBox/godot/scenes/loot_items.gd:68
+#: src/OpenGoldBox/godot/scenes/inventory_columns.gd:15 src/OpenGoldBox/godot/scenes/loot_items.gd:40 src/OpenGoldBox/godot/scenes/loot_items.gd:66
 msgid "Item"
 msgstr "Objeto"
 
@@ -12710,7 +12710,7 @@ msgstr "Cantidad: {count}"
 msgid "Quarterstaff"
 msgstr "Bastón"
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:517 src/OpenGoldBox/godot/scenes/rolf_tour.tscn:937
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:517 src/OpenGoldBox/godot/scenes/rolf_tour.tscn:936
 msgid "Quest items"
 msgstr "Objetos de misión"
 
@@ -18272,7 +18272,7 @@ msgstr "Castillo de Valjevo, el cuarto sureste"
 msgid "Valjevo Castle, the tower's upper level"
 msgstr "Castillo de Valjevo, el nivel superior de la torre"
 
-#: src/OpenGoldBox/creation_race_page.cpp:419 src/OpenGoldBox/godot/scenes/inventory_columns.gd:16 src/OpenGoldBox/godot/scenes/loot_items.gd:43 src/OpenGoldBox/godot/scenes/loot_items.gd:69
+#: src/OpenGoldBox/creation_race_page.cpp:419 src/OpenGoldBox/godot/scenes/inventory_columns.gd:16 src/OpenGoldBox/godot/scenes/loot_items.gd:40 src/OpenGoldBox/godot/scenes/loot_items.gd:67
 msgid "Value"
 msgstr "Valor"
 
