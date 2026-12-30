@@ -171,6 +171,50 @@ func check_wall_impact() -> void:
             require(actor["hit_points"] == 100, "The wall shelters the orc from the blast")
     require(allies_hurt, "The blast deals damage to the near side of the wall")
 
+func check_wall_aim(fixture: String, spell: String, persistent := false) -> void:
+    var wall := Vector2i(3, 2)
+    await load_turn(fixture, "Caster")
+    await choose_spell(spell)
+    var combat := current_scene
+    var overlays: Array = combat.battlefield_visuals()["overlays"]
+    require(overlays.has({"cell": wall, "kind": "target"}) and
+        not overlays.has({"cell": Vector2i(7, 7), "kind": "target"}),
+        spell + " offers the in-range wall as an aim and excludes the distant wall")
+    combat.get_node("CombatLayout").call("center_on", wall, combat.battlefield_visuals()["zoom"])
+    await settle()
+    var canvas: Control = combat.get_node("BattlefieldScroll/Canvas")
+    var motion := InputEventMouseMotion.new()
+    motion.position = canvas.get_global_transform_with_canvas() * (
+        (Vector2(wall) + Vector2.ONE * 0.5) * combat.cell_pixels())
+    root.push_input(motion, true)
+    overlays = combat.battlefield_visuals()["overlays"]
+    var affected := overlays.filter(func(entry: Dictionary) -> bool: return entry.kind == "area")
+    require(overlays.has({"cell": wall, "kind": "area_aim"}) and not affected.is_empty() and
+        not affected.has({"cell": wall, "kind": "area"}), "The wall marker is distinct from " + spell + "'s footprint")
+    await click_square(wall)
+    var resolved := false
+    for frame in range(700):
+        var visuals: Dictionary = combat.battlefield_visuals()
+        if persistent and not visuals["spell_effects"].is_empty():
+            var cloud: Array = visuals["overlays"].filter(func(entry: Dictionary) -> bool:
+                return entry.kind == "obscured")
+            require(cloud.size() == affected.size() and not cloud.has({"cell": wall, "kind": "obscured"}),
+                "The persistent cloud occupies the previewed open squares")
+            for effect: Dictionary in visuals["spell_effects"]:
+                for arrival: Vector3 in effect["arrivals"]:
+                    require(Vector2i(Vector2(arrival.x, arrival.y).floor()) != wall,
+                        "Cloud animation omits the wall")
+            resolved = true
+            break
+        if not persistent and log_text().contains("Caster casts " + spell + "."):
+            resolved = true
+            break
+        if ordinary_turn():
+            combat.get_node("%End").pressed.emit()
+        await process_frame
+    require(resolved, spell + " resolves normally after aiming at the wall: " + log_text())
+
+
 func hover_details(id: int) -> String:
     var combat := current_scene
     var visuals: Dictionary = combat.battlefield_visuals()
@@ -228,6 +272,9 @@ func run_checks() -> void:
     await check_goes_off("planned_cure.save", "Cleric", "Cure Light Wounds", Vector2i(2, 2), "cure_wounds", "Friend is healed.")
     await check_lost_to_a_blow()
     await check_wall_impact()
+    await check_wall_aim("wall_bless.save", "Bless")
+    await check_wall_aim("wall_curse.save", "Curse")
+    await check_wall_aim("wall_cloud.save", "Stinking Cloud", true)
     await check_enemy_sleep()
     print("Due spells passed: a chosen target waits, the spell goes off once with its look and sound, and a blow still loses it.")
     quit(0)

@@ -5991,6 +5991,14 @@ Dictionary CombatView::battlefield_visuals()
     {
         add_overlay(cell, "area");
     }
+    if (preview_cell_ && !preview_cells_.empty())
+    {
+        add_overlay(*preview_cell_, "area_aim");
+    }
+    else if (s.area_targeting && !s.area_targeting->cells.empty())
+    {
+        add_overlay(s.area_targeting->center, "area_aim");
+    }
     if (s.effect_targeting && active != s.combatants.end() && active->side == rules::Side::party)
     {
         unsigned index = 0;

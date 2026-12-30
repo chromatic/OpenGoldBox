@@ -775,6 +775,20 @@ struct Cloud
         }
         return around;
     }
+
+    [[nodiscard]] std::vector<Cell> covered_squares() const
+    {
+        const auto all = squares();
+        std::vector<Cell> covered;
+        for (std::size_t index = 0; index < all.size(); ++index)
+        {
+            if (covers[index])
+            {
+                covered.push_back(all[index]);
+            }
+        }
+        return covered;
+    }
 };
 
 // A spell's damage dice: so many dice of so many sides, plus a bonus.
@@ -932,6 +946,7 @@ class Session final : public rules::CombatSession
     ranged_target_refusal(EntityId target) const override;
     // The squares a burst at a square covers.
     [[nodiscard]] std::vector<Cell> burst_squares(Cell center, int radius) const;
+    [[nodiscard]] std::vector<Cell> spell_footprint(int number, Cell center) const;
     bool submit(const rules::Command &command) override;
     void turn_against_party(const std::vector<EntityId> &turning) override;
     [[nodiscard]] bool sting_victory() override;

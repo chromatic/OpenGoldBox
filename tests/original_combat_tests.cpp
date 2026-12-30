@@ -14203,6 +14203,74 @@ void write_composite_bow_fixture(const std::filesystem::path &folder)
     check(bool(second), "Write the second fighter's view of the same orc");
 }
 
+void write_wall_aim_fixtures(const std::filesystem::path &folder)
+{
+    constexpr rules::Cell wall{3, 2}, far_wall{7, 7};
+    for (const auto &[number, name, cls] :
+         {std::tuple{1, "wall_bless.save", original::ClassSlot::cleric},
+          std::tuple{2, "wall_curse.save", original::ClassSlot::cleric},
+          std::tuple{34, "wall_cloud.save", original::ClassSlot::magic_user}})
+    {
+        auto spellcaster = caster(cls, 5, {number});
+        spellcaster.initiative_bonus = 14;
+        auto orc = creature(30);
+        orc.movement = 0;
+        auto fight = arrange({{"Caster", rules::Side::party, {1, 2}, spellcaster},
+                              {"Rear Guard", rules::Side::party, {2, 2}, creature(40)},
+                              {"Vanguard", rules::Side::party, {3, 3}, creature(40)},
+                              {"Orc", rules::Side::opposition, {4, 3}, orc}},
+                             4, {wall, far_wall});
+        until_turn_of(*fight.session, "Caster");
+        std::ofstream out(folder / name, std::ios::binary);
+        out << fight.session->save();
+        check(bool(out), "Write the area spell's wall-aim fixture");
+        const auto cast = cast_command(*fight.session, number);
+        check(cast && fight.session->submit(*cast), "Begin the area spell");
+        play_until(
+            *fight.session,
+            [&](const std::string &)
+            {
+                return order(*fight.session, "end");
+            },
+            [&]
+            {
+                return aim_at_cell(*fight.session, wall).has_value();
+            });
+        check(!aim_at_cell(*fight.session, far_wall), "An out-of-range wall is not offered");
+        const auto aim = aim_at_cell(*fight.session, wall);
+        const auto footprint = fight.session->preview_area(*aim, wall);
+        check(footprint && !footprint->empty() &&
+                  std::ranges::find(*footprint, wall) == footprint->end(),
+              "The selected wall is a legal center and is excluded from its footprint");
+        check(fight.session->submit(*aim), "The caster can confirm a wall aim");
+        const auto &state = fight.session->snapshot();
+        const auto has_effect = [&](std::string_view actor, std::string_view effect)
+        {
+            return std::ranges::any_of(view_of(state, actor).status_effects,
+                                       [&](const auto &view)
+                                       {
+                                           return view.name.source == effect;
+                                       });
+        };
+        if (number == 1)
+        {
+            check(has_effect("Rear Guard", "Bless") && !has_effect("Vanguard", "Bless") &&
+                      !has_effect("Orc", "Bless"),
+                  "Bless reaches the free ally and skips the engaged ally and enemy");
+        }
+        else if (number == 2)
+        {
+            check(has_effect("Orc", "Curse") && !has_effect("Rear Guard", "Curse"),
+                  "Curse reaches the enemy and skips allies");
+        }
+        else
+        {
+            check(state.obscured == *footprint && state.obscured.size() == 3,
+                  "The active cloud covers exactly the open squares in its preview");
+        }
+    }
+}
+
 void write_planned_cast_fixtures(const std::filesystem::path &folder)
 {
     const auto write = [&](std::string_view name, const Fight &fight)
@@ -14346,6 +14414,7 @@ void write_view_fixture()
     check(bool(fireball_fixture), "Write the view's pending Fireball fixture");
     write_planned_cast_fixtures(folder);
     write_composite_bow_fixture(folder);
+    write_wall_aim_fixtures(folder);
 
     auto moving = arrange({{"Walker", rules::Side::party, {4, 2}, creature(50)},
                            {"Kobold", rules::Side::opposition, {7, 7}, creature(50)}},

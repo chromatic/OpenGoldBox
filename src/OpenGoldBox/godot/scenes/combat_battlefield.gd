@@ -119,7 +119,7 @@ func _draw() -> void:
             _draw_acting_square(rect)
         elif kind in ["move_attack", "move_only"]:
             _draw_move_dot(rect, zoom, kind == "move_attack")
-        elif kind == "selected":
+        elif kind == "selected" or kind == "area_aim":
             draw_rect(_cell_rect(cell, tile, inset), _palette("combat_selected"), false,
                 _metric("combat_selected_border_width"))
         else:

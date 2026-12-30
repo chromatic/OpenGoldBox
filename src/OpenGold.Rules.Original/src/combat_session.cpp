@@ -271,8 +271,13 @@ bool fireball_projectile(int spell)
 bool can_aim_at_ground(const rules::Battlefield &board, Cell caster, Cell aim, int range,
                        bool fireball)
 {
-    return board.contains(aim) && doubled_distance(caster, aim) / 2 <= range &&
-           (fireball || (!rules::blocks_movement(board.at(aim)) && clear_line(board, caster, aim)));
+    if (!board.contains(aim) || doubled_distance(caster, aim) / 2 > range)
+    {
+        return false;
+    }
+    const auto wall_aim =
+        board.at(aim) == rules::Terrain::obstacle ? std::optional{aim} : std::nullopt;
+    return fireball || !first_blocked(board, caster, aim, wall_aim);
 }
 
 bool can_aim_at_ground(const rules::Battlefield &board, Cell caster, Cell aim, int range)
@@ -2918,7 +2923,7 @@ std::vector<rules::Command> Session::aiming_commands(const Fighter &caster) cons
     }
     else if (area >= 8 && area <= 14)
     {
-        // A square in range and in sight, open ground (cbtacts.pas, ManualAimCursor).
+        // A square in range, with a clear line up to the aim point.
         const int range = spell_range(known, caster_level(caster, known, game_));
         for (int y = 0; y < board_.height; ++y)
         {
@@ -3001,6 +3006,32 @@ std::vector<EntityId> Session::within(Cell aim, int radius) const
     return ids;
 }
 
+namespace
+{
+bool burst_reaches(const rules::Battlefield &board, Cell aim, Cell target)
+{
+    const auto wall_aim =
+        board.at(aim) == rules::Terrain::obstacle ? std::optional{aim} : std::nullopt;
+    return board.at(target) != rules::Terrain::obstacle &&
+           !first_blocked(board, aim, target, wall_aim);
+}
+
+std::optional<CloudKind> spell_cloud(int number)
+{
+    switch (number)
+    {
+    case 34:
+        return CloudKind::stinking;
+    case 191:
+        return CloudKind::deadly;
+    case 301:
+        return CloudKind::blades;
+    default:
+        return std::nullopt;
+    }
+}
+} // namespace
+
 // How far a burst at a square reaches to a creature: the doubled distance to
 // the nearest of its squares a line from the square reaches, 1000 for none.
 int Session::burst_gap(Cell aim, const Fighter &f) const
@@ -3008,7 +3039,7 @@ int Session::burst_gap(Cell aim, const Fighter &f) const
     int nearest = 1000;
     for (const auto square : squares_of(f))
     {
-        if (clear_line(board_, aim, square))
+        if (burst_reaches(board_, aim, square))
         {
             nearest = std::min(nearest, doubled_distance(aim, square));
         }
@@ -3124,8 +3155,7 @@ void Session::show_spell(const Fighter &caster, const Spell &known, int number,
     }
     if (const int area = known.area & 0x0F; area >= 8 && area <= 14)
     {
-        const int radius = outdoors_ && (number == 47 || number == 64) ? 2 : area & 7;
-        cue.area = burst_squares(aim, radius);
+        cue.area = spell_footprint(number, aim);
     }
     spell_cues_.push_back(std::move(cue));
 }
@@ -3399,10 +3429,8 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
         }
         break;
     case 34:
-        lay_cloud(caster, level, aim, CloudKind::stinking);
-        break;
     case 191:
-        lay_cloud(caster, level, aim, CloudKind::deadly);
+        lay_cloud(caster, level, aim, *spell_cloud(number));
         break;
     case 26:
         for (const auto id : targets)
@@ -5658,7 +5686,7 @@ void Session::cast_darkness_spell(Fighter &caster, int number, int level,
     switch (number)
     {
     case blade_barrier:
-        lay_cloud(caster, level, aim, CloudKind::blades);
+        lay_cloud(caster, level, aim, *spell_cloud(number));
         break;
     case energy_drain:
         for (const auto id : targets)
@@ -9225,6 +9253,13 @@ rules::Snapshot Session::build_snapshot() const
             std::ranges::copy(cloud.squares(), std::back_inserter(state.obscured));
         }
     }
+    for (const auto &cloud : clouds_)
+    {
+        if (cloud.kind == CloudKind::stinking || cloud.kind == CloudKind::deadly)
+        {
+            std::ranges::copy(cloud.covered_squares(), std::back_inserter(state.obscured));
+        }
+    }
     std::vector<const Fighter *> order;
     for (const auto &f : fighters_)
     {
@@ -9771,7 +9806,14 @@ std::optional<std::vector<Cell>> Session::preview_area(const rules::Command &com
     {
         return std::nullopt;
     }
-    if (fireball_projectile(caster->aiming))
+    const auto &spell = *game_spell(caster->aiming);
+    const bool projectile = fireball_projectile(caster->aiming);
+    if (!can_aim_at_ground(board_, caster->cell, center,
+                           spell_range(spell, caster_level(*caster, spell, game_)), projectile))
+    {
+        return std::nullopt;
+    }
+    if (projectile)
     {
         const auto wall = rules::first_wall(board_, rules::square_midpoint(caster->cell),
                                             rules::square_midpoint(center),
@@ -9781,9 +9823,17 @@ std::optional<std::vector<Cell>> Session::preview_area(const rules::Command &com
             center = wall->last_open;
         }
     }
-    const int radius = outdoors_ && (caster->aiming == 47 || caster->aiming == 64)
-                           ? 2
-                           : game_spell(caster->aiming)->area & 7;
+    return spell_footprint(caster->aiming, center);
+}
+
+std::vector<Cell> Session::spell_footprint(int number, Cell center) const
+{
+    if (const auto kind = spell_cloud(number))
+    {
+        return cloud_over(0, 0, center, *kind).covered_squares();
+    }
+    const int radius =
+        outdoors_ && (number == 47 || number == 64) ? 2 : game_spell(number)->area & 7;
     return burst_squares(center, radius);
 }
 
@@ -9796,7 +9846,7 @@ std::vector<Cell> Session::burst_squares(Cell center, int radius) const
         {
             const Cell square{x, y};
             if (in_burst(doubled_distance(center, square), radius) &&
-                clear_line(board_, center, square))
+                burst_reaches(board_, center, square))
             {
                 cells.push_back(square);
             }
