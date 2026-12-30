@@ -158,7 +158,15 @@ add_custom_command(OUTPUT "${combat_weapon_output}"
     COMMAND "${CMAKE_COMMAND}" -E make_directory "${game_project}/data/art"
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${combat_weapon_source}" "${combat_weapon_output}"
     DEPENDS "${combat_weapon_source}" VERBATIM)
-add_custom_target(opengoldbox_assets DEPENDS ${portrait_outputs} ${splash_outputs} "${combat_body_output}" "${combat_weapon_output}")
+# Godot reads a .po file one byte at a time, which is about 40% of its start
+# for these catalogs. The game loads the .mo files made from them instead.
+set(catalog_outputs "${game_project}/locale/en.mo" "${game_project}/locale/es.mo" "${game_project}/locale/fr.mo")
+add_custom_command(OUTPUT ${catalog_outputs}
+    COMMAND "${Python3_EXECUTABLE}" -B "${PROJECT_SOURCE_DIR}/tools/localization.py" --binary
+    DEPENDS "${game_project}/locale/en.po" "${game_project}/locale/es.po" "${game_project}/locale/fr.po" "${PROJECT_SOURCE_DIR}/tools/localization.py"
+    VERBATIM)
+add_custom_target(opengoldbox_assets DEPENDS ${portrait_outputs} ${splash_outputs} "${combat_body_output}" "${combat_weapon_output}"
+    ${catalog_outputs})
 # The new art is a separate download the game reads from the folder chosen in
 # Options, so the project holds none of it; copies earlier builds made go.
 set(wall_art_project_commands
@@ -293,6 +301,7 @@ if(OPENGOLD_BUILD_TESTS)
     opengold_godot_test(asset_packs asset_pack_tests "Asset pack checks passed"
         "--asset-fixtures=${CMAKE_BINARY_DIR}/asset-pack-fixtures")
     set_tests_properties(opengold_godot_asset_packs PROPERTIES FIXTURES_REQUIRED "godot_project;asset_pack_fixtures")
+    opengold_godot_test(binary_catalogs binary_catalog_tests "Binary catalogs match their .po files")
     opengold_godot_test(rest rest_view_tests "Godot rest controls passed" "--rest-check")
     opengold_godot_test(combat_view combat_view_tests "Game combat view checks passed")
     opengold_godot_test(adrenaline adrenaline_view_tests "Adrenaline view checks passed" "--adrenaline-fixtures=${PROJECT_BINARY_DIR}/adrenaline-fixtures")
