@@ -11357,6 +11357,9 @@ void write_slums_treasure_fixture(const std::filesystem::path &directory,
     test::TourAccess::place(town, {10, 13, por::MapDirection::east});
     write_campaign_file(fixture.parent_path() / "slums-vertical-archway.ogs",
                         encode_campaign(*party, &town, assets));
+    test::TourAccess::place(town, {15, 4, por::MapDirection::east});
+    write_campaign_file(fixture.parent_path() / "slums-east-portal.ogs",
+                        encode_campaign(*party, &town, assets));
     test::TourAccess::place(town, {6, 11, por::MapDirection::north});
     write_campaign_file(fixture.parent_path() / "slums-real-door.ogs",
                         encode_campaign(*party, &town, assets));

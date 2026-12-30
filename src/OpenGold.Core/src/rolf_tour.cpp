@@ -351,8 +351,9 @@ RolfTourSession RolfTourSession::load(const std::filesystem::path &directory,
     {
         throw EclError("Invalid Phlan wall definitions");
     }
-    wall_art = with_replacements(std::move(*wall_art), wall_appearance_keys("WALLDEF3.DAX", 0, 15),
-                                 new_wall_art);
+    const auto wall_keys = wall_appearance_keys("WALLDEF3.DAX", 0, 15);
+    detail::classify_phlan_passages(*wall_art, wall_keys);
+    wall_art = with_replacements(std::move(*wall_art), wall_keys, new_wall_art);
     auto bytes = read_archive(resolve_archive(directory, "SPRIT3.DAX"));
     std::array<opengold::Image, 3> sprites;
     for (std::uint8_t i = 0; i < sprites.size(); ++i)

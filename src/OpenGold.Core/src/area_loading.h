@@ -150,6 +150,8 @@ class AreaFiles
     mutable std::map<std::string, std::shared_ptr<const DaxDecodeResult>> archives_;
 };
 
+void classify_phlan_passages(WallArtSet &walls, std::span<const std::string> keys);
+
 // The walls LOAD PIECES loads into the view's three slots from the disk's
 // WALLDEF and 8X8D files: bank 255 leaves a slot blank, and a bank of several
 // blocks fills that many slots. A slot's tiles number 70, or 210 for Gateway

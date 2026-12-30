@@ -10,12 +10,31 @@
 #include "opengold/por_sound.h"
 #include "opengold/vga_picture.h"
 
+#include <algorithm>
 #include <stdexcept>
 #include <tuple>
 #include <utility>
 
 namespace opengold::por::detail
 {
+
+void classify_phlan_passages(WallArtSet &walls, std::span<const std::string> keys)
+{
+    // GEO can give an open gateway the same barrier flag as a physical door.
+    // The original appearance keys stay the same when replacement art is used.
+    static constexpr std::array<std::string_view, 3> openings{
+        "WALLDEF3.DAX:0:1", // New Phlan's open gate
+        "WALLDEF2.DAX:1:1", // Slums' east gate
+        "WALLDEF2.DAX:1:3", // Slums' rectangular archway
+    };
+    for (std::size_t i = 0; i < keys.size(); ++i)
+    {
+        if (std::ranges::find(openings, keys[i]) != openings.end())
+        {
+            walls.passages.push_back(static_cast<unsigned>(i + 1));
+        }
+    }
+}
 
 std::filesystem::path resolve_archive(const std::filesystem::path &directory, std::string_view name)
 {
@@ -439,15 +458,7 @@ with_new_art_when_shown(KeyedWalls keyed, GoldBoxGame game,
 {
     if (game == GoldBoxGame::pool_of_radiance)
     {
-        // Some open archways carry the same GEO door flag as a physical door.
-        // Resolve the actual WALLDEF record before interpreting an appearance.
-        for (std::size_t i = 0; i < keyed.keys.size(); ++i)
-        {
-            if (keyed.keys[i] == "WALLDEF2.DAX:1:3")
-            {
-                keyed.walls.passages.push_back(static_cast<unsigned>(i + 1));
-            }
-        }
+        classify_phlan_passages(keyed.walls, keyed.keys);
     }
     if (!new_wall_art)
     {

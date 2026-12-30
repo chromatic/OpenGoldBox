@@ -227,6 +227,42 @@ func matches_marker(pixel: Color, marker: Color) -> bool:
         absf(pixel.b - marker.b))) < 0.025
 
 
+func check_gate_portals() -> void:
+    var folder := fixture.get_base_dir()
+    var west := Vector2i(0, 4)
+    var east := Vector2i(15, 4)
+    for gate in [["slums-east-portal.ogs", east, 1, Vector2.RIGHT, Vector2i(14, 4)],
+                 ["west-gate.ogs", west, 3, Vector2.LEFT, Vector2i(1, 4)]]:
+        await open_fixture(folder.path_join(gate[0]), str(gate[0]))
+        var position: Vector2i = gate[1]
+        if town().tour_visuals().get("facing") != gate[2]:
+            INPUT.tap(root, KEY_DOWN)
+            await settle()
+        var view: Dictionary = town().tour_visuals()
+        require(view.get("pose") == position and view.get("facing") == gate[2] and view.has("wall_image"),
+            "The party faces the reported gateway at %s" % position)
+        require(map_edges(position, gate[2]) == 1 << (9 + gate[2]),
+            "The gateway at %s is classified as a portal" % position)
+        var new_art := (await wall_view(0)).get_data()
+        require(new_art != (await wall_view(1)).get_data() and
+            map_edges(position, gate[2]) == 1 << (9 + gate[2]),
+            "The gateway at %s keeps the portal marker with original wall art" % position)
+        INPUT.tap(root, KEY_DOWN)
+        await settle()
+        INPUT.tap(root, KEY_UP)
+        await settle(60)
+        require(town().tour_visuals().get("pose") == gate[4], "The party steps away from the gate")
+        require(map_edges(position, gate[2]) == 1 << (9 + gate[2]),
+            "The gate remains visible and classified when the party turns away from %s" % position)
+        var pixels := edge_pixels(position, gate[3])
+        var blue := Color("#3d9cff")
+        var gold := town().get_theme_color("gold", "OpenGoldPalette")
+        require(matches_marker(pixels[0], blue) and matches_marker(pixels[2], blue)
+            and not matches_marker(pixels[1], blue) and not matches_marker(pixels[1], gold),
+            "Facing away from %s leaves two blue portal marks and a clear center: %s" % [position, pixels])
+    await wall_view(0)
+
+
 func check_portal_colors() -> void:
     var folder := fixture.get_base_dir()
     var display := root.get_node("DisplayLayout")
@@ -266,6 +302,10 @@ func check_portal_colors() -> void:
         var gold := town().get_theme_color("gold", "OpenGoldPalette")
         var door := edge_pixels(Vector2i(6, 11), Vector2.UP)
         require(matches_marker(door[1], gold), "The real door still has a solid gold center: %s" % [door])
+        # New Phlan's larger location heading needs a taller viewport at 200%.
+        root.size = Vector2i(1600, 1000) if screen[1] == 200 else screen[0]
+        await settle()
+        await check_gate_portals()
 
 
 func check_passive_secret_door() -> void:
