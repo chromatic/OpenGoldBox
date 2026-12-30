@@ -746,7 +746,7 @@ bool RolfTourView::check_expedition_step()
     if (s.phase == TourPhase::treasure)
     {
         // The check takes the first item, then leaves the rest behind.
-        if (!dax_session().treasure_pile().empty() && treasure_notice_.is_empty())
+        if (dax_session().treasure_entry_count() && treasure_notice_.is_empty())
         {
             required_node<ItemList>(*this, "%Choices").select(0);
             required_node<Button>(*this, "%Continue").emit_signal("pressed");

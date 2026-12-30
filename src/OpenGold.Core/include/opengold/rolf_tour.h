@@ -234,6 +234,16 @@ class RolfTourSession final : private TourHost
     // the reason in the diagnostic, when the member can carry no more.
     bool take_treasure(std::uint64_t ticket, std::size_t item);
     [[nodiscard]] bool collecting_combat_loot() const noexcept;
+
+    [[nodiscard]] std::size_t treasure_entry_count() const noexcept
+    {
+        return treasure_service_.pile_size();
+    }
+
+    [[nodiscard]] unsigned treasure_money() const noexcept
+    {
+        return treasure_service_.treasure_money();
+    }
     [[nodiscard]] LootAppraisal appraise_treasure(std::size_t item) const;
     [[nodiscard]] LootPlanner plan_treasure_pickup(bool eligible_only) const;
     std::size_t collect_treasure(std::uint64_t ticket, std::span<const LootPickup> pickups);

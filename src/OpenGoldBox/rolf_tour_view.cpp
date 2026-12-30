@@ -1382,7 +1382,7 @@ void RolfTourView::leave_shop()
         treasure_notice_ = String();
     }
     // As in the original, leaving with items in the pile asks first.
-    if (!dax_session().treasure_pile().empty() && !treasure_leave_warned_)
+    if (dax_session().treasure_entry_count() && !treasure_leave_warned_)
     {
         treasure_leave_warned_ = true;
         refresh();
@@ -1444,18 +1444,26 @@ void RolfTourView::take_treasure(std::int64_t item)
 {
     const auto &s = session_->snapshot();
     if (loot_search_ || item < 0 ||
-        item >= static_cast<std::int64_t>(dax_session().treasure_pile().size()) || !campaign_ ||
-        !campaign_->selected())
+        item >= static_cast<std::int64_t>(dax_session().treasure_entry_count()) || !campaign_)
     {
         return;
     }
-    const auto label = String::utf8(dax_session().treasure_pile()[item].label().c_str());
-    const auto taker = member_name(campaign_->selected());
+    const auto index = static_cast<std::size_t>(item);
+    const auto &pile = dax_session().treasure_pile();
+    const bool is_money = index == pile.size();
+    const bool shared_funds =
+        is_money ||
+        opengold::por::valuable_kind(dax_session().game(), pile[index]) == opengold::Coin::gems;
+    const auto label = is_money ? shop_amount(*campaign_, dax_session().treasure_money())
+                                : i18n::text(pile[index].label());
     treasure_leave_warned_ = false;
-    if (dax_session().take_treasure(s.continue_ticket, static_cast<std::size_t>(item)))
+    if (dax_session().take_treasure(s.continue_ticket, index))
     {
         treasure_notice_ =
-            i18n::format(N_("{name} takes {item}."), {{"name", taker}, {"item", label}});
+            shared_funds
+                ? i18n::format(N_("The party takes {amount}."), {{"amount", label}})
+                : i18n::format(N_("{name} takes {item}."),
+                               {{"name", member_name(campaign_->selected())}, {"item", label}});
     }
     else
     {
@@ -1478,8 +1486,8 @@ RolfTourView::LootSearch::~LootSearch()
 void RolfTourView::take_all_treasure()
 {
     auto *town = dax();
-    if (loot_search_ || !campaign_ || !town || !town->collecting_combat_loot() ||
-        town->treasure_pile().empty())
+    if (loot_search_ || !campaign_ || !town || session_->snapshot().phase != TourPhase::treasure ||
+        !town->treasure_entry_count())
     {
         return;
     }
@@ -1501,7 +1509,7 @@ void RolfTourView::finish_treasure_search()
         return;
     }
     auto *town = dax();
-    if (!town || !campaign_ || !town->collecting_combat_loot() ||
+    if (!town || !campaign_ || session_->snapshot().phase != TourPhase::treasure ||
         session_->snapshot().continue_ticket != loot_search_->ticket)
     {
         loot_search_.reset();
@@ -1538,7 +1546,7 @@ void RolfTourView::finish_treasure_search()
         treasure_leave_warned_ = false;
         const auto collected = i18n::plural("Collected {count} item.", "Collected {count} items.",
                                             static_cast<int>(count));
-        const auto left = town->treasure_pile().size();
+        const auto left = town->treasure_entry_count();
         if (!left)
         {
             required_node<Node>(*this, "%DialogueBounds").call("show_passage", collected);
@@ -1552,7 +1560,9 @@ void RolfTourView::finish_treasure_search()
     else
     {
         treasure_leave_warned_ = false;
-        treasure_notice_ = i18n::text(N_("No loot fits the available packs."));
+        const auto &diagnostic = session_->snapshot().diagnostic;
+        treasure_notice_ = diagnostic.empty() ? i18n::text(N_("No loot fits the available packs."))
+                                              : i18n::text(diagnostic);
     }
     refresh();
 }
@@ -1663,7 +1673,22 @@ void RolfTourView::show_loot_items(bool retain_selection)
         Array row;
         row.push_back((sensing && opengold::por::is_magic(item.stored) ? String("* ") : String()) +
                       name);
-        row.push_back(shop_amount(*campaign_, estimate.value));
+        const bool unappraised =
+            item.stored.value == 0 && opengold::por::valuable_kind(dax_session().game(), item);
+        row.push_back(unappraised ? i18n::text(N_("Unappraised"))
+                                  : shop_amount(*campaign_, estimate.value));
+        row.push_back(name);
+        entries.push_back(row);
+    }
+    if (const auto money = dax_session().treasure_money())
+    {
+        const auto price_coin = static_cast<opengold::Coin>(campaign_->coin_rates().price_coin);
+        const auto name = i18n::text(opengold::is_buck_rogers(dax_session().game()) ? N_("Credits")
+                                     : price_coin == opengold::Coin::gold ? N_("Gold pieces")
+                                                                          : N_("Coins"));
+        Array row;
+        row.push_back(name);
+        row.push_back(shop_amount(*campaign_, money));
         row.push_back(name);
         entries.push_back(row);
     }
@@ -1906,6 +1931,12 @@ void RolfTourView::inventory_selected(std::int64_t index)
     const auto &item = found->get();
     required_node<Button>(*this, "InventoryPanel/%Identify")
         .set_disabled(!campaign_->magical(m.id, item.id));
+    auto &sell = required_node<Button>(*this, "InventoryPanel/%Sell");
+    const bool needs_appraisal = campaign_->unappraised_valuable(m.id, item.id);
+    sell.set_disabled(needs_appraisal);
+    sell.set_tooltip_text(needs_appraisal
+                              ? i18n::text(N_("Have the valuable appraised before selling it."))
+                              : String());
     trade_warned_.reset();
     if (required_node<Control>(*this, "InventoryPanel/%OriginalActions").is_visible())
     {
@@ -4035,7 +4066,7 @@ void RolfTourView::refresh()
     const bool faulted = !loaded || s.phase == TourPhase::faulted;
     const bool treasure = loaded && s.phase == TourPhase::treasure;
     const bool combat_loot = treasure && dax() && dax()->collecting_combat_loot();
-    const bool loot_available = treasure && !dax_session().treasure_pile().empty();
+    const bool loot_available = treasure && dax_session().treasure_entry_count();
     const bool in_shop = loaded && s.phase == TourPhase::shopping;
     const bool answer = loaded && s.phase == TourPhase::awaiting_input;
     const auto temple_leave = dax() ? dax()->temple_leave_choice() : std::nullopt;
@@ -4197,7 +4228,7 @@ void RolfTourView::refresh()
     required_node<Control>(*this, "%LootItems").set_visible(treasure);
     required_node<Button>(*this, "%LootEligibleOnly").set_visible(combat_loot && loot_available);
     auto &take_all = required_node<Button>(*this, "%TakeAll");
-    take_all.set_visible(combat_loot);
+    take_all.set_visible(treasure);
     take_all.set_disabled(!loot_available || loot_search_);
     required_node<Button>(*this, "%LootEligibleOnly").set_disabled(loot_search_.has_value());
     if (!combat_loot)

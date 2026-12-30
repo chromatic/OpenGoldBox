@@ -4123,7 +4123,7 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
             // With no monsters loaded, the original COMBAT only hands out the treasure.
             read_character();
             award_staged_treasure();
-            if (!treasure_service_.treasure_pile().empty())
+            if (treasure_service_.pile_size() != 0)
             {
                 treasure_service_.open_treasure(*this, request.id, {},
                                                 vga_combat_conditions(game(), true));

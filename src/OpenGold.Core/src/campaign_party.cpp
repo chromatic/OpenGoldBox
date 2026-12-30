@@ -2923,6 +2923,10 @@ unsigned CampaignParty::sale_offer(MemberId id, std::uint64_t item, const SaleMa
 unsigned CampaignParty::quote_sale(MemberId id, const por::Equipment &item, unsigned quantity,
                                    const SaleMarket &market) const
 {
+    if (por::valuable_kind(game(), item))
+    {
+        return por::valuable_sale_price(*this, item);
+    }
     const auto charisma_modifier = [&](MemberId who)
     {
         return who ? member(who).character.sheet().modifiers[rules::Ability::charisma] : 0;
@@ -3104,6 +3108,10 @@ unsigned CampaignParty::sell(MemberId id, std::uint64_t item, const SaleMarket &
 void CampaignParty::sell_for(MemberId id, std::uint64_t item, Coin coin, unsigned offer)
 {
     editable();
+    if (unappraised_valuable(id, item))
+    {
+        throw std::runtime_error("Have the valuable appraised before selling it.");
+    }
     if (offer > purse_limit - coins(state_.wealth, coin))
     {
         throw std::runtime_error("The party purse cannot hold more coins");
@@ -3829,6 +3837,23 @@ constexpr std::array<JewelryValue, 7> jewelry_values{{{10, 100, 900},
                                                       {70, 1000, 5000},
                                                       {90, 2000, 6000},
                                                       {100, 2000, 10000}}};
+
+unsigned roll_appraisal(Coin kind, GoldBoxGame game, RandomState &random_state)
+{
+    const auto roll = static_cast<unsigned>(roll_die(random_state, 100));
+    const unsigned scale = por::pool_appraisal_table(game) ? 1 : 2;
+    if (kind == Coin::gems)
+    {
+        return gem_value(roll) / scale;
+    }
+    const auto &row = *std::ranges::find_if(jewelry_values,
+                                            [roll](const JewelryValue &value)
+                                            {
+                                                return roll <= value.highest_roll;
+                                            });
+    return row.base / scale +
+           static_cast<unsigned>(roll_die(random_state, static_cast<int>(row.span / scale))) - 1;
+}
 } // namespace
 
 unsigned CampaignParty::appraise_gem(Coin kind, GoldBoxGame game)
@@ -3846,21 +3871,39 @@ unsigned CampaignParty::appraise_gem(Coin kind, GoldBoxGame game)
     }
     --held;
     reconcile_wealth(state_);
-    const auto roll = static_cast<unsigned>(roll_die(state_.random_state, 100));
-    const unsigned scale = por::pool_appraisal_table(game) ? 1 : 2;
-    if (kind == Coin::gems)
+    return roll_appraisal(kind, game, state_.random_state);
+}
+
+bool CampaignParty::unappraised_valuable(MemberId owner, std::uint64_t item) const
+{
+    const auto &sources = member(owner).item_sources;
+    const auto source = sources.find(item);
+    return source != sources.end() && source->second.stored.value == 0 &&
+           por::valuable_kind(game(), source->second).has_value();
+}
+
+unsigned CampaignParty::appraise_valuable(MemberId owner, std::uint64_t item)
+{
+    editable();
+    auto &holder = edit(owner);
+    auto &source = holder.item_sources.at(item);
+    const auto kind = por::valuable_kind(game(), source);
+    if (!kind)
     {
-        return gem_value(roll) / scale;
+        throw std::runtime_error("Only gems and jewelry are appraised");
     }
-    const auto &row = *std::ranges::find_if(jewelry_values,
-                                            [roll](const JewelryValue &value)
-                                            {
-                                                return roll <= value.highest_roll;
-                                            });
-    return row.base / scale +
-           static_cast<unsigned>(
-               roll_die(state_.random_state, static_cast<int>(row.span / scale))) -
-           1;
+    if (source.stored.value == 0)
+    {
+        const auto value = roll_appraisal(*kind, game(), state_.random_state);
+        source.stored.value = static_cast<std::uint16_t>(
+            game() == GoldBoxGame::dark_queen_of_krynn ? 2U * value : value);
+        source.stored.write_item_fields();
+        source.decoded_name = source.unidentified_name;
+        auto inventory = holder.character.inventory();
+        inventory.rename(item, source.label());
+        holder.character.replace_inventory(std::move(inventory));
+    }
+    return por::valuable_sale_price(*this, source);
 }
 
 bool CampaignParty::award_loot(const std::array<unsigned, 7> &wealth,

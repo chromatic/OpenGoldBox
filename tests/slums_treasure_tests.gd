@@ -86,12 +86,11 @@ func check_layout(grid: Tree, take: Button) -> void:
         "The description from the room is visible above the shared grid")
     require(description.size.y >= description.get_content_height(), "The room description fits: %d px in %s"
         % [description.get_content_height(), description.size])
-    require(grid.is_visible_in_tree() and grid.get_root().get_child_count() <= 2,
-        "The two-item pile uses the shared item and value grid")
+    require(grid.is_visible_in_tree(), "The cache uses the shared item and value grid")
     var viewport := root.get_visible_rect()
     require(viewport.encloses(take.get_global_rect()), "Take stays in reach")
-    require(not town().get_node("%TakeAll").is_visible_in_tree(),
-        "The room keeps its single-item pickup controls")
+    require(town().get_node("%TakeAll").is_visible_in_tree(),
+        "The cache offers the same Take All control as post-battle Loot")
 
 
 func check_pairs_fill_width(grid: Tree, pairs: int) -> void:
@@ -242,7 +241,23 @@ func run_checks() -> void:
     var take: Button = town().get_node("%Continue")
     require(grid.is_visible_in_tree() and not town().get_node("%Choices").is_visible_in_tree(),
         "Exploration treasure uses the same grid as post-combat loot")
-    require(count(grid) == 2, "The original cache contains a short bow and arrows")
+    require(count(grid) == 9, "The cache shows a bow, arrows, gold and six unappraised valuables")
+    await select_item(grid, "gold pieces")
+    require(grid.get_selected().get_text(grid.get_selected_column() + 1).contains("842"),
+            "The unclaimed gold entry shows the 842 GP in the room")
+    INPUT.tap(root, KEY_3)
+    await settle()
+    await click(take, take.size / 2)
+    require(count(grid) == 8 and passage().contains("The party takes 842"),
+            "Taking the gold with the loaded character selected pays the party")
+    INPUT.tap(root, KEY_1)
+    await settle()
+    for name in ["gem", "gem", "gem", "gem", "jewelry", "jewelry"]:
+        await select_item(grid, "unappraised " + name)
+        require(grid.get_selected().get_text(grid.get_selected_column() + 1) == "Unappraised",
+                "Each valuable shows that its value needs appraisal")
+        await click(take, take.size / 2)
+    require(count(grid) == 2, "After collecting the wealth, the bow and arrows remain")
     require(take.tooltip_text.contains("Enter"), "Take advertises Enter")
     for percent in [100, 200]:
         require(display.set_text_size(percent), "Set the loot text size")
@@ -291,6 +306,9 @@ func run_checks() -> void:
             "Leaving dismisses Loot and resumes exploration")
     require_same_layout(baseline[200])
     require(await inventory_count(0, "short") == 1, "Arden received one bow")
+    require(await inventory_count(0, "unappraised jewelry") == 2
+        and await inventory_count(0, "unappraised gem") == 0,
+        "Jewelry stays unappraised in the receiving character's inventory")
     require(await inventory_count(0, "arrow") == 1 and await inventory_count(0, "+1", 10) == 1,
             "Arden received one bundle of ten Arrows +1")
     require(await inventory_count(1, "short") == 0 and await inventory_count(2, "short") == 0,

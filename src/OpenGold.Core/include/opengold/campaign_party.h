@@ -688,6 +688,8 @@ class CampaignParty
     static void distribute_champions_wealth(PartyState &state);
     // Consume one unappraised gem or jewel and roll its value in the game's appraisal currency.
     [[nodiscard]] unsigned appraise_gem(Coin kind, GoldBoxGame game);
+    [[nodiscard]] unsigned appraise_valuable(MemberId owner, std::uint64_t item);
+    [[nodiscard]] bool unappraised_valuable(MemberId owner, std::uint64_t item) const;
     // Each living member gains `amount`, or only `only` when it is given (a
     // duel's champion, as the original's other members stand aside).
     void award_experience(unsigned amount, std::string reward_id, MemberId only = {});

@@ -433,7 +433,8 @@ func run_checks() -> void:
     require(leave.is_visible_in_tree() and not in_combat(), "The party reaches its post-battle loot")
     require_no_rolf_history()
     var loot: Tree = town().get_node("%LootItems")
-    require(loot.call("item_count") > 0, "The defeated orcs leave equipment")
+    require(loot.call("item_count") > 0 and count_rows(loot, "Gold pieces") == 1,
+            "The defeated orcs leave a selectable gold entry alongside equipment")
     require(loot.columns == 8, "The loot table has four Item and Value pairs")
     for column in range(0, loot.columns, 2):
         require(loot.get_column_title(column) == "Item" and loot.get_column_title(column + 1) == "Value",
@@ -448,9 +449,13 @@ func run_checks() -> void:
     var total: int = loot.call("item_count")
     await press("CampaignTown/%LeaveShop")
     require(leave.is_visible_in_tree() and leave.text == "Leave it behind", "Finish Looting warns about remaining items")
-    loot.call("select_row", 0)
+    for row in loot.get_root().get_children():
+        for column in range(0, loot.columns, 2):
+            if row.get_text(column) == "Gold pieces":
+                loot.set_selected(row, column)
     await press("CampaignTown/%Continue")
-    require(loot.call("item_count") == total - 1, "The party collected an item")
+    require(loot.call("item_count") == total - 1 and count_rows(loot, "Gold pieces") == 0,
+            "The party collected the pending gold exactly once")
     await save_at_loot(AFTER)
     await check_load_from_loot(saved_names, loot_names(loot))
     await reload_loot(AFTER)

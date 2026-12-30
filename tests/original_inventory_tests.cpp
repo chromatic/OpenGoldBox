@@ -1042,9 +1042,10 @@ void appraisal(GoldBoxGame game, const std::filesystem::path &fixture_folder)
                   record.name_components[2] == (early ? 214 : 123) && record.weight == 1 &&
                   record.value == jewel * (game == GoldBoxGame::dark_queen_of_krynn ? 2 : 1),
               std::string(game_title(game)) + " keeps the appraised native jewelry: " + kept.name);
+        const auto kept_choice = member.character.sheet().name + ": " + kept.name;
         check(party->state().wealth[6] == 0 &&
-                  site.snapshot().choices == std::vector<std::string>{"Back"},
-              "After the last item only Back remains");
+                  site.snapshot().choices == std::vector<std::string>{kept_choice, "Back"},
+              "The appraisal menu lists the piece now held by its owner");
         const auto data = encode_campaign(*party, nullptr, "appraisal", game);
         party->restore(
             decode_campaign(data, *creation, party->rule_module(), "appraisal", nullptr).party);
@@ -1052,6 +1053,48 @@ void appraisal(GoldBoxGame game, const std::filesystem::path &fixture_folder)
                   party->member(buyer).item_sources.at(kept.id).stored.value ==
                       jewel * (game == GoldBoxGame::dark_queen_of_krynn ? 2 : 1),
               "The appraised item's identity and value survive reloading");
+        if (game == GoldBoxGame::pool_of_radiance && !temple)
+        {
+            auto second = creator.create_character();
+            second.rename("Collector");
+            const auto other = party->add_pc(std::move(second));
+            auto unappraised = party->member(buyer).item_sources.at(kept.id);
+            unappraised.stored.value = 0;
+            unappraised.stored.write_item_fields();
+            unappraised.decoded_name = "Unappraised jewelry";
+            party->take_item(other, unappraised);
+            const auto personal = party->member(other).character.inventory().items().back();
+            const auto unappraised_choice =
+                party->member(other).character.sheet().name + ": " + personal.name;
+            check(party->unappraised_valuable(other, personal.id) &&
+                      party->sale_offer(other, personal.id, {}) == 0,
+                  "A character-held unappraised piece has no cash offer");
+            choose(site, "Back");
+            check(site.appraise_at_shop(site.snapshot().continue_ticket),
+                  "The shop shows jewelry from both packs");
+            const auto before = party->state().wealth[3];
+            choose(site, unappraised_choice);
+            const auto sale_choice = site.snapshot().choices.front();
+            const auto price = std::stoul(sale_choice.substr(std::string("Sell for ").size()));
+            choose(site, "Keep");
+            check(party->member(other).character.inventory().find(personal.id) &&
+                      party->sale_offer(other, personal.id, {}) == price &&
+                      party->state().wealth[3] == before,
+                  "Keeping appraised jewelry leaves it with its owner at the quoted value");
+            const auto label =
+                party->member(other).character.inventory().find(personal.id)->get().name;
+            const auto option = party->member(other).character.sheet().name + ": " + label;
+            // Sell from the owning pack through the ordinary inventory sale after keeping it.
+            const auto result = party->sell_with_receipt(other, personal.id, {});
+            check(result.amount == price && party->state().wealth[3] == before + price &&
+                      !party->member(other).character.inventory().find(personal.id),
+                  "The ordinary shop sale removes one piece and pays the full appraisal once");
+            choose(site, "Back");
+            check(site.appraise_at_shop(site.snapshot().continue_ticket) &&
+                      std::ranges::count(site.snapshot().choices, option) == 0 &&
+                      party->state().wealth[3] == before + price,
+                  "Reopening appraisal shows only the first owner's retained piece");
+        }
         if (!temple)
         {
             choose(site, "Back");
