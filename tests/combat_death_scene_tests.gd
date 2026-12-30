@@ -1,6 +1,7 @@
 extends SceneTree
 
 const BATTLEFIELD_SCROLL = preload("battlefield_scroll.gd")
+const RENDER_ONCE = preload("render_once.gd")
 
 func _initialize() -> void:
     call_deferred("check")
@@ -40,6 +41,9 @@ func check() -> void:
     # The demo's fight has a fixed seed, so the same blow does it every time,
     # but a change to the rules or the demo's party can make it another.
     var felled := false
+    # Only the two captures need a picture, and drawing every frame of the fight
+    # took most of the check's time.
+    RenderingServer.render_loop_enabled = false
     # The creatures' pauses and shots run on the game's clock, which --fixed-fps
     # moves on a sixtieth of a second each frame: 200 seconds of it, on any machine.
     var give_up_at := Engine.get_process_frames() + 200 * 60
@@ -82,8 +86,7 @@ func check() -> void:
     await process_frame
     BATTLEFIELD_SCROLL.show_cell(combat, kobold_cell)
     await process_frame
-    RenderingServer.force_draw(false)
-    var first := root.get_texture().get_image()
+    var first := RENDER_ONCE.picture(root)
     var sample_in_canvas := Vector2(kobold_cell) * tile + Vector2(12, 12)
     var sample := canvas.get_global_transform_with_canvas() * sample_in_canvas
     if first.get_pixelv(Vector2i(sample)).r < 0.6:
@@ -104,8 +107,7 @@ func check() -> void:
         await process_frame
     combat.set_process(false)
     await process_frame
-    RenderingServer.force_draw(false)
-    var after := root.get_texture().get_image()
+    var after := RENDER_ONCE.picture(root)
     sample = canvas.get_global_transform_with_canvas() * sample_in_canvas
     # Merric can still move into the emptied square, so it is lit grey (red about 0.31)
     # rather than dark; only a red-dominant pixel is the skull.

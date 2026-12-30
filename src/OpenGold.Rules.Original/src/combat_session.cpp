@@ -9848,7 +9848,14 @@ std::vector<Cell> Session::movement_reach(EntityId id) const
     {
         return cells;
     }
-    const auto reach = grid_for(*mover).reachable(mover->half_moves);
+    auto grid = grid_for(*mover);
+    const int budget = mover->half_moves;
+    auto &remembered = remembered_reaches_[id];
+    if (remembered && remembered->budget == budget && remembered->grid == grid)
+    {
+        return remembered->cells;
+    }
+    const auto reach = grid.reachable(budget);
     for (int y = 0; y < board_.height; ++y)
     {
         for (int x = 0; x < board_.width; ++x)
@@ -9859,6 +9866,9 @@ std::vector<Cell> Session::movement_reach(EntityId id) const
             }
         }
     }
+    // Named first: GCC 16 misreports vectors built inside a temporary aggregate.
+    RememberedReach kept{std::move(grid), budget, cells};
+    remembered = std::make_shared<const RememberedReach>(std::move(kept));
     return cells;
 }
 

@@ -2368,11 +2368,20 @@ void CharacterCreationView::check_run()
             zoom.hide();
         }
         ++check_head_;
+        // The walk already decodes every file at full size, so the sheet's
+        // thumbnails of them would decode each a second time. Its first ones
+        // are enough to show that it makes them.
+        constexpr std::size_t first_thumbnails = 8;
+        auto &sheet = required_node<Control>(*this, "PortraitScroll/PortraitSheet");
+        sheet.set_process(check_head_ < first_thumbnails);
         portrait_part(1);
         return;
     }
     if (on_portraits && check_default_ == 0)
     {
+        // Whatever ended the walk above, the sheet makes thumbnails again.
+        required_node<Control>(*this, "PortraitScroll/PortraitSheet").set_process(true);
+
         const auto before = creator_->appearance();
         const auto draft = creator_->draft();
         auto *gender_filter = &required_node<OptionButton>(*this, "PortraitGender");
