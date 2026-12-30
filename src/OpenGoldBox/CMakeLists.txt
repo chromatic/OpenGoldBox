@@ -159,6 +159,14 @@ add_custom_command(OUTPUT "${combat_weapon_output}"
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${combat_weapon_source}" "${combat_weapon_output}"
     DEPENDS "${combat_weapon_source}" VERBATIM)
 add_custom_target(opengoldbox_assets DEPENDS ${portrait_outputs} ${splash_outputs} "${combat_body_output}" "${combat_weapon_output}")
+
+# The letters small windows draw, made ahead of time (display_layout.gd).
+set(distance_field_font "${game_project}/bin/distance_field_font.res")
+add_custom_command(OUTPUT "${distance_field_font}"
+    COMMAND "${OPENGOLDBOX_GODOT}" --headless --script "${PROJECT_SOURCE_DIR}/tools/distance_field_font.gd"
+        -- "${distance_field_font}"
+    DEPENDS "${PROJECT_SOURCE_DIR}/tools/distance_field_font.gd" "${OPENGOLDBOX_GODOT}" VERBATIM)
+add_custom_target(opengoldbox_distance_field_font DEPENDS "${distance_field_font}")
 # The new art is a separate download the game reads from the folder chosen in
 # Options, so the project holds none of it; copies earlier builds made go.
 set(wall_art_project_commands
@@ -271,7 +279,8 @@ if(OPENGOLD_BUILD_TESTS)
         COMMAND "${CMAKE_COMMAND}" -E copy_directory "${PROJECT_SOURCE_DIR}/data/default_parties" "${game_project}/data/default_parties"
         ${wall_art_project_commands}
         COMMAND "${OPENGOLDBOX_GODOT}" --headless --editor --path "${game_project}" --import --quit
-        DEPENDS opengoldbox_game opengoldbox_assets opengoldbox_portrait_copies VERBATIM)
+        DEPENDS opengoldbox_game opengoldbox_assets opengoldbox_portrait_copies opengoldbox_distance_field_font
+        VERBATIM)
     add_test(NAME opengold_godot_prepare COMMAND "${CMAKE_COMMAND}" --build "${CMAKE_BINARY_DIR}"
         --target opengoldbox_test_project --config $<CONFIG>)
     set_tests_properties(opengold_godot_prepare PROPERTIES FIXTURES_SETUP godot_project TIMEOUT 600 LABELS godot)
@@ -1562,7 +1571,7 @@ add_custom_target(OpenGoldBox ALL
     ${pre_export_commands}
     COMMAND "${OPENGOLDBOX_GODOT}" --headless --path "${game_project}" --export-debug "${export_preset}" "${export_path}"
     ${package_commands}
-    DEPENDS opengoldbox_game opengoldbox_assets
+    DEPENDS opengoldbox_game opengoldbox_assets opengoldbox_distance_field_font
     VERBATIM)
 if(APPLE)
     # Not part of every build: compressing the disk image takes a few minutes.

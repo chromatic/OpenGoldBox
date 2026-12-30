@@ -4,6 +4,8 @@ signal text_size_changed(percent: int)
 
 const REFERENCE := Vector2(1920, 1080)
 const MIN_TEXT := 16.0
+# Made by the build (tools/distance_field_font.gd).
+const BAKED_FONT := "res://bin/distance_field_font.res"
 var percent := 100
 var authored: Theme = preload("res://themes/opengold.tres")
 var active: Theme
@@ -21,6 +23,11 @@ func _ready() -> void:
 
 
 static func _make_distance_field_font() -> FontFile:
+    if ResourceLoader.exists(BAKED_FONT):
+        var baked := load(BAKED_FONT) as FontFile
+        if baked != null:
+            baked.fallbacks = ThemeDB.fallback_font.fallbacks
+            return baked
     var font := ThemeDB.fallback_font.duplicate() as FontFile
     font.multichannel_signed_distance_field = true
     return font

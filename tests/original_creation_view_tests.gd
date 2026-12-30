@@ -129,6 +129,8 @@ func check_distance_field_text() -> void:
 		require(font is FontFile and (font as FontFile).multichannel_signed_distance_field,
 			"Text draws as distance fields at 1120 wide: " + str(font))
 	require(bold.base_font == null, "Bold text keeps the default font at 1120 wide")
+	require(title.get_theme_font("font").resource_path == "res://bin/distance_field_font.res",
+		"Small windows use the letters the build drew")
 	# Without the symbol fallback, each arrow asks the system for a font.
 	require((title.get_theme_font("font") as FontFile).get_fallbacks() == ThemeDB.fallback_font.get_fallbacks()
 		and not ThemeDB.fallback_font.get_fallbacks().is_empty(), "Distance field text keeps the symbol fallback")
