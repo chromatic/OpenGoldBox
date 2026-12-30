@@ -5090,15 +5090,15 @@ struct AuthoredEntrance
     std::array<EntranceFace, 2> concealed, revealed;
 };
 
-// The east wall of the Slums cache. Conceal the door as local masonry on
-// each side and use the cache's existing door artwork when it is found.
+// The east wall of the Slums cache. Each face keeps its local masonry
+// when the discovery reveals the doorway, including the pale corridor stone.
 constexpr std::array authored_entrances{
     AuthoredEntrance{"GEO2.DAX",
                      20,
                      12,
                      {"slums-treasure-cache", 0, 0, MapDirection::east},
                      {{{14, 0}, {7, 0}}},
-                     {{{15, 1}, {15, 1}}}}};
+                     {{{15, 1}, {10, 1}}}}};
 
 bool on_entrance_map(TourHost &tour, const AuthoredEntrance &entrance)
 {

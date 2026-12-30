@@ -211,11 +211,34 @@ func check_passive_secret_door() -> void:
                     "A failed passive check leaves the wall concealed and gives no hint")
 
 
+func wall_view(art_style: int) -> Image:
+    var art: OptionButton = current_scene.get_node("GameMenu/Options/Interface/Page/Choices/WallArt")
+    art.select(art_style)
+    art.item_selected.emit(art_style)
+    await settle()
+    return town().tour_visuals()["wall_image"]
+
+
+func check_door_masonry(hidden: Image, revealed: Image) -> void:
+    var scale := roundi(hidden.get_width() / 88.0)
+    require(hidden.get_size() == revealed.get_size(), "Discovery keeps the first-person wall dimensions")
+    # The foreground wall occupies columns 16–71 in the 88-pixel view.
+    # Neither flank contains any part of the doorway.
+    for left in [16, 64]:
+        var flank := Rect2i(left * scale, 40 * scale, 8 * scale, 8 * scale)
+        require(hidden.get_region(flank).get_data() == revealed.get_region(flank).get_data(),
+            "The revealed cache door keeps the exterior masonry at column %d" % left)
+    var door := Rect2i(39 * scale, 52 * scale, 10 * scale, 12 * scale)
+    require(hidden.get_region(door).get_data() != revealed.get_region(door).get_data(),
+        "The center of the revealed wall shows the doorway")
+
+
 func check_secret_door() -> void:
     var wall_bit := 1 << (1 + 3)
     var door_bit := 1 << (5 + 3)
     var outside := Vector2i(1, 0)
-    var hidden_view: Image = town().tour_visuals()["wall_image"]
+    var hidden_original := await wall_view(1)
+    var hidden_view := await wall_view(0)
     require(map_edges(outside, 3) == wall_bit, "The concealed west door shows a wall on the minimap")
     INPUT.tap(root, KEY_UP)
     await settle(20)
@@ -230,7 +253,10 @@ func check_secret_door() -> void:
     require((map_edges(outside, 3) & door_bit) != 0 and passage().contains("You find a secret door")
         and town().tour_visuals()["wall_image"].get_data() != hidden_view.get_data(),
         "A successful search reveals the door in both views")
-    var revealed: PackedByteArray = town().tour_visuals()["wall_image"].get_data()
+    var revealed_view: Image = town().tour_visuals()["wall_image"]
+    check_door_masonry(hidden_view, revealed_view)
+    check_door_masonry(hidden_original, await wall_view(1))
+    var revealed := (await wall_view(0)).get_data()
 
     const DISCOVERED := "Slums cache discovered"
     await press("CampaignTown/%Menu")
