@@ -179,6 +179,19 @@ func _asset(path: String) -> bool:
     return _store(path, data)
 
 
+# Windows can briefly deny a rename while another process has the staging
+# folder or one of its newly written files open. Only retry activation of
+# the already verified pack, without reopening the archive or changing load order.
+func _activate() -> bool:
+    var attempts := 9 if OS.has_feature("windows") else 1
+    for attempt in range(attempts):
+        if DirAccess.rename_absolute(stage, installed) == OK:
+            return true
+        if attempt + 1 < attempts:
+            OS.delay_msec(25)
+    return false
+
+
 # Works for about `msec`, and at least one file, then returns whether the
 # installation has ended. Everything it calls is safe on a worker thread: it
 # touches only this object, its own files and images it decodes itself.
@@ -194,7 +207,7 @@ func advance(msec := 10) -> bool:
             return false
     if not _directory() or (_expected and _hash.finish().hex_encode() != _expected.sha256):
         _fail(N_("Invalid ZIP or checksum."))
-    elif DirAccess.rename_absolute(stage, installed) != OK:
+    elif not _activate():
         _fail(N_("Cannot activate the installation."))
     else:
         stage = ""
