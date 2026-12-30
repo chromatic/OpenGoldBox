@@ -26,6 +26,7 @@ const LINE_PITCH := 0.9
 var accept_opens_sheet := true
 var _card := {}
 var _record_pressed := false
+var _keyboard_focus := false
 var _party_slot := -1
 # Where a member dragged over the card would land: above it (-1), below it
 # (1) or not here (0).
@@ -83,6 +84,13 @@ func show_member(card: Dictionary) -> void:
 
 func mark_selected(selected: bool) -> void:
     theme_type_variation = &"SelectedMemberRow" if selected else &"ButtonText16"
+
+
+# A list can own the keyboard focus while its selected card draws the ring.
+func mark_keyboard_focus(focused: bool) -> void:
+    if _keyboard_focus != focused:
+        _keyboard_focus = focused
+        queue_redraw()
 
 
 # For a list that takes the mouse in the card's place.
@@ -343,6 +351,8 @@ func _draw() -> void:
         draw_texture_rect(picture, Rect2(frame.position + (frame.size - painted) / 2, painted), false)
     draw_rect(health_rect(), get_theme_color("combat_hp_track", "OpenGoldPalette"))
     draw_rect(health_fill_rect(), get_theme_color("combat_hp_fill", "OpenGoldPalette"))
+    if _keyboard_focus:
+        draw_style_box(get_theme_stylebox("focus"), Rect2(Vector2.ZERO, size))
     if _drop_edge != 0:
         var y := size.y - 2 if _drop_edge > 0 else 2.0
         draw_line(Vector2(0, y), Vector2(size.x, y), get_theme_color("gold", "OpenGoldPalette"), 3.0)

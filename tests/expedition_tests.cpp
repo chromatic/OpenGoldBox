@@ -11073,6 +11073,19 @@ void write_town_service_fixtures(const std::filesystem::path &directory,
         write_campaign_file(folder / "inn-4-12-memorize.ogs",
                             encode_campaign(*party, &town, assets));
     }
+    {
+        auto [party, town] = create_party(directory);
+        for (const auto &[record, name] :
+             {std::pair{108, "First Hireling"}, {103, "Second Hireling"}})
+        {
+            auto companion = party->member(party->state().slots.front()).character;
+            companion.rename(name);
+            (void)party->recruit("por:MON3CHA:" + std::to_string(record), std::move(companion), 70);
+        }
+        check(party->state().slots[6] && party->state().slots[7], "Fill the extra hireling slots");
+        write_campaign_file(folder.parent_path() / "roster-overflow.ogs",
+                            encode_campaign(*party, &town, assets));
+    }
     auto probe = create_party(directory);
     por::MapKnowledge known;
     known.set();
