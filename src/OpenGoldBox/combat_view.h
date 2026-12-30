@@ -364,6 +364,10 @@ class CombatView : public godot::Control
     void immediate(const godot::String &verb);
     // Area spells (CLASS-5): whether `verb` starts aiming one, and moving the preview.
     [[nodiscard]] bool aims_area(std::string_view verb) const;
+    [[nodiscard]] const opengold::rules::CombatantView *
+    battlefield_character_at(const opengold::rules::Snapshot &state, opengold::rules::Cell cell,
+                             godot::Vector2 canvas_point, bool opposing_only = false) const;
+    void aim_shot_at(opengold::rules::Cell cell, godot::Vector2 canvas_point);
     void target_area(opengold::rules::Cell cell);
     void aim_area_at(opengold::rules::Cell cell);
     void preview_spell(std::optional<opengold::rules::Cell> cell);

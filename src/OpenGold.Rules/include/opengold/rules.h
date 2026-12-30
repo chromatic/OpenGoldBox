@@ -1656,6 +1656,12 @@ class CombatSession
     [[nodiscard]] virtual std::vector<Cell> movement_path(EntityId actor,
                                                           Cell destination) const = 0;
 
+    // Why the acting creature cannot use Aim Shot on the indicated enemy.
+    [[nodiscard]] virtual std::optional<Message> ranged_target_refusal(EntityId) const
+    {
+        return std::nullopt;
+    }
+
     // Project an offered area action without starting a cast or moving its cursor.
     // No value means this square is not a legal aim.
     [[nodiscard]] virtual std::optional<std::vector<Cell>> preview_area(const Command &, Cell) const

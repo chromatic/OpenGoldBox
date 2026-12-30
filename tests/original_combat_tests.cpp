@@ -14165,6 +14165,44 @@ void quick_dwarf_reaches_the_kobold_after_switching_weapons()
 // its flames to choose, and a Delayed Blast Fireball to cast.
 // The turns the view's checks cast delayed spells on: a Fireball that goes
 // off, one lost to a blow, and a cleric's cure of a wounded ally.
+void write_composite_bow_fixture(const std::filesystem::path &folder)
+{
+    auto archer = creature(30);
+    archer.thac0 = 0;
+    archer.initiative_bonus = 20;
+    archer.weapon_type = 45; // Pool of Radiance's Composite Long Bow.
+    archer.missile = original::Missile{
+        .range = 10, .rate_per_two_rounds = 2, .loaded = true, .needs_no_ammunition = true};
+    std::vector<por::ItemTemplate> types(46);
+    types[45].properties = por::item_property::fires_arrows | por::item_property::fires_ammunition;
+    auto orc = creature(40);
+    orc.movement = 3;
+    auto fight =
+        arrange({{"Front-rank fighter", rules::Side::party, {1, 2}, archer},
+                 {"Second fighter", rules::Side::party, {1, 5}, archer},
+                 {"Orc", rules::Side::opposition, {5, 1}, orc},
+                 {"Far Orc", rules::Side::opposition, {7, 3}, orc},
+                 {"Orc beyond the wall", rules::Side::opposition, {6, 0}, orc}},
+                4, {{3, 1}}, 100, GoldBoxGame::pool_of_radiance, false, false, nullptr, types);
+    until_turn_of(*fight.session, "Orc");
+    check(fight.session->submit(order(*fight.session, "move", {}, rules::Cell{5, 2})),
+          "The nearer orc moves before the party aims");
+    until_turn_of(*fight.session, "Front-rank fighter");
+    check(std::ranges::any_of(fight.session->legal_commands(),
+                              [](const auto &c)
+                              {
+                                  return c.verb == "ranged" && c.target == 3;
+                              }),
+          "The front-rank fighter has a legal shot at the nearer orc");
+    std::ofstream file(folder / "composite_bow_targets.save", std::ios::binary);
+    file << fight.session->save();
+    check(bool(file), "Write the composite bow targeting fixture");
+    until_turn_of(*fight.session, "Second fighter");
+    std::ofstream second(folder / "composite_bow_second.save", std::ios::binary);
+    second << fight.session->save();
+    check(bool(second), "Write the second fighter's view of the same orc");
+}
+
 void write_planned_cast_fixtures(const std::filesystem::path &folder)
 {
     const auto write = [&](std::string_view name, const Fight &fight)
@@ -14307,6 +14345,7 @@ void write_view_fixture()
     fireball_fixture << fireball.session->save();
     check(bool(fireball_fixture), "Write the view's pending Fireball fixture");
     write_planned_cast_fixtures(folder);
+    write_composite_bow_fixture(folder);
 
     auto moving = arrange({{"Walker", rules::Side::party, {4, 2}, creature(50)},
                            {"Kobold", rules::Side::opposition, {7, 7}, creature(50)}},

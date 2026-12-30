@@ -4562,6 +4562,12 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
         get_viewport()->set_input_as_handled();
         return;
     }
+    if (targeting && mode_ == "aim_shot")
+    {
+        aim_shot_at(cell, canvas);
+        get_viewport()->set_input_as_handled();
+        return;
+    }
     // A click on an ally that the selected action can target casts on it
     // instead of selecting it; these modes always target.
     const auto &offered_here = demo_.legal_commands();
@@ -4569,8 +4575,7 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
         std::any_of(offered_here.begin(), offered_here.end(),
                     [&](const auto &c)
                     {
-                        if ((mode_ == "aim_shot" ? !aim_shot_target(s, c) : c.verb != mode_) ||
-                            !c.target)
+                        if (c.verb != mode_ || !c.target)
                         {
                             return false;
                         }
@@ -4646,7 +4651,7 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
     }
     for (const auto &c : offered_here)
     {
-        if ((mode_ == "aim_shot" ? aim_shot_target(s, c) : c.verb == mode_) && matches_item(c))
+        if (c.verb == mode_ && matches_item(c))
         {
             if ((c.verb == "move" || c.verb == "effect_push" || aims_square(c.verb) ||
                  (c.verb == "aim" && !c.target)) &&
@@ -4688,6 +4693,74 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
     get_viewport()->set_input_as_handled();
 }
 
+const CombatantView *CombatView::battlefield_character_at(const Snapshot &state, Cell cell,
+                                                          Vector2 canvas_point,
+                                                          bool opposing_only) const
+{
+    const auto visible = [&](const CombatantView &actor)
+    {
+        return !actor.dead && !actor.fled && !actor.surrendered && !actor.banished &&
+               actor.status != "waiting" && !hide_downed_monster(state, actor) &&
+               (!opposing_only || actor.side == rules::Side::opposition);
+    };
+    const auto occupant = std::ranges::find_if(
+        state.combatants,
+        [&](const CombatantView &actor)
+        {
+            return visible(actor) && rules::covers(actor.cell, actor.footprint, cell);
+        });
+    if (occupant != state.combatants.end())
+    {
+        return &*occupant;
+    }
+    // Prefer the occupied square when two figures overlap. Otherwise accept
+    // the visible part of the topmost sprite extending past its square.
+    const auto sprite = static_cast<EntityId>(
+        static_cast<std::int64_t>(required_node<Control>(*this, "BattlefieldScroll/Canvas")
+                                      .call("sprite_at_canvas", canvas_point)));
+    const auto *actor = sprite ? combatant_of(state, sprite) : nullptr;
+    return actor && visible(*actor) ? actor : nullptr;
+}
+
+void CombatView::aim_shot_at(Cell cell, Vector2 canvas_point)
+{
+    const auto &state = demo_.snapshot();
+    const auto *target = battlefield_character_at(state, cell, canvas_point, true);
+    if (target)
+    {
+        const auto &offered = demo_.legal_commands();
+        const auto shot = std::ranges::find_if(offered,
+                                               [&](const Command &command)
+                                               {
+                                                   return command.target == target->id &&
+                                                          aim_shot_target(state, command) &&
+                                                          matches_item(command);
+                                               });
+        if (shot != offered.end())
+        {
+            act(*shot);
+            return;
+        }
+        const auto refusal = demo_->combat().ranged_target_refusal(target->id);
+        if (refusal)
+        {
+            show_note(i18n::render(*refusal));
+            return;
+        }
+    }
+    if (!target)
+    {
+        const auto *ally = battlefield_character_at(state, cell, canvas_point);
+        if (ally && ally->side == rules::Side::party)
+        {
+            select_party(ally->id);
+            return;
+        }
+    }
+    show_note(i18n::text(target ? N_("There is no legal shot at this enemy from here.")
+                                : N_("Choose an enemy highlighted by Aim Shot.")));
+}
+
 void CombatView::update_hover(const Vector2 &pointer)
 {
     auto *panel = &required_node<PanelContainer>(*this, "HoverInfo");
@@ -4714,16 +4787,8 @@ void CombatView::update_hover(const Vector2 &pointer)
     {
         return;
     }
-    const auto found =
-        std::ranges::find_if(state.combatants,
-                             [&](const CombatantView &actor)
-                             {
-                                 return !actor.dead && !actor.fled && !actor.surrendered &&
-                                        !actor.banished && actor.status != "waiting" &&
-                                        !hide_downed_monster(state, actor) &&
-                                        rules::covers(actor.cell, actor.footprint, cell);
-                             });
-    if (found == state.combatants.end())
+    const auto *found = battlefield_character_at(state, cell, canvas);
+    if (!found)
     {
         return;
     }

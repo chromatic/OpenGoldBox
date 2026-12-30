@@ -928,6 +928,8 @@ class Session final : public rules::CombatSession
     [[nodiscard]] std::vector<Cell> movement_path(EntityId id, Cell destination) const override;
     [[nodiscard]] std::optional<std::vector<rules::Cell>>
     preview_area(const rules::Command &command, rules::Cell center) const override;
+    [[nodiscard]] std::optional<rules::Message>
+    ranged_target_refusal(EntityId target) const override;
     // The squares a burst at a square covers.
     [[nodiscard]] std::vector<Cell> burst_squares(Cell center, int radius) const;
     bool submit(const rules::Command &command) override;
@@ -1395,6 +1397,19 @@ class Session final : public rules::CombatSession
         return detail::can_target(attacker, target, game_);
     }
 
+    enum class AttackBlock
+    {
+        none,
+        hidden,
+        reach,
+        no_ammunition,
+        engaged,
+        underwater,
+        range,
+        wall
+    };
+
+    [[nodiscard]] AttackBlock attack_block(const Fighter &attacker, const Fighter &target) const;
     [[nodiscard]] std::optional<std::string> attack_verb(const Fighter &attacker,
                                                          const Fighter &target) const;
     [[nodiscard]] bool enemy_next_to(const Fighter &f) const;

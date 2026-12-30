@@ -1260,37 +1260,91 @@ AttackModifiers attack_modifiers(const Fighter &attacker, const Fighter &defende
     return modifiers;
 }
 
-// The attack the attacker can make on the target, if any (cbtacts.pas,
-// AimTargetMenu): melee next to it, without a missile weapon or with one it
-// can throw; otherwise a loaded missile weapon shoots a target it sees within
-// range, unless an enemy stands next to it and the weapon is not throwable.
-std::optional<std::string> Session::attack_verb(const Fighter &attacker,
-                                                const Fighter &target) const
+// The same checks serve the attack menu and the explanation when the
+// player aims at an enemy the menu left out.
+Session::AttackBlock Session::attack_block(const Fighter &attacker, const Fighter &target) const
 {
     if (!can_target(attacker, target))
     {
-        return std::nullopt;
+        return AttackBlock::hidden;
     }
     const auto &missile = attacker.numbers.missile;
     const bool next_to = adjacent(attacker, target);
     if (!missile)
     {
-        return next_to ? std::optional<std::string>("melee") : std::nullopt;
+        return next_to ? AttackBlock::none : AttackBlock::reach;
     }
-    if (!missile->loaded || (!missile->throwable && enemy_next_to(attacker)))
+    if (!missile->loaded)
     {
-        return std::nullopt;
+        return AttackBlock::no_ammunition;
+    }
+    if (!missile->throwable && enemy_next_to(attacker))
+    {
+        return AttackBlock::engaged;
     }
     if (next_to)
     {
-        return "melee";
+        return AttackBlock::none;
     }
-    if (underwater_ || gateway_underwater_ || distance(attacker, target) > missile->range ||
-        !sees(board_, attacker, target, true))
+    if (underwater_ || gateway_underwater_)
+    {
+        return AttackBlock::underwater;
+    }
+    if (distance(attacker, target) > missile->range)
+    {
+        return AttackBlock::range;
+    }
+    return sees(board_, attacker, target, true) ? AttackBlock::none : AttackBlock::wall;
+}
+
+// The attack the attacker can make on the target, if any (cbtacts.pas,
+// AimTargetMenu).
+std::optional<std::string> Session::attack_verb(const Fighter &attacker,
+                                                const Fighter &target) const
+{
+    if (attack_block(attacker, target) != AttackBlock::none)
     {
         return std::nullopt;
     }
-    return missile->thrown ? "throw" : "ranged";
+    if (adjacent(attacker, target))
+    {
+        return "melee";
+    }
+    return attacker.numbers.missile->thrown ? "throw" : "ranged";
+}
+
+std::optional<rules::Message> Session::ranged_target_refusal(EntityId id) const
+{
+    const auto *attacker = find(actor_);
+    const auto *target = find(id);
+    if (!attacker || !target || !target->able() || attacker->ground)
+    {
+        return std::nullopt;
+    }
+    if (attacker->attacks() <= 0)
+    {
+        return Message{"This character has already used their action.", {}};
+    }
+    switch (attack_block(*attacker, *target))
+    {
+    case AttackBlock::hidden:
+        return Message{"This character cannot see that enemy well enough to target it.", {}};
+    case AttackBlock::reach:
+        return Message{"This character has no readied ranged weapon.", {}};
+    case AttackBlock::no_ammunition:
+        return Message{"The readied ranged weapon has no ammunition.", {}};
+    case AttackBlock::engaged:
+        return Message{"An adjacent enemy prevents this shot.", {}};
+    case AttackBlock::underwater:
+        return Message{"This weapon cannot shoot underwater.", {}};
+    case AttackBlock::range:
+        return Message{"That enemy is beyond the weapon's range.", {}};
+    case AttackBlock::wall:
+        return Message{"A wall or other solid terrain blocks this shot.", {}};
+    case AttackBlock::none:
+        return std::nullopt;
+    }
+    return std::nullopt;
 }
 
 bool Session::enemy_next_to(const Fighter &f) const
