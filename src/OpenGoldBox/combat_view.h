@@ -257,6 +257,10 @@ class CombatView : public godot::Control
     void start_spell_effect(const presentation::SpellEffect &effect, godot::Vector2 from,
                             godot::Vector2 to, godot::PackedVector3Array arrivals, double delay,
                             bool missed);
+    void start_area_spell_effect(const presentation::SpellEffect &effect, godot::Vector2 from,
+                                 godot::Vector2 center, godot::Vector2 spread,
+                                 std::span<const opengold::rules::Cell> cells,
+                                 std::optional<opengold::rules::Cell> impact, double delay);
     // Shows the spells that went off by the rules' own account, one after
     // another from `delay` on, with the sound starting with each spell.
     void launch_spell_cues(double delay);

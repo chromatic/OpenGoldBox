@@ -14206,10 +14206,11 @@ void write_composite_bow_fixture(const std::filesystem::path &folder)
 void write_wall_aim_fixtures(const std::filesystem::path &folder)
 {
     constexpr rules::Cell wall{3, 2}, far_wall{7, 7};
-    for (const auto &[number, name, cls] :
-         {std::tuple{1, "wall_bless.save", original::ClassSlot::cleric},
-          std::tuple{2, "wall_curse.save", original::ClassSlot::cleric},
-          std::tuple{34, "wall_cloud.save", original::ClassSlot::magic_user}})
+    for (const auto &[number, name, cls, front_clear] :
+         {std::tuple{1, "wall_bless.save", original::ClassSlot::cleric, false},
+          std::tuple{1, "wall_bless_clear.save", original::ClassSlot::cleric, true},
+          std::tuple{2, "wall_curse.save", original::ClassSlot::cleric, false},
+          std::tuple{34, "wall_cloud.save", original::ClassSlot::magic_user, false}})
     {
         auto spellcaster = caster(cls, 5, {number});
         spellcaster.initiative_bonus = 14;
@@ -14218,7 +14219,8 @@ void write_wall_aim_fixtures(const std::filesystem::path &folder)
         auto fight = arrange({{"Caster", rules::Side::party, {1, 2}, spellcaster},
                               {"Rear Guard", rules::Side::party, {2, 2}, creature(40)},
                               {"Vanguard", rules::Side::party, {3, 3}, creature(40)},
-                              {"Orc", rules::Side::opposition, {4, 3}, orc}},
+                              {"Orc", rules::Side::opposition,
+                               front_clear ? rules::Cell{6, 6} : rules::Cell{4, 3}, orc}},
                              4, {wall, far_wall});
         until_turn_of(*fight.session, "Caster");
         std::ofstream out(folder / name, std::ios::binary);
@@ -14254,20 +14256,87 @@ void write_wall_aim_fixtures(const std::filesystem::path &folder)
         };
         if (number == 1)
         {
-            check(has_effect("Rear Guard", "Bless") && !has_effect("Vanguard", "Bless") &&
-                      !has_effect("Orc", "Bless"),
-                  "Bless reaches the free ally and skips the engaged ally and enemy");
+            check(has_effect("Rear Guard", "Bless") &&
+                      has_effect("Vanguard", "Bless") == front_clear && !has_effect("Orc", "Bless"),
+                  "Bless on either rank depends on enemy adjacency at resolution");
+            const auto &cue = fight.session->spell_cues().back();
+            check(cue.area.empty() && cue.targets.size() == (front_clear ? 3u : 2u) &&
+                      std::ranges::all_of(cue.targets,
+                                          [&](const auto &target)
+                                          {
+                                              return target.cell == rules::Cell{1, 2} ||
+                                                     target.cell == rules::Cell{2, 2} ||
+                                                     (front_clear &&
+                                                      target.cell == rules::Cell{3, 3});
+                                          }),
+                  "Bless animates exactly the allies who actually received it");
         }
         else if (number == 2)
         {
             check(has_effect("Orc", "Curse") && !has_effect("Rear Guard", "Curse"),
                   "Curse reaches the enemy and skips allies");
+            const auto &cue = fight.session->spell_cues().back();
+            check(cue.area.empty() && cue.targets.size() == 1 &&
+                      cue.targets.front().cell == rules::Cell{4, 3},
+                  "Curse animates the actual recipient and no other square");
         }
         else
         {
             check(state.obscured == *footprint && state.obscured.size() == 3,
                   "The active cloud covers exactly the open squares in its preview");
         }
+    }
+}
+
+void write_sleep_recipient_fixtures(const std::filesystem::path &folder)
+{
+    constexpr rules::Cell aim{4, 3};
+    for (const bool susceptible : {true, false})
+    {
+        auto mage = caster(original::ClassSlot::magic_user, 3, {21});
+        mage.initiative_bonus = 15;
+        auto strong = creature(60, 8);
+        strong.movement = 0;
+        auto weak = susceptible ? creature(20, 1) : strong;
+        weak.movement = 0;
+        auto fight = arrange({{"Mage", rules::Side::party, {1, 3}, mage},
+                              {"Goblin", rules::Side::opposition, aim, weak},
+                              {"Ogre", rules::Side::opposition, {4, 4}, strong}},
+                             181);
+        until_turn_of(*fight.session, "Mage");
+        std::ofstream out(folder / (susceptible ? "sleep_recipient.save" : "sleep_resisted.save"),
+                          std::ios::binary);
+        out << fight.session->save();
+        check(bool(out), "Write the Sleep animation fixture");
+        const auto cast = cast_command(*fight.session, 21);
+        check(cast && fight.session->submit(*cast), "Begin Sleep");
+        play_until(
+            *fight.session,
+            [&](const std::string &)
+            {
+                return order(*fight.session, "end");
+            },
+            [&]
+            {
+                return aim_at_cell(*fight.session, aim).has_value();
+            });
+        check(fight.session->submit(*aim_at_cell(*fight.session, aim)), "Confirm Sleep's area");
+        const auto &state = fight.session->snapshot();
+        const auto asleep = [&](std::string_view actor)
+        {
+            return std::ranges::any_of(view_of(state, actor).status_effects,
+                                       [](const auto &effect)
+                                       {
+                                           return effect.name.source == "Asleep";
+                                       });
+        };
+        const auto &cue = fight.session->spell_cues().back();
+        check(!asleep("Ogre") && asleep("Goblin") == susceptible && cue.area.empty() &&
+                  cue.targets.size() == (susceptible ? 1u : 0u) &&
+                  (!susceptible || cue.targets.front().cell == aim),
+              "Sleep's effect animation matches its actual recipients: " +
+                  std::to_string(cue.targets.size()) + " targets, " +
+                  std::to_string(cue.area.size()) + " area squares");
     }
 }
 
@@ -14415,6 +14484,7 @@ void write_view_fixture()
     write_planned_cast_fixtures(folder);
     write_composite_bow_fixture(folder);
     write_wall_aim_fixtures(folder);
+    write_sleep_recipient_fixtures(folder);
 
     auto moving = arrange({{"Walker", rules::Side::party, {4, 2}, creature(50)},
                            {"Kobold", rules::Side::opposition, {7, 7}, creature(50)}},

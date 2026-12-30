@@ -3405,6 +3405,17 @@ void CombatView::start_spell_effect(const presentation::SpellEffect &effect, Vec
     spell_casts_.push_back(std::move(cast));
 }
 
+void CombatView::start_area_spell_effect(const presentation::SpellEffect &effect, Vector2 from,
+                                         Vector2 center, Vector2 spread,
+                                         std::span<const Cell> cells, std::optional<Cell> impact,
+                                         double delay)
+{
+    float size = 1.0F;
+    auto arrivals = area_arrivals(cells, spread, size, impact);
+    start_spell_effect(effect, from, center, std::move(arrivals), delay, false);
+    spell_casts_.back().size_scale = size;
+}
+
 void CombatView::launch_spell_cues(double delay)
 {
     for (const auto &cue : demo_->combat().spell_cues())
@@ -3420,13 +3431,10 @@ void CombatView::launch_spell_cues(double delay)
                                                 : footprint_center(cue.from, cue.caster_size);
         if (!cue.area.empty())
         {
-            float size = 1.0F;
             const auto to = cue.projectile_impact ? grid_position(*cue.projectile_impact)
                                                   : square_center(cue.aim);
             const auto impact = cue.projectile_impact ? std::optional{cue.aim} : std::nullopt;
-            start_spell_effect(*effect, from, to, area_arrivals(cue.area, to, size, impact), delay,
-                               false);
-            spell_casts_.back().size_scale = size;
+            start_area_spell_effect(*effect, from, to, to, cue.area, impact, delay);
         }
         double wait = delay;
         for (const auto &target : cue.targets)
@@ -3467,6 +3475,29 @@ bool CombatView::showing_spell_resolution() const
                                });
 }
 
+namespace
+{
+bool received_spell_effect(const CombatantView &before, const CombatantView *after)
+{
+    if (!after || before.hit_points != after->hit_points ||
+        before.max_hit_points != after->max_hit_points ||
+        before.temporary_hp != after->temporary_hp || before.dead != after->dead ||
+        before.conscious != after->conscious || before.cell != after->cell ||
+        before.side != after->side || before.form != after->form ||
+        before.armor_class != after->armor_class || before.movement_feet != after->movement_feet)
+    {
+        return true;
+    }
+    return !std::ranges::equal(
+        before.status_effects, after->status_effects,
+        [](const rules::StatusEffectView &a, const rules::StatusEffectView &b)
+        {
+            return a.name.source == b.name.source && a.source == b.source && a.end == b.end &&
+                   a.remaining == b.remaining;
+        });
+}
+} // namespace
+
 // Starts what a cast spell looks like, once it has really been cast: choosing its
 // creatures or aiming its area shows nothing yet.
 void CombatView::launch_spell_effects(const Command &command, const Snapshot &before,
@@ -3499,24 +3530,37 @@ void CombatView::launch_spell_effects(const Command &command, const Snapshot &be
     {
         return;
     }
-    if (area)
+    if (area && effect->field_area)
     {
         const auto from =
             area->projectile ? square_center(area->projectile->origin) : combatant_center(*caster);
         const auto *wall =
             area->projectile && area->projectile->wall ? &*area->projectile->wall : nullptr;
         const auto center = wall ? grid_position(wall->point) : square_center(area->center);
-        float size = 1.0F;
-        auto arrivals = area_arrivals(area->cells, area->spell.from_caster ? from : center, size,
-                                      wall ? std::optional{wall->last_open} : std::nullopt);
-        start_spell_effect(*effect, from, center, std::move(arrivals), 0.0, false);
-        spell_casts_.back().size_scale = size;
+        start_area_spell_effect(*effect, from, center, area->spell.from_caster ? from : center,
+                                area->cells, wall ? std::optional{wall->last_open} : std::nullopt,
+                                0.0);
         if (area->projectile)
         {
             spell_casts_.back().caster = command.actor;
             spell_casts_.back().sound = spell_sound("Fireball");
         }
         return;
+    }
+    if (area)
+    {
+        targets.clear();
+        for (const auto &actor : before.combatants)
+        {
+            if (std::ranges::any_of(area->cells,
+                                    [&](Cell cell)
+                                    {
+                                        return rules::covers(actor.cell, actor.footprint, cell);
+                                    }))
+            {
+                targets.push_back(actor.id);
+            }
+        }
     }
     double delay = 0.0;
     for (const auto target : targets)
@@ -3525,18 +3569,24 @@ void CombatView::launch_spell_effects(const Command &command, const Snapshot &be
         const auto *target_before = combatant_of(before, target);
         const auto *target_after = combatant_of(after, target);
         const auto &aimed_at = target_before ? *target_before : *caster;
+        const auto *result = target_before ? target_after : combatant_of(after, caster->id);
+        const bool applied = received_spell_effect(aimed_at, result);
+        if (!applied && !effect->flies_past && effect->travel.empty())
+        {
+            continue;
+        }
         const auto [from, to] =
             effect->travel.empty()
                 ? std::pair{combatant_center(*caster), combatant_center(aimed_at)}
                 : projectile_line(before, caster->cell, caster->footprint, aimed_at.cell,
                                   aimed_at.footprint);
-        const bool struck = after.reaction_pending || !target_before || !target_after ||
-                            target_after->hit_points + target_after->temporary_hp.amount <
-                                target_before->hit_points + target_before->temporary_hp.amount;
-        const bool missed = effect->flies_past && !struck && to != from;
+        const bool missed = effect->flies_past && !applied && !after.reaction_pending && to != from;
         const auto line = to - from;
         PackedVector3Array arrivals;
-        arrivals.push_back(Vector3(to.x, to.y, 0.0F));
+        if (applied)
+        {
+            arrivals.push_back(Vector3(to.x, to.y, 0.0F));
+        }
         auto flight_end = missed ? to + line.normalized() * spell_miss_squares : to;
         if (missed)
         {
@@ -3545,7 +3595,8 @@ void CombatView::launch_spell_effects(const Command &command, const Snapshot &be
                 flight_end = grid_position(wall->point);
             }
         }
-        start_spell_effect(*effect, from, flight_end, std::move(arrivals), delay, missed);
+        start_spell_effect(*effect, from, flight_end, std::move(arrivals), delay,
+                           missed || !applied);
         delay += spell_target_delay_seconds;
     }
 }

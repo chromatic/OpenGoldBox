@@ -171,7 +171,17 @@ func check_wall_impact() -> void:
             require(actor["hit_points"] == 100, "The wall shelters the orc from the blast")
     require(allies_hurt, "The blast deals damage to the near side of the wall")
 
-func check_wall_aim(fixture: String, spell: String, persistent := false) -> void:
+func effect_recipients(visuals: Dictionary) -> Array[Vector2i]:
+    var result: Array[Vector2i] = []
+    for effect: Dictionary in visuals["spell_effects"]:
+        for arrival: Vector3 in effect["arrivals"]:
+            result.append(Vector2i(Vector2(arrival.x, arrival.y).floor()))
+    result.sort()
+    return result
+
+
+func check_wall_aim(fixture: String, spell: String, expected: Array[Vector2i] = []) -> void:
+    var persistent := spell == "Stinking Cloud"
     var wall := Vector2i(3, 2)
     await load_turn(fixture, "Caster")
     await choose_spell(spell)
@@ -206,13 +216,26 @@ func check_wall_aim(fixture: String, spell: String, persistent := false) -> void
                         "Cloud animation omits the wall")
             resolved = true
             break
-        if not persistent and log_text().contains("Caster casts " + spell + "."):
+        if not persistent and not visuals["spell_effects"].is_empty():
+            var shown := effect_recipients(visuals)
+            require(shown == expected, "%s animates only affected characters: %s" % [spell, shown])
             resolved = true
             break
         if ordinary_turn():
             combat.get_node("%End").pressed.emit()
         await process_frame
     require(resolved, spell + " resolves normally after aiming at the wall: " + log_text())
+
+
+func check_sleep_recipients(susceptible: bool) -> void:
+    await load_turn("sleep_recipient.save" if susceptible else "sleep_resisted.save", "Mage")
+    await choose_spell("Sleep")
+    await click_square(Vector2i(4, 3))
+    var combat := current_scene
+    var shown := effect_recipients(combat.battlefield_visuals())
+    require(log_text().contains("Mage casts Sleep.") and shown ==
+        ([Vector2i(4, 3)] if susceptible else []),
+        "Sleep animates the sleeping goblin only and has no animation when every target is immune: " + str(shown))
 
 
 func hover_details(id: int) -> String:
@@ -272,9 +295,12 @@ func run_checks() -> void:
     await check_goes_off("planned_cure.save", "Cleric", "Cure Light Wounds", Vector2i(2, 2), "cure_wounds", "Friend is healed.")
     await check_lost_to_a_blow()
     await check_wall_impact()
-    await check_wall_aim("wall_bless.save", "Bless")
-    await check_wall_aim("wall_curse.save", "Curse")
-    await check_wall_aim("wall_cloud.save", "Stinking Cloud", true)
+    await check_wall_aim("wall_bless.save", "Bless", [Vector2i(1, 2), Vector2i(2, 2)])
+    await check_wall_aim("wall_bless_clear.save", "Bless", [Vector2i(1, 2), Vector2i(2, 2), Vector2i(3, 3)])
+    await check_wall_aim("wall_curse.save", "Curse", [Vector2i(4, 3)])
+    await check_wall_aim("wall_cloud.save", "Stinking Cloud")
+    await check_sleep_recipients(true)
+    await check_sleep_recipients(false)
     await check_enemy_sleep()
     print("Due spells passed: a chosen target waits, the spell goes off once with its look and sound, and a blow still loses it.")
     quit(0)

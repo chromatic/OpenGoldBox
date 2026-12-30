@@ -3138,28 +3138,6 @@ std::optional<int> feeblemind_save_change(const Fighter &target, GoldBoxGame gam
 }
 } // namespace
 
-void Session::show_spell(const Fighter &caster, const Spell &known, int number,
-                         const std::vector<EntityId> &targets, Cell aim,
-                         std::optional<rules::GridPoint> impact)
-{
-    rules::SpellCue cue{.caster = caster.id,
-                        .spell = std::string(known.name),
-                        .from = caster.cell,
-                        .aim = aim,
-                        .caster_size = caster.footprint,
-                        .projectile_impact = impact};
-    for (const auto id : targets)
-    {
-        const auto &target = *find(id);
-        cue.targets.push_back({target.cell, target.footprint});
-    }
-    if (const int area = known.area & 0x0F; area >= 8 && area <= 14)
-    {
-        cue.area = spell_footprint(number, aim);
-    }
-    spell_cues_.push_back(std::move(cue));
-}
-
 // The spell goes off at its targets (magic.pas, CastSpell): the caster turns
 // to its aim and shows itself, the memorized copy is spent, and its actions end.
 void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell aim, Flames flames)
@@ -3220,7 +3198,32 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
         end_actions(caster);
         return;
     }
-    show_spell(caster, known, number, targets, aim, impact);
+    rules::SpellCue cue{.caster = caster.id,
+                        .spell = std::string(known.name),
+                        .from = caster.cell,
+                        .aim = aim,
+                        .caster_size = caster.footprint,
+                        .projectile_impact = impact};
+    const auto outcome_of = [](const Fighter &fighter)
+    {
+        return std::tuple{fighter.hit_points, fighter.overkill, fighter.condition,
+                          fighter.side,       fighter.cell,     fighter.numbers};
+    };
+
+    struct SpellTargetBefore
+    {
+        EntityId id;
+        rules::SpellCue::Target position;
+        decltype(outcome_of(caster)) outcome;
+    };
+
+    std::vector<SpellTargetBefore> before;
+    before.reserve(fighters_.size());
+    for (const auto &fighter : fighters_)
+    {
+        before.push_back({fighter.id, {fighter.cell, fighter.footprint}, outcome_of(fighter)});
+    }
+    const auto clouds_before = clouds_.size();
     const auto roll_dice = [this](int count, int sides)
     {
         damage_dice_ = count;
@@ -3511,7 +3514,7 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
         // Darkness on, its mark takes the bolt's 20 too (spellfx.c,
         // javelin_lightning).
         lightning_at(aim, later_spell_clouds() ? 20 : roll(6) + 20, level);
-        lightning_path(caster.cell, aim, 3, 20, level, false);
+        cue.area = lightning_path(caster.cell, aim, 3, 20, level, false);
         break;
     case 61:
         cast_generic(caster, number, level, targets, 0, 0, 0, roll_dice(5, 4));
@@ -3566,7 +3569,7 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
             break;
         }
         lightning_at(aim, damage, level);
-        lightning_path(caster.cell, aim, bolt_length(), damage, level, true);
+        cue.area = lightning_path(caster.cell, aim, bolt_length(), damage, level, true);
         break;
     }
     case 47:
@@ -3821,6 +3824,7 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
         // along a path two wide to half its level (magic.pas,
         // SpellConeOfCold; the kit's spellfx.c, spell_cone_of_cold).
         const auto dice = shared_dice(number, level);
+        cue.area = path_squares(caster, aim, cone_length(level), 2);
         cast_generic(caster, number, level, path_area(caster, aim, cone_length(level), 2),
                      roll_dice(dice.count, dice.sides) + dice.bonus, 10);
         break;
@@ -3833,6 +3837,7 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
         // (magic.pas, SpellConeBlast).
         constexpr int plant = 18;
         const auto dice = shared_dice(number, level);
+        cue.area = path_squares(caster, aim, 3, 1);
         for (const auto id : path_area(caster, aim, 3, 1))
         {
             auto &target = *find(id);
@@ -3957,6 +3962,44 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
         cast_generic(caster, number, level, targets, 0, 0);
         break;
     }
+    if (clouds_.size() > clouds_before)
+    {
+        for (std::size_t index = clouds_before; index < clouds_.size(); ++index)
+        {
+            std::ranges::copy(clouds_[index].covered_squares(), std::back_inserter(cue.area));
+        }
+    }
+    else if (const int area = known.area & 15;
+             cue.area.empty() && damage_dice_ && !known.effect && area >= 8 && area <= 14)
+    {
+        cue.area = spell_footprint(number, aim);
+    }
+    // A path can touch the face of a wall, but its cell is never filled by
+    // the effect. The projectile's separate impact point draws that contact.
+    std::erase_if(cue.area,
+                  [&](Cell cell)
+                  {
+                      return board_.at(cell) == rules::Terrain::obstacle;
+                  });
+    if (cue.area.empty())
+    {
+        for (const auto &target : before)
+        {
+            const auto *after = find(target.id);
+            if (!after || outcome_of(*after) != target.outcome)
+            {
+                cue.targets.push_back(target.position);
+            }
+        }
+        for (const auto &after : fighters_)
+        {
+            if (std::ranges::find(before, after.id, &SpellTargetBefore::id) == before.end())
+            {
+                cue.targets.push_back({after.cell, after.footprint});
+            }
+        }
+    }
+    spell_cues_.push_back(std::move(cue));
     damage_dice_ = 0;
     settle_hammers();
     caster.using_item = -1;
@@ -6319,14 +6362,20 @@ bool Session::ends_bolt_leg(Cell cell) const
 // past the caster, costing 8 more when the wall is within 4 squares of it.
 // Each leg takes the whole distance walked so far from what is left, as Pool
 // of Radiance counts it; Curse and the games after it take only the leg's own.
-void Session::lightning_path(Cell origin, Cell aim, int length, int damage, int level, bool bounce,
-                             Save save, int element, int spell_number)
+std::vector<Cell> Session::lightning_path(Cell origin, Cell aim, int length, int damage, int level,
+                                          bool bounce, Save save, int element, int spell_number)
 {
+    std::vector<Cell> footprint{aim};
     const auto strike = [&](Cell cell)
     {
+        if (std::ranges::find(footprint, cell) == footprint.end())
+        {
+            footprint.push_back(cell);
+        }
         return lightning_at(cell, damage, level, save, element, spell_number);
     };
     bolt_walk(origin, aim, length, bounce, strike);
+    return footprint;
 }
 
 // Stinking Cloud (magic.pas, SpellStinkingCloud): a cloud on the aim and the

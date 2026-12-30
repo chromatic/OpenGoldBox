@@ -1517,9 +1517,6 @@ class Session final : public rules::CombatSession
     void jump(Fighter &jumper, Cell to);
     void empower(Fighter &drinker);
     // Cues what the screen shows of a spell as it goes off.
-    void show_spell(const Fighter &caster, const Spell &known, int number,
-                    const std::vector<EntityId> &targets, Cell aim,
-                    std::optional<rules::GridPoint> impact);
     void resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell aim,
                        Flames flames = Flames::random);
     void lose_spell(Fighter &caster);
@@ -1639,8 +1636,9 @@ class Session final : public rules::CombatSession
     [[nodiscard]] int cloud_caster_level(CloudKind kind, int spell_number) const;
     bool lightning_at(Cell cell, int damage, int level, Save save = Save::spell, int element = 12,
                       int spell_number = 51);
-    void lightning_path(Cell origin, Cell aim, int length, int damage, int level, bool bounce,
-                        Save save = Save::spell, int element = 12, int spell_number = 51);
+    std::vector<Cell> lightning_path(Cell origin, Cell aim, int length, int damage, int level,
+                                     bool bounce, Save save = Save::spell, int element = 12,
+                                     int spell_number = 51);
     [[nodiscard]] bool turns_bolt(Cell cell) const;
     [[nodiscard]] bool ends_bolt_leg(Cell cell) const;
     template <typename Strike>
