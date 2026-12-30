@@ -1655,6 +1655,35 @@ void RolfTourView::set_inventory_status(const String &message)
     required_node<Control>(*this, "InventoryPanel").call("show_status", message);
 }
 
+namespace
+{
+bool matches_equipped_item(const opengold::PartyMember &member, const opengold::InventoryItem &item)
+{
+    const auto source = member.item_sources.find(item.id);
+    const auto &inventory = member.character.inventory();
+    return std::ranges::any_of(
+        member.equipped,
+        [&](std::uint64_t id)
+        {
+            const auto equipped = inventory.find(id);
+            if (!equipped)
+            {
+                return false;
+            }
+            const auto other = member.item_sources.find(id);
+            if (source == member.item_sources.end() || other == member.item_sources.end())
+            {
+                return equipped->get().definition_id == item.definition_id;
+            }
+            const auto &a = source->second.stored;
+            const auto &b = other->second.stored;
+            return a.type == b.type && a.name_components == b.name_components &&
+                   a.magic_bonus == b.magic_bonus && a.save_bonus == b.save_bonus &&
+                   a.cursed_raw == b.cursed_raw && a.effect_codes == b.effect_codes;
+        });
+}
+} // namespace
+
 void RolfTourView::refresh_inventory()
 {
     auto *items = &required_node<ItemList>(*this, "InventoryPanel/%Items");
@@ -1700,9 +1729,12 @@ void RolfTourView::refresh_inventory()
             {
                 style = get_theme_color("shop_item_unusable", "OpenGoldPalette");
             }
-            else if (campaign_->adds_no_armor_class(m.id, item))
+            else if (!equipped && campaign_->adds_no_armor_class(m.id, item) &&
+                     !matches_equipped_item(m, item))
             {
                 style = get_theme_color("shop_item_no_gain", "OpenGoldPalette");
+                row["reason"] = i18n::format(N_("No Armor Class improvement for {name}."),
+                                             {{"name", member_name(m.id)}});
             }
             colors.push_back(style);
             accessible = i18n::format(N_("{item} / sells for {offer}"),

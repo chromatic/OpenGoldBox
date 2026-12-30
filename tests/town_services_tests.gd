@@ -581,6 +581,7 @@ func check_armor_swap(stock: Array) -> void:
 	await settle()
 	for entry in entries:
 		await buy(entry, stock[entry], true)
+	await buy(entries[1], stock[entries[1]], true)
 	EXPLORATION_INPUT.tap(root, KEY_I)
 	await settle()
 	var items: ItemList = town().get_node("InventoryPanel/%Items")
@@ -604,6 +605,23 @@ func check_armor_swap(stock: Array) -> void:
 				bug("Equip does not replace the suit the SRD fighter is wearing", str(columns))
 			if ac.text != "AC 18":
 				bug("the SRD fighter does not get Plate Mail's Armor Class", ac.text)
+			var colors: PackedColorArray = items.get("_item_colors")
+			var no_gain := items.get_theme_color("shop_item_no_gain", "OpenGoldPalette")
+			var plate := 0
+			var worn_plate := 0
+			for index in columns.size():
+				var label: String = columns[index][0]
+				if label == "Plate Mail":
+					plate += 1
+					if columns[index][2] == "Equipped":
+						worn_plate += 1
+					if colors[index].a > 0:
+						bug("worn and identical spare Plate Mail should have normal text", str(columns[index]))
+				if label == "Leather Armor" and (not colors[index].is_equal_approx(no_gain) or
+						not items.get_item_tooltip(index).contains("No Armor Class improvement")):
+					bug("gray armor should explain the lack of Armor Class improvement", items.get_item_tooltip(index))
+			if plate != 2 or worn_plate != 1:
+				bug("the armor comparison needs a worn suit and an identical spare", str(columns))
 	await press("CampaignTown/InventoryPanel/%Close")
 	auto_equip.select(previous)
 	auto_equip.item_selected.emit(previous)
