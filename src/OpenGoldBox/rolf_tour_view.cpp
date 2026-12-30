@@ -887,6 +887,8 @@ void RolfTourView::restart()
         }
         rendered_pose_.reset();
         rendered_sprite_id_ = 999;
+        shown_approach_ = 0;
+        approach_seconds_ = 0;
         displayed_ticket_ = 0;
         played_footsteps_ = 0;
         played_thunder_ = 0;
@@ -2992,6 +2994,11 @@ void RolfTourView::respond_to_input(const Ref<InputEvent> &event)
     {
         return;
     }
+    if (approach_in_progress() && (fight_waits_on_picture_ || session_->snapshot().continue_ticket))
+    {
+        get_viewport()->set_input_as_handled();
+        return;
+    }
     const bool inventory_open = required_node<Control>(*this, "InventoryPanel").is_visible();
     if (inventory_open && required_node<Window>(*this, "InventoryPanel/%TradePopup").is_visible())
     {
@@ -3785,56 +3792,56 @@ void RolfTourView::forget_monster_picture()
     monster_picture_check_frames_ = 0;
 }
 
-// Monsters that close in walk up through the distance frames in view, a stage
-// at a time, and stand before the party while it chooses. The rules' distance
-// does not change, so every choice does what it would have done.
+namespace
+{
+constexpr double distant_hold = 0.5;
+constexpr double near_hold = 1.0;
+constexpr double approach_duration = 2 * distant_hold + near_hold;
+} // namespace
+
 int RolfTourView::shown_sprite_frame() const
 {
-    const auto &state = session_->snapshot();
-    if (!state.approach || state.sprite_frame < 0 || state.approach != shown_approach_)
+    if (!approach_in_progress())
     {
-        return state.sprite_frame;
+        return session_->snapshot().approach && session_->snapshot().sprite_frame >= 0
+                   ? 0
+                   : session_->snapshot().sprite_frame;
     }
-    constexpr double stage_seconds = 1.0;
-    const int walked = static_cast<int>(approach_seconds_ / stage_seconds);
-    return std::clamp(approach_from_ - walked, 0, state.sprite_frame);
+    return approach_seconds_ < distant_hold ? 2 : approach_seconds_ < 2 * distant_hold ? 1 : 0;
 }
 
 bool RolfTourView::approach_in_progress() const
 {
-    if (!session_ || session_->snapshot().phase != TourPhase::awaiting_continue ||
-        !session_->snapshot().approach)
-    {
-        return false;
-    }
-    const auto frame = shown_sprite_frame();
-    return frame > 0 && sprites_[frame].is_valid();
+    return session_ && session_->snapshot().sprite_frame >= 0 && session_->snapshot().approach &&
+           sprites_[2].is_valid() && approach_seconds_ < approach_duration;
 }
 
 void RolfTourView::follow_approach(double delta)
 {
-    const auto &state = session_->snapshot();
-    if (state.approach != shown_approach_)
+    const bool playing = approach_in_progress();
+    if (playing)
     {
-        shown_approach_ = state.approach;
-        approach_from_ = state.sprite_frame;
-        approach_seconds_ = 0;
-        return;
+        const int previous = shown_sprite_frame();
+        approach_seconds_ += delta;
+        if (approach_in_progress())
+        {
+            if (shown_sprite_frame() != previous)
+            {
+                required_node<Control>(*this, "TourVisuals").queue_redraw();
+            }
+            return;
+        }
+        monster_picture_seconds_ = 0;
     }
-    if (!state.approach || shown_sprite_frame() <= 0)
+    if (dax() && dax()->automatic_encounter_continue())
     {
-        return;
-    }
-    const int before = shown_sprite_frame();
-    approach_seconds_ += delta;
-    const int now = shown_sprite_frame();
-    if (now == 0)
-    {
+        session_->choose(session_->snapshot().continue_ticket, 0);
+        session_->advance(0);
         refresh();
     }
-    else if (now != before)
+    else if (playing)
     {
-        required_node<Control>(*this, "TourVisuals").queue_redraw();
+        refresh();
     }
 }
 
@@ -3875,7 +3882,8 @@ void RolfTourView::refresh()
     {
         campaign->show_original_walls(original_walls_);
     }
-    if (dax() && rendered_sprite_id_ != session_->snapshot().sprite_id)
+    if (dax() && (rendered_sprite_id_ != session_->snapshot().sprite_id ||
+                  shown_approach_ != session_->snapshot().approach))
     {
         for (unsigned n = 0; n < sprites_.size(); ++n)
         {
@@ -3888,6 +3896,11 @@ void RolfTourView::refresh()
             }
         }
         rendered_sprite_id_ = session_->snapshot().sprite_id;
+        if (shown_approach_ != session_->snapshot().approach)
+        {
+            shown_approach_ = session_->snapshot().approach;
+            approach_seconds_ = 0;
+        }
     }
     // A design's view shows from its start; a DAX campaign's once the party
     // has stood somewhere.
@@ -4088,7 +4101,7 @@ void RolfTourView::refresh()
                                         : answer   ? N_("Submit")
                                                    : N_("Continue")));
     continue_button.set_meta("key_hint", s.phase == TourPhase::shopping ? "B" : "Enter");
-    continue_button.set_visible(!completed);
+    continue_button.set_visible(!completed && !(dax() && dax()->automatic_encounter_continue()));
     auto &progress = required_node<Label>(*this, "%Progress");
     progress.set_visible(!treasure);
     required_node<Control>(*this, "%LootItems")
@@ -4588,7 +4601,8 @@ Dictionary RolfTourView::tour_visuals()
         return data;
     }
     const auto &state = session_->snapshot();
-    data["fight_waits"] = fight_waits_on_picture_;
+    const bool approach = approach_in_progress();
+    data["fight_waits"] = fight_waits_on_picture_ && !approach;
     data["wall"] = wall_view_;
     // The image itself: a headless check cannot read a texture's pixels back.
     data["wall_image"] = wall_image_;
@@ -4600,7 +4614,7 @@ Dictionary RolfTourView::tour_visuals()
          campaign->game() == opengold::GoldBoxGame::pool_of_radiance &&
          opengold::in_new_phlan_tavern(state.area_id, state.pose.x, state.pose.y)) ||
         (design && design->in_tavern());
-    if (campaign && fight_waits_on_picture_ && !monster_frames_.empty())
+    if (campaign && fight_waits_on_picture_ && !approach && !monster_frames_.empty())
     {
         data["picture"] = monster_frames_[current_monster_frame()];
     }
@@ -4610,11 +4624,11 @@ Dictionary RolfTourView::tour_visuals()
             opengold::speaking_npc_portrait(state, campaign->shops(), campaign->temples());
         const auto portrait =
             portrait_file.empty() ? Ref<Texture2D>() : npc_portrait(portrait_file);
-        if (portrait.is_valid())
+        if (!approach && portrait.is_valid())
         {
             data["picture"] = portrait;
         }
-        else if (!monster_frames_.empty())
+        else if (!approach && !monster_frames_.empty())
         {
             data["picture"] = monster_frames_[current_monster_frame()];
         }

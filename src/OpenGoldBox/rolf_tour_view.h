@@ -137,7 +137,7 @@ class RolfTourView : public godot::Control
     [[nodiscard]] const std::optional<opengold::CampaignEncounter> &pending_encounter() const
     {
         static const std::optional<opengold::CampaignEncounter> none;
-        return session_ ? session_->pending_encounter() : none;
+        return session_ && !approach_in_progress() ? session_->pending_encounter() : none;
     }
 
     bool resolve_combat(const opengold::rules::Snapshot &result)
@@ -274,10 +274,8 @@ class RolfTourView : public godot::Control
     std::vector<godot::Ref<godot::ImageTexture>> monster_frames_;
     std::vector<std::uint32_t> monster_delays_;
     double monster_picture_seconds_{};
-    // The approach on screen (TourSnapshot::approach), the distance its
-    // monsters started from and how long they have walked.
+    // The approach on screen (TourSnapshot::approach) and its elapsed time.
     unsigned shown_approach_{};
-    int approach_from_{};
     double approach_seconds_{};
     unsigned monster_picture_check_frames_{};
     std::optional<opengold::por::PartyPose> rendered_pose_;

@@ -84,12 +84,15 @@ func run_checks() -> void:
 	require((town().get_node("%Speaker") as Label).text != title,
 		"Matrix does not repeat the campaign name as a dialogue speaker")
 	require(await press(town().get_node("%Forward")), "The forward key is available before the encounter")
-	for attempt in range(40):
-		if fighting(): break
+	var proceed: Button = town().get_node("%Continue")
+	var deadline := Time.get_ticks_msec() + 10000
+	while not fighting() and Time.get_ticks_msec() < deadline:
 		if EXPLORATION_INPUT.end_close_up(root, town()):
 			await settle()
-			continue
-		require(await press(town().get_node("%Continue")), "The surveillance room's text reads on to its fight")
+		elif not proceed.disabled and proceed.is_visible_in_tree():
+			await press(proceed)
+		else:
+			await process_frame
 	require(fighting(), "Stepping into the surveillance room begins its fight")
 	await settle()
 	var allies: Array = combat().ally_controls()

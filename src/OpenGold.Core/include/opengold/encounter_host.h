@@ -253,7 +253,7 @@ class EncounterHost
     // undead, each a try at turning them (rules::Encounter::turning_tries).
     unsigned staged_undead_loads_{};
     std::optional<EclRequest> encounter_menu_;
-    unsigned approaches_{}; // meetings so far whose monsters close in (TourSnapshot::approach)
+    unsigned approaches_{}; // encounter presentations begun in this session
     unsigned encounter_distance_{};
     // The sides of the party SETUP MONSTER's monsters come from (Pools of
     // Darkness's and Treasures' fourth operand: bit 0 north, 1 east, 2 south,

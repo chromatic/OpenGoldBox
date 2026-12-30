@@ -1630,20 +1630,30 @@ func check_watch() -> void:
 		bug("the camp cannot start", "")
 		return
 	seen_text = ""
-	for prompt in range(40):
+	for prompt in range(100):
 		seen_text += dialogue() + "\n"
 		if node("CampaignCombat") != null and node("CampaignCombat").is_visible_in_tree(): break
 		if exploring(): break
+		if EXPLORATION_INPUT.end_close_up(root, town()):
+			await settle()
+			continue
 		var list := choices()
 		if list.has("STAY"):
 			var modal: Window = town().get_node("%ChoiceModal")
 			if not modal.visible or town().get_node("%Choices").get_window() != modal:
 				bug("the City Watch decision does not open in the dialogue modal", "")
+			var confirm: Button = town().get_node("%Continue")
+			for tick in range(60):
+				if not confirm.disabled: break
+				await create_timer(0.05).timeout
+			if confirm.disabled:
+				bug("the City Watch choice stays disabled after the encounter approach", "")
+				break
 			await click_choice(list.find("STAY"))
 			if is_instance_valid(modal) and modal.visible:
 				bug("the City Watch choice leaves the dialogue modal open", "")
 		elif not list.is_empty(): await choose(list[0])
-		elif not await press("CampaignTown/%Continue"): await settle()
+		elif not await press("CampaignTown/%Continue"): await create_timer(0.05).timeout
 	if node("CampaignCombat") == null or not node("CampaignCombat").is_visible_in_tree():
 		bug("staying when the city watch comes starts no fight", "'" + seen_text.strip_edges().replace("\n", " / ") + "'")
 

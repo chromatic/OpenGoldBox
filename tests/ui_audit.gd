@@ -192,6 +192,7 @@ func campaign(conditions := false) -> void:
     if not conditions:
         await audit("town", town())
     for step in range(3):
+        if town().get_node("%Forward").disabled: break
         await press("CampaignTown/%Forward")
         if not (town().get_node("%Continue") as Button).disabled or in_combat(): break
     if not conditions:
@@ -203,6 +204,9 @@ func campaign(conditions := false) -> void:
             findings.append("The hobgoblin passage is missing at 200% in " + locale)
         var modal: Window = town().get_node("%ChoiceModal")
         var inside := Rect2(Vector2.ZERO, Vector2(modal.size)) if modal.visible else root.get_visible_rect()
+        var ready_by := game_seconds + 3
+        while proceed.disabled and game_seconds < ready_by:
+            await process_frame
         if proceed.disabled or not inside.grow(1).encloses(proceed.get_global_rect()):
             findings.append("The hobgoblin passage needs its response button at 200% in " + locale)
     var fight_choices := ["FIGHT", "BASH", str(TranslationServer.translate("Fight")).to_upper(), str(TranslationServer.translate("Bash")).to_upper()]

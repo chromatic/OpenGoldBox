@@ -698,9 +698,12 @@ eight goblins and four leaders where the SRD-bonus conversion produced sixteen
 and four. Group counts start from the original script and are then scaled back to the XP
 budget.
 
-Once the approached monster is beside the party, its animated close-up fills the 3D
-view while the menu waits. When the script starts combat, the close-up plays on over
-"Press any key to continue" until the player presses a key; that key only opens combat. See
+When an encounter has distance art, its far and middle sprites each appear for
+500 ms, then the near sprite holds for one second. A roaming surprise in the
+Slums shows its message during that approach and opens the animated close-up
+automatically. The close-up loops until a fresh keypress starts combat. Some
+encounters, such as those in Gateway that ship without distance art, proceed to
+their available close-up or choices. See
 [close-up animations](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/graphics-format.md#close-up-animations).
 
 The pre-combat menu offers Fight, Wait, Flee and Advance with the script's

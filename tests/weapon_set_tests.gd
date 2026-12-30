@@ -37,6 +37,7 @@ func in_combat() -> bool:
 # Steps into the orcs and fights them.
 func start_the_fight() -> void:
     for step in range(3):
+        if town().get_node("%Forward").disabled: break
         await press("CampaignTown/%Forward")
         if not (town().get_node("%Continue") as Button).disabled or in_combat(): break
     # The town's script runs on the game's clock, which --fixed-fps moves on a

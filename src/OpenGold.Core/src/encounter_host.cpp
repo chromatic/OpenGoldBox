@@ -1234,6 +1234,10 @@ void EncounterHost::setup_monster(TourHost &tour, const EclRequest &request)
     {
         return request.arguments.at(n).number();
     };
+    const auto previous_approach =
+        tour.screen().sprite_frame >= 0 && tour.screen().sprite_id == arg(0)
+            ? tour.screen().approach
+            : 0;
     tour.screen().approach = 0;
     // Encounter distance images use the already verified SPRIT3 format.
     std::array<Image, 3> decoded;
@@ -1344,6 +1348,14 @@ void EncounterHost::setup_monster(TourHost &tour, const EclRequest &request)
     }
     tour.encounter_sprites() = std::move(decoded);
     tour.screen().sprite_frame = static_cast<int>(encounter_distance_);
+    // The Slums surprise shows its approach while the original Continue
+    // line is still being read. Other scripted introductions can show
+    // stationary NPCs and let the player answer without a combat delay.
+    constexpr auto slums_surprise_setup = 0x9C1E;
+    const bool slums_surprise = tour.game() == GoldBoxGame::pool_of_radiance &&
+                                tour.current_script() == 20 &&
+                                request.instruction->address == slums_surprise_setup;
+    tour.screen().approach = slums_surprise ? ++approaches_ : previous_approach;
     tour.screen().sprite_id = arg(0);
     monster_picture_id_ = arg(2);
     tour.shown_picture().reset();
@@ -1448,12 +1460,7 @@ void EncounterHost::open_menu(TourHost &tour, const EclRequest &request)
     }
     encounter_menu_ = request;
     encounter_distance_ = std::min<unsigned>(arg(1), tour.room_ahead());
-    // The monsters' answer to Wait: 0 attacks, 3 and 4 come a step closer,
-    // while 1 waits too and 2 leaves (encounter_turn).
-    constexpr std::size_t wait_answer = 5;
-    const auto answer = arg(wait_answer);
-    const bool closes_in = answer == 0 || answer == 3 || answer == 4;
-    tour.screen().approach = closes_in && encounter_distance_ ? ++approaches_ : 0;
+    tour.screen().approach = ++approaches_;
     show_encounter_menu(tour);
 }
 
@@ -1819,6 +1826,11 @@ bool EncounterHost::fight(TourHost &tour, const EclRequest &request)
         add_script_to_hit(tour);
         tour.announce_camp_attack();
         combat_request_ = request.id;
+        if (!tour.screen().approach && tour.screen().sprite_frame >= 0 &&
+            tour.encounter_sprites()[2].width)
+        {
+            tour.screen().approach = ++approaches_;
+        }
         // The original shows the approached monster's close-up until a key press.
         showing_monster_picture_ =
             monster_picture_id_ && tour.area_resources().animations.contains(*monster_picture_id_);

@@ -143,9 +143,9 @@ struct TourSnapshot
     // not saved, as thunder is not.
     unsigned script_sound{}, script_sounds{};
     int sprite_frame{-1}; // -1 hidden; native near/medium/far frames are 0/1/2.
-    // Counts the meetings with monsters that come at a party that waits, zero
-    // while none is shown: the view walks each one's sprites up to the party.
-    // The rules' distance stays sprite_frame. Not saved, as no meeting is.
+    // Identifies the current presentation of an encounter approach. The view
+    // animates its sprites independently of the script distance. Like the
+    // transient sprites, this is not saved.
     unsigned approach{};
     bool tour_finished{};
     // The party has just won the game: its closing words are shown until the

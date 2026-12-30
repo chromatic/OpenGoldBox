@@ -1500,6 +1500,19 @@ void RolfTourSession::pause_for_script_choice(std::uint64_t request)
     ++snapshot_.revision;
 }
 
+bool RolfTourSession::automatic_encounter_continue() const
+{
+    // ECL2:20 uses the ordinary Continue subroutine here on the way from
+    // surprise to combat. Its other callers retain their script choices.
+    constexpr auto surprise_continue = 0x9C60;
+    constexpr auto continue_menu = 0xB6BC;
+    const auto &trace = machine_.trace();
+    return game() == GoldBoxGame::pool_of_radiance && current_script_ == 20 &&
+           snapshot_.phase == TourPhase::awaiting_continue && snapshot_.choices.size() == 1 &&
+           trace.size() >= 2 && trace.back() == continue_menu &&
+           trace[trace.size() - 2] == surprise_continue;
+}
+
 void RolfTourSession::advance(double seconds)
 {
     if (snapshot_.phase != TourPhase::running)

@@ -42,15 +42,19 @@ func choices() -> Array:
 
 # Loads the save and steps forward to the goblins. On Easy a load keeps the
 # save's dice, so every run meets the same ones.
-func meet_goblins() -> void:
+func step_into_encounter(slot: String) -> void:
     change_scene_to_file("res://scenes/character_creation.tscn")
     await settle(12)
     await press("Party")
     await press("PartyPanel/Load")
-    await open_slot(SLOT)
+    await open_slot(slot)
     if not town().visible:
         await press("PartyPanel/ActionRow2/Explore")
     EXPLORATION_INPUT.tap(root, KEY_UP)
+
+
+func meet_goblins() -> void:
+    await step_into_encounter(SLOT)
     var give_up := Engine.get_process_frames() + 1200
     while choices() != CHOICES and Engine.get_process_frames() < give_up:
         await process_frame
@@ -81,7 +85,7 @@ func check_approach() -> void:
         require(after.size.y > before.size.y and after.end.y > before.end.y,
             "Each stage is larger and stands lower: %s after %s" % [after, before])
         var frames: int = stages[near]["at"] - stages[near - 1]["at"]
-        require(frames >= 55 and frames <= 65, "Each approach stage lasts about one second: %d frames" % frames)
+        require(frames >= 28 and frames <= 32, "Far and middle each hold for 500 ms: %d frames" % frames)
     require((stages[2]["place"] as Rect2).end.y == 88, "The nearest stands at the view's foot")
     require((stages[0]["place"] as Rect2).end.y < 66, "The farthest stands up toward the vanishing point")
     require(choices() == CHOICES, "The choices stay as they were: %s" % [choices()])
@@ -133,18 +137,72 @@ func check_advance() -> void:
     require(choices().back() == "Parley", "Two steps on, the party may parley: %s" % [choices()])
 
 
+func write_slot(slot: String, source: String) -> void:
+    require(FileAccess.file_exists(source), "Missing encounter fixture: " + source)
+    var path := ProjectSettings.globalize_path("user://saves/" + slot.to_utf8_buffer().hex_encode() + ".ogs")
+    DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+    originals[path] = FileAccess.get_file_as_bytes(path) if FileAccess.file_exists(path) else null
+    var file := FileAccess.open(path, FileAccess.WRITE)
+    file.store_buffer(FileAccess.get_file_as_bytes(source))
+    file.close()
+
+
+func check_surprise() -> void:
+    await step_into_encounter("Surprised by orcs")
+    var stages := []
+    var surprise_readable := false
+    var held_during_approach := false
+    var until := Engine.get_process_frames() + 220
+    while not EXPLORATION_INPUT.close_up_waits(town()) and Engine.get_process_frames() < until:
+        var visuals: Dictionary = town().tour_visuals()
+        if visuals.has("sprite") and (stages.is_empty() or stages[-1].frame != visuals.sprite_frame):
+            stages.append({"frame": visuals.sprite_frame, "bounds": visuals.sprite_rect,
+                "art": visuals.sprite.get_instance_id(), "at": Engine.get_process_frames()})
+        if stages.size() > 1 and not held_during_approach:
+            enter_key(true)
+            held_during_approach = true
+        var dialogue: RichTextLabel = town().get_node("%Dialogue")
+        if "SURPRISED BY" in dialogue.get_parsed_text().to_upper() and "ORC" in dialogue.get_parsed_text().to_upper():
+            surprise_readable = true
+            require(not town().get_node("%Continue").is_visible_in_tree(), "Surprise has no Continue gate")
+        require(not current_scene.has_node("CampaignCombat"), "Combat waits for the close-up key")
+        await process_frame
+    require(surprise_readable and EXPLORATION_INPUT.close_up_waits(town()),
+        "The orc surprise text is visible during the approach and the close-up opens automatically")
+    require(stages.map(func(stage: Dictionary) -> int: return stage.frame) == [2, 1, 0],
+        "A surprise shows the real far, middle, and near orc art: %s" % [stages])
+    for stage in range(3):
+        var elapsed: int = (stages[stage + 1].at if stage < 2 else Engine.get_process_frames()) - stages[stage].at
+        var expected := 30 if stage < 2 else 60
+        require(absi(elapsed - expected) <= 2, "Orc stage %d holds for %d frames (got %d)" % [stage, expected, elapsed])
+        if stage:
+            require(stages[stage].art != stages[stage - 1].art and
+                stages[stage].bounds.size.y > stages[stage - 1].bounds.size.y,
+                "Each successive orc is distinct and larger")
+    var pictures := {}
+    for frame in range(180):
+        enter_key(true, true)
+        await process_frame
+        require(EXPLORATION_INPUT.close_up_waits(town()) and not current_scene.has_node("CampaignCombat"),
+            "The close-up stays open until a fresh key")
+        var picture: Texture2D = town().tour_visuals().get("picture")
+        require(picture != null, "The surprised orc has a close-up frame")
+        pictures[picture.get_instance_id()] = true
+    require(pictures.size() == 2, "The orc close-up cycles through both frames")
+    enter_key(false)
+    EXPLORATION_INPUT.tap(root, KEY_ENTER)
+    await settle()
+    require(current_scene.has_node("CampaignCombat"), "One fresh key starts the surprised orc battle")
+
+
 func run_checks() -> void:
     require(not fixture.is_empty(), "--slums-fixture required")
     var settings := ConfigFile.new()
     settings.set_value("game", "difficulty", "easy")
     settings.set_value("art", "walls", "original")
     require(settings.save(OS.get_environment("OPENGOLD_SETTINGS_FILE")) == OK, "The check has its own settings")
-    var path := ProjectSettings.globalize_path("user://saves/" + SLOT.to_utf8_buffer().hex_encode() + ".ogs")
-    DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-    originals[path] = FileAccess.get_file_as_bytes(path) if FileAccess.file_exists(path) else null
-    var file := FileAccess.open(path, FileAccess.WRITE)
-    file.store_buffer(FileAccess.get_file_as_bytes(fixture))
-    file.close()
+    write_slot(SLOT, fixture)
+    write_slot("Surprised by orcs", fixture.get_base_dir().path_join("orc-surprise.ogs"))
     root.gui_embed_subwindows = true
     await meet_goblins()
     EXPLORATION_INPUT.tap(root, KEY_ENTER)
@@ -154,10 +212,11 @@ func run_checks() -> void:
     await check_fight_close_up()
     await meet_goblins()
     var frames := 0
-    while town().tour_visuals().get("sprite_frame", -1) != 0 and frames < 180:
+    while town().get_node("%Continue").disabled and frames < 180:
         frames += 1
         await process_frame
     await check_advance()
+    await check_surprise()
     restore_files()
     print("Approach checks passed")
     quit(0)

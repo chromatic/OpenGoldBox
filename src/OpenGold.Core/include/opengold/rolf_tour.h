@@ -359,6 +359,7 @@ class RolfTourSession final : private TourHost
 
     [[nodiscard]] const GeoMap &map() const noexcept;
     [[nodiscard]] const std::array<opengold::Image, 3> &sprites() const noexcept;
+    [[nodiscard]] bool automatic_encounter_continue() const;
     // The walls new art replaced shown in their original art (#274); the
     // view's setting, not saved with the game.
     void show_original_walls(bool original) noexcept;

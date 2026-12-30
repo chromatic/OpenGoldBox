@@ -8100,9 +8100,7 @@ void write_loot_fixture(const std::filesystem::path &folder, const std::filesyst
 
 // Saves for tests/playtest_slums.gd: the party in the Slums beside the
 // arguing hobgoblins, beside the monster leaders and south of the trolls' room.
-// Whether a step forward from here meets goblins two squares away who come at
-// a party that waits, as their first menu shows them.
-bool step_meets_approaching_goblins(por::RolfTourSession &town)
+void step_to_roaming_encounter(por::RolfTourSession &town)
 {
     route_explore(town, por::ExplorationCommand::forward);
     for (unsigned waits = 0; waits < 100 && town.snapshot().phase == por::TourPhase::running;
@@ -8110,9 +8108,6 @@ bool step_meets_approaching_goblins(por::RolfTourSession &town)
     {
         town.advance(.5);
     }
-    const auto &s = town.snapshot();
-    const bool meeting = s.choices.size() == 4 && s.choices.back() == "Advance" && s.approach;
-    return meeting && s.sprite_frame == 2 && s.dialogue.find("GOBLINS") != std::string::npos;
 }
 
 // A Slums square without an event of its own that looks down a street far
@@ -8167,27 +8162,29 @@ Expedition stand_on_long_street(const std::filesystem::path &entry,
     throw std::runtime_error("The party can walk to a long street in the Slums");
 }
 
-// The party on a Slums street, a step from the goblins who wander there. Each
-// try rolls its own dice, which the save then holds.
-void write_goblins_fixture(const std::filesystem::path &entry, const std::filesystem::path &path,
-                           const std::filesystem::path &directory)
+// Reseed and reload a real street save until a normal step reaches the
+// intended branch of the roaming encounter table.
+void write_roaming_fixture(const std::filesystem::path &entry, const std::filesystem::path &path,
+                           const std::filesystem::path &directory,
+                           bool (*matches)(const por::TourSnapshot &))
 {
     constexpr unsigned most_tries = 2000;
-    const auto here = path.parent_path() / "goblin-street.ogs";
+    const auto here = path.string() + ".candidate";
     auto street = stand_on_long_street(entry, directory);
     for (unsigned seed = 1; seed <= most_tries; ++seed)
     {
-        opengold::test::TourAccess::seed_dice(street.town, seed);
+        test::TourAccess::seed_dice(street.town, seed);
         write_campaign_file(
             here, encode_campaign(*street.party, &street.town, campaign_asset_identity(directory)));
         auto trial = load_expedition(here, directory);
-        if (step_meets_approaching_goblins(trial.town))
+        step_to_roaming_encounter(trial.town);
+        if (matches(trial.town.snapshot()))
         {
             std::filesystem::rename(here, path);
             return;
         }
     }
-    check(false, "Goblins approach the party on the street");
+    throw std::runtime_error("No roaming encounter for " + path.filename().string());
 }
 
 void write_slums_fixtures(const std::filesystem::path &save, const std::filesystem::path &folder,
@@ -8215,7 +8212,20 @@ void write_slums_fixtures(const std::filesystem::path &save, const std::filesyst
     const auto entry = folder / "slums-entry.ogs";
     write_campaign_file(entry, encode_campaign(*party, &town, campaign_asset_identity(directory)));
     write_approach_fixture(entry, 1, 5, folder / "leaders.ogs", directory, true, bash);
-    write_goblins_fixture(entry, folder / "goblins.ogs", directory);
+    write_roaming_fixture(entry, folder / "goblins.ogs", directory,
+                          [](const por::TourSnapshot &s)
+                          {
+                              return s.choices.size() == 4 && s.choices.back() == "Advance" &&
+                                     s.approach && s.sprite_frame == 2 &&
+                                     s.dialogue.find("GOBLINS") != std::string::npos;
+                          });
+    write_roaming_fixture(entry, folder / "orc-surprise.ogs", directory,
+                          [](const por::TourSnapshot &s)
+                          {
+                              return s.choices.size() == 1 &&
+                                     s.dialogue.find("YOU ARE SURPRISED BY") != std::string::npos &&
+                                     s.dialogue.find("ORC") != std::string::npos;
+                          });
     // The four orcs, who carry swords and bows, argue at (13, 1). The route
     // has fought them, so a new party meets them, heading west from the gate.
     {
