@@ -3,7 +3,7 @@ extends Window
 signal equipment_requested(item: int)
 signal combat_action_requested(member: int, item: int, command: int)
 signal strategy_chosen(index: int)
-signal pack_action_requested(member: int, item: int, action: int)
+signal pack_action_requested(member: int, item: int, action: int, retained: int)
 signal dismissed
 
 const INVENTORY_PANEL = preload("res://scenes/tour_inventory_panel.gd")
@@ -18,7 +18,8 @@ func _ready() -> void:
     _panel.combat_action_requested.connect(
         func(member: int, id: int, index: int): combat_action_requested.emit(member, id, index))
     _panel.pack_action_requested.connect(
-        func(member: int, id: int, action: int): pack_action_requested.emit(member, id, action))
+        func(member: int, id: int, action: int, retained: int):
+            pack_action_requested.emit(member, id, action, retained))
     _panel.strategy_chosen.connect(func(index: int): strategy_chosen.emit(index))
     get_parent().visibility_changed.connect(_close_if_roster_hidden)
     get_tree().root.size_changed.connect(_resize_if_visible, CONNECT_DEFERRED)
@@ -78,7 +79,8 @@ func _close_if_roster_hidden() -> void:
 
 
 func _window_input(event: InputEvent) -> void:
-    if _panel.get_node("%UseMenu").visible or _panel.get_node("%DropConfirmation").visible:
+    if (_panel.get_node("%UseMenu").visible or _panel.get_node("%DropConfirmation").visible
+            or _panel.get_node("%SplitConfirmation").visible):
         return
     if event.is_action_pressed("ui_cancel"):
         close()

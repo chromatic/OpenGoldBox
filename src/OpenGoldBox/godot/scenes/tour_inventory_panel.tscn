@@ -60,6 +60,12 @@ layout_mode = 2
 text = "Join"
 metadata/key_hint = "J"
 
+[node name="Split" type="Button" parent="Margin/Rows/OriginalActions"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+text = "Split"
+
 [node name="Trade" type="Button" parent="Margin/Rows/OriginalActions"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -158,3 +164,38 @@ layout_mode = 2
 unique_name_in_owner = true
 title = "Drop"
 ok_button_text = "Drop"
+
+
+[node name="SplitConfirmation" type="ConfirmationDialog" parent="."]
+unique_name_in_owner = true
+title = "Split bundle"
+transient = true
+exclusive = true
+min_size = Vector2i(440, 0)
+ok_button_text = "Split"
+
+[node name="BundleControls" type="VBoxContainer" parent="SplitConfirmation"]
+theme_type_variation = &"VBoxContainerGap8"
+
+[node name="SplitName" type="Label" parent="SplitConfirmation/BundleControls"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="SplitQuantity" type="HSlider" parent="SplitConfirmation/BundleControls"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Counts" type="HBoxContainer" parent="SplitConfirmation/BundleControls"]
+layout_mode = 2
+
+[node name="NewBundle" type="Label" parent="SplitConfirmation/BundleControls/Counts"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="OriginalBundle" type="Label" parent="SplitConfirmation/BundleControls/Counts"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+horizontal_alignment = 2

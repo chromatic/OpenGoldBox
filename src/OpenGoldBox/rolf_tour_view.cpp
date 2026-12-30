@@ -622,9 +622,14 @@ void RolfTourView::prepare_view()
         .connect("pressed",
                  presentation::guarded(this, &RolfTourView::equip_item).bind(false, false));
     required_node<Button>(*this, "InventoryPanel/%Halve")
-        .connect("pressed", presentation::guarded(this, &RolfTourView::change_stack).bind(true));
+        .connect("pressed",
+                 presentation::guarded(this, &RolfTourView::change_stack).bind(true, 0, 0));
     required_node<Button>(*this, "InventoryPanel/%Join")
-        .connect("pressed", presentation::guarded(this, &RolfTourView::change_stack).bind(false));
+        .connect("pressed",
+                 presentation::guarded(this, &RolfTourView::change_stack).bind(false, 0, 0));
+    required_node<Control>(*this, "InventoryPanel")
+        .connect("split_requested",
+                 presentation::guarded(this, &RolfTourView::split_inventory_stack));
     required_node<Button>(*this, "InventoryPanel/%Trade")
         .connect("pressed", presentation::guarded(this, &RolfTourView::open_trade_menu));
     required_node<Window>(*this, "InventoryPanel/%TradePopup")
@@ -1759,6 +1764,7 @@ void RolfTourView::refresh_inventory()
     required_node<Control>(*this, "InventoryPanel/%OriginalActions")
         .set_visible(native || design || stacked);
     required_node<Button>(*this, "InventoryPanel/%Halve").set_visible(native);
+    required_node<Button>(*this, "InventoryPanel/%Split").set_visible(native);
     required_node<Button>(*this, "InventoryPanel/%Trade").set_visible(native);
     if (design)
     {
@@ -1766,8 +1772,8 @@ void RolfTourView::refresh_inventory()
     }
     if (native)
     {
-        for (const char *path :
-             {"InventoryPanel/%Halve", "InventoryPanel/%Join", "InventoryPanel/%Trade"})
+        for (const char *path : {"InventoryPanel/%Halve", "InventoryPanel/%Join",
+                                 "InventoryPanel/%Split", "InventoryPanel/%Trade"})
         {
             required_node<Button>(*this, path).set_disabled(true);
         }
@@ -1867,10 +1873,10 @@ void RolfTourView::inventory_selected(std::int64_t index)
     trade_warned_.reset();
     if (required_node<Control>(*this, "InventoryPanel/%OriginalActions").is_visible())
     {
-        const auto source = m.item_sources.find(item.id);
-        const bool stack = source != m.item_sources.end() && source->second.stored.stack_size > 0;
-        required_node<Button>(*this, "InventoryPanel/%Halve")
-            .set_disabled(!stack || item.quantity < 2 || items.size() >= 16);
+        const bool cannot_split =
+            !campaign_->pack_action_refusal(m.id, item.id, opengold::PackAction::halve).empty();
+        required_node<Button>(*this, "InventoryPanel/%Halve").set_disabled(cannot_split);
+        required_node<Button>(*this, "InventoryPanel/%Split").set_disabled(cannot_split);
         const bool equipped = std::ranges::find(m.equipped, item.id) != m.equipped.end();
         const bool joins_scrolls = !equipped && campaign_->joins_scrolls(m.id, item.id);
         required_node<Button>(*this, "InventoryPanel/%Join")
@@ -1926,15 +1932,28 @@ std::uint64_t RolfTourView::selected_inventory_item() const
     return picked_inventory_item().item.id;
 }
 
-void RolfTourView::change_stack(bool halve)
+void RolfTourView::split_inventory_stack(std::int64_t candidate, std::int64_t retained)
+{
+    if (candidate > 0 && retained > 0 && retained <= 255)
+    {
+        change_stack(true, candidate, retained);
+    }
+}
+
+void RolfTourView::change_stack(bool halve, std::int64_t candidate, std::int64_t retained)
 {
     try
     {
         const auto donor = inventory_holder();
         const auto item = selected_inventory_item();
+        if (candidate && std::uint64_t(candidate) != item)
+        {
+            return;
+        }
         if (halve)
         {
-            campaign_->halve_item(donor, item);
+            const auto keep = retained ? std::optional<unsigned>(retained) : std::nullopt;
+            campaign_->split_item(donor, item, keep);
         }
         else if (campaign_->joins_scrolls(donor, item))
         {

@@ -392,6 +392,10 @@ void combat_pack_survives_victory(const std::filesystem::path &folder)
           "Halving applies to the live combat pack");
     check(fight.change_pack(id, arrows, PackAction::join) && quantity() == 12,
           "Joining conserves combat ammunition");
+    check(fight.change_pack(id, arrows, PackAction::halve, 7) && quantity() == 7,
+          "A custom split retains the requested number of arrows in combat");
+    check(fight.change_pack(id, arrows, PackAction::join) && quantity() == 12,
+          "Joining the custom split restores all the arrows");
     check(fight.change_pack(id, arrows, PackAction::drop) && quantity() == 0,
           "Drop removes the entire stack during the fight");
     check(fight.sting_victory() && !party->in_combat() && quantity() == 0,

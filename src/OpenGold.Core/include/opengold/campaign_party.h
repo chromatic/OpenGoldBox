@@ -639,7 +639,7 @@ class CampaignParty
     [[nodiscard]] std::string pack_action_refusal(MemberId id, std::uint64_t item,
                                                   PackAction action) const;
     bool change_combat_pack(rules::CombatSession &combat, MemberId id, std::uint64_t item,
-                            PackAction action);
+                            PackAction action, std::optional<unsigned> retained = std::nullopt);
     void drop(MemberId id, std::uint64_t item);
     // Join matching unequipped stacks, up to 255 per stack. An equipped
     // stack or an item without a compatible partner cannot be joined.
@@ -648,6 +648,8 @@ class CampaignParty
     [[nodiscard]] bool joins_scrolls(MemberId id, std::uint64_t item) const;
     void join_scrolls(MemberId id, std::uint64_t item, const por::ItemTemplate &bundle_type);
     std::uint64_t halve_item(MemberId id, std::uint64_t item);
+    // Leave the requested quantity in the original entry and return the new entry's ID.
+    std::uint64_t split_item(MemberId id, std::uint64_t item, std::optional<unsigned> retained);
     [[nodiscard]] bool can_trade_item(MemberId donor, std::uint64_t item) const;
     [[nodiscard]] bool trade_loses_scribing(MemberId donor, std::uint64_t item) const;
     void trade_item(MemberId donor, std::uint64_t item, MemberId recipient);
@@ -1046,7 +1048,8 @@ class CampaignParty
     // no longer has slots for, forgotten as forget_spells_past_worn_slots
     // has it (a Ring of Wizardry taken off, sold, dropped or taken).
     void drop_member_item(PartyMember &holder, std::uint64_t item) const;
-    void change_member_pack(PartyMember &holder, std::uint64_t item, PackAction action) const;
+    void change_member_pack(PartyMember &holder, std::uint64_t item, PackAction action,
+                            std::optional<unsigned> retained = std::nullopt) const;
     void forget_spells_lost_with_gear(PartyMember &member,
                                       const std::vector<std::string> &gear_before) const;
     [[nodiscard]] bool under_bestowed_curse(const PartyMember &member) const;

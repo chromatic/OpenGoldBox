@@ -61,7 +61,8 @@ class CombatDemo
     [[nodiscard]] const std::vector<Image> &terrain_art() const;
 
     [[nodiscard]] const rules::CombatSession &combat() const;
-    bool change_pack(rules::EntityId member, std::uint64_t item, PackAction action);
+    bool change_pack(rules::EntityId member, std::uint64_t item, PackAction action,
+                     std::optional<unsigned> retained = std::nullopt);
     bool submit(const rules::Command &command);
     // The original's "Attack Ally", once the player says yes: the attacker's
     // own side loses every companion and every creature fighting beside it

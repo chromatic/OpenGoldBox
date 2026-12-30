@@ -52,7 +52,7 @@ class CombatView : public godot::Control
                                                     std::uint64_t item,
                                                     opengold::PackAction action) const;
     bool change_pack(opengold::rules::EntityId member, std::uint64_t item,
-                     opengold::PackAction action);
+                     opengold::PackAction action, std::optional<unsigned> retained);
     [[nodiscard]] std::vector<opengold::rules::Command>
     inventory_commands(opengold::rules::EntityId member) const;
     void use_inventory_command(const opengold::rules::Command &command);

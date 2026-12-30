@@ -3144,8 +3144,8 @@ void CampaignParty::drop_member_item(PartyMember &holder, std::uint64_t item) co
 
 namespace
 {
-std::uint64_t halve_stack(PartyMember &holder, std::uint64_t item, const rules::RulesModule &rules,
-                          GoldBoxGame game)
+std::uint64_t split_stack(PartyMember &holder, std::uint64_t item, const rules::RulesModule &rules,
+                          GoldBoxGame game, std::optional<unsigned> retained)
 {
     auto inventory = holder.character.inventory();
     const auto found = inventory.find(item);
@@ -3157,7 +3157,12 @@ std::uint64_t halve_stack(PartyMember &holder, std::uint64_t item, const rules::
         throw std::runtime_error("Cannot halve that item.");
     }
     const auto entry = found->get();
-    const auto half = entry.quantity / 2;
+    const auto keep = retained.value_or(entry.quantity - entry.quantity / 2);
+    if (keep == 0 || keep >= entry.quantity)
+    {
+        throw std::runtime_error("Cannot split that item.");
+    }
+    const auto split_quantity = entry.quantity - keep;
     if (!source->second.bundle_scrolls.empty())
     {
         auto &bundle = source->second;
@@ -3195,8 +3200,8 @@ std::uint64_t halve_stack(PartyMember &holder, std::uint64_t item, const rules::
             return result;
         };
         const auto children = std::span<const por::ScrollRecord>(bundle.bundle_scrolls);
-        auto detached = split(children.first(half));
-        auto retained = split(children.subspan(half));
+        auto detached = split(children.first(split_quantity));
+        auto kept = split(children.subspan(split_quantity));
         detached.stored.readied_raw = detached.stored.raw[52] = 0;
         const auto row = [&](const por::Equipment &record)
         {
@@ -3204,9 +3209,9 @@ std::uint64_t halve_stack(PartyMember &holder, std::uint64_t item, const rules::
             return NewItem{item_definition(rules, record, game), record.label(),
                            std::max<unsigned>(1, record.stored.stack_size), record.stored.type};
         };
-        inventory.replace(item, row(retained));
+        inventory.replace(item, row(kept));
         const auto added = inventory.add_after(item, row(detached));
-        bundle = std::move(retained);
+        bundle = std::move(kept);
         holder.item_sources.emplace(added, std::move(detached));
         holder.character.replace_inventory(std::move(inventory));
         return added;
@@ -3214,11 +3219,11 @@ std::uint64_t halve_stack(PartyMember &holder, std::uint64_t item, const rules::
     auto other = source->second;
     other.stored.readied_raw = 0;
     other.stored.raw[52] = 0;
-    const auto added =
-        inventory.add_after(item, {entry.definition_id, entry.name, half, entry.original_type});
+    const auto added = inventory.add_after(
+        item, {entry.definition_id, entry.name, split_quantity, entry.original_type});
     holder.item_sources.emplace(added, std::move(other));
-    set_stack_size(holder, inventory, item, entry.quantity - half);
-    set_stack_size(holder, inventory, added, half);
+    set_stack_size(holder, inventory, item, keep);
+    set_stack_size(holder, inventory, added, split_quantity);
     holder.character.replace_inventory(std::move(inventory));
     return added;
 }
@@ -3235,9 +3240,15 @@ void CampaignParty::drop(MemberId id, std::uint64_t item)
 
 std::uint64_t CampaignParty::halve_item(MemberId id, std::uint64_t item)
 {
+    return split_item(id, item, std::nullopt);
+}
+
+std::uint64_t CampaignParty::split_item(MemberId id, std::uint64_t item,
+                                        std::optional<unsigned> retained)
+{
     editable();
     auto holder = member(id);
-    const auto added = halve_stack(holder, item, *rules_, game());
+    const auto added = split_stack(holder, item, *rules_, game(), retained);
     edit(id) = std::move(holder);
     return added;
 }
@@ -3477,8 +3488,8 @@ void join_stacks(PartyMember &holder, std::uint64_t item, const rules::RulesModu
 
 } // namespace
 
-void CampaignParty::change_member_pack(PartyMember &holder, std::uint64_t item,
-                                       PackAction action) const
+void CampaignParty::change_member_pack(PartyMember &holder, std::uint64_t item, PackAction action,
+                                       std::optional<unsigned> retained) const
 {
     switch (action)
     {
@@ -3486,7 +3497,7 @@ void CampaignParty::change_member_pack(PartyMember &holder, std::uint64_t item,
         drop_member_item(holder, item);
         break;
     case PackAction::halve:
-        (void)halve_stack(holder, item, *rules_, game());
+        (void)split_stack(holder, item, *rules_, game(), retained);
         break;
     case PackAction::join:
     {
@@ -6608,7 +6619,8 @@ std::vector<rules::CarriedEquipment> carried_equipment(const PartyMember &m)
 } // namespace
 
 bool CampaignParty::change_combat_pack(rules::CombatSession &combat, MemberId id,
-                                       std::uint64_t item, PackAction action)
+                                       std::uint64_t item, PackAction action,
+                                       std::optional<unsigned> retained)
 {
     if (!combat_ || !rules_->plays_original_records() || !combat.can_change_pack(id) ||
         std::ranges::find(state_.slots, id) == state_.slots.end() || member(id).quick)
@@ -6617,7 +6629,7 @@ bool CampaignParty::change_combat_pack(rules::CombatSession &combat, MemberId id
     }
     auto &member = edit(id);
     auto holder = member;
-    change_member_pack(holder, item, action);
+    change_member_pack(holder, item, action, retained);
     if (!combat.replace_party_inventory(id, carried_equipment(holder)))
     {
         return false;

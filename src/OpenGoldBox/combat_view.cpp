@@ -2048,10 +2048,11 @@ String CombatView::pack_action_refusal(rules::EntityId member, std::uint64_t ite
     return refusal.empty() ? String() : i18n::text(refusal);
 }
 
-bool CombatView::change_pack(rules::EntityId member, std::uint64_t item, PackAction action)
+bool CombatView::change_pack(rules::EntityId member, std::uint64_t item, PackAction action,
+                             std::optional<unsigned> retained)
 {
     if (!pack_action_refusal(member, item, action).is_empty() ||
-        !demo_.change().change_pack(member, item, action))
+        !demo_.change().change_pack(member, item, action, retained))
     {
         return false;
     }

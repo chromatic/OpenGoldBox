@@ -441,6 +441,41 @@ void split_join_and_trade_native_items(GoldBoxGame game, por::RolfTourSession &w
               "Joining the returned half restores its selected native record");
         party.restore(before);
     }
+    {
+        const auto initial = party.checkpoint();
+        party.take_item(first, gear(5));
+        const auto bundle = party.member(first).character.inventory().items().back().id;
+        for (unsigned n = 1; n < 16; ++n)
+        {
+            party.take_item(first, gear(0));
+        }
+        const auto full = encode_campaign(party, nullptr, "full pack", game);
+        test::rejects(
+            [&]
+            {
+                (void)party.split_item(first, bundle, 4);
+            });
+        check(full == encode_campaign(party, nullptr, "full pack", game),
+              "A split refused for lack of a free record preserves every item");
+        party.drop(first, party.member(first).character.inventory().items().back().id);
+        const auto before = encode_campaign(party, nullptr, "invalid quantities", game);
+        for (const unsigned keep : {0, 5, 6})
+        {
+            test::rejects(
+                [&]
+                {
+                    (void)party.split_item(first, bundle, keep);
+                });
+        }
+        check(before == encode_campaign(party, nullptr, "invalid quantities", game),
+              "Zero, full and oversized quantities leave the bundle untouched");
+        const auto extra = party.split_item(first, bundle, 4);
+        const auto &inventory = party.member(first).character.inventory();
+        check(inventory.find(bundle)->get().quantity == 4 &&
+                  inventory.find(extra)->get().quantity == 1,
+              "Splitting uses the requested quantity and retains the original record");
+        party.restore(initial);
+    }
     party.take_item(first, gear(1));
     auto item = party.member(first).character.inventory().items().back().id;
     test::rejects(

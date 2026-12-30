@@ -81,19 +81,23 @@ func check_pack_actions(combat: Control) -> void:
         and not gear.get_node("Panel/%Sell").is_visible_in_tree()
         and not gear.get_node("Panel/%AutoEquipRow").is_visible_in_tree(),
         "Combat exposes no trade, commerce or auto-equip controls")
-    await press(PATH + "%Halve")
+    await press(PATH + "%Split")
+    var split: ConfirmationDialog = gear.get_node("Panel/%SplitConfirmation")
+    var slider: HSlider = gear.get_node("Panel/%SplitQuantity")
+    require(split.visible and slider.value == 12, "Combat uses the shared split dialog")
+    slider.value = 7
+    split.get_ok_button().pressed.emit()
+    await settle()
     arrows = arrow_stacks(items)
-    require(arrows.size() == 2 and arrows[0].id == first_id and arrows[0].quantity == 6
-        and arrows[0].readied and arrows[1].quantity == 6 and not arrows[1].readied,
-        "Halve preserves the readied stack and puts the other half in the pack")
-    await press(PATH + "%Join")
-    arrows = arrow_stacks(items)
-    require(arrows.size() == 1 and arrows[0].id == first_id and arrows[0].quantity == 12
-        and arrows[0].readied, "Join restores the readied stack without losing arrows")
-    await press(PATH + "%Halve")
-    arrows = arrow_stacks(items)
-    var loose_id: int = arrows[1].id
+    var readied := arrows.filter(func(row: Dictionary) -> bool: return row.id == first_id)
+    var loose := arrows.filter(func(row: Dictionary) -> bool: return row.id != first_id)
+    require(readied.size() == 1 and readied[0].readied and readied[0].quantity == 7 and
+        loose.size() == 1 and not loose[0].readied and loose[0].quantity == 5,
+        "The live combat pack retains seven readied arrows and five loose ones")
+    require(gear.get_node("Panel/%Join").disabled, "A readied stack cannot be joined in combat")
+    var loose_id: int = loose[0].id
     gear.select_inventory_id(loose_id)
+    require(gear.get_node("Panel/%Join").disabled, "Loose arrows cannot absorb the readied stack")
     await press(PATH + "%Drop")
     var confirmation: ConfirmationDialog = gear.get_node("Panel/%DropConfirmation")
     require(confirmation.visible and arrow_stacks(items).size() == 2,
@@ -107,7 +111,7 @@ func check_pack_actions(combat: Control) -> void:
     await settle()
     arrows = arrow_stacks(items)
     require(not confirmation.visible and arrows.size() == 1 and arrows[0].id == first_id
-        and arrows[0].quantity == 6 and arrows[0].readied,
+        and arrows[0].quantity == 7 and arrows[0].readied,
         "Confirm removes only the selected stack from the live pack")
     gear.close()
     await settle()
@@ -116,7 +120,7 @@ func check_pack_actions(combat: Control) -> void:
     await press("CampaignCombat/%Inventory")
     gear.select_inventory_id(first_id)
     var halve: Button = gear.get_node("Panel/%Halve")
-    require(halve.disabled and halve.tooltip_text.contains("Take control of the party"),
+    require(halve.disabled and gear.get_node("Panel/%Split").disabled and halve.tooltip_text.contains("Take control of the party"),
         "Quick leaves the inventory inspectable and explains why Halve is disabled")
     gear.close()
     await settle()

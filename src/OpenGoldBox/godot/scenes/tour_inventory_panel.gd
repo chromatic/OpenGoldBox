@@ -4,7 +4,8 @@ signal closed
 signal equipment_requested(item: int)
 signal combat_action_requested(member: int, item: int, command: int)
 signal strategy_chosen(index: int)
-signal pack_action_requested(member: int, item: int, action: int)
+signal pack_action_requested(member: int, item: int, action: int, retained: int)
+signal split_requested(item: int, retained: int)
 
 enum PackAction { DROP, HALVE, JOIN }
 
@@ -13,6 +14,8 @@ var _modal := false
 var _combat := false
 var _member := 0
 var _drop_candidate := 0
+var _split_candidate := 0
+var _split_total := 0
 var _pack_actions := false
 const INVENTORY_ROWS = preload("res://scenes/tour_inventory_rows.gd")
 @onready var _items: INVENTORY_ROWS = %Items
@@ -34,6 +37,10 @@ func _ready() -> void:
     %DropConfirmation.canceled.connect(func(): _drop_candidate = 0)
     %Halve.pressed.connect(_request_pack_action.bind(PackAction.HALVE))
     %Join.pressed.connect(_request_pack_action.bind(PackAction.JOIN))
+    %Split.pressed.connect(_request_split)
+    %SplitQuantity.value_changed.connect(_preview_split)
+    %SplitConfirmation.confirmed.connect(_confirm_split)
+    %SplitConfirmation.canceled.connect(func(): _split_candidate = 0)
     _items.item_selected.connect(func(_index: int): _update_action())
     _items.gui_input.connect(_inventory_click)
     theme_changed.connect(_fit_actions, CONNECT_DEFERRED)
@@ -70,6 +77,7 @@ func show_inventory(member: int, heading: String, entries: Array, strategy: Dict
     for control in [%Unequip, %Identify, %CastIdentify, %Sell, %UndoSale, %Trade]:
         control.hide()
     %OriginalActions.visible = manage_pack
+    %Split.visible = manage_pack
     %Drop.visible = manage_pack
     for control in [%Drop, %Halve, %Join]:
         control.set_meta("button_key", control.get_meta("key_hint"))
@@ -113,6 +121,8 @@ func reset_inventory() -> void:
     _member = 0
     _drop_candidate = 0
     %DropConfirmation.hide()
+    _split_candidate = 0
+    %SplitConfirmation.hide()
 
 
 func handle_accept() -> bool:
@@ -167,6 +177,8 @@ func _update_action() -> void:
             var reason: String = reasons.get(action, "")
             control.disabled = not reasons.has(action) or not reason.is_empty()
             control.tooltip_text = reason
+        %Split.disabled = %Halve.disabled
+        %Split.tooltip_text = %Halve.tooltip_text
 
 
 func _request_drop() -> void:
@@ -180,7 +192,7 @@ func _request_drop() -> void:
 
 func _confirm_drop() -> void:
     if _drop_candidate:
-        pack_action_requested.emit(_member, _drop_candidate, PackAction.DROP)
+        pack_action_requested.emit(_member, _drop_candidate, PackAction.DROP, 0)
         _drop_candidate = 0
 
 
@@ -188,7 +200,41 @@ func _request_pack_action(action: PackAction) -> void:
     if _pack_actions:
         var line: Dictionary = _items.selected_entry()
         if line.get("pack_actions", {}).get(action, null) == "":
-            pack_action_requested.emit(_member, line.id, action)
+            pack_action_requested.emit(_member, line.id, action, 0)
+
+
+func _request_split() -> void:
+    if %Split.disabled:
+        return
+    var line := _items.selected_entry()
+    _split_total = line.get("quantity", 0)
+    if _split_total < 2:
+        return
+    _split_candidate = line.id
+    %SplitName.text = line.name
+    var slider: HSlider = %SplitQuantity
+    slider.max_value = _split_total
+    slider.set_value_no_signal(_split_total)
+    _preview_split(_split_total)
+    %SplitConfirmation.popup_centered()
+    slider.grab_focus()
+
+
+func _preview_split(value: float) -> void:
+    var retained := int(value)
+    %NewBundle.text = tr("New bundle") + "\n" + str(_split_total - retained)
+    %OriginalBundle.text = tr("Original bundle") + "\n" + str(retained)
+    %SplitConfirmation.get_ok_button().disabled = retained <= 0 or retained >= _split_total
+
+
+func _confirm_split() -> void:
+    var retained := int(%SplitQuantity.value)
+    if _split_candidate and retained > 0 and retained < _split_total:
+        if _modal:
+            pack_action_requested.emit(_member, _split_candidate, PackAction.HALVE, retained)
+        else:
+            split_requested.emit(_split_candidate, retained)
+    _split_candidate = 0
 
 
 func _apply() -> void:

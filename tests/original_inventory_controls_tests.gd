@@ -193,7 +193,51 @@ func check_shop_trade(town: Node, rows: Node) -> void:
     require(items.item_count == 2 and items.get_item_metadata(joined).name == "Dart ×40",
         "One Join combines all ten bundles and keeps selection on Dart ×40")
     require(panel.get_node("%Join").disabled, "A lone dart bundle cannot be joined again")
+    await check_split(panel, items)
     await press(panel.get_node("%Close"))
+
+func check_split(panel: Control, items: ItemList) -> void:
+    var split: Button = panel.get_node("%Split")
+    require(panel.get_node("%Join").get_index() + 1 == split.get_index() and
+        split.get_index() + 1 == panel.get_node("%Trade").get_index(),
+        "Split sits between Join and Trade")
+    var dialog: ConfirmationDialog = panel.get_node("%SplitConfirmation")
+    var slider: HSlider = panel.get_node("%SplitQuantity")
+    var original: Label = panel.get_node("%OriginalBundle")
+    var added: Label = panel.get_node("%NewBundle")
+    var selected: Dictionary = items.selected_entry()
+    var inventory_bounds := panel.get_global_rect()
+    await press(split)
+    require(dialog.visible and slider.has_focus() and slider.value == 40 and
+        slider.value == slider.max_value and original.text.ends_with("\n40") and
+        added.text.ends_with("\n0") and dialog.get_ok_button().disabled,
+        "The modal starts at the full original bundle and a new bundle of zero")
+    require(added.get_global_rect().position.x < original.get_global_rect().position.x and
+        panel.get_global_rect().is_equal_approx(inventory_bounds),
+        "New and original counts are on the left and right, and inventory stays in place")
+    await press(dialog.get_cancel_button())
+    require(not dialog.visible and items.item_count == 2 and items.selected_entry().id == selected.id and
+        items.selected_entry().quantity == 40, "Cancel preserves the stack and its selection")
+    await press(split)
+    for step in range(13):
+        EXPLORATION_INPUT.tap(dialog, KEY_LEFT)
+    await settle()
+    require(slider.value == 27 and original.text.ends_with("\n27") and
+        added.text.ends_with("\n13") and not dialog.get_ok_button().disabled,
+        "Thirteen left steps preview twenty-seven in the original and thirteen in the new stack")
+    await press(dialog.get_ok_button())
+    require(items.item_count == 3 and items.selected_entry().id == selected.id and items.selected_entry().quantity == 27 and
+        range(items.item_count).any(func(row: int) -> bool:
+            return items.get_item_metadata(row).name == "Dart ×13"),
+        "Confirm creates exactly one new stack of thirteen and keeps twenty-seven in the selected stack")
+    for index in items.item_count:
+        if items.get_item_metadata(index).quantity == 1:
+            items.select(index)
+            items.item_selected.emit(index)
+            require(split.disabled, "A single item cannot split")
+            return
+    require(false, "The test player also carries a non-stackable item")
+
 
 func check_full_pack_layout(panel: Control, member: Button) -> void:
     member.emit_signal("inventory_requested")
@@ -279,7 +323,7 @@ func check_inventory_action_layout(panel: Control, member: Button) -> void:
         await settle()
         var close: Button = panel.get_node("%Close")
         var window := root.get_visible_rect()
-        for row in [["Halve", "Join", "Trade"], ["Close", "Equip", "Unequip", "Identify", "Sell", "UndoSale", "Drop"]]:
+        for row in [["Halve", "Join", "Split", "Trade"], ["Close", "Equip", "Unequip", "Identify", "Sell", "UndoSale", "Drop"]]:
             var previous := Rect2()
             for name in row:
                 var button: Button = panel.get_node("%" + name)

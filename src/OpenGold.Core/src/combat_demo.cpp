@@ -1182,10 +1182,11 @@ void CombatDemo::finish_combat()
     pump();
 }
 
-bool CombatDemo::change_pack(rules::EntityId member, std::uint64_t item, PackAction action)
+bool CombatDemo::change_pack(rules::EntityId member, std::uint64_t item, PackAction action,
+                             std::optional<unsigned> retained)
 {
     if (!impl_->combat_ || !impl_->campaign_combat_ ||
-        !impl_->campaign_->change_combat_pack(*impl_->combat_, member, item, action))
+        !impl_->campaign_->change_combat_pack(*impl_->combat_, member, item, action, retained))
     {
         return false;
     }

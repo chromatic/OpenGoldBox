@@ -299,10 +299,11 @@ void TownSheetDialog::refresh_combat_inventory(Window &inventory, const CombatVi
 }
 
 void TownSheetDialog::combat_pack_action(std::int64_t member, std::int64_t item,
-                                         std::int64_t action, bool from_record)
+                                         std::int64_t action, std::int64_t retained,
+                                         bool from_record)
 {
     auto *combat = Object::cast_to<CombatView>(get_parent()->get_node_or_null("CampaignCombat"));
-    if (!combat || member <= 0 || item <= 0 ||
+    if (!combat || member <= 0 || item <= 0 || retained < 0 || retained > 255 ||
         action < static_cast<int>(opengold::PackAction::drop) ||
         action > static_cast<int>(opengold::PackAction::join))
     {
@@ -315,8 +316,9 @@ void TownSheetDialog::combat_pack_action(std::int64_t member, std::int64_t item,
         return;
     }
     const auto id = static_cast<opengold::MemberId>(member);
+    const auto keep = retained ? std::optional<unsigned>(retained) : std::nullopt;
     combat->change_pack(id, static_cast<std::uint64_t>(item),
-                        static_cast<opengold::PackAction>(action));
+                        static_cast<opengold::PackAction>(action), keep);
     refresh_combat_inventory(inventory, *combat, id);
 }
 

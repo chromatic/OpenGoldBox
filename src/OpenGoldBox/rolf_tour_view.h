@@ -547,7 +547,8 @@ class RolfTourView : public godot::Control
     void inventory_input(const godot::Ref<godot::InputEvent> &event);
     void inventory_strategy_selected(std::int64_t index);
     void equip_item(bool equip, bool swap);
-    void change_stack(bool halve);
+    void change_stack(bool halve, std::int64_t candidate, std::int64_t retained);
+    void split_inventory_stack(std::int64_t candidate, std::int64_t retained);
     void open_trade_menu();
     void trade_popup_input(const godot::Ref<godot::InputEvent> &event);
     void trade_recipient_clicked(std::int64_t row, godot::Vector2 position, std::int64_t button);
