@@ -186,10 +186,46 @@ func check_archway() -> void:
             "A physical door still displays its door marker")
 
 
+func check_secret_door() -> void:
+    var wall_bit := 1 << (1 + 3)
+    var door_bit := 1 << (5 + 3)
+    var outside := Vector2i(1, 0)
+    var hidden_view: Image = town().tour_visuals()["wall_image"]
+    require(map_edges(outside, 3) == wall_bit, "The concealed west door shows a wall on the minimap")
+    INPUT.tap(root, KEY_UP)
+    await settle(20)
+    require(town().tour_visuals()["pose"] == outside and not town().get_node("%Choices").visible,
+            "A concealed door cannot be entered or selected for bashing")
+    await press("CampaignTown/%Look")
+    require(map_edges(outside, 3) == wall_bit and not passage().contains("You find a secret door")
+        and town().tour_visuals()["wall_image"].get_data() == hidden_view.get_data(),
+        "The failed search leaves the map and first-person wall unchanged")
+    await press("CampaignTown/%Look")
+    require((map_edges(outside, 3) & door_bit) != 0 and passage().contains("You find a secret door")
+        and town().tour_visuals()["wall_image"].get_data() != hidden_view.get_data(),
+        "A successful search reveals the door in both views")
+    var revealed: PackedByteArray = town().tour_visuals()["wall_image"].get_data()
+
+    const DISCOVERED := "Slums cache discovered"
+    await press("CampaignTown/%Menu")
+    await press("GameMenu/Menu/Save")
+    current_scene.get_node("SaveSlots/Name").text = DISCOVERED
+    await press("SaveSlots/Action")
+    change_scene_to_file("res://scenes/character_creation.tscn")
+    await settle()
+    await press("Party")
+    await load_fixture_slot(DISCOVERED)
+    await press("PartyPanel/ActionRow2/Explore")
+    require(town().tour_visuals()["pose"] == outside and (map_edges(outside, 3) & door_bit) != 0
+        and town().tour_visuals()["wall_image"].get_data() == revealed,
+        "Reloading preserves the discovered door and its art")
+
+
 func run_checks() -> void:
     root.gui_embed_subwindows = true
     TranslationServer.set_locale("en")
     await open_fixture(fixture, SAVE_NAME)
+    await check_secret_door()
     var display := root.get_node("DisplayLayout")
     var baseline := {}
     for percent in [100, 200]:

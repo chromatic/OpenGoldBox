@@ -11,6 +11,7 @@
 #include "opengold/character_creator.h"
 #include "opengold/coin_purse.h"
 #include "opengold/default_party.h"
+#include "opengold/dice.h"
 #include "opengold/directions.h"
 #include "opengold/ecl_party_host.h"
 #include "opengold/minimap_landmarks.h"
@@ -11251,7 +11252,47 @@ void write_slums_treasure_fixture(const std::filesystem::path &directory,
     check(party->carried_weight(full) < party->carrying_capacity(full) * 100 - 500 &&
               party->carried_weight(burdened) == party->carrying_capacity(burdened) * 100,
           "The fixture separates pack capacity from carrying weight");
+    // Every human rolls once on a failed Look. Choose a saved dice state
+    // with a failure followed by a success, so the UI exercises both results.
+    auto state = party->checkpoint();
+    const auto ready = std::ranges::count_if(state.slots,
+                                             [](MemberId id)
+                                             {
+                                                 return id != 0;
+                                             });
+    for (std::uint64_t seed = 1;; ++seed)
+    {
+        RandomState probe{seed};
+        unsigned finds[2]{};
+        for (auto &count : finds)
+        {
+            for (int member = 0; member < ready; ++member)
+            {
+                count += roll_die(probe, 6) == 1 ? 1u : 0u;
+            }
+        }
+        if (!finds[0] && finds[1])
+        {
+            state.random_state = RandomState{seed};
+            break;
+        }
+    }
+    party->restore(std::move(state));
     write_campaign_file(fixture, encode_campaign(*party, &town, assets));
+    const auto hides_the_door = [&]
+    {
+        return town.map().at(1, 0).doors[por::index(por::MapDirection::west)] == 0 &&
+               town.map().at(0, 0).doors[por::index(por::MapDirection::east)] == 0;
+    };
+    check(hides_the_door(), "The Slums cache starts concealed on both faces");
+    for (const bool found : {false, true})
+    {
+        check(route_explore(town, por::ExplorationCommand::look), "Search for the concealed cache");
+        settle_or_rollback(town);
+        check(town.snapshot().secret_door_found == found && hides_the_door() != found,
+              found ? "A successful search reveals the Slums cache"
+                    : "A failed search leaves the Slums cache concealed");
+    }
 
     for (unsigned step = 0; step < 100 && town.snapshot().phase != por::TourPhase::treasure; ++step)
     {

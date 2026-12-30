@@ -1174,7 +1174,7 @@ void TreasureService::save(Codec &codec, Treasure &treasure, GoldBoxGame game,
 
 template <class Codec, class Doors> void DoorHost::save(Codec &codec, Doors &doors)
 {
-    // The hidden entrances found or opened (SECRET-1), by their shop's id.
+    // The hidden entrances found or opened (SECRET-1), by their stable id.
     std::map<std::string, unsigned> entrances;
     if constexpr (!Codec::reading)
     {
