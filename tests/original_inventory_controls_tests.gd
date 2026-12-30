@@ -234,6 +234,7 @@ func check_shop_trade(town: Node, rows: Node) -> void:
     var shop_load := mage_summary.text
     await press(panel.get_node("%Close"))
     await press(town.get_node("%LeaveShop"))
+    await check_weapon_swap(panel, items, rows.get_node("Member0"))
     rows.get_node("Member1").inventory_requested.emit()
     await settle()
     require(mage_summary.text == shop_load, "Exploration and shop inventory agree for the same load")
@@ -368,6 +369,43 @@ func check_full_pack_layout(panel: Control, member: Button) -> void:
     await settle()
     await press(panel.get_node("%Close"))
 
+func gear_row(items: ItemList, name: String) -> int:
+    return items.get("_rows").find_custom(func(row: PackedStringArray) -> bool: return row[0].begins_with(name))
+
+func check_weapon_swap(panel: Control, items: ItemList, fighter: Button) -> void:
+    fighter.inventory_requested.emit()
+    await settle()
+    var gear := ["Long Sword", "Mace", "Long Bow", "Flail", "Shield"]
+    for name in gear:
+        require(gear_row(items, name) >= 0, "The fighter carries " + name)
+    for name in ["Long Sword", "Shield"]:
+        var row := gear_row(items, name)
+        items.select(row)
+        items.item_selected.emit(row)
+        await press(panel.get_node("%Equip"))
+    var rows: Array = items.get("_rows")
+    require(rows[gear_row(items, "Long Sword")][2] == "Equipped" and
+        rows[gear_row(items, "Shield")][2] == "Equipped", "The fighter starts with a sword and shield")
+    var count := items.item_count
+    for step in [["Mace", "Mace", true], ["Long Bow", "Long Bow", false],
+                 ["Flail", "Flail", false], ["Shield", "Flail", true],
+                 ["Long Bow", "Flail", true]]:
+        var picked := gear_row(items, step[0])
+        items.select(picked)
+        items.item_selected.emit(picked)
+        await press(panel.get_node("%Equip"))
+        rows = items.get("_rows")
+        require(items.item_count == count, "A weapon change keeps all gear in the pack")
+        for name in gear:
+            var worn: bool = name == step[1] or (name == "Shield" and step[2])
+            require(rows[gear_row(items, name)][2] == ("Equipped" if worn else "Not equipped"),
+                "Equip %s leaves %s and Shield %s equipped: %s" % [step[0], step[1], step[2], rows])
+        require(step[1] in fighter.get_node("Weapon").text and
+            (("Shield" in fighter.get_node("Armor").text) == step[2]), "The card agrees with the inventory")
+    require(panel.get_node("%Status").text.to_lower().contains("cursed"),
+        "A blocked weapon swap explains the curse while keeping the flail and shield")
+    await press(panel.get_node("%Close"))
+
 func check_armor_swap(panel: Control, items: ItemList, fighter: Button) -> void:
     fighter.emit_signal("inventory_requested")
     await settle()
@@ -399,8 +437,8 @@ func check_armor_swap(panel: Control, items: ItemList, fighter: Button) -> void:
         require(int(armor_class.text.trim_prefix("AC ")) == swap[2],
             "The fighter's Armor Class reflects the readied suit: " + armor_class.text)
         require_movement(summary, swap[3])
-    require(panel.get_node("%Status").text.contains("Already using another item there"),
-        "A blocked swap explains that the current suit still occupies the armor slot")
+    require(panel.get_node("%Status").text.to_lower().contains("cursed"),
+        "A blocked armor swap explains why the cursed plate must stay equipped")
     await check_inventory_action_layout(panel, fighter)
     await press(panel.get_node("%Close"))
 

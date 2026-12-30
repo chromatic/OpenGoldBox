@@ -838,31 +838,35 @@ void write_shop_trade_fixture(const std::filesystem::path &folder,
     sword.stored.value = 6;
     sword.stored.write_item_fields();
     party.take_item(donor, sword);
-    const auto take_armor =
+    const auto take_gear =
         [&](MemberId wearer, std::uint8_t type, const char *name, std::uint16_t weight, bool cursed)
     {
-        por::Equipment armor;
-        armor.stored.type = type;
-        armor.stored.stored_name = name;
-        armor.stored.weight = weight;
-        armor.stored.value = 26;
-        armor.stored.stack_size = 1;
-        armor.stored.cursed_raw = cursed ? 1 : 0;
-        armor.stored.write_item_fields();
-        armor.base = world.resources()->item_templates.at(type);
-        party.take_item(wearer, armor);
+        por::Equipment gear;
+        gear.stored.type = type;
+        gear.stored.stored_name = name;
+        gear.stored.weight = weight;
+        gear.stored.value = 26;
+        gear.stored.stack_size = 1;
+        gear.stored.cursed_raw = cursed ? 1 : 0;
+        gear.stored.write_item_fields();
+        gear.base = world.resources()->item_templates.at(type);
+        party.take_item(wearer, gear);
         return party.member(wearer).character.inventory().items().back().id;
     };
     const std::uint16_t chain_weight = 151;
-    const auto leather = take_armor(donor, 50, "Leather Armor", 100, false);
-    take_armor(donor, 55, "Chain Mail", chain_weight, false);
-    take_armor(donor, 58, "Plate Mail", 400, true);
+    const auto leather = take_gear(donor, 50, "Leather Armor", 100, false);
+    take_gear(donor, 55, "Chain Mail", chain_weight, false);
+    take_gear(donor, 58, "Plate Mail", 400, true);
     party.equip(donor, leather, rules::EquipmentOperation::equip);
+    take_gear(donor, 23, "Mace", 1, false);
+    take_gear(donor, 43, "Long Bow", 1, false);
+    take_gear(donor, 12, "Flail", 1, true);
+    take_gear(donor, 59, "Shield", 1, false);
     for (unsigned index = 0; index < 14; ++index)
     {
         party.take_item(full_pack, filler);
     }
-    const auto burdened_chain = take_armor(full_pack, 55, "Chain Mail", chain_weight, false);
+    const auto burdened_chain = take_gear(full_pack, 55, "Chain Mail", chain_weight, false);
     party.equip(full_pack, burdened_chain, rules::EquipmentOperation::equip);
     auto heavy = filler;
     heavy.stored.stored_name = "Heavy pack filler";

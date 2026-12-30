@@ -1896,10 +1896,14 @@ std::vector<std::uint64_t> CampaignParty::swapped_out(MemberId id, std::uint64_t
     for (const auto at :
          rules_->readied_in_the_way(m.character.sheet(), readied, chosen->get().definition_id))
     {
-        if (at >= m.equipped.size() ||
-            equipment_refusal(id, m.equipped[at], rules::EquipmentOperation::unequip))
+        if (at >= m.equipped.size())
         {
             return {};
+        }
+        if (const auto refusal =
+                equipment_refusal(id, m.equipped[at], rules::EquipmentOperation::unequip))
+        {
+            throw std::runtime_error(*refusal);
         }
         out.push_back(m.equipped[at]);
     }

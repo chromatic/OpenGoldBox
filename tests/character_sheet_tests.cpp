@@ -412,7 +412,7 @@ void the_inventory_and_its_refusals()
         }
         throw std::runtime_error("No such item on the sheet");
     };
-    check(english(line_of(spare).refusal) == "Already using another item there" &&
+    check(english(line_of(spare).refusal) == "It's cursed" &&
               english(line_of(stuck).refusal) == "It's cursed",
           "Beside a cursed sword another is refused: " + english(line_of(spare).refusal) + " / " +
               english(line_of(stuck).refusal));

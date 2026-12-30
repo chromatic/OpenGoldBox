@@ -2227,8 +2227,9 @@ void RolfTourView::equip_item(bool equip, bool swap)
         std::optional<opengold::rules::HazardAttackResult> burn;
         if (equip)
         {
+            using opengold::rules::EquipmentSlot;
             const auto slot = campaign_->rule_module().equipment_info(definition).slot;
-            const auto place = swap || slot == opengold::rules::EquipmentSlot::armor
+            const auto place = swap || slot == EquipmentSlot::armor || slot == EquipmentSlot::weapon
                                    ? opengold::TakenPlace::swap
                                    : opengold::TakenPlace::refuse;
             burn = campaign_->equip(id, item, opengold::rules::EquipmentOperation::equip, place);

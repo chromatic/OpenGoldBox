@@ -1498,10 +1498,9 @@ void characters_ready_original_gear()
                   party.unequip(warrior, stuck);
               }),
           "A cursed sword cannot be put away");
-    // Nor is it swapped out: the plain sword is refused as the original
-    // refuses a second weapon.
+    // Swapping to a new weapon gives the reason the existing one stays readied.
     const auto plain = carried(party, warrior, original_item(types, long_sword, 60));
-    check(refusal(warrior, plain) == "Already using another item there" &&
+    check(refusal(warrior, plain) == "It's cursed" &&
               throws(
                   [&]
                   {
@@ -1543,21 +1542,21 @@ void characters_ready_original_gear()
     party.equip(warrior, kept_sword, rules::EquipmentOperation::equip);
     party.equip(warrior, warrior_shield, rules::EquipmentOperation::equip);
     const auto warrior_big = carried(party, warrior, original_item(types, two_handed_sword, 150));
-    check(refused_swap(warrior, warrior_big, "Already using another item there"),
+    check(refused_swap(warrior, warrior_big, "It's cursed"),
           "A cursed sword is not put away for a two-handed one: " + refusal(warrior, warrior_big));
     // A cursed shield stays beside a plain sword.
     party.unequip(fighter, held);
     const auto kept_shield = carried(party, fighter, cursed(shield, 100));
     party.equip(fighter, kept_shield, rules::EquipmentOperation::equip);
     party.equip(fighter, sword, rules::EquipmentOperation::equip);
-    check(refused_swap(fighter, big, "Already using another item there"),
+    check(refused_swap(fighter, big, "It's cursed"),
           "A cursed shield is not put away for a two-handed sword: " + refusal(fighter, big));
     // A cursed two-handed sword stays when a shield is clicked.
     const auto wielder = member_with(party, creation, "fighter", "Wielder");
     const auto kept_big = carried(party, wielder, cursed(two_handed_sword, 150));
     party.equip(wielder, kept_big, rules::EquipmentOperation::equip);
     const auto wielder_shield = carried(party, wielder, original_item(types, shield, 100));
-    check(refused_swap(wielder, wielder_shield, "Your hands are full!"),
+    check(refused_swap(wielder, wielder_shield, "It's cursed"),
           "A cursed two-handed sword is not put away for a shield: " +
               refusal(wielder, wielder_shield));
 }
