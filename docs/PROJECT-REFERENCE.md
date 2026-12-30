@@ -2530,6 +2530,7 @@ to exit.
 | `src/OpenGoldBox/godot/locale/en.po` | English source wording |
 | `src/OpenGoldBox/godot/locale/es.po` | Spanish interface and rules messages |
 | `src/OpenGoldBox/godot/locale/fr.po` | French interface and rules messages |
+| `src/OpenGoldBox/godot/locale/en.mo`, `es.mo`, `fr.mo` | Built from the `.po` files by `tools/localization.py --binary` and ignored by git. The game loads these |
 | `src/OpenGoldBox/godot/locale/dynamic_sources.json` | Source messages supplied dynamically by native APIs |
 | `src/OpenGoldBox/godot/locale/campaign.{es,fr}.po` | Separate campaign translation overrides; initially empty |
 | `src/OpenGoldBox/localization.h` | Native presentation helpers |

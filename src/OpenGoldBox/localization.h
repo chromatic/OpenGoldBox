@@ -42,6 +42,9 @@ godot::String render(const std::vector<opengold::rules::Message> &messages);
 // render(), it groups no number, converts no unit and reads no context.
 godot::String with_arguments(const opengold::rules::Message &message);
 godot::String language();
+// Adds the .mo catalogs of res://locale to the translation server. Godot's own loader
+// seeks four times for each message, which costs about 64,000 system calls at every start.
+void load_catalogs();
 void initialize(const settings::Settings &settings);
 bool select_language(settings::Settings &settings, const godot::String &locale);
 // Translate scene-authored labels once, then let native renderers own text.
