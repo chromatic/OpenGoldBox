@@ -89,6 +89,12 @@ class PortraitCatalog
     // the original lacks; read from the game's files when first needed.
     [[nodiscard]] const opengold::por::CharacterArt &original_art();
 
+    // The longer side of a small copy, which is SIZE in tools/portrait_copies.gd.
+    static constexpr int small_copy_size = 600;
+    // The smaller copy of a portrait file, or nothing when the build has not
+    // made one for these contents (tools/portrait_copies.gd).
+    [[nodiscard]] static godot::String small_copy(const godot::String &file);
+
   private:
     // The new portrait's texture; null, and logged once, when it cannot load.
     [[nodiscard]] godot::Ref<godot::ImageTexture> new_texture(const std::string &filename);

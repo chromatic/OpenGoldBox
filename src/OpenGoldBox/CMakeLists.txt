@@ -244,6 +244,21 @@ if(OPENGOLD_BUILD_TESTS)
     # The catalogs must list every message the game shows, with current references.
     add_test(NAME opengold_localization_check
         COMMAND "${Python3_EXECUTABLE}" -B "${PROJECT_SOURCE_DIR}/tools/localization.py" --check)
+    # The portraits' small copies, which only a checkout with the new art can
+    # make. The stamp lies with them, so deleting the folder remakes them.
+    set(portrait_folder "${PROJECT_SOURCE_DIR}/asset-pack/portraits")
+    set(portrait_copy_folder "${game_project}/bin/portrait_copies")
+    set(portrait_copy_outputs)
+    if(IS_DIRECTORY "${portrait_folder}")
+        set(portrait_copy_outputs "${portrait_copy_folder}/.stamp")
+        file(GLOB portrait_originals CONFIGURE_DEPENDS "${portrait_folder}/*.png")
+        add_custom_command(OUTPUT "${portrait_copy_outputs}"
+            COMMAND "${OPENGOLDBOX_GODOT}" --headless --script "${PROJECT_SOURCE_DIR}/tools/portrait_copies.gd"
+                -- "${portrait_folder}" "${portrait_copy_folder}"
+            COMMAND "${CMAKE_COMMAND}" -E touch "${portrait_copy_outputs}"
+            DEPENDS "${PROJECT_SOURCE_DIR}/tools/portrait_copies.gd" ${portrait_originals} VERBATIM)
+    endif()
+    add_custom_target(opengoldbox_portrait_copies DEPENDS ${portrait_copy_outputs})
     # These checks use synthetic combat and first-run setup, without original
     # game files, export templates, or a packaged application.
     add_custom_target(opengoldbox_test_project
@@ -255,7 +270,7 @@ if(OPENGOLD_BUILD_TESTS)
         COMMAND "${CMAKE_COMMAND}" -E copy_directory "${PROJECT_SOURCE_DIR}/data/default_parties" "${game_project}/data/default_parties"
         ${wall_art_project_commands}
         COMMAND "${OPENGOLDBOX_GODOT}" --headless --editor --path "${game_project}" --import --quit
-        DEPENDS opengoldbox_game opengoldbox_assets VERBATIM)
+        DEPENDS opengoldbox_game opengoldbox_assets opengoldbox_portrait_copies VERBATIM)
     add_test(NAME opengold_godot_prepare COMMAND "${CMAKE_COMMAND}" --build "${CMAKE_BINARY_DIR}"
         --target opengoldbox_test_project --config $<CONFIG>)
     set_tests_properties(opengold_godot_prepare PROPERTIES FIXTURES_SETUP godot_project TIMEOUT 600 LABELS godot)

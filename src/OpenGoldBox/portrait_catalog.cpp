@@ -7,9 +7,11 @@
 #include "godot_images.h"
 #include "godot_path.h"
 #include "unloadable_art.h"
+#include <godot_cpp/classes/dir_access.hpp>
 #include <godot_cpp/classes/file_access.hpp>
 #include <godot_cpp/classes/image.hpp>
 #include <godot_cpp/classes/json.hpp>
+#include <godot_cpp/classes/project_settings.hpp>
 #include <godot_cpp/classes/resource_loader.hpp>
 #include <godot_cpp/classes/texture2d.hpp>
 #include <godot_cpp/variant/packed_string_array.hpp>
@@ -228,6 +230,21 @@ Ref<ImageTexture> PortraitCatalog::texture(const opengold::por::CharacterAppeara
                                         : original(appearance);
 }
 
+String PortraitCatalog::small_copy(const String &file)
+{
+    const auto folder =
+        ProjectSettings::get_singleton()->globalize_path("res://bin/portrait_copies");
+
+    // A game without copies must not pay for reading each original's hash.
+    if (!DirAccess::dir_exists_absolute(folder))
+    {
+        return String();
+    }
+
+    const auto copy = folder.path_join(FileAccess::get_md5(file) + ".jpg");
+    return FileAccess::file_exists(copy) ? copy : String();
+}
+
 Ref<ImageTexture> PortraitCatalog::new_texture(const std::string &filename)
 {
     if (auto texture = kept(filename); texture.is_valid())
@@ -244,7 +261,21 @@ Ref<ImageTexture> PortraitCatalog::new_texture(const std::string &filename)
         auto &paths = found->second;
         for (auto it = paths.begin(); it != paths.end(); ++it)
         {
-            const auto image = Image::load_from_file(*it);
+            // Screens show a portrait far smaller than its file, and the
+            // small copy decodes many times faster. The zoom reads the original.
+            const auto copy = small_copy(*it);
+            Ref<Image> image;
+
+            if (!copy.is_empty())
+            {
+                image = Image::load_from_file(copy);
+            }
+
+            if (image.is_null())
+            {
+                image = Image::load_from_file(*it);
+            }
+
             if (image.is_null())
             {
                 log_unloadable_art("Cannot load portrait " + std::string(it->utf8().get_data()));

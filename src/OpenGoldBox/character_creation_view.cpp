@@ -2346,9 +2346,26 @@ void CharacterCreationView::check_run()
             portrait_selected(0);
         }
         const auto &p = portraits_->entries()[check_head_];
-        if (creator_->appearance().portrait != p.filename || images_[0]->get_width() != 1254)
+        const auto file = portraits_->file_path(p.filename);
+        constexpr int full_width = 1254;
+        // The test project's build has made a copy of every portrait.
+        if (creator_->appearance().portrait != p.filename ||
+            images_[0]->get_width() != PortraitCatalog::small_copy_size)
         {
-            throw std::runtime_error("Portrait navigation or full-resolution texture failed");
+            throw std::runtime_error("Portrait navigation or its picture failed");
+        }
+
+        if (check_head_ == 0)
+        {
+            auto &zoom = required_node<Control>(*this, "PortraitZoom");
+            zoom.call("open", file, String());
+            const Ref<Texture2D> shown =
+                required_node<TextureRect>(*this, "PortraitZoom/Image").get_texture();
+            if (shown.is_null() || shown->get_width() != full_width)
+            {
+                throw std::runtime_error("The portrait zoom must show the full-size file");
+            }
+            zoom.hide();
         }
         ++check_head_;
         portrait_part(1);
