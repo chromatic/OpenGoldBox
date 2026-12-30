@@ -166,6 +166,41 @@ class WhichCommitsAreReviewed(unittest.TestCase):
         self.assertEqual(self.run_review(), "#7 passed")
 
 
+class Dependencies(unittest.TestCase):
+    ROOT = Path(__file__).resolve().parents[1]
+
+    def commit(self, declaration):
+        dependency = nightly_review.Dependency("zstd", "CMakeLists.txt", "zstd", "")
+        with tempfile.TemporaryDirectory() as source:
+            (Path(source) / "CMakeLists.txt").write_text(declaration)
+            return nightly_review.dependency_commit(dependency, Path(source))
+
+    def test_each_library_gets_its_own_pinned_commit(self):
+        other = f"FetchContent_Declare(other GIT_TAG {'c' * 40})\n"
+        self.assertEqual(self.commit(f"{other}FetchContent_Declare(zstd\n GIT_TAG {SHA})"), SHA)
+
+    def test_a_library_the_pull_request_does_not_use_is_skipped(self):
+        self.assertIsNone(self.commit(f"FetchContent_Declare(other GIT_TAG {SHA})"))
+
+    def test_a_tag_that_can_move_is_refused(self):
+        with self.assertRaisesRegex(RuntimeError, "zstd tag is not a commit hash"):
+            self.commit(f"FetchContent_Declare(zstd GIT_TAG v1.5.7)\n# GIT_TAG {SHA}")
+
+    def test_every_library_the_game_fetches_reaches_the_container(self):
+        script = (self.ROOT / "tools/nightly_review/build_and_test.sh").read_text()
+        for cmake_file in ("CMakeLists.txt", "src/OpenGoldBox/CMakeLists.txt"):
+            declared = nightly_review.re.findall(r"FetchContent_Declare\(\s*(\w+)",
+                                                 (self.ROOT / cmake_file).read_text())
+            known = {library.cmake_name: library for library in nightly_review.DEPENDENCIES
+                     if library.cmake_file == cmake_file}
+            for name in declared:
+                with self.subTest(name=name):
+                    self.assertIn(name, known)
+                    self.assertTrue(nightly_review.dependency_commit(known[name], self.ROOT))
+                    self.assertIn(f"-DFETCHCONTENT_SOURCE_DIR_{name.upper()}="
+                                  f"/work/deps/{known[name].folder}", script)
+
+
 class Suite(unittest.TestCase):
     def test_rules_changes_run_the_playthroughs_and_others_do_not(self):
         self.assertTrue(nightly_review.needs_playthroughs(["src/OpenGold.Core/src/x.cpp"]))

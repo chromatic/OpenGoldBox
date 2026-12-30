@@ -48,9 +48,9 @@ checks and Python tools. Only step 2 does that, and only in the container:
 
 - no network (`--network=none`), all capabilities dropped, no new privileges,
   a read-only root, rootless Podman, and limits on memory, CPUs and processes;
-- it sees only the pull request's files, a copy of godot-cpp, and, read-only,
-  Godot, its export templates and the game files the tests need. No home
-  folder, SSH key, `gh` token or Claude login is inside.
+- it sees only the pull request's files, copies of godot-cpp and Zstandard, and,
+  read-only, Godot, its export templates and the game files the tests need. No
+  home folder, SSH key, `gh` token or Claude login is inside.
 
 Everything that holds a credential runs on the host and never runs the pull
 request's code. The host script runs from the main checkout, so a pull request
@@ -60,8 +60,10 @@ write text, so instructions hidden in a pull request can't make it act. The
 pull request's text is fenced with a random tag as data. A comment can still be
 wrong; the container, not the review, is what keeps the machine safe.
 
-godot-cpp is fetched by the host from its official repository, at the commit the
-pull request's `src/OpenGoldBox/CMakeLists.txt` names, and copied in.
+The libraries CMake would download, godot-cpp and Zstandard, are fetched by the
+host from their official repositories, at the commits the pull request's CMake
+files name, and copied in. A new `FetchContent_Declare` needs an entry in
+`DEPENDENCIES` in `nightly_review.py` and a line in `build_and_test.sh`.
 
 ## Setting it up
 

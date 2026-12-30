@@ -33,7 +33,6 @@ else:
     import fcntl
 
 REPOSITORY = "stdarg/OpenGoldBox"
-GODOT_CPP_URL = "https://github.com/godotengine/godot-cpp.git"
 IMAGE = "opengold-nightly-build"
 
 # This script runs from the main checkout, so a pull request cannot change its
@@ -58,6 +57,24 @@ FAILED_REVIEW_RETRY_SECONDS = 24 * 60 * 60
 DIFF_LIMIT_CHARACTERS = 300_000
 COMMENT_LIMIT_CHARACTERS = 60_000
 MARKER = "<!-- opengold-nightly-review sha={sha} -->"
+
+
+@dataclass(frozen=True)
+class Dependency:
+    """A library the build fetches with CMake's FetchContent."""
+    cmake_name: str
+    cmake_file: str  # where it is declared
+    folder: str  # its folder in the container's /work/deps, and in the cache
+    url: str  # its official repository, whatever the pull request names
+
+
+# To add one, also give build_and_test.sh its FETCHCONTENT_SOURCE_DIR and
+# rebuild the image.
+DEPENDENCIES = (
+    Dependency("godot_cpp", "src/OpenGoldBox/CMakeLists.txt", "godot-cpp",
+               "https://github.com/godotengine/godot-cpp.git"),
+    Dependency("zstd", "CMakeLists.txt", "zstd", "https://github.com/facebook/zstd.git"),
+)
 
 
 @dataclass
@@ -242,23 +259,27 @@ def code_review(diff, build):
     return ask_claude(CODE_REVIEW_INSTRUCTIONS.format(rules=project_rules()), material)
 
 
-def godot_cpp_tag(source):
-    text = (source / "src/OpenGoldBox/CMakeLists.txt").read_text()
-    match = re.search(r"GIT_TAG\s+([0-9a-f]{40})\b", text)
-    if not match:
-        raise RuntimeError("the pull request's godot-cpp tag is not a commit hash")
-    return match.group(1)
+def dependency_commit(dependency, source):
+    """The commit the pull request pins the dependency to; None if it does not use it."""
+    text = (source / dependency.cmake_file).read_text()
+    declaration = re.search(rf"FetchContent_Declare\(\s*{dependency.cmake_name}\b[^)]*", text)
+    if not declaration:
+        return None
+    commit = re.search(r"GIT_TAG\s+([0-9a-f]{40})\b", declaration.group())
+    if not commit:
+        raise RuntimeError(f"the pull request's {dependency.folder} tag is not a commit hash")
+    return commit.group(1)
 
 
-def godot_cpp_copy(tag):
-    """The official godot-cpp at `tag`, fetched by the host (the container has no network)."""
-    cached = CACHE / "godot-cpp" / tag
+def dependency_source(dependency, commit):
+    """The official source at `commit`, fetched by the host (the container has no network)."""
+    cached = CACHE / dependency.folder / commit
     if not cached.exists():
         partial = cached.with_suffix(".partial")
         shutil.rmtree(partial, ignore_errors=True)
         run(["git", "init", "--quiet", str(partial)])
         run(["git", "-C", str(partial), "fetch", "--quiet", "--depth", "1",
-             GODOT_CPP_URL, tag])
+             dependency.url, commit])
         run(["git", "-C", str(partial), "checkout", "--quiet", "FETCH_HEAD"])
         partial.rename(cached)
     return cached
@@ -278,8 +299,11 @@ def prepare_work_folder(pr, sha):
     subprocess.run(["tar", "-x", "-C", str(source)], stdin=archive.stdout, check=True)
     if archive.wait() != 0:
         raise RuntimeError(f"git archive {sha} failed")
-    shutil.copytree(godot_cpp_copy(godot_cpp_tag(source)), work / "deps/godot-cpp",
-                    ignore=shutil.ignore_patterns(".git"))
+    for dependency in DEPENDENCIES:
+        if commit := dependency_commit(dependency, source):
+            shutil.copytree(dependency_source(dependency, commit),
+                            work / "deps" / dependency.folder,
+                            ignore=shutil.ignore_patterns(".git"))
     return work
 
 
