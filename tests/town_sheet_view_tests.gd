@@ -1,5 +1,7 @@
 extends "save_fixture.gd"
 
+const SAVE_COMPLETION := preload("save_completion.gd")
+
 # A party member's character sheet under the original rules (issue 862), on
 # the exploration screen as a player opens it: opengold_character_sheet_tests
 # writes a party led by the issue's illustrated Pool of Radiance character,
@@ -544,8 +546,9 @@ func check_combat_icon() -> void:
 	var quick := ProjectSettings.globalize_path("user://saves/" + "Quick save".to_utf8_buffer().hex_encode() + ".ogs")
 	originals[quick] = FileAccess.get_file_as_bytes(quick) if FileAccess.file_exists(quick) else null
 	require(not save.disabled, "Rolf's introduction must release exploration before saving")
+	var before := FileAccess.get_file_as_bytes(quick) if FileAccess.file_exists(quick) else PackedByteArray()
 	await press("GameMenu/Menu/QuickSave")
-	require(FileAccess.file_exists(quick), "The edited party can be saved: "
+	require(await SAVE_COMPLETION.wait_for_write(self, quick, before), "The edited party can be saved: "
 		+ town.get_node("%Movement").text)
 	if not current_scene.get_node("GameMenu").visible:
 		await press("CampaignTown/%Menu")

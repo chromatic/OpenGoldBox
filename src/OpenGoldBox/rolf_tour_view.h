@@ -31,6 +31,11 @@ namespace opengold::ua
 class UaSession;
 } // namespace opengold::ua
 
+namespace opengold
+{
+struct CampaignDialogue;
+} // namespace opengold
+
 class RolfTourView : public godot::Control
 {
     GDCLASS(RolfTourView, godot::Control)
@@ -45,10 +50,9 @@ class RolfTourView : public godot::Control
     void _process(double delta) override;
     void _input(const godot::Ref<godot::InputEvent> &event) override;
 
-    void track_dialogue_save(std::filesystem::path path);
-    void persist_dialogue_history() const;
+    [[nodiscard]] godot::String current_dialogue_passage() const;
     [[nodiscard]] godot::String dialogue_history() const;
-    void restore_dialogue_history(const godot::String &transcript);
+    void restore_dialogue_history(const opengold::CampaignDialogue &dialogue);
 
     enum class Entry
     {
@@ -330,7 +334,6 @@ class RolfTourView : public godot::Control
     // The rest checks' command-line flags, read once.
     bool rest_check_{}, mastery_rest_check_{};
     bool town_check_{}, embedded_party_{};
-    std::filesystem::path dialogue_save_;
     Entry entry_{Entry::new_campaign};
     unsigned shop_check_stage_{};
     // At a treasure: Leave was pressed once with items still in the pile; the

@@ -1,5 +1,7 @@
 extends "weapon_set_tests.gd"
 
+const SAVE_COMPLETION := preload("save_completion.gd")
+
 const BEFORE = "Before taking loot"
 const AFTER = "After taking loot"
 const MIXED = "Mixed loot fixture"
@@ -27,7 +29,7 @@ func save_at_loot(label: String) -> void:
     require(dialog.visible, "The normal Save game action opens at the loot pile")
     dialog.get_node("Name").text = label
     await press("SaveSlots/Action")
-    require(FileAccess.file_exists(slot_path(label)), "Loot save was written: " + label)
+    require(await SAVE_COMPLETION.wait_for_write(self, slot_path(label)), "Loot save was written: " + label)
 
 func check_load_from_loot(before: Array[String], after: Array[String]) -> void:
     await press("CampaignTown/%Menu")
@@ -545,7 +547,7 @@ func run_checks() -> void:
     var saved_names := loot_names(loot)
     EXPLORATION_INPUT.tap(root, KEY_F5)
     await settle()
-    require(FileAccess.get_file_as_bytes(quick_path) != prior_quick, "F5 saves the open post-battle pile")
+    require(await SAVE_COMPLETION.wait_for_write(self, quick_path, prior_quick), "F5 saves the open post-battle pile")
     var total: int = loot.call("item_count")
     await press("CampaignTown/%LeaveShop")
     require(leave.is_visible_in_tree() and leave.text == "Leave it behind", "Finish Looting warns about remaining items")

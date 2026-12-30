@@ -2,7 +2,7 @@
 # check that a package holds only what a player should get.
 
 # Writes THIRD-PARTY-NOTICES.txt to OUTPUT, ending with EXTRA_NOTICES. Uses
-# GODOT, NOTICES_SCRIPT and GODOT_CPP_LICENSE from the calling script.
+# GODOT, NOTICES_SCRIPT, GODOT_CPP_LICENSE and ZSTD_LICENSE from the calling script.
 function(write_third_party_notices output extra_notices)
     set(engine_file "${output}.engine")
     execute_process(
@@ -14,6 +14,7 @@ function(write_third_party_notices output extra_notices)
     file(READ "${engine_file}" engine_notices)
     file(REMOVE "${engine_file}")
     file(READ "${GODOT_CPP_LICENSE}" godot_cpp_license)
+    file(READ "${ZSTD_LICENSE}" zstd_license)
     file(READ "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../../data/rules/srd-5.2.1/FRENCH-TERMINOLOGY.txt" french_terminology)
     file(READ "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/godot/fonts/LICENSE.DejaVu.txt" font_license)
     file(WRITE "${output}"
@@ -50,6 +51,8 @@ function(write_third_party_notices output extra_notices)
         "approach described by David Pisinger in An Exact Algorithm for Large Multiple\n"
         "Knapsack Problems (1999), https://doi.org/10.1016/S0377-2217(98)00120-9.\n"
         "OpenGoldBox uses its own implementation and a fractional pooled-capacity bound.\n\n"
+        "================================================================================\n"
+        "Zstandard\n\n${zstd_license}\n\n"
         "================================================================================\n"
         "DejaVu fonts\n\n"
         "${font_license}\n"

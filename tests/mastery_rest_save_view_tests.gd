@@ -34,6 +34,7 @@ func run_checks() -> void:
         await press("CampaignTown/RestTraining/Save")
         saves.get_node("Name").text = SLOT
         await press("SaveSlots/Action"); await press("SaveSlots/Action")
+        require(await SAVE_COMPLETION.wait_for_write(self, slot, before), "The campaign save completes")
         require(not saves.visible and mastery.visible, "Saving returns to pending mastery")
         require(not original.button_pressed and replacement.button_pressed, "Saving retains local edits without applying them")
         # Discard this local dialog before reloading its saved entitlement.

@@ -12,10 +12,12 @@
 #include <charconv>
 #include <iomanip>
 #include <limits>
+#include <memory>
 #include <set>
 #include <sstream>
 #include <system_error>
 #include <utility>
+#include <zstd.h>
 
 namespace opengold
 {
@@ -23,6 +25,10 @@ namespace
 {
 constexpr std::size_t limit = 16 * 1024 * 1024;
 constexpr std::string_view campaign_magic = "OPENGOLD-CAMPAIGN ";
+constexpr unsigned dialogue_version = 70;
+constexpr std::string_view dialogue_marker = "DIALOGUE ";
+constexpr std::size_t campaign_file_limit =
+    limit + 2 * ZSTD_COMPRESSBOUND(campaign_dialogue_limit) + 128;
 
 // v59 and v60 share the outer campaign and vault field layout. v60 adds a
 // Buck Rogers effect list to the opaque draft and vital-state records.
@@ -31,6 +37,10 @@ std::optional<unsigned> readable_version(std::string_view header)
     if (header == std::to_string(save_version))
     {
         return save_version;
+    }
+    if (header == "69")
+    {
+        return 69;
     }
     if (header == "68")
     {
@@ -1722,7 +1732,12 @@ std::string campaign_save_schema(const CampaignParty &party, const por::RolfTour
     out.describing = true;
     write_campaign(out, party, &town, {}, GoldBoxGame::pool_of_radiance, nullptr);
     return std::string(campaign_magic) + std::to_string(save_version) +
-           "\nuint64 checksum of what follows\n" + out.schema;
+           "\nuint64 checksum of campaign state\n"
+           "if dialogue is present: DIALOGUE uint32 state byte length\n" +
+           out.schema +
+           "if dialogue is present:\n"
+           "  uint32 history UTF-8 byte length, followed by one Zstandard frame\n"
+           "  uint32 passage UTF-8 byte length, followed by one Zstandard frame\n";
 }
 
 std::optional<std::string> refused_save_version(std::string_view message)
@@ -1752,11 +1767,80 @@ struct CheckedSave
 {
     std::string_view body;
     unsigned version{};
+    std::string_view dialogue;
 };
+
+std::optional<std::size_t> read_size_line(std::string_view &bytes, std::size_t maximum)
+{
+    const auto end = bytes.find('\n');
+    if (end == bytes.npos)
+    {
+        return std::nullopt;
+    }
+    std::size_t value{};
+    const auto *last = bytes.data() + end;
+    const auto [stop, error] = std::from_chars(bytes.data(), last, value);
+    if (error != std::errc{} || stop != last || value > maximum)
+    {
+        return std::nullopt;
+    }
+    bytes.remove_prefix(end + 1);
+    return value;
+}
+
+void append_dialogue_frame(std::string &bytes, ZSTD_CCtx &context, std::string_view text)
+{
+    require(text.size() <= campaign_dialogue_limit, "Campaign dialogue too large");
+    bytes += std::to_string(text.size()) + '\n';
+    const auto start = bytes.size();
+    bytes.resize(start + ZSTD_compressBound(text.size()));
+    const auto written = ZSTD_compress2(&context, bytes.data() + start, bytes.size() - start,
+                                        text.data(), text.size());
+    require(!ZSTD_isError(written), "Cannot compress campaign dialogue");
+    bytes.resize(start + written);
+}
+
+std::optional<std::string> read_dialogue_frame(std::string_view &bytes)
+{
+    const auto length = read_size_line(bytes, campaign_dialogue_limit);
+    if (!length || ZSTD_getFrameContentSize(bytes.data(), bytes.size()) != *length)
+    {
+        return std::nullopt;
+    }
+    const auto frame = ZSTD_findFrameCompressedSize(bytes.data(), bytes.size());
+    if (ZSTD_isError(frame) || frame > bytes.size())
+    {
+        return std::nullopt;
+    }
+    std::string text(*length, '\0');
+    if (ZSTD_decompress(text.data(), text.size(), bytes.data(), frame) != *length)
+    {
+        return std::nullopt;
+    }
+    bytes.remove_prefix(frame);
+    return text;
+}
+
+std::optional<CampaignDialogue> read_dialogue(std::string_view bytes)
+{
+    if (bytes.empty())
+    {
+        return std::nullopt;
+    }
+    auto history = read_dialogue_frame(bytes);
+    auto passage = read_dialogue_frame(bytes);
+    if (!history || !passage || !bytes.empty())
+    {
+        log_diagnostic(LogPriority::warning, "save", "Invalid campaign dialogue history");
+        return std::nullopt;
+    }
+    return CampaignDialogue{std::move(*history), std::move(*passage)};
+}
 
 CheckedSave checked_save(std::string_view bytes, std::string_view magic = campaign_magic)
 {
-    require(bytes.size() <= limit, "Campaign save too large");
+    const bool campaign = magic == campaign_magic;
+    require(bytes.size() <= (campaign ? campaign_file_limit : limit), "Campaign save too large");
     const auto header_end = bytes.find('\n');
     require(bytes.starts_with(magic) && header_end != bytes.npos,
             "Unsupported campaign save version");
@@ -1771,10 +1855,20 @@ CheckedSave checked_save(std::string_view bytes, std::string_view magic = campai
     }
     const auto end = bytes.find('\n', header_end + 1);
     require(end != bytes.npos, "Truncated campaign save");
-    const auto body = bytes.substr(end + 1);
+    auto body = bytes.substr(end + 1);
+    std::string_view dialogue;
+    if (campaign && *supported >= dialogue_version && body.starts_with(dialogue_marker))
+    {
+        body.remove_prefix(dialogue_marker.size());
+        const auto state_size = read_size_line(body, limit);
+        require(state_size && *state_size <= body.size(), "Invalid campaign state length");
+        dialogue = body.substr(*state_size);
+        body = body.substr(0, *state_size);
+    }
+    require(body.size() <= limit, "Campaign save too large");
     require(bytes.substr(header_end + 1, end - header_end - 1) == std::to_string(fingerprint(body)),
             "Campaign save checksum mismatch");
-    return {body, *supported};
+    return {body, *supported, dialogue};
 }
 
 // Version 59 stored one active Original Friends spell on the entire party.
@@ -1999,6 +2093,30 @@ void validate_saved_member(PartyMember &member, const rules::RulesModule &module
 }
 } // namespace
 
+std::string append_campaign_dialogue(std::string bytes, const CampaignDialogue &dialogue)
+{
+    if (dialogue.history.empty() && dialogue.passage.empty())
+    {
+        return bytes;
+    }
+    const auto checked = checked_save(bytes);
+    const auto size = checked.body.size();
+    const auto offset = static_cast<std::size_t>(checked.body.data() - bytes.data());
+    require(checked.version == save_version && offset + size == bytes.size(),
+            "Expected campaign state without dialogue history");
+    const std::unique_ptr<ZSTD_CCtx, decltype(&ZSTD_freeCCtx)> context(ZSTD_createCCtx(),
+                                                                       ZSTD_freeCCtx);
+    require(context != nullptr, "Cannot initialize dialogue compression");
+    const auto level = ZSTD_CCtx_setParameter(context.get(), ZSTD_c_compressionLevel, 22);
+    const auto checksum = ZSTD_CCtx_setParameter(context.get(), ZSTD_c_checksumFlag, 1);
+    require(!ZSTD_isError(level) && !ZSTD_isError(checksum),
+            "Cannot configure dialogue compression");
+    bytes.insert(offset, std::string(dialogue_marker) + std::to_string(size) + '\n');
+    append_dialogue_frame(bytes, *context, dialogue.history);
+    append_dialogue_frame(bytes, *context, dialogue.passage);
+    return bytes;
+}
+
 SavedCampaign decode_campaign(std::string_view bytes, const rules::CharacterRules &creation,
                               const rules::RulesModule &module, std::string_view assets,
                               const por::RolfTourSession *town_template)
@@ -2099,6 +2217,7 @@ SavedCampaign decode_campaign(std::string_view bytes, const rules::CharacterRule
     CampaignParty::validate_rest_choices(result.party, module);
     in.stream >> std::ws;
     require(in.stream.eof(), "Trailing campaign save data");
+    result.dialogue = read_dialogue(checked.dialogue);
     return result;
 }
 
@@ -2140,7 +2259,7 @@ void reseed_after_load(SavedCampaign &saved, Difficulty difficulty, std::uint64_
 
 std::string read_campaign_file(const std::filesystem::path &path)
 {
-    return read_save_file(path, limit);
+    return read_save_file(path, campaign_file_limit);
 }
 
 std::string campaign_asset_identity(const std::filesystem::path &directory)
@@ -2224,7 +2343,7 @@ std::string campaign_asset_identity(const std::filesystem::path &directory)
 
 void write_campaign_file(const std::filesystem::path &path, std::string_view bytes)
 {
-    write_save_file(path, bytes, limit);
+    write_save_file(path, bytes, campaign_file_limit);
 }
 
 std::string encode_pooled_character(const CampaignParty &party, MemberId id, const Purse &money,

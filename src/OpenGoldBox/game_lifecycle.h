@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include "application_settings.h"
+#include "campaign_save_worker.h"
 #include "game_log.h"
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/classes/input_event.hpp>
@@ -29,6 +30,10 @@ class GameLifecycle : public godot::Node
     static std::int64_t dialogue_history_limit_bytes();
     void _ready() override;
     void _exit_tree() override;
+    void _process(double delta) override;
+    void queue_campaign_save(presentation::CampaignSaveJob job);
+    [[nodiscard]] bool campaign_save_pending(const std::filesystem::path &path) const;
+    [[nodiscard]] bool exit_save_requested() const noexcept;
     void _input(const godot::Ref<godot::InputEvent> &event) override;
 
   protected:
@@ -38,6 +43,7 @@ class GameLifecycle : public godot::Node
     void start_lifecycle();
     void respond_to_input(const godot::Ref<godot::InputEvent> &event);
     bool quitting_{};
+    bool exit_requested_{};
     void watch_window(godot::Node *node);
     // The game's log records each control the player uses (game_log.h).
     void watch_control(godot::Node *node);
@@ -47,7 +53,11 @@ class GameLifecycle : public godot::Node
     void window_input(const godot::Ref<godot::InputEvent> &event, godot::Node *node);
     void shortcut(const godot::Ref<godot::InputEvent> &event, godot::Viewport &viewport);
     void request_quit();
+    void finish_quit();
+    void show_exit_save_error(std::string_view failure);
+    void hold_save_worker_for_check(bool hold);
 
+    presentation::CampaignSaveWorker saves_;
     settings::Settings settings_;
     GameLog log_;
 };

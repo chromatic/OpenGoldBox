@@ -17,6 +17,15 @@ struct DesignSave
     std::string state;
 };
 
+// The UI's bounded UTF-8 dialogue at the same instant as the campaign state.
+inline constexpr std::size_t campaign_dialogue_limit = 8 * 1024 * 1024;
+
+struct CampaignDialogue
+{
+    std::string history;
+    std::string passage;
+};
+
 // A fully staged replacement. Loading never mutates the current campaign.
 struct SavedCampaign
 {
@@ -26,6 +35,7 @@ struct SavedCampaign
     GoldBoxGame game{GoldBoxGame::pool_of_radiance};
     // A design's play, in an Unlimited Adventures save.
     std::optional<DesignSave> design;
+    std::optional<CampaignDialogue> dialogue;
 };
 
 // The rules a save was made under: their module and the setting the game chose
@@ -53,6 +63,9 @@ template <bool Reading> struct SaveCodec;
                                           std::string_view assets,
                                           GoldBoxGame game = GoldBoxGame::pool_of_radiance,
                                           const DesignSave *design = nullptr);
+// Add dialogue to an already-encoded campaign snapshot. Compression can run on
+// a worker without access to any live campaign or UI state.
+[[nodiscard]] std::string append_campaign_dialogue(std::string bytes, const CampaignDialogue &);
 // The layout of every save this build writes, from the same walk of the
 // fields that writes and reads them: each value's type in order, one element
 // of each collection or optional value, and each part only some saves have

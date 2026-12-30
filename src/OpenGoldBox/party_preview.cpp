@@ -1238,7 +1238,7 @@ void CharacterCreationView::equipment_art_check()
             String::num_int64(OS::get_singleton()->get_process_id()) + ".ogs"))};
 
         std::filesystem::create_directories(save.path.parent_path());
-        save_campaign(save.path);
+        save_fixture(save.path);
         gear(2, false);
         verify_equipped_art(0, 33);
         load_campaign(save.path);

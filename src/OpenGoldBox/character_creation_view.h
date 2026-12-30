@@ -35,6 +35,12 @@ struct BuckRogersTraining;
 
 class RolfTourView;
 
+namespace presentation
+{
+enum class CampaignSaveKind;
+struct CampaignSaveResult;
+} // namespace presentation
+
 // The creation wizard, party panel, save/load and drag-and-drop stay in this
 // class on purpose: they all read and write its creator, campaign and party
 // state. The parts with state of their own are separate classes (Effective
@@ -52,6 +58,7 @@ class CharacterCreationView : public godot::Control
     // Shows a failed handler's error; called by presentation::run_guarded.
     void report_failure(const std::exception &failure);
     void save_before_exit();
+    void campaign_save_finished(const presentation::CampaignSaveResult &result);
 
   protected:
     static void _bind_methods();
@@ -366,7 +373,8 @@ class CharacterCreationView : public godot::Control
     // A short note on the party screen and, while exploring, on the
     // exploration screen.
     void show_note(const godot::String &note);
-    void save_campaign(const std::filesystem::path &path, bool announce = true);
+    void save_campaign(const std::filesystem::path &path, presentation::CampaignSaveKind kind);
+    void save_fixture(const std::filesystem::path &path);
     void load_campaign(const std::filesystem::path &path);
     // The winner bank: as the exploration screen shows the game, banks its
     // party at its win beside the game's saves (winning_party_file).

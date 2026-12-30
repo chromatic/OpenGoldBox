@@ -1,5 +1,7 @@
 extends SceneTree
 
+const SAVE_COMPLETION := preload("save_completion.gd")
+
 # Play with Default Party: a game begun with its default party
 # (data/default_parties) under either rule set goes straight to exploring
 # with the file's six members, and the game's opening plays (Curse's
@@ -166,6 +168,9 @@ func see_fault() -> void:
 # Saves from exploring once the opening's text allows it (the save screen
 # does not open during an event), continuing the text until then.
 func save_as(name: String) -> void:
+	var saves := "user://saves" if folder == "POOLRAD" else "user://saves/" + folder
+	var path := saves.path_join(name.to_utf8_buffer().hex_encode() + ".ogs")
+	var previous := FileAccess.get_file_as_bytes(path) if FileAccess.file_exists(path) else PackedByteArray()
 	var dialog: Window = current_scene.get_node("SaveSlots")
 	for attempt in range(60):
 		town().emit_signal("save_requested", true)
@@ -183,6 +188,8 @@ func save_as(name: String) -> void:
 	dialog.get_node("Action").pressed.emit()
 	await settle()
 	require(not dialog.visible, "Saving must close the save screen: " + dialog.get_node("Status").text)
+	if failed: return
+	require(await SAVE_COMPLETION.wait_for_write(self, path, previous), "The default party save is written")
 
 func run_checks() -> void:
 	if not game_files_here():

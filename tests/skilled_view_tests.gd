@@ -135,7 +135,9 @@ func run_checks() -> void:
         require(current_scene.get_node("PartyPanel/Sheet").get_parsed_text() != before, "The sheet records Skilled")
 
         await press("PartyPanel/Save"); current_scene.get_node("SaveSlots/Name").text = SLOT
+        var previous_save := FileAccess.get_file_as_bytes(slot)
         await press("SaveSlots/Action"); await press("SaveSlots/Action")
+        require(await SAVE_COMPLETION.wait_for_write(self, slot, previous_save), "The campaign save completes")
         require(not current_scene.get_node("SaveSlots").visible,
             "A Skilled character saves through the existing out-of-combat flow")
         if not output.is_empty():

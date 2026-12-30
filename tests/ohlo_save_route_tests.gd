@@ -1,5 +1,7 @@
 extends "save_fixture.gd"
 
+const SAVE_COMPLETION := preload("save_completion.gd")
+
 const EXPLORATION_INPUT = preload("exploration_test_input.gd")
 
 # Original-data integration: OPENGOLD_GAME_DIR must point at the installed game the
@@ -52,6 +54,7 @@ func save_as(slot: String, copy: String) -> void:
     saves.get_node("Name").text = slot
     await press("SaveSlots/Action")
     require(not saves.visible, "The campaign is saved: " + slot)
+    require(await SAVE_COMPLETION.wait_for_write(self, slot_path(slot)), "The campaign save completes")
     var bytes := FileAccess.get_file_as_bytes(slot_path(slot))
     require(not bytes.is_empty(), "The save file exists: " + slot)
     var f := FileAccess.open(output.path_join(copy), FileAccess.WRITE); f.store_buffer(bytes); f.close()

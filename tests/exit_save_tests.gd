@@ -7,6 +7,31 @@ func named_save(name: String) -> String:
     return ProjectSettings.globalize_path("user://saves/" + name.to_utf8_buffer().hex_encode() + ".ogs")
 
 
+func wait_for_exit_save_error() -> AcceptDialog:
+    var deadline := Time.get_ticks_msec() + 30000
+    var problem: AcceptDialog = root.get_node_or_null("ApplicationLifecycle/ExitSaveError")
+    while (problem == null or not problem.visible) and Time.get_ticks_msec() < deadline:
+        await process_frame
+        problem = root.get_node_or_null("ApplicationLifecycle/ExitSaveError")
+    require(problem != null and problem.visible and "Cannot save before exiting" in problem.dialog_text,
+        "A write failure leaves the campaign open and explains the error")
+    return problem
+
+
+func check_pending_quick_save_at_exit() -> void:
+    var path := quick_save_file()
+    require(DirAccess.make_dir_recursive_absolute(path) == OK, "Block the quick save destination")
+    var lifecycle := root.get_node("ApplicationLifecycle")
+    lifecycle.hold_save_worker_for_check(true)
+    await key(KEY_F5)
+    await open_menu()
+    await press("GameMenu/Menu/Desktop")
+    lifecycle.hold_save_worker_for_check(false)
+    var problem := await wait_for_exit_save_error()
+    problem.hide()
+    require(DirAccess.remove_absolute(path) == OK, "Make the quick slot writable again")
+
+
 func run_checks() -> void:
     root.gui_embed_subwindows = true
     Engine.time_scale = 8
@@ -41,6 +66,7 @@ func run_checks() -> void:
 
     await reach_exploring()
     await reach_saving()
+    await check_pending_quick_save_at_exit()
     await open_menu()
     await press("GameMenu/Menu/Options")
     var checkbox: CheckBox = current_scene.get_node(OPTIONS)
@@ -52,8 +78,8 @@ func run_checks() -> void:
     dialog.get_node("Name").text_changed.emit("Manual baseline")
     await press("SaveSlots/Action")
     await key(KEY_F5)
-    require(FileAccess.file_exists(named_save("Manual baseline")) and FileAccess.file_exists(quick_save_file()),
-        "Default settings allow named and quick saves")
+    require(await SAVE_COMPLETION.wait_for_write(self, named_save("Manual baseline")), "The named save completes")
+    require(await SAVE_COMPLETION.wait_for_write(self, quick_save_file()), "The quick save completes")
     var prior_quick := FileAccess.get_file_as_bytes(quick_save_file())
 
     await turn_right()
@@ -82,9 +108,7 @@ func run_checks() -> void:
     require(DirAccess.make_dir_absolute(exit_path) == OK, "Block the exit save destination")
     await open_menu()
     await press("GameMenu/Menu/Desktop")
-    var problem: AcceptDialog = root.get_node_or_null("ApplicationLifecycle/ExitSaveError")
-    require(problem != null and problem.visible and "Cannot save before exiting" in problem.dialog_text,
-        "A write failure leaves the campaign open and explains the error")
+    var problem := await wait_for_exit_save_error()
     problem.hide()
     require(DirAccess.remove_absolute(exit_path) == OK, "Make the exit slot writable again")
     current_scene.tree_exiting.connect(func():
@@ -93,4 +117,7 @@ func run_checks() -> void:
         else:
             push_error("No exit save was written"))
     await press("GameMenu/Menu/Desktop")
+    var exit_deadline := Time.get_ticks_msec() + 30000
+    while Time.get_ticks_msec() < exit_deadline:
+        await process_frame
     require(false, "The desktop button should exit after saving")

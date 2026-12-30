@@ -1,5 +1,7 @@
 extends "save_fixture.gd"
 
+const SAVE_COMPLETION := preload("save_completion.gd")
+
 const SLOT := "Original inventory control test"
 const EXPLORATION_INPUT := preload("exploration_test_input.gd")
 const INVENTORY := preload("party_inventory_helpers.gd")
@@ -234,8 +236,9 @@ func check_shop_trade(town: Node, rows: Node) -> void:
     var save := ProjectSettings.globalize_path("user://saves/" + "Quick save".to_utf8_buffer().hex_encode() + ".ogs")
     for suffix in ["", ".bak"]:
         originals[save + suffix] = FileAccess.get_file_as_bytes(save + suffix) if FileAccess.file_exists(save + suffix) else null
+    var previous := FileAccess.get_file_as_bytes(save) if FileAccess.file_exists(save) else PackedByteArray()
     await press(town.get_node("%QuickSave"))
-    require(FileAccess.file_exists(save), "The post-Join campaign was quick saved")
+    require(await SAVE_COMPLETION.wait_for_write(self, save, previous), "The post-Join campaign was quick saved")
     await press(town.get_node("%QuickLoad"))
     await press(current_scene.get_node("QuickLoad/Load"))
     await press(current_scene.get_node("PartyPanel/ActionRow2/Explore"))

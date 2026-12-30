@@ -8,6 +8,7 @@
 #include "guarded_handlers.h"
 #include "godot_nodes.h"
 #include "opengold/diagnostic_log.h"
+#include "opengold/path_text.h"
 #include <godot_cpp/classes/accept_dialog.hpp>
 #include <godot_cpp/classes/base_button.hpp>
 #include <godot_cpp/classes/button.hpp>
@@ -23,7 +24,9 @@
 #include <godot_cpp/variant/callable_method_pointer.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 
+#include <stdexcept>
 #include <string>
+#include <utility>
 
 using namespace godot;
 using presentation::required_node;
@@ -62,6 +65,8 @@ void add_symbol_font()
 
 void GameLifecycle::_bind_methods()
 {
+    ClassDB::bind_method(D_METHOD("hold_save_worker_for_check", "hold"),
+                         &GameLifecycle::hold_save_worker_for_check);
     ClassDB::bind_static_method("GameLifecycle", D_METHOD("dialogue_history_limit_bytes"),
                                 &GameLifecycle::dialogue_history_limit_bytes);
     ClassDB::bind_static_method("GameLifecycle", D_METHOD("text_size_percent"),
@@ -102,6 +107,73 @@ void GameLifecycle::_exit_tree()
                                   crash_reports::end_session();
                                   log_.close();
                               });
+}
+
+void GameLifecycle::queue_campaign_save(presentation::CampaignSaveJob job)
+{
+    if (exit_requested_ && job.target.kind != presentation::CampaignSaveKind::exit)
+    {
+        throw std::runtime_error(N_("The game cannot be saved now."));
+    }
+    saves_.enqueue(std::move(job));
+}
+
+bool GameLifecycle::campaign_save_pending(const std::filesystem::path &path) const
+{
+    return saves_.pending(path);
+}
+
+bool GameLifecycle::exit_save_requested() const noexcept
+{
+    return exit_requested_;
+}
+
+void GameLifecycle::hold_save_worker_for_check(bool hold)
+{
+    if (settings::flag("--save-worker-check"))
+    {
+        saves_.hold_for_check(hold);
+    }
+}
+
+void GameLifecycle::_process(double)
+{
+    presentation::run_guarded(
+        *this,
+        [&]
+        {
+            for (const auto &result : saves_.completed())
+            {
+                if (result.error.empty())
+                {
+                    opengold::log_diagnostic(opengold::LogPriority::notice, "save",
+                                             "saved " + opengold::path_text(result.target.path));
+                }
+                else
+                {
+                    opengold::log_diagnostic(opengold::LogPriority::warning, "save", result.error);
+                }
+                const auto kind = result.target.kind;
+                const bool saving_to_exit = kind == presentation::CampaignSaveKind::exit;
+                const bool failed_save_while_exiting =
+                    exit_requested_ && kind != presentation::CampaignSaveKind::automatic &&
+                    !result.error.empty();
+                if (saving_to_exit || failed_save_while_exiting)
+                {
+                    if (!result.error.empty())
+                    {
+                        show_exit_save_error(result.error);
+                    }
+                }
+                else if (auto *campaign = Object::cast_to<CharacterCreationView>(
+                             get_tree()->get_current_scene());
+                         campaign && campaign->get_instance_id() == result.target.owner)
+                {
+                    campaign->campaign_save_finished(result);
+                }
+            }
+            finish_quit();
+        });
 }
 
 void GameLifecycle::start_lifecycle()
@@ -273,10 +345,11 @@ void GameLifecycle::shortcut(const Ref<InputEvent> &event, Viewport &viewport)
 
 void GameLifecycle::request_quit()
 {
-    if (quitting_)
+    if (quitting_ || exit_requested_)
     {
         return;
     }
+    exit_requested_ = true;
     if (auto *campaign = Object::cast_to<CharacterCreationView>(get_tree()->get_current_scene()))
     {
         try
@@ -285,24 +358,38 @@ void GameLifecycle::request_quit()
         }
         catch (const std::exception &failure)
         {
-            auto *dialog = Object::cast_to<AcceptDialog>(get_node_or_null("ExitSaveError"));
-            if (!dialog)
-            {
-                auto owned = presentation::make_node<AcceptDialog>();
-                dialog = owned.get();
-                dialog->set_name("ExitSaveError");
-                dialog->set_exclusive(true);
-                presentation::attach_child(*this, std::move(owned));
-            }
-            dialog->set_title(i18n::text(N_("Exit save")));
-            dialog->set_text(i18n::format(N_("Cannot save before exiting: {error}"),
-                                          {{"error", i18n::text(failure.what())}}));
-            dialog->popup_centered(Vector2i(480, 180));
+            show_exit_save_error(failure.what());
             return;
         }
     }
+    finish_quit();
+}
+
+void GameLifecycle::show_exit_save_error(std::string_view failure)
+{
+    exit_requested_ = false;
+    auto *dialog = Object::cast_to<AcceptDialog>(get_node_or_null("ExitSaveError"));
+    if (!dialog)
+    {
+        auto owned = presentation::make_node<AcceptDialog>();
+        dialog = owned.get();
+        dialog->set_name("ExitSaveError");
+        dialog->set_exclusive(true);
+        presentation::attach_child(*this, std::move(owned));
+    }
+    dialog->set_title(i18n::text(N_("Exit save")));
+    dialog->set_text(
+        i18n::format(N_("Cannot save before exiting: {error}"), {{"error", i18n::text(failure)}}));
+    dialog->popup_centered(Vector2i(480, 180));
+}
+
+void GameLifecycle::finish_quit()
+{
+    if (!exit_requested_ || quitting_ || saves_.busy())
+    {
+        return;
+    }
     quitting_ = true;
     UtilityFunctions::print("OpenGoldBox: graceful shutdown requested\r");
-    // Finish this iteration, then let Godot free the tree and native RAII owners.
     get_tree()->quit(0);
 }

@@ -1,4 +1,6 @@
 extends "save_fixture.gd"
+
+const SAVE_COMPLETION := preload("save_completion.gd")
 var fixture := ""
 var captures := ""
 var output := ""
@@ -76,7 +78,9 @@ func run_checks() -> void:
         await press("LevelUp/Confirm")
         require(not level.visible, "Blessed Warrior level two completes: " + locale)
         await press("PartyPanel/Save"); current_scene.get_node("SaveSlots/Name").text = SLOT
+        var previous_save := FileAccess.get_file_as_bytes(slot)
         await press("SaveSlots/Action"); await press("SaveSlots/Action")
+        require(await SAVE_COMPLETION.wait_for_write(self, slot, previous_save), "The campaign save completes")
         require(not current_scene.get_node("SaveSlots").visible, "Blessed Warrior saves")
         var saved := FileAccess.get_file_as_bytes(slot).get_string_from_utf8()
         require(saved.contains("feature:blessed_warrior") and saved.contains("spell:sacred_flame"), "The save records Blessed Warrior and Sacred Flame: " + locale)

@@ -1,5 +1,7 @@
 extends "save_fixture.gd"
 
+const SAVE_COMPLETION := preload("save_completion.gd")
+
 const INPUT = preload("exploration_test_input.gd")
 const SAVE_NAME := "Slums treasure"
 var fixture := ""
@@ -271,6 +273,8 @@ func check_secret_door() -> void:
     await press("GameMenu/Menu/Save")
     current_scene.get_node("SaveSlots/Name").text = DISCOVERED
     await press("SaveSlots/Action")
+    var path := "user://saves/" + DISCOVERED.to_utf8_buffer().hex_encode() + ".ogs"
+    require(await SAVE_COMPLETION.wait_for_write(self, path), "The discovery checkpoint is written")
     change_scene_to_file("res://scenes/character_creation.tscn")
     await settle()
     await press("Party")

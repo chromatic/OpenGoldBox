@@ -17,7 +17,6 @@
 #include "save_slots.h"
 #include "game_folder_questions.h"
 #include "opengold/campaign_save.h"
-#include "opengold/save_file.h"
 #include "opengold/campaign_session.h"
 #include "opengold/diagnostic_log.h"
 #include "opengold/ua_session.h"
@@ -40,12 +39,39 @@
 #include <godot_cpp/variant/utility_functions.hpp>
 #include <godot_cpp/variant/callable_method_pointer.hpp>
 #include <chrono>
+#include <utility>
 using namespace godot;
 using namespace opengold;
+using presentation::CampaignSaveKind;
 using presentation::required_node;
 
 namespace
 {
+GameLifecycle &lifecycle(const Node &node)
+{
+    return required_node<GameLifecycle>(node, "/root/ApplicationLifecycle");
+}
+
+std::string bounded_utf8(const String &text)
+{
+    const auto utf8 = text.utf8();
+    const auto size = static_cast<std::size_t>(utf8.length());
+    const auto *data = utf8.get_data();
+    std::size_t start = size > campaign_dialogue_limit ? size - campaign_dialogue_limit : 0;
+    while (start < size && (static_cast<unsigned char>(data[start]) & 0xc0) == 0x80)
+    {
+        ++start;
+    }
+    return {data + start, size - start};
+}
+
+CampaignDialogue capture_dialogue(const RolfTourView *town)
+{
+    return town ? CampaignDialogue{bounded_utf8(town->dialogue_history()),
+                                   bounded_utf8(town->current_dialogue_passage())}
+                : CampaignDialogue{};
+}
+
 std::filesystem::path game_directory(const settings::Settings &settings, GoldBoxGame game)
 {
     return presentation::path_from_godot(settings.game_folder(game));
@@ -140,7 +166,7 @@ void CharacterCreationView::setup_saves()
             {
                 throw std::runtime_error(N_("Exit-Only Save is enabled."));
             }
-            save_campaign(p);
+            save_campaign(p, CampaignSaveKind::manual);
         },
         [this](const auto &p)
         {
@@ -240,7 +266,16 @@ String CharacterCreationView::quick_save_blocker() const
     {
         return i18n::text(N_("Exit-Only Save is enabled."));
     }
-    return can_save_campaign() ? String() : i18n::text(N_("The game cannot be saved now."));
+    const auto path = quick_save_file(application_settings(*this).chosen_game());
+    if (lifecycle(*this).campaign_save_pending(path))
+    {
+        return i18n::text(N_("Saving campaign..."));
+    }
+    if (!can_save_campaign() || lifecycle(*this).exit_save_requested())
+    {
+        return i18n::text(N_("The game cannot be saved now."));
+    }
+    return {};
 }
 
 String CharacterCreationView::quick_load_blocker() const
@@ -249,9 +284,12 @@ String CharacterCreationView::quick_load_blocker() const
     {
         return i18n::text(N_("The game cannot be loaded now."));
     }
-    return std::filesystem::exists(quick_save_file(application_settings(*this).chosen_game()))
-               ? String()
-               : i18n::text(N_("There is no quick save."));
+    const auto path = quick_save_file(application_settings(*this).chosen_game());
+    if (lifecycle(*this).campaign_save_pending(path))
+    {
+        return i18n::text(N_("Saving campaign..."));
+    }
+    return std::filesystem::exists(path) ? String() : i18n::text(N_("There is no quick save."));
 }
 
 void CharacterCreationView::quick_save()
@@ -261,8 +299,8 @@ void CharacterCreationView::quick_save()
         show_note(blocker);
         return;
     }
-    save_campaign(quick_save_file(application_settings(*this).chosen_game()));
-    show_note(i18n::text(N_("Quick saved.")));
+    save_campaign(quick_save_file(application_settings(*this).chosen_game()),
+                  CampaignSaveKind::quick);
     refresh_exploration_save_buttons();
 }
 
@@ -305,71 +343,24 @@ void CharacterCreationView::show_note(const String &note)
     }
 }
 
-namespace
-{
-constexpr std::size_t max_dialogue_history = settings::dialogue_history_sizes_kib.back() * 1024U;
-
-std::filesystem::path dialogue_file(std::filesystem::path save)
-{
-    save += ".dialogue.txt";
-    return save;
-}
-
-void write_dialogue_history(const std::filesystem::path &save, const String &transcript)
-{
-    try
-    {
-        const auto utf8 = transcript.utf8();
-        write_save_file(dialogue_file(save),
-                        std::string_view(utf8.get_data(), static_cast<std::size_t>(utf8.length())),
-                        max_dialogue_history);
-    }
-    catch (const std::exception &failure)
-    {
-        log_diagnostic(LogPriority::warning, "save", failure.what());
-    }
-}
-
-std::optional<String> read_dialogue_history(const std::filesystem::path &save)
-{
-    const auto file = dialogue_file(save);
-    try
-    {
-        if (std::filesystem::exists(file))
-        {
-            const auto transcript = read_save_file(file, max_dialogue_history);
-            return String::utf8(transcript.data(), static_cast<std::int64_t>(transcript.size()));
-        }
-    }
-    catch (const std::exception &failure)
-    {
-        log_diagnostic(LogPriority::warning, "save", failure.what());
-    }
-    return std::nullopt;
-}
-} // namespace
-
-void RolfTourView::track_dialogue_save(std::filesystem::path path)
-{
-    dialogue_save_ = std::move(path);
-}
-
 String RolfTourView::dialogue_history() const
 {
     return required_node<RichTextLabel>(*this, "%Dialogue").call("history_text");
 }
 
-void RolfTourView::restore_dialogue_history(const String &transcript)
+String RolfTourView::current_dialogue_passage() const
 {
-    required_node<RichTextLabel>(*this, "%Dialogue").call("restore_history", transcript);
+    return required_node<RichTextLabel>(*this, "%Dialogue").call("current_passage");
 }
 
-void RolfTourView::persist_dialogue_history() const
+void RolfTourView::restore_dialogue_history(const CampaignDialogue &dialogue)
 {
-    if (!dialogue_save_.empty())
+    const auto to_string = [](const std::string &utf8)
     {
-        write_dialogue_history(dialogue_save_, dialogue_history());
-    }
+        return String::utf8(utf8.data(), static_cast<std::int64_t>(utf8.size()));
+    };
+    required_node<RichTextLabel>(*this, "%Dialogue")
+        .call("restore_history", to_string(dialogue.history), to_string(dialogue.passage));
 }
 
 void CharacterCreationView::save_before_exit()
@@ -382,7 +373,8 @@ void CharacterCreationView::save_before_exit()
     {
         throw std::runtime_error(N_("The game cannot be saved now."));
     }
-    save_campaign(exit_save_file(application_settings(*this).chosen_game()));
+    save_campaign(exit_save_file(application_settings(*this).chosen_game()),
+                  CampaignSaveKind::exit);
 }
 
 void CharacterCreationView::refresh_autosave_settings()
@@ -400,7 +392,8 @@ void CharacterCreationView::refresh_autosave_settings()
 
 void CharacterCreationView::update_autosave(double delta)
 {
-    if (autosave_blocked_ || (!autosave_.map_changes && !autosave_.timed))
+    if (autosave_blocked_ || lifecycle(*this).exit_save_requested() ||
+        (!autosave_.map_changes && !autosave_.timed))
     {
         return;
     }
@@ -429,7 +422,8 @@ void CharacterCreationView::update_autosave(double delta)
     }
     try
     {
-        save_campaign(autosave_file(application_settings(*this).chosen_game()), false);
+        save_campaign(autosave_file(application_settings(*this).chosen_game()),
+                      CampaignSaveKind::automatic);
     }
     catch (const std::exception &failure)
     {
@@ -439,28 +433,51 @@ void CharacterCreationView::update_autosave(double delta)
     }
 }
 
-void CharacterCreationView::save_campaign(const std::filesystem::path &path, bool announce)
+void CharacterCreationView::save_campaign(const std::filesystem::path &path, CampaignSaveKind kind)
 {
     if (campaign_defeated_)
     {
         throw std::runtime_error("Load a saved game after defeat");
     }
-    auto *town = Object::cast_to<RolfTourView>(get_node_or_null("CampaignTown"));
+    auto &app = lifecycle(*this);
+    if (kind == CampaignSaveKind::manual && app.campaign_save_pending(path))
+    {
+        throw std::runtime_error(N_("Saving campaign..."));
+    }
+    const auto *town = Object::cast_to<RolfTourView>(get_node_or_null("CampaignTown"));
+    app.queue_campaign_save({{path, kind, get_instance_id()},
+                             encoded_campaign(application_settings(*this), *campaign_, town),
+                             capture_dialogue(town)});
+    if (kind == CampaignSaveKind::manual || kind == CampaignSaveKind::quick)
+    {
+        show_note(i18n::text(N_("Saving campaign...")));
+    }
+}
+
+void CharacterCreationView::campaign_save_finished(const presentation::CampaignSaveResult &result)
+{
+    if (!result.error.empty())
+    {
+        const auto message = result.target.kind == CampaignSaveKind::automatic
+                                 ? N_("Autosave failed: {error}")
+                                 : N_("Campaign save failed: {error}");
+        show_note(i18n::format(message, {{"error", i18n::text(result.error)}}));
+    }
+    else if (result.target.kind == CampaignSaveKind::quick)
+    {
+        show_note(i18n::text(N_("Quick saved.")));
+    }
+    else if (result.target.kind == CampaignSaveKind::manual)
+    {
+        show_note(i18n::text(N_("Campaign saved.")));
+    }
+    refresh_exploration_save_buttons();
+}
+
+void CharacterCreationView::save_fixture(const std::filesystem::path &path)
+{
+    const auto *town = Object::cast_to<RolfTourView>(get_node_or_null("CampaignTown"));
     write_campaign_file(path, encoded_campaign(application_settings(*this), *campaign_, town));
-    if (town)
-    {
-        town->track_dialogue_save(path);
-        town->persist_dialogue_history();
-    }
-    else if (std::filesystem::exists(dialogue_file(path)))
-    {
-        write_dialogue_history(path, String());
-    }
-    if (announce)
-    {
-        error_ = i18n::text("Campaign saved.");
-        refresh_party();
-    }
 }
 
 void CharacterCreationView::bank_winners(bool game_won)
@@ -501,6 +518,10 @@ void CharacterCreationView::reload_in_memory()
 
 void CharacterCreationView::load_campaign(const std::filesystem::path &path)
 {
+    if (lifecycle(*this).campaign_save_pending(path))
+    {
+        throw std::runtime_error(N_("Saving campaign..."));
+    }
     const auto bytes = read_campaign_file(path);
     // Another game's save plays from that game's folder: one the search found,
     // or none, is asked about first, as at startup (the user's decision,
@@ -613,22 +634,11 @@ void CharacterCreationView::load_campaign_bytes(const std::string &bytes,
     {
         next_portraits.emplace(PortraitCatalog::load(application_settings(*this)));
     }
-    std::optional<String> dialogue;
-    if (path.empty())
+    auto dialogue = std::move(saved.dialogue);
+    if (path.empty() && town)
     {
-        // The in-memory art reload has no save to read back from.
-        if (town)
-        {
-            dialogue = town->dialogue_history();
-        }
-    }
-    else
-    {
-        if (town)
-        {
-            town->persist_dialogue_history();
-        }
-        dialogue = read_dialogue_history(path);
+        // Changing art reloads the live campaign without opening a save slot.
+        dialogue = capture_dialogue(town);
     }
     // Another game's exploration screen is not this one's: the save's game
     // opens its own.
@@ -703,16 +713,9 @@ void CharacterCreationView::load_campaign_bytes(const std::string &bytes,
         presentation::detach_child(*this, *town).reset();
         town = nullptr;
     }
-    if (town)
+    if (town && dialogue)
     {
-        if (!path.empty())
-        {
-            town->track_dialogue_save(path);
-        }
-        if (dialogue)
-        {
-            town->restore_dialogue_history(*dialogue);
-        }
+        town->restore_dialogue_history(*dialogue);
     }
     required_node<CharacterPoolDialog>(*this, "PoolModal").mark_added(*campaign_);
     completed_.reset();
@@ -821,7 +824,7 @@ void CharacterCreationView::save_checkpoint_check(const std::string &name)
 {
     auto directory = presentation::path_from_godot(
         ProjectSettings::get_singleton()->globalize_path("user://checks/save-check"));
-    save_campaign(directory / (name + ".ogs"));
+    save_fixture(directory / (name + ".ogs"));
     error_ = "";
     if (name == "final")
     {

@@ -469,6 +469,60 @@ void read_old_town(std::string_view version)
           "A frozen exploration save restores its party and idle script: " + name);
 }
 
+void dialogue_roundtrip()
+{
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
+    party->add_pc(character("fighter"));
+    auto town = prototype();
+    town.campaign_party(party);
+    settle(town);
+    const auto state = encode_campaign(*party, &town, "fixture-v1");
+    const auto decode = [&](const std::string &bytes)
+    {
+        return decode_campaign(bytes, *srd5::character_rules(), party->rule_module(), "fixture-v1",
+                               &town);
+    };
+    const std::u8string_view utf8 = u8"Met \u00c9lo\u00efse. \u65e5\u672c\u8a9e. \U0001f9d9";
+    const std::string passage(reinterpret_cast<const char *>(utf8.data()), utf8.size());
+    const CampaignDialogue dialogue{"Read a proclamation.\n" + passage, passage};
+    const auto saved = append_campaign_dialogue(state, dialogue);
+    auto loaded = decode(saved);
+    check(loaded.dialogue && loaded.dialogue->history == dialogue.history &&
+              loaded.dialogue->passage == dialogue.passage,
+          "The exact UTF-8 scrollback and active text survive one portable save");
+    check(!decode(state).dialogue, "A save without dialogue restores only its campaign state");
+
+    const auto intact_campaign = [&](const std::string &bytes)
+    {
+        auto restored = decode(bytes);
+        check(!restored.dialogue && restored.town && restored.party.slots == loaded.party.slots &&
+                  restored.town->snapshot().pose.x == loaded.town->snapshot().pose.x,
+              "A damaged transcript is discarded while the campaign state still loads");
+    };
+    auto damaged = saved;
+    damaged.back() ^= 1;
+    intact_campaign(damaged);
+    damaged.resize(damaged.size() - 8);
+    intact_campaign(damaged);
+
+    const auto state_start = state.find('\n', state.find('\n') + 1) + 1;
+    const auto framed_state_start = saved.find('\n', state_start) + 1;
+    const auto history_start = framed_state_start + state.size() - state_start;
+    const auto history_size_end = saved.find('\n', history_start);
+    auto oversized = saved;
+    oversized.replace(history_start, history_size_end - history_start,
+                      std::to_string(campaign_dialogue_limit + 1));
+    intact_campaign(oversized);
+    auto corrupt_state = saved;
+    corrupt_state[framed_state_start] ^= 1;
+    rejects(
+        [&]
+        {
+            (void)decode(corrupt_state);
+        },
+        "Adding dialogue never bypasses the state checksum");
+}
+
 void legacy_converted_equipment_retains_usable_items()
 {
     constexpr auto game = GoldBoxGame::champions_of_krynn;
@@ -1146,6 +1200,8 @@ int main()
         read_old_town("66");
         read_old_town("67");
         read_old_town("68");
+        read_old_town("69");
+        dialogue_roundtrip();
         planned_spell_preparation_roundtrips();
         legacy_converted_equipment_retains_usable_items();
         roundtrip(directory.path());

@@ -1,4 +1,6 @@
 extends "save_fixture.gd"
+
+const SAVE_COMPLETION := preload("save_completion.gd")
 var fixture := ""
 var captures := ""
 var output := ""
@@ -80,7 +82,9 @@ func run_checks() -> void:
             inventory.close()
             await settle()
         await press("PartyPanel/Save"); current_scene.get_node("SaveSlots/Name").text = SLOT
+        var previous_save := FileAccess.get_file_as_bytes(slot)
         await press("SaveSlots/Action"); await press("SaveSlots/Action")
+        require(await SAVE_COMPLETION.wait_for_write(self, slot, previous_save), "The campaign save completes")
         require(not current_scene.get_node("SaveSlots").visible, "Save through existing out-of-combat flow")
         if not output.is_empty():
             var target: String = output + "-" + locale + ".ogs"

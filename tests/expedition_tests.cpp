@@ -4134,8 +4134,15 @@ Expedition load_expedition(const std::filesystem::path &save,
     trip.town.attach_restored_party(party);
     use_shop_data(trip.town);
     trip.town.companion_rules(creation, repository_companions());
-    check(fresh || encode_campaign(*party, &trip.town, assets) == bytes,
-          "The reloaded campaign is the saved campaign");
+    if (!fresh)
+    {
+        auto restored = encode_campaign(*party, &trip.town, assets);
+        if (loaded.dialogue)
+        {
+            restored = append_campaign_dialogue(std::move(restored), *loaded.dialogue);
+        }
+        check(restored == bytes, "The reloaded campaign is the saved campaign");
+    }
     return trip;
 }
 

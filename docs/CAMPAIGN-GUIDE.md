@@ -4288,7 +4288,7 @@ its win for `opengold_winner_bank_matrix_from_countdown`.
 ### Save versions and migration
 
 A campaign save (`.ogs`) starts with its format version, followed by the
-checksum of the body. The current writer uses version 68. Versions 59 through 68 load for every game.
+checksum of the campaign state. The current writer uses version 70. Versions 59 through 70 load for every game.
 All readable versions remove obsolete launcher ammunition on load. The
 launcher keeps its inventory ID and equipped state, including in Original
 Dark Queen saves written before the version 62 ammunition migration.
@@ -4306,6 +4306,15 @@ Version 68 keeps ordinary locks opened by Bash or Pick across map changes and
 reloads. A save stores only opened edges, one map-scoped number per door. The
 eight-door regression fixture adds 27 bytes to the save body. Earlier saves
 start with an empty opened-door list.
+
+Version 70 can include the exploration passage and bounded scrollback in the
+same file. An optional state-length line separates the checked campaign state
+from the two UTF-8 text records, each compressed with Zstandard level 22.
+Manual saves, Quick Save, autosaves, and exit saves all capture one snapshot
+and commit it atomically through the same background writer. If a save lacks
+usable dialogue, exploration displays the passage supplied by the loaded
+campaign. Older dialogue sidecars are left on disk because they cannot be
+matched reliably to the saved state.
 
 Original Champions of Krynn saves retain each active character's seven personal
 balances for scripted payments such as a knight's tithe. Migration from 59

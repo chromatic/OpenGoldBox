@@ -1,5 +1,7 @@
 extends SceneTree
 
+const SAVE_COMPLETION := preload("save_completion.gd")
+
 # Saves by game (docs/CAMPAIGN-GUIDE.md, phase 3 step 1.7): each game keeps its saves
 # in its own folder, as each original had its SAVE folder, and its save and
 # load screens list only that game's. A save of another game, put among them
@@ -89,7 +91,10 @@ func listed(dialog: Window) -> Array:
 	for i in range(slots.item_count): names.append(slots.get_item_text(i))
 	return names
 
-func save_as(name: String) -> void:
+func save_as(name: String, game: String) -> void:
+	var folder := "user://saves" if game == "POOLRAD" else "user://saves/" + game
+	var path := file_of(folder, name)
+	var previous := FileAccess.get_file_as_bytes(path) if FileAccess.file_exists(path) else PackedByteArray()
 	var dialog := await open_saves(true)
 	var field: LineEdit = dialog.get_node("Name")
 	field.text = name
@@ -97,6 +102,7 @@ func save_as(name: String) -> void:
 	dialog.get_node("Action").pressed.emit()
 	await settle()
 	require(not dialog.visible, "Saving " + name + " must close the save screen: " + dialog.get_node("Status").text)
+	require(await SAVE_COMPLETION.wait_for_write(self, path, previous), "The save is written: " + name)
 
 # Presses the load screen's Load for a save, confirming it.
 func press_load(name: String) -> void:
@@ -129,7 +135,7 @@ func run_checks() -> void:
 		return
 	# Pool of Radiance keeps its saves where they always were.
 	await start("POOLRAD")
-	await save_as("Phlan party")
+	await save_as("Phlan party", "POOLRAD")
 	require(FileAccess.file_exists(file_of("user://saves", "Phlan party")), "Pool of Radiance saves into user://saves")
 	# Curse lists none of Pool of Radiance's saves, and keeps its own apart.
 	await start("CURSE")
@@ -137,7 +143,7 @@ func run_checks() -> void:
 	require(listed(dialog).is_empty(), "Curse's load screen lists no Pool of Radiance save: " + str(listed(dialog)))
 	dialog.get_node("Cancel").pressed.emit()
 	await settle()
-	await save_as("Tilverton party")
+	await save_as("Tilverton party", "CURSE")
 	require(FileAccess.file_exists(file_of("user://saves/CURSE", "Tilverton party")), "Curse saves into user://saves/CURSE")
 	dialog = await open_saves(false)
 	require(listed(dialog) == ["Tilverton party"], "Curse's load screen lists Curse's saves: " + str(listed(dialog)))
@@ -240,7 +246,7 @@ func check_cross_game_pools() -> void:
 		var status: String = current_scene.get_node("PartyPanel/Status").text.to_lower()
 		require(status.contains("credits") == (game in crews), game + " roster funds " + status)
 		await check_pool(game, false)
-		await save_as("Pool recruit")
+		await save_as("Pool recruit", game)
 		ready.append(game)
 	for origin in ready:
 		if origin not in crews and origin != "DARKNESS": continue
@@ -317,7 +323,7 @@ func read_config() -> ConfigFile:
 # screen and whose folder is saved before the save loads.
 func check_found_load(curse: String) -> void:
 	await start("CURSE")
-	await save_as("Tilverton party")
+	await save_as("Tilverton party", "CURSE")
 	require(DirAccess.copy_absolute(file_of("user://saves/CURSE", "Tilverton party"), file_of("user://saves", "Moved party")) == OK, "Cannot move the Curse save")
 	# The player never chose Curse's folder: only the search finds it.
 	var config := read_config()

@@ -215,6 +215,22 @@ target_include_directories(opengold_formats
         src/OpenGold.Formats/include
 )
 
+# Use the bundled Zstandard API to select a compression level per snapshot.
+# The shipped game links it statically, including on Windows.
+include(FetchContent)
+set(ZSTD_BUILD_PROGRAMS OFF)
+set(ZSTD_BUILD_SHARED OFF)
+set(ZSTD_BUILD_TESTS OFF)
+set(ZSTD_BUILD_CONTRIB OFF)
+set(ZSTD_LEGACY_SUPPORT OFF)
+set(ZSTD_MULTITHREAD_SUPPORT OFF)
+FetchContent_Declare(zstd
+    GIT_REPOSITORY https://github.com/facebook/zstd.git
+    GIT_TAG f8745da6ff1ad1e7bab384bd1f9d742439278e99
+    SOURCE_SUBDIR build/cmake)
+FetchContent_MakeAvailable(zstd)
+set_target_properties(libzstd_static PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
 add_library(opengold_core STATIC
     src/OpenGold.Core/src/character_art.cpp
     src/OpenGold.Core/src/combat_sprite_layers.cpp
@@ -335,6 +351,8 @@ target_link_libraries(opengold_core
         opengold_rules
         opengold_original_systems
         Threads::Threads
+    PRIVATE
+        libzstd_static
 )
 # Core plays by the rules interface: it never links a rules module, nor
 # includes the original module's header (docs/PROJECT-REFERENCE.md, Chosen Stack).

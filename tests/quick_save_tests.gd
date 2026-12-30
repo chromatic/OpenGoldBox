@@ -1,5 +1,7 @@
 extends SceneTree
 
+const SAVE_COMPLETION := preload("save_completion.gd")
+
 # Quick save and quick load (the user's decision, 2026-11-20), played on the
 # exploration screen as a player does: F9 with no quick save says so; F5
 # writes the game's quick save, F9 asks before it loads it and puts back what
@@ -207,7 +209,7 @@ func run_checks() -> void:
 	# The exploration buttons share the slot and confirmation used by the keys.
 	var saved_view := location()
 	await press("CampaignTown/%QuickSave")
-	require(FileAccess.file_exists(quick_save_file()), "Quick Save writes the per-game slot")
+	require(await SAVE_COMPLETION.wait_for_write(self, quick_save_file()), "Quick Save writes the per-game slot")
 	require(note() == "Quick saved.", "Quick Save confirms the save: " + note())
 	await turn_right()
 	var turned_view := location()
@@ -223,7 +225,9 @@ func run_checks() -> void:
 	await turn_right()
 	var menu_view := location()
 	await open_menu()
+	var before := FileAccess.get_file_as_bytes(quick_save_file())
 	await press("GameMenu/Menu/QuickSave")
+	require(await SAVE_COMPLETION.wait_for_write(self, quick_save_file(), before), "The menu quick save completes")
 	require(not current_scene.get_node("GameMenu").visible, "Quick save must close the menu")
 	require(note() == "Quick saved.", "The menu's Quick save must say it saved: " + note())
 	await turn_right()

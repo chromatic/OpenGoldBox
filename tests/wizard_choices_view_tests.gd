@@ -1,4 +1,6 @@
 extends "save_fixture.gd"
+
+const SAVE_COMPLETION := preload("save_completion.gd")
 var fixture := ""
 var captures := ""
 var output := ""
@@ -65,7 +67,9 @@ func run_checks() -> void:
         require(prep.button_pressed and blind.button_pressed, "Both spell selections survive Back")
         await press("LevelUp/Confirm")
         await press("PartyPanel/Save"); current_scene.get_node("SaveSlots/Name").text = SLOT
+        var previous_save := FileAccess.get_file_as_bytes(slot)
         await press("SaveSlots/Action"); await press("SaveSlots/Action")
+        require(await SAVE_COMPLETION.wait_for_write(self, slot, previous_save), "The campaign save completes")
         require(not current_scene.get_node("SaveSlots").visible, "Wizard choices save")
         if not output.is_empty():
             f = FileAccess.open(output, FileAccess.WRITE); f.store_buffer(FileAccess.get_file_as_bytes(slot)); f.close()

@@ -1,5 +1,7 @@
 extends SceneTree
 
+const SAVE_COMPLETION := preload("save_completion.gd")
+
 # The startup menus (the user's design, 2026-11-14): after OpenGoldBox's
 # title, the main menu's Options and Exit to desktop, and the games. Run by
 # tests/settings_check.cmake; --menu-capture=DIR saves pictures of them.
@@ -1143,8 +1145,8 @@ func check_ua() -> void:
 	slots.get_node("Name").text = "Test hall"
 	await press("SaveSlots/Action")
 	require(not slots.visible, "The design's game is saved: " + slots.get_node("Status").text)
-	require(FileAccess.file_exists(ProjectSettings.globalize_path("user://saves/UA").path_join("Test hall".to_utf8_buffer().hex_encode() + ".ogs")),
-		"A design's saves go to its game's own folder")
+	var save_path := "user://saves/UA/" + "Test hall".to_utf8_buffer().hex_encode() + ".ogs"
+	require(await SAVE_COMPLETION.wait_for_write(self, save_path), "A design's saves go to its game's own folder")
 	var main_menu := await open_main_menu()
 	require(not main_menu.get_node("Buttons/Continue").disabled, "The main menu's Continue offers the design's save")
 	main_menu.get_node("Buttons/Continue").pressed.emit()

@@ -1,7 +1,7 @@
 extends RichTextLabel
 
 # The active passage belongs to the current prompt. The retained lines also
-# serve as the player-readable transcript written beside a campaign save.
+# serve as the player-readable transcript in a campaign snapshot.
 var _current := ""
 var _lines: Array[String] = []
 var _line_sizes := PackedInt32Array()
@@ -35,9 +35,9 @@ func _clear_history() -> void:
     clear()
 
 
-func restore_history(transcript: String) -> void:
-    # The campaign is already restored and has supplied its current passage.
-    # Keep that passage for the prompt and duplicate detection.
+func restore_history(transcript: String, passage: Variant = null) -> void:
+    if passage != null:
+        _current = str(passage)
     _clear_history()
     if not transcript.is_empty():
         _append_lines(transcript)

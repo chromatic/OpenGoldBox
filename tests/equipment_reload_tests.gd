@@ -82,6 +82,7 @@ func run_checks() -> void:
     dialog.get_node("Name").text_changed.emit(SLOT)
     await press("SaveSlots/Action")
     var save_path := "user://saves/" + SLOT.to_utf8_buffer().hex_encode() + ".ogs"
-    require(not dialog.visible and FileAccess.file_exists(save_path), "Save game writes the campaign")
+    require(not dialog.visible and await SAVE_COMPLETION.wait_for_write(self, save_path),
+        "Save game writes the campaign")
     print("Saved two distinct loadouts")
     quit(0)

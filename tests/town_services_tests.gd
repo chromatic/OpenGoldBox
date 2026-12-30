@@ -1,5 +1,7 @@
 extends "town_screen_check.gd"
 
+const SAVE_COMPLETION := preload("save_completion.gd")
+
 # New Phlan's shops, temples and inns through the real town screen. Each save
 # in --fixtures (written by opengold_expedition_tests,
 # OPENGOLD_TOWN_SERVICE_FIXTURES) is a party one step from a place's door,
@@ -261,7 +263,7 @@ func check_landmark_survives_reload(x: int, y: int, record: Dictionary) -> void:
 		return
 	dialog.get_node("Name").text = SLOT
 	await press("SaveSlots/Action")
-	if not FileAccess.file_exists(slot_path(SLOT)):
+	if not await SAVE_COMPLETION.wait_for_write(self, slot_path(SLOT)):
 		bug("the landmark save was not written", SLOT)
 		return
 	if await load_slot(SLOT):
