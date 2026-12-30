@@ -29,6 +29,53 @@ func save_at_loot(label: String) -> void:
     await press("SaveSlots/Action")
     require(FileAccess.file_exists(slot_path(label)), "Loot save was written: " + label)
 
+func check_load_from_loot(before: Array[String], after: Array[String]) -> void:
+    await press("CampaignTown/%Menu")
+    var menu := current_scene.get_node("GameMenu/Menu")
+    require(not menu.get_node("Load").disabled and not menu.get_node("QuickLoad").disabled,
+            "Both load actions are available from the open post-battle Loot dialog")
+    await press("GameMenu/Menu/Load")
+    require(current_scene.get_node("SaveSlots").visible, "Load opens the save picker over Loot")
+    await press("SaveSlots/Cancel")
+    require(town().get_node("%LeaveShop").is_visible_in_tree() and loot_names(town().get_node("%LootItems")) == after,
+            "Canceling the save picker leaves the pending loot intact")
+
+    EXPLORATION_INPUT.tap(root, KEY_F9)
+    await settle()
+    var quick: Window = current_scene.get_node("QuickLoad")
+    require(quick.visible, "F9 requests confirmation from the post-battle Loot dialog")
+    await press("QuickLoad/Cancel")
+    require(town().get_node("%LeaveShop").is_visible_in_tree() and loot_names(town().get_node("%LootItems")) == after,
+            "Canceling Quick Load leaves the pending loot intact")
+    await press("CampaignTown/%Menu")
+    await press("GameMenu/Menu/QuickLoad")
+    require(quick.visible, "Quick Load in the game menu uses the same confirmation")
+    await press("QuickLoad/Load")
+    require(not town().visible, "Quick Load returns to the campaign roster as usual")
+    await press("PartyPanel/ActionRow2/Explore")
+    require(not in_combat() and town().get_node("%LeaveShop").is_visible_in_tree()
+        and loot_names(town().get_node("%LootItems")) == before,
+        "Confirming Quick Load restores the full saved pile without replaying combat")
+
+    await press("CampaignTown/%Menu")
+    await press("GameMenu/Menu/Load")
+    await open_slot(AFTER)
+    require(not town().visible, "Regular Load returns to the campaign roster as usual")
+    await press("PartyPanel/ActionRow2/Explore")
+    require(not in_combat() and town().get_node("%LeaveShop").is_visible_in_tree()
+        and loot_names(town().get_node("%LootItems")) == after,
+        "Loading the later slot restores exactly the remaining loot")
+
+    var broken := FileAccess.open(slot_path("Quick save"), FileAccess.WRITE)
+    broken.store_string("corrupt save for the load rollback check")
+    broken.close()
+    EXPLORATION_INPUT.tap(root, KEY_F9)
+    await settle()
+    await press("QuickLoad/Load")
+    require(town().get_node("%LeaveShop").is_visible_in_tree() and loot_names(town().get_node("%LootItems")) == after,
+            "A rejected load keeps the current pending loot")
+
+
 func loot_names(loot: Tree) -> Array[String]:
     var names: Array[String] = []
     for row in loot.get_root().get_children():
@@ -355,12 +402,15 @@ func run_checks() -> void:
     require_no_rolf_history()
     var combat := current_scene.get_node("CampaignCombat")
     combat.set_process(false)
-    var quick_save := InputEventKey.new()
-    quick_save.pressed = true
-    quick_save.keycode = KEY_F5
-    root.push_input(quick_save, true)
+    var quick_path := slot_path("Quick save")
+    require(DirAccess.copy_absolute(fixture, quick_path) == OK, "Give the active fight an existing quick save")
+    var prior_quick := FileAccess.get_file_as_bytes(quick_path)
+    EXPLORATION_INPUT.tap(root, KEY_F5)
+    EXPLORATION_INPUT.tap(root, KEY_F9)
     await settle()
-    require(not FileAccess.file_exists(slot_path("Quick save")), "F5 cannot save during combat")
+    require(FileAccess.get_file_as_bytes(quick_path) == prior_quick, "F5 cannot overwrite a save during combat")
+    require(in_combat() and not current_scene.get_node("QuickLoad").visible,
+            "F9 cannot load the existing quick save during active combat")
     combat.set_process(true)
     var quick := InputEventKey.new()
     quick.pressed = true
@@ -390,6 +440,10 @@ func run_checks() -> void:
     var strict: CheckBox = town().get_node("%LootEligibleOnly")
     require(not strict.button_pressed and leave.text == "Finish Looting", "The class restriction starts unchecked")
     await save_at_loot(BEFORE)
+    var saved_names := loot_names(loot)
+    EXPLORATION_INPUT.tap(root, KEY_F5)
+    await settle()
+    require(FileAccess.get_file_as_bytes(quick_path) != prior_quick, "F5 saves the open post-battle pile")
     var total: int = loot.call("item_count")
     await press("CampaignTown/%LeaveShop")
     require(leave.is_visible_in_tree() and leave.text == "Leave it behind", "Finish Looting warns about remaining items")
@@ -397,6 +451,7 @@ func run_checks() -> void:
     await press("CampaignTown/%Continue")
     require(loot.call("item_count") == total - 1, "The party collected an item")
     await save_at_loot(AFTER)
+    await check_load_from_loot(saved_names, loot_names(loot))
     await reload_loot(AFTER)
     loot = town().get_node("%LootItems")
     require(not in_combat() and loot.call("item_count") == total - 1, "Reloading restores exactly the remaining loot")

@@ -1993,7 +1993,7 @@ msgstr "Autosave"
 msgid "Autosave at a time interval"
 msgstr "Autosave at a time interval"
 
-#: src/OpenGoldBox/campaign_save_view.cpp:446
+#: src/OpenGoldBox/campaign_save_view.cpp:437
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Autosave failed: {error}"
 msgstr "Autosave failed: {error}"
@@ -2862,11 +2862,11 @@ msgstr "Camp rest complete. The party is fully healed."
 msgid "Campaign details"
 msgstr "Campaign details"
 
-#: src/OpenGoldBox/campaign_save_view.cpp:741
+#: src/OpenGoldBox/campaign_save_view.cpp:730
 msgid "Campaign loaded."
 msgstr "Campaign loaded."
 
-#: src/OpenGoldBox/campaign_save_view.cpp:469
+#: src/OpenGoldBox/campaign_save_view.cpp:460
 msgid "Campaign saved."
 msgstr "Campaign saved."
 
@@ -6283,7 +6283,7 @@ msgstr "Exit to main menu"
 msgid "Exit-Only Save"
 msgstr "Exit-Only Save"
 
-#: src/OpenGoldBox/campaign_save_view.cpp:141 src/OpenGoldBox/campaign_save_view.cpp:180 src/OpenGoldBox/campaign_save_view.cpp:249
+#: src/OpenGoldBox/campaign_save_view.cpp:141 src/OpenGoldBox/campaign_save_view.cpp:180 src/OpenGoldBox/campaign_save_view.cpp:240
 msgid "Exit-Only Save is enabled."
 msgstr "Exit-Only Save is enabled."
 
@@ -12762,7 +12762,7 @@ msgstr "Quick magic: On"
 msgid "Quick save"
 msgstr "Quick save"
 
-#: src/OpenGoldBox/campaign_save_view.cpp:273
+#: src/OpenGoldBox/campaign_save_view.cpp:264
 msgid "Quick saved."
 msgstr "Quick saved."
 
@@ -13743,7 +13743,7 @@ msgstr "Rest until spells are memorized"
 msgid "Restart"
 msgstr "Restart"
 
-#: src/OpenGoldBox/campaign_save_view.cpp:840
+#: src/OpenGoldBox/campaign_save_view.cpp:829
 msgid "Restart test"
 msgstr "Restart test"
 
@@ -13833,7 +13833,7 @@ msgstr "Restrained (Web)"
 msgid "Restrained until it escapes or the spell ends."
 msgstr "Restrained until it escapes or the spell ends."
 
-#: src/OpenGoldBox/campaign_save_view.cpp:866 src/OpenGoldBox/party_preview.cpp:816
+#: src/OpenGoldBox/campaign_save_view.cpp:855 src/OpenGoldBox/party_preview.cpp:816
 msgid "Resume Adventuring"
 msgstr "Resume Adventuring"
 
@@ -16690,11 +16690,11 @@ msgstr "The fifth edition's System Reference Document, with the original's adven
 msgid "The free Circle spell returns with a Long Rest."
 msgstr "The free Circle spell returns with a Long Rest."
 
-#: src/OpenGoldBox/campaign_save_view.cpp:258
+#: src/OpenGoldBox/campaign_save_view.cpp:249
 msgid "The game cannot be loaded now."
 msgstr "The game cannot be loaded now."
 
-#: src/OpenGoldBox/campaign_save_view.cpp:251 src/OpenGoldBox/campaign_save_view.cpp:391
+#: src/OpenGoldBox/campaign_save_view.cpp:242 src/OpenGoldBox/campaign_save_view.cpp:382
 msgid "The game cannot be saved now."
 msgstr "The game cannot be saved now."
 
@@ -17226,7 +17226,7 @@ msgstr "Thenol Palace Uniforms"
 msgid "There is already a {name} in the party."
 msgstr "There is already a {name} in the party."
 
-#: src/OpenGoldBox/campaign_save_view.cpp:262
+#: src/OpenGoldBox/campaign_save_view.cpp:253
 msgid "There is no quick save."
 msgstr "There is no quick save."
 
@@ -17394,7 +17394,7 @@ msgstr "This save is version {saved}. OpenGoldBox cannot load it. The current sa
 msgid "This save was made by an older pre-release version of OpenGoldBox and can't be loaded."
 msgstr "This save was made by an older pre-release version of OpenGoldBox and can't be loaded."
 
-#: src/OpenGoldBox/campaign_save_view.cpp:572
+#: src/OpenGoldBox/campaign_save_view.cpp:561
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "This save's design is no longer at {folder}."
 msgstr "This save's design is no longer at {folder}."
