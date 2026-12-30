@@ -95,7 +95,10 @@ func visit_ohlo(wanted: String) -> Array:
     # Scripts run on the game's clock, a sixtieth of a second each frame: a minute.
     var give_up := Engine.get_process_frames() + 60 * 60
     while Engine.get_process_frames() < give_up:
-        if not town().visible: return shown
+        if not town().visible or EXPLORATION_INPUT.close_up_waits(town()):
+            # A roaming fight has interrupted the route. Reload as if its
+            # combat screen had already opened.
+            return shown
         var continue_button: Button = town().get_node("%Continue")
         if continue_button.disabled:
             # The script is still playing, as when monsters approach.
@@ -124,7 +127,8 @@ func visit_ohlo(wanted: String) -> Array:
         shown.append_array(offered)
         if not offered.is_empty(): choices.select(answer(offered, wanted))
         await press("CampaignTown/%Continue")
-    require(false, "Ohlo's room event finished")
+    require(false, "Ohlo's room event finished at %s: %s" %
+        [label("Coordinates"), str(town().get_node("%Dialogue").call("current_passage")).right(240)])
     return shown
 
 # Loads a slot from the first screen and enters the district.
