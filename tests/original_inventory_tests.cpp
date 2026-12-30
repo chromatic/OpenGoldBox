@@ -838,31 +838,36 @@ void write_shop_trade_fixture(const std::filesystem::path &folder,
     sword.stored.value = 6;
     sword.stored.write_item_fields();
     party.take_item(donor, sword);
-    const auto take_armor = [&](std::uint8_t type, const char *name, bool cursed)
+    const auto take_armor =
+        [&](MemberId wearer, std::uint8_t type, const char *name, std::uint16_t weight, bool cursed)
     {
         por::Equipment armor;
         armor.stored.type = type;
         armor.stored.stored_name = name;
-        armor.stored.weight = 10;
+        armor.stored.weight = weight;
         armor.stored.value = 26;
         armor.stored.stack_size = 1;
         armor.stored.cursed_raw = cursed ? 1 : 0;
         armor.stored.write_item_fields();
         armor.base = world.resources()->item_templates.at(type);
-        party.take_item(donor, armor);
-        return party.member(donor).character.inventory().items().back().id;
+        party.take_item(wearer, armor);
+        return party.member(wearer).character.inventory().items().back().id;
     };
-    const auto leather = take_armor(50, "Leather Armor", false);
-    take_armor(55, "Chain Mail", false);
-    take_armor(58, "Plate Mail", true);
+    const std::uint16_t chain_weight = 151;
+    const auto leather = take_armor(donor, 50, "Leather Armor", 100, false);
+    take_armor(donor, 55, "Chain Mail", chain_weight, false);
+    take_armor(donor, 58, "Plate Mail", 400, true);
     party.equip(donor, leather, rules::EquipmentOperation::equip);
-    for (unsigned index = 0; index < 15; ++index)
+    for (unsigned index = 0; index < 14; ++index)
     {
         party.take_item(full_pack, filler);
     }
+    const auto burdened_chain = take_armor(full_pack, 55, "Chain Mail", chain_weight, false);
+    party.equip(full_pack, burdened_chain, rules::EquipmentOperation::equip);
     auto heavy = filler;
     heavy.stored.stored_name = "Heavy pack filler";
-    heavy.stored.weight = static_cast<std::uint16_t>(party.carrying_capacity(full_pack) * 10 - 15);
+    heavy.stored.weight =
+        static_cast<std::uint16_t>(party.carrying_capacity(full_pack) * 10 - 14 - chain_weight);
     heavy.stored.write_item_fields();
     party.take_item(full_pack, heavy);
     const auto load = party.inventory_load(full_pack);

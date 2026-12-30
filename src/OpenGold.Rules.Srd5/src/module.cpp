@@ -3976,6 +3976,18 @@ class Module final : public RulesModule, public RestResourceRules
         return static_cast<unsigned>(strength) * (powerful_build ? 30u : 15u);
     }
 
+    [[nodiscard]] InventoryLoad inventory_load(const CharacterSheet &sheet,
+                                               std::span<const std::string> gear, unsigned carried,
+                                               std::string_view) const override
+    {
+        // The profile applies armor restrictions. Carrying an accepted load adds no penalty.
+        const auto movement = character_profile(sheet, gear).movement_feet;
+        return {.carried = carried,
+                .capacity = carrying_capacity_pounds(sheet) * 100u,
+                .free_movement_feet = movement,
+                .loaded_movement_feet = movement};
+    }
+
     // Untrained weapons, armor and shields, a scroll of the kind the class
     // cannot read, an item with no SRD conversion, and an identified sword
     // bound to another alignment are not fully usable. What is not yet

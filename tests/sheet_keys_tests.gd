@@ -16,7 +16,7 @@ const SHEET_ART = preload("sheet_art_input.gd")
 # on with Enter into its fight (Death Knights of Krynn's). --slums-fixture=
 # <orcs.ogs> instead loads the SRD party in the Slums
 # (opengold_expedition_tests), free to choose another member, where Enter on
-# another member's row selects it. --capture-dir=<folder>
+# another member's row selects it, then compares load in the checks' fight. --capture-dir=<folder>
 # saves the fight's sheet at 1920 x 1080 and at 1120 x 800 with 200% text.
 const SLOT = "Sheet keys fixture"
 var fixture := ""
@@ -24,6 +24,7 @@ var fight_bandit := false
 var opening_fight := false
 var capture_dir := ""
 var folder := ""
+var town_inventory_load := {}
 
 func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -115,6 +116,11 @@ func check_town_inventory() -> void:
 	await tap(KEY_I)
 	require(panel.visible and panel.get_node("%Header").text.contains(member_name(selected_row())),
 		"I opens inventory for the selected member in exploration")
+	if not fixture.is_empty():
+		var summary: Label = panel.get_node("%LoadSummary")
+		require(summary.text.get_slice("\n", 1).begins_with("Movement "),
+			"The SRD inventory shows current movement after capacity")
+		town_inventory_load[member_name(selected_row())] = summary.text
 	await tap(KEY_ESCAPE)
 	require(not panel.visible, "Escape closes inventory in exploration")
 
@@ -185,6 +191,7 @@ func check_selection() -> void:
 	require(selected_row() == first, "In exploration, 1 selects the first card")
 	await tap(KEY_2)
 	require(selected_row() == second, "In exploration, 2 selects the second card")
+	await check_town_inventory()
 
 # Enter plays the opening on, as a player's does: a window the opening opens
 # (a rest's spell choices) takes the key first.
@@ -294,6 +301,16 @@ func check_fight() -> void:
 	var items: ItemList = quick_inventory.get_node("Panel/%Items")
 	require(items.column_headings() == PackedStringArray(["Item", "Value", "Equipped", "Weight"]),
 		"Combat opens the same inventory column layout")
+	if not fixture.is_empty():
+		var summary: Label = quick_inventory.get_node("Panel/%LoadSummary")
+		var expected: String = town_inventory_load.get(quick_inventory.title.trim_suffix(" · Inventory"), "")
+		require(not expected.is_empty() and summary.text == expected,
+			"Combat inventory shows the same load and movement as exploration")
+		await resize(1120, 800, 200)
+		require(summary.get_visible_line_count() == summary.get_line_count()
+			and is_equal_approx(summary.get_global_rect().end.x, items.get_global_rect().end.x),
+			"Combat inventory keeps the movement line visible and right-aligned at 200% text")
+		await resize(1920, 1080)
 	await tap(KEY_ESCAPE)
 	require(not quick_inventory.visible and not dialog().visible and combat().is_processing() == processing,
 		"Escape closes the shortcut inventory and resumes the fight")
@@ -376,7 +393,7 @@ func run_checks() -> void:
 	# The default parties' openings keep the selection where it is.
 	if not fixture.is_empty():
 		await check_selection()
-	if fight_bandit:
+	if fight_bandit or not fixture.is_empty():
 		current_scene.call("start_check_fight")
 		await settle()
 		require(in_combat(), "The checks' fight starts")

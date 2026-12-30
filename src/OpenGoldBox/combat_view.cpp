@@ -342,12 +342,12 @@ std::optional<Cell> movement_direction(Key key, bool shift)
 String turn_heading(const Snapshot &state, const CombatantView &actor)
 {
     const auto action = i18n::text(actor.action ? N_("Action ready") : N_("Action spent"));
-    if (state.identity.module == opengold::original::identity().module)
+    const auto original = state.identity.module == opengold::original::identity().module;
+    if (original)
     {
-        constexpr int feet_per_square = 5;
         return i18n::plural("Round {round} / {name} turn\nMove {count} square | {action}",
                             "Round {round} / {name} turn\nMove {count} squares | {action}",
-                            actor.movement_feet / feet_per_square,
+                            display_units::original_movement_squares(actor.movement_feet),
                             {{"round", state.round}, {"name", gs(actor.name)}, {"action", action}});
     }
     return i18n::format(state.reaction_pending

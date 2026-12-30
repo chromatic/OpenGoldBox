@@ -10,6 +10,7 @@
 #include "opengold/inventory.h"
 #include "opengold/item_conversion.h"
 #include "opengold/item_key.h"
+#include "opengold/original.h"
 #include "opengold/scroll_key.h"
 #include "opengold/srd5.h"
 #include <algorithm>
@@ -209,12 +210,21 @@ inline godot::String inventory_load_text(const opengold::CampaignParty &party,
     const auto remaining = load.capacity - std::min(load.capacity, load.carried);
     auto text = i18n::format(N_("Carried {weight} · Can carry {remaining} more"),
                              {{"weight", weight(load.carried)}, {"remaining", weight(remaining)}});
+    const auto original =
+        party.rule_module().identity().module == opengold::original::identity().module;
+    const auto distance = [original](int feet)
+    {
+        if (original)
+        {
+            return i18n::plural("{count} square", "{count} squares",
+                                display_units::original_movement_squares(feet));
+        }
+        return i18n::format(N_("{feet} ft"), {{"feet", display_units::distance(feet)}});
+    };
+    text += "\n" + i18n::format(N_("Movement {distance}/turn"),
+                                {{"distance", distance(load.loaded_movement_feet)}});
     if (load.loaded_movement_feet < load.free_movement_feet)
     {
-        const auto distance = [](int feet)
-        {
-            return i18n::format(N_("{feet} ft"), {{"feet", display_units::distance(feet)}});
-        };
         text += "\n" + i18n::format(N_("Encumbered: movement {before} → {after}"),
                                     {{"before", distance(load.free_movement_feet)},
                                      {"after", distance(load.loaded_movement_feet)}});

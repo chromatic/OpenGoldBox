@@ -24,6 +24,12 @@ godot::String weight(double pounds, bool show_plus = false);
 godot::String distance(int feet);
 godot::String weight_unit();
 
+// A combat square is five feet in the movement values exposed by Original Rules.
+constexpr int original_movement_squares(int feet) noexcept
+{
+    return feet / 5;
+}
+
 // Only translate measurements in the message template. Player names, other
 // inserted values and campaign text are never scanned for numbers or units.
 godot::String template_text(std::string_view source, const godot::String &translated);

@@ -214,9 +214,20 @@ void armor()
           "A Bard puts on Leather Armor");
 
     const auto weak = party.add_pc(fighter(2));
+    const auto chain = gain(party, weak, item(chain_mail));
     check(party.member(weak).character.sheet().scores[Ability::strength] < 13 &&
-              !take(party, weak, item(chain_mail)),
+              !party.auto_equip(weak, chain, UnidentifiedMagic::skip),
           "Chain Mail asks Strength 13");
+    const auto unarmored_load = party.inventory_load(weak);
+    (void)party.equip(weak, chain, EquipmentOperation::equip);
+    const auto armored_load = party.inventory_load(weak);
+    check(unarmored_load.loaded_movement_feet == 30 && armored_load.loaded_movement_feet == 20 &&
+              armored_load.free_movement_feet == armored_load.loaded_movement_feet &&
+              unarmored_load.carried == armored_load.carried,
+          "SRD inventory reports the armor's speed penalty, not a separate weight penalty");
+    party.unequip(weak, chain);
+    check(party.inventory_load(weak).loaded_movement_feet == unarmored_load.loaded_movement_feet,
+          "Removing insufficient-strength chain restores the character's Speed");
     check(changed(take(party, weak, item(ring_mail)), {"Ring armor"}, {}),
           "Ring Mail asks for no Strength");
 }

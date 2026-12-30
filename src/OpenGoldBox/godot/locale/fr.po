@@ -1060,7 +1060,7 @@ msgstr "Action ; contact ; soigne 2d8 + modificateur de Sagesse."
 msgid "Actions"
 msgstr "Actions"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:5040
+#: src/OpenGold.Rules.Srd5/src/module.cpp:5052
 msgid "Active conditions are shown in the character status."
 msgstr "Les conditions actives sont affichées dans l’état du personnage."
 
@@ -1415,7 +1415,7 @@ msgstr "Feu de l’alchimiste"
 msgid "Alert"
 msgstr "Alerte"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4896
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4908
 msgid "Alert: add proficiency to Initiative; optionally swap Initiative with an eligible ally before the first turn."
 msgstr "Alerte : ajoutez votre bonus de maîtrise à l’initiative. Avant le premier tour, vous pouvez échanger votre initiative avec celle d’un allié admissible."
 
@@ -2949,7 +2949,7 @@ msgstr "Impossible de capturer l’image du jeu."
 msgid "Cannot cast spells or take the Magic action."
 msgstr "Ne peut ni lancer de sorts ni effectuer l’action Magie."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4914
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4926
 msgid "Cannot cast spells while wearing untrained armor."
 msgstr "Impossible de lancer des sorts avec une armure dont le port n’est pas maîtrisé."
 
@@ -3080,11 +3080,11 @@ msgstr "Compétences de carrière"
 msgid "Careful Spell"
 msgstr "Sort prudent"
 
-#: src/OpenGoldBox/character_sheet_data.cpp:258 src/OpenGoldBox/character_sheet_model.cpp:562 src/OpenGoldBox/combat_view.cpp:2540 src/OpenGoldBox/combat_view.cpp:2553 src/OpenGoldBox/combat_view.cpp:2596 src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/inventory_label.h:185 src/OpenGoldBox/party_preview.cpp:945 src/OpenGoldBox/town_sheet_dialog.cpp:290
+#: src/OpenGoldBox/character_sheet_data.cpp:258 src/OpenGoldBox/character_sheet_model.cpp:562 src/OpenGoldBox/combat_view.cpp:2540 src/OpenGoldBox/combat_view.cpp:2553 src/OpenGoldBox/combat_view.cpp:2596 src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/inventory_label.h:186 src/OpenGoldBox/party_preview.cpp:945 src/OpenGoldBox/town_sheet_dialog.cpp:290
 msgid "Carried"
 msgstr "Dans le paquetage"
 
-#: src/OpenGoldBox/inventory_label.h:210
+#: src/OpenGoldBox/inventory_label.h:211
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Carried {weight} · Can carry {remaining} more"
 msgstr "Charge : {weight} · Capacité restante : {remaining}"
@@ -3145,7 +3145,7 @@ msgstr "Lancer le sort"
 msgid "Cast the selected cantrip."
 msgstr "Lance le tour de magie sélectionné."
 
-#: src/OpenGold.Rules.Original/src/rules_module.cpp:4815 src/OpenGold.Rules.Original/src/rules_module.cpp:4858 src/OpenGold.Rules.Original/src/rules_module.cpp:4877 src/OpenGold.Rules.Original/src/rules_module.cpp:4889 src/OpenGold.Rules.Original/src/rules_module.cpp:5375 src/OpenGoldBox/combat_view.cpp:187 src/OpenGoldBox/inventory_label.h:25 src/OpenGoldBox/inventory_label.h:36
+#: src/OpenGold.Rules.Original/src/rules_module.cpp:4815 src/OpenGold.Rules.Original/src/rules_module.cpp:4858 src/OpenGold.Rules.Original/src/rules_module.cpp:4877 src/OpenGold.Rules.Original/src/rules_module.cpp:4889 src/OpenGold.Rules.Original/src/rules_module.cpp:5375 src/OpenGoldBox/combat_view.cpp:187 src/OpenGoldBox/inventory_label.h:26 src/OpenGoldBox/inventory_label.h:37
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Cast {spell}"
 msgstr "Lancer {spell}"
@@ -4986,7 +4986,7 @@ msgstr "Défense contre les gobelours"
 msgid "Defense against giants"
 msgstr "Défense contre les géants"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4885
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4897
 msgid "Defense feat: +1 AC while wearing armor."
 msgstr "Don Défense : +1 à la CA si vous portez une armure."
 
@@ -5585,7 +5585,7 @@ msgstr "Boire en tant qu’action bonus pour récupérer 4d4 + 4 points de vie."
 msgid "Drink it as a Bonus Action: your Strength becomes 21 for an hour."
 msgstr "Boire en tant qu’action bonus : votre force passe à 21 pendant une heure."
 
-#: src/OpenGoldBox/inventory_label.h:32
+#: src/OpenGoldBox/inventory_label.h:33
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Drink {item}"
 msgstr "Boire {item}"
@@ -6006,7 +6006,7 @@ msgstr "Activés"
 msgid "Encounter challenge"
 msgstr "Difficulté des rencontres"
 
-#: src/OpenGoldBox/inventory_label.h:218
+#: src/OpenGoldBox/inventory_label.h:228
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Encumbered: movement {before} → {after}"
 msgstr "Encombrement : déplacement de {before} à {after}"
@@ -6161,7 +6161,7 @@ msgstr "Équipez-le pour rendre à la chair une créature pétrifiée que vous t
 msgid "Equip selected"
 msgstr "Équiper l’objet sélectionné"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4116
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4128
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Equip {item} in this hand; replace its current weapon."
 msgstr "Équipez {item} dans cette main; remplacez son arme actuelle."
@@ -6178,7 +6178,7 @@ msgstr "L’équipement ne peut pas être modifié pendant le combat"
 msgid "Equipment on joining the party"
 msgstr "Équipement en rejoignant le groupe"
 
-#: src/OpenGoldBox/combat_view.cpp:2540 src/OpenGoldBox/combat_view.cpp:2553 src/OpenGoldBox/combat_view.cpp:2596 src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/inventory_columns.gd:17 src/OpenGoldBox/inventory_label.h:185 src/OpenGoldBox/rolf_tour_view.cpp:1776 src/OpenGoldBox/town_sheet_dialog.cpp:290
+#: src/OpenGoldBox/combat_view.cpp:2540 src/OpenGoldBox/combat_view.cpp:2553 src/OpenGoldBox/combat_view.cpp:2596 src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/inventory_columns.gd:17 src/OpenGoldBox/inventory_label.h:186 src/OpenGoldBox/rolf_tour_view.cpp:1776 src/OpenGoldBox/town_sheet_dialog.cpp:290
 msgid "Equipped"
 msgstr "Équipé"
 
@@ -7598,7 +7598,7 @@ msgstr "Graisse (emplacement de niveau 2)"
 msgid "Great Weapon Fighting"
 msgstr "Combat à deux mains"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4890 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4902 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Great Weapon Fighting: eligible Melee weapon damage dice showing 1 or 2 count as 3 while held in two hands."
 msgstr "Combat à deux mains : avec une arme de corps à corps compatible maniée à deux mains, tout 1 ou 2 obtenu sur un dé de dégâts compte comme un 3."
 
@@ -9149,7 +9149,7 @@ msgstr "Morsures pouvant renverser la cible"
 msgid "Knock-down blows on Large foes"
 msgstr "Coups pouvant renverser les ennemis de grande taille"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4937
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4949
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Known cantrip: {spell}."
 msgstr "Sort mineur connu : {spell}."
@@ -10060,7 +10060,7 @@ msgstr "Magicien"
 msgid "Main hand"
 msgstr "Main principale"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4112
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4124
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Main hand — {item}"
 msgstr "Main principale — {item}"
@@ -10780,6 +10780,11 @@ msgstr "Le mouvement est de 12 pour toutes les races ; seul le poids porté le r
 msgid "Movement paused"
 msgstr "Déplacement suspendu"
 
+#: src/OpenGoldBox/inventory_label.h:224
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "Movement {distance}/turn"
+msgstr "Déplacement {distance}/tour"
+
 #: src/OpenGold.Rules.Srd5/src/effect_labels.h:416
 msgid "Moves as far as it can the way its charmer names, then saves again."
 msgstr "Va aussi loin que possible dans la direction indiquée par la créature qui l’a charmé, puis refait un jet de sauvegarde."
@@ -11168,7 +11173,7 @@ msgstr "Aucun ennemi à portée avec une ligne de tir dégagée."
 msgid "No enemy is left standing. Continue the battle to tend the wounded, pick up what lies on the field or move, or end it now?"
 msgstr "Tous les ennemis sont à terre. Voulez-vous poursuivre le combat pour soigner les blessés, ramasser des objets ou déplacer vos personnages, ou y mettre fin maintenant ?"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4908
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4920
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "No equipment modifiers. Source: unarmed strike rules and Strength score {score}. Attack uses Strength modifier +{bonus} proficiency; damage is 1 + Strength modifier (minimum 0)."
 msgstr "Aucun modificateur d’équipement. Attaque à mains nues avec une Force de {score}. Jet d’attaque : modificateur de Force + bonus de maîtrise de {bonus}. Dégâts : 1 + modificateur de Force (minimum 0)."
@@ -11785,7 +11790,7 @@ msgstr "Autres classes : parmi les classes ouvertes à votre race, celles-ci ne 
 msgid "Other hand"
 msgstr "Autre main"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4112
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4124
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Other hand — {item}"
 msgstr "Autre main — {item}"
@@ -11890,7 +11895,7 @@ msgstr "Tactique de meute"
 msgid "Pact Magic"
 msgstr "Magie de pacte"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4961 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4973 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Pact Magic cantrips: Charisma score {score}; spell attack bonus {attack}; pending choices {cantrips}."
 msgstr "Sorts mineurs de magie de pacte : Charisme {score}, bonus d’attaque de sort {attack}, sorts mineurs restant à choisir : {cantrips}."
@@ -11939,7 +11944,7 @@ msgstr "Aptitudes de paladin"
 msgid "Paladin skills"
 msgstr "Compétences de paladin"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4996
+#: src/OpenGold.Rules.Srd5/src/module.cpp:5008
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Paladin spellcasting: Charisma score {score}; pending prepared spells: {prepared}."
 msgstr "Lancement de sorts de Paladin : score de Charisme {score} ; sorts préparés en attente : {prepared}."
@@ -12069,12 +12074,12 @@ msgstr "Compétence sans égale"
 msgid "Peerless Skill: when your own ability check or attack roll fails, the Bardic Inspiration die is added when it could fix the roll, spending a use only if it does."
 msgstr "Compétence sans égale : quand vous ratez un test de caractéristique ou un jet d’attaque, le dé d’inspiration bardique est ajouté s’il peut transformer l’échec en réussite. Une utilisation n’est dépensée que si le jet réussit ainsi."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4974
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4986
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Pending Cleric choices: {cantrips} cantrips, {prepared} prepared spells."
 msgstr "Choix de clerc restants : {cantrips} sorts mineurs et {prepared} sorts à préparer."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:5020
+#: src/OpenGold.Rules.Srd5/src/module.cpp:5032
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Pending Wizard choices: {cantrips} cantrips, {book} spellbook spells, {prepared} prepared spells."
 msgstr "Choix de magicien restants : {cantrips} sorts mineurs, {book} sorts à inscrire dans le grimoire et {prepared} sorts à préparer."
@@ -12765,7 +12770,7 @@ msgstr "La pyramide, la prison des âmes"
 msgid "Qualinesti Elf"
 msgstr "Elfe Qualinesti"
 
-#: src/OpenGoldBox/inventory_label.h:175 src/OpenGoldBox/inventory_label.h:195
+#: src/OpenGoldBox/inventory_label.h:176 src/OpenGoldBox/inventory_label.h:196
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Quantity: {count}"
 msgstr "Quantité : {count}"
@@ -13157,7 +13162,7 @@ msgstr "Aptitudes de rôdeur"
 msgid "Ranger skills"
 msgstr "Compétences de rôdeur"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4985
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4997
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Ranger spellcasting: Wisdom score {score}; pending prepared spells: {prepared}."
 msgstr "Sorts de rôdeur : Sagesse {score}, sorts restant à préparer : {prepared}."
@@ -14331,7 +14336,7 @@ msgstr "Affaiblissement ({source}) : désavantage au prochain jet d’attaque."
 msgid "Savage Attacker"
 msgstr "Attaquant sauvage"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4902
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4914
 msgid "Savage Attacker: once per turn on a weapon hit, weapon damage is rolled twice and the higher result is kept automatically."
 msgstr "Attaquant sauvage : une fois par tour, quand vous touchez avec une arme, ses dés de dégâts sont lancés deux fois. Le meilleur résultat est automatiquement retenu."
 
@@ -15278,7 +15283,7 @@ msgstr "Ensorceleur"
 msgid "Sorcerer cantrips"
 msgstr "Sorts mineurs d’ensorceleur"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4948 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4960 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Sorcerer cantrips: Charisma score {score}; spell attack bonus {attack}; pending choices {cantrips}."
 msgstr "Sorts mineurs d’ensorceleur : Charisme {score}, bonus d’attaque de sort {attack}, sorts mineurs restant à choisir : {cantrips}."
@@ -15370,7 +15375,7 @@ msgstr "Effets sonores"
 msgid "Source"
 msgstr "Source"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4927
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4939
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: Cure Wounds and Cleric spellcasting, Wisdom score {score}. Healing: 2d8 + Wisdom modifier ({modifier})."
 msgstr "Source: Soins et lancement de sorts de Clerc, score de Sagesse {score}. Soins : 2d8 + modificateur de Sagesse ({modifier})."
@@ -15379,7 +15384,7 @@ msgstr "Source: Soins et lancement de sorts de Clerc, score de Sagesse {score}. 
 msgid "Source: Dwarf / Dwarven Resilience. Resistance to Poison damage (half, rounded down)."
 msgstr "Source : Nain / Résistance naine. Résistance aux dégâts de poison (moitié, arrondi vers le bas)."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4919
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4931
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: Fire Bolt and Wizard spellcasting, Intelligence score {score}. Attack: Intelligence modifier +{bonus} proficiency = {attack}. Magic Missile has no ability modifier to damage."
 msgstr "Source : Trait de feu et incantation de magicien, Intelligence {score}. Attaque : modificateur d’Intelligence + bonus de maîtrise de {bonus} = {attack}. Les dégâts de Projectile magique ne reçoivent aucun modificateur de caractéristique."
@@ -15388,12 +15393,12 @@ msgstr "Source : Trait de feu et incantation de magicien, Intelligence {score}. 
 msgid "Source: Goliath / Speed trait. Speed is 35 feet (5 feet above the default)."
 msgstr "Source : trait Vitesse des Goliaths. Vitesse : 35 pieds (5 pieds au-dessus de la normale)."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4776
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4788
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: equipped Chain mail. AC becomes 16; speed -10 feet below Strength 13 (current Strength {score})."
 msgstr "Armure équipée : cotte de mailles. La CA passe à 16. Avec moins de 13 en Force, la vitesse diminue de 10 pieds. Force actuelle : {score}."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4769
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4781
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: equipped Leather armor and Dexterity score {score}. AC becomes 11 + Dexterity modifier ({modifier})."
 msgstr "Armure équipée : cuir. Dextérité : {score}. La CA est égale à 11 + le modificateur de Dextérité ({modifier})."
@@ -15406,31 +15411,31 @@ msgstr "Source : bouclier équipé : +0 CA (non entraîné)."
 msgid "Source: equipped Shield: +2 AC."
 msgstr "Source : bouclier équipé : +2 CA."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4795
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4807
 msgid "Source: equipped Wand. Held focus; melee uses unarmed strike."
 msgstr "Baguette équipée : elle sert de focaliseur d’incantation. Au corps à corps, vous attaquez à mains nues."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4876
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4888
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: equipped {item} (Heavy). Requires {ability} 13; current score {score}. Attacks with this weapon have Disadvantage."
 msgstr "Arme équipée : {item} (lourde). Minimum requis en {ability} : 13. Valeur actuelle : {score}. Vous avez le désavantage aux attaques avec cette arme."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4877
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4889
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: equipped {item} (Heavy). Requires {ability} 13; current score {score}. Requirement met."
 msgstr "Arme équipée : {item} (lourde). Minimum requis en {ability} : 13. Votre valeur de {score} remplit cette condition."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4782 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4794 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: equipped {item} ({category}). Base AC {base}; applied Dexterity modifier {dexterity}; armor AC {ac}."
 msgstr "Armure équipée : {item} ({category}). CA de base : {base}. Modificateur de Dextérité appliqué : {dexterity}. CA de l’armure : {ac}."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4813
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4825
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: equipped {item} and {class} weapon proficiency. Weapon attack uses {ability} modifier +{bonus} class proficiency; damage adds that ability modifier."
 msgstr "Arme équipée : {item}. Votre classe ({class}) maîtrise cette arme. À l’attaque, ajoutez le modificateur de {ability} et le bonus de maîtrise (+{bonus}). Aux dégâts, ajoutez le même modificateur de caractéristique."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4814
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4826
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: equipped {item} and {class} weapon proficiency. Weapon attack uses {ability} modifier without proficiency; damage adds that ability modifier."
 msgstr "Arme équipée : {item}. Votre classe ({class}) ne maîtrise pas cette arme. Ajoutez le modificateur de {ability} à l’attaque et aux dégâts, sans bonus de maîtrise."
@@ -15445,12 +15450,12 @@ msgstr "Arme équipée : {item}, une lame ardente. Une action bonus permet d’e
 msgid "Source: equipped {item}. Against Undead it adds 2 more."
 msgstr "Équipement : {item}. Le bonus augmente de 2 contre les morts-vivants."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4802
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4814
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: equipped {item}. Attack uses {ability} modifier +{bonus} class proficiency; damage is fixed at {damage} without an ability modifier."
 msgstr "Arme équipée : {item}. À l’attaque, ajoutez le modificateur de {ability} et le bonus de maîtrise (+{bonus}). Les dégâts sont fixes ({damage}), sans modificateur de caractéristique."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4803
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4815
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: equipped {item}. Attack uses {ability} modifier without proficiency; damage is fixed at {damage} without an ability modifier."
 msgstr "Arme équipée : {item}. À l’attaque, ajoutez le modificateur de {ability}, sans bonus de maîtrise. Les dégâts sont fixes ({damage}), sans modificateur de caractéristique."
@@ -15475,12 +15480,12 @@ msgstr "Objet équipé : {item}. Sa magie ajoute {bonus} à la classe d’armure
 msgid "Source: equipped {item}. Its magic adds {bonus} to attack and damage rolls."
 msgstr "Objet équipé : {item}. Sa magie ajoute {bonus} aux jets d’attaque et de dégâts."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4857 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4869 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: equipped {item}. Requires Strength {required}; current score {score}. Requirement met."
 msgstr "Objet équipé : {item}. Force requise : {required}. Force actuelle : {score}. Condition remplie."
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4856 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4868 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Source: equipped {item}. Requires Strength {required}; current score {score}. Speed reduced by 10 feet."
 msgstr "Objet équipé : {item}. Force requise : {required}. Force actuelle : {score}. Vitesse réduite de 10 pieds."
@@ -15640,7 +15645,7 @@ msgstr "Emplacements de sort : {count}"
 msgid "Spellbook"
 msgstr "Grimoire"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:5008
+#: src/OpenGold.Rules.Srd5/src/module.cpp:5020
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Spellbook: {spell} (learned at Wizard level {level})."
 msgstr "Grimoire : {spell} (apprentissage au niveau {level} de magicien)."
@@ -18347,7 +18352,7 @@ msgstr "Utiliser ce dossier"
 msgid "Use {carrier}'s antidote on {patient}?"
 msgstr "Utiliser l’antidote de {carrier} sur {patient} ?"
 
-#: src/OpenGoldBox/inventory_label.h:40
+#: src/OpenGoldBox/inventory_label.h:41
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Use {item}"
 msgstr "Utiliser {item}"
@@ -18797,7 +18802,7 @@ msgstr "Maîtrise des armes"
 msgid "Weapon and attack"
 msgstr "Arme et jet d’attaque"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:4633
+#: src/OpenGold.Rules.Srd5/src/module.cpp:4645
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Weapon grip: {hands} hands; melee damage 1d{sides} + ability modifier."
 msgstr "Prise de l’arme : {hands} main(s). Dégâts au corps à corps : 1d{sides} + modificateur de caractéristique."
@@ -20010,12 +20015,12 @@ msgstr "{amount} par niveau à partir du niveau {level}"
 msgid "{amount} better"
 msgstr "{amount} de mieux"
 
-#: src/OpenGoldBox/inventory_label.h:187
+#: src/OpenGoldBox/inventory_label.h:188
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{amount} credits"
 msgstr "{amount} crédits"
 
-#: src/OpenGoldBox/inventory_label.h:129 src/OpenGoldBox/rolf_tour_view.cpp:3522
+#: src/OpenGoldBox/inventory_label.h:130 src/OpenGoldBox/rolf_tour_view.cpp:3522
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{amount} gp"
 msgstr "{amount} po"
@@ -20025,7 +20030,7 @@ msgstr "{amount} po"
 msgid "{amount} platinum"
 msgstr "{amount} pièces de platine"
 
-#: src/OpenGoldBox/creation_class_page.cpp:353 src/OpenGoldBox/inventory_label.h:128 src/OpenGoldBox/rolf_tour_view.cpp:3522
+#: src/OpenGoldBox/creation_class_page.cpp:353 src/OpenGoldBox/inventory_label.h:129 src/OpenGoldBox/rolf_tour_view.cpp:3522
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{amount} steel"
 msgstr "{amount} pièces d’acier"
@@ -20360,6 +20365,13 @@ msgid_plural "{count} rounds left"
 msgstr[0] "{count} round restant"
 msgstr[1] "{count} rounds restants"
 
+#: src/OpenGoldBox/inventory_label.h:219
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "{count} square"
+msgid_plural "{count} squares"
+msgstr[0] "{count} case"
+msgstr[1] "{count} cases"
+
 #: src/OpenGoldBox/character_sheet_model.cpp:130
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{count} steel"
@@ -20459,7 +20471,7 @@ msgstr "{experience} PX"
 msgid "{experience} XP per class"
 msgstr "{experience} PX par classe"
 
-#: src/OpenGold.Rules.Srd5/src/module.cpp:5036
+#: src/OpenGold.Rules.Srd5/src/module.cpp:5048
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{feat}: {spell}; spell attack bonus {attack}."
 msgstr "{feat} : {spell} ; bonus d’attaque de sort {attack}."
@@ -20474,7 +20486,7 @@ msgstr "{feet} pieds"
 msgid "{feet} feet; {wood} feet for a Wood Elf"
 msgstr "{feet} pieds ; {wood} pieds pour un elfe des bois"
 
-#: src/OpenGoldBox/creation_sheet_model.cpp:108 src/OpenGoldBox/inventory_label.h:216
+#: src/OpenGoldBox/creation_sheet_model.cpp:108 src/OpenGoldBox/inventory_label.h:222
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{feet} ft"
 msgstr "{feet} pieds"
@@ -20579,21 +20591,21 @@ msgstr "{item} (équipé, quantité {count})"
 msgid "{item} (unidentified magic)"
 msgstr "{item} (magie non identifiée)"
 
-#: src/OpenGoldBox/inventory_label.h:54 src/OpenGoldBox/inventory_label.h:80
+#: src/OpenGoldBox/inventory_label.h:55 src/OpenGoldBox/inventory_label.h:81
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{item} ({count} charge)"
 msgid_plural "{item} ({count} charges)"
 msgstr[0] "{item} ({count} charge)"
 msgstr[1] "{item} ({count} charges)"
 
-#: src/OpenGoldBox/inventory_label.h:64
+#: src/OpenGoldBox/inventory_label.h:65
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{item} ({count} dose)"
 msgid_plural "{item} ({count} doses)"
 msgstr[0] "{item} ({count} dose)"
 msgstr[1] "{item} ({count} doses)"
 
-#: src/OpenGoldBox/inventory_label.h:59
+#: src/OpenGoldBox/inventory_label.h:60
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{item} ({count} missile)"
 msgid_plural "{item} ({count} missiles)"
@@ -20640,12 +20652,12 @@ msgstr "{item} : objet maudit, impossible à ranger."
 msgid "{item} will be gone for good. Press Drop again to drop it."
 msgstr "Vous perdrez définitivement {item}. Appuyez de nouveau sur « Lâcher » pour confirmer."
 
-#: src/OpenGoldBox/character_sheet_data.cpp:255 src/OpenGoldBox/inventory_label.h:68
+#: src/OpenGoldBox/character_sheet_data.cpp:255 src/OpenGoldBox/inventory_label.h:69
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{item} x{quantity}"
 msgstr "{item} x{quantity}"
 
-#: src/OpenGoldBox/inventory_label.h:120 src/OpenGoldBox/rolf_tour_view.cpp:3668
+#: src/OpenGoldBox/inventory_label.h:121 src/OpenGoldBox/rolf_tour_view.cpp:3668
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{item} ×{count}"
 msgstr "{item} ×{count}"
@@ -20660,7 +20672,7 @@ msgstr "{item} : {price} crédits"
 msgid "{item}: {rounds} rounds for {price} credits"
 msgstr "{item} : {rounds} munitions pour {price} crédits"
 
-#: src/OpenGoldBox/inventory_label.h:97
+#: src/OpenGoldBox/inventory_label.h:98
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{item}: {spells}"
 msgstr "{item} : {spells}"

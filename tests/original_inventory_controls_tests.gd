@@ -227,11 +227,17 @@ func check_shop_trade(town: Node, rows: Node) -> void:
     var drop: Button = panel.get_node("%Drop")
     await press(drop)
     await press(drop)
-    require(items.item_count == 15 and mage_summary.text.begins_with("Carried 1.5 lb") and
+    require(items.item_count == 15 and mage_summary.text.begins_with("Carried 16.5 lb") and
         not mage_summary.text.contains("Encumbered") and not mage_summary.text.contains("carry 0 lb more"),
         "Dropping the heavy item frees capacity and removes the movement penalty: " + mage_summary.text)
+    require_movement(mage_summary, 12)
+    var shop_load := mage_summary.text
     await press(panel.get_node("%Close"))
     await press(town.get_node("%LeaveShop"))
+    rows.get_node("Member1").inventory_requested.emit()
+    await settle()
+    require(mage_summary.text == shop_load, "Exploration and shop inventory agree for the same load")
+    await press(panel.get_node("%Close"))
 
     var save := ProjectSettings.globalize_path("user://saves/" + "Quick save".to_utf8_buffer().hex_encode() + ".ogs")
     for suffix in ["", ".bak"]:
@@ -294,6 +300,11 @@ func check_split(panel: Control, items: ItemList) -> void:
     require(false, "The test player also carries a non-stackable item")
 
 
+func require_movement(summary: Label, squares: int) -> void:
+    require(summary.text.get_slice("\n", 1) == "Movement %d squares/turn" % squares,
+        "Movement follows remaining capacity in the inventory summary: %s" % summary.text)
+
+
 func check_full_pack_layout(panel: Control, member: Button) -> void:
     member.emit_signal("inventory_requested")
     await settle()
@@ -302,6 +313,21 @@ func check_full_pack_layout(panel: Control, member: Button) -> void:
     var summary: Label = panel.get_node("%LoadSummary")
     require(summary.text.contains("Can carry 0 lb more") and summary.text.contains("Encumbered: movement"),
         "A pack at carrying capacity reports zero space and its movement penalty: " + summary.text)
+    require_movement(summary, 3)
+    var weight_line := summary.text.get_slice("\n", 0)
+    var rows: Array = items.get("_rows")
+    var chain := rows.find_custom(func(row: PackedStringArray) -> bool: return row[0].begins_with("Chain Mail"))
+    require(chain >= 0 and rows[chain][2] == "Equipped", "The full pack starts with readied chain mail")
+    items.select(chain)
+    items.item_selected.emit(chain)
+    await press(panel.get_node("%Unequip"))
+    rows = items.get("_rows")
+    require(rows[chain][2] == "Not equipped" and summary.text.get_slice("\n", 0) == weight_line,
+        "Removing the readied armor keeps its weight in the pack")
+    require_movement(summary, 3)
+    await press(panel.get_node("%Close"))
+    member.emit_signal("inventory_requested")
+    await settle()
     var actions: Control = panel.get_node("%OriginalActions")
     var drop: Button = panel.get_node("%Drop")
     require(panel.is_visible_in_tree() and items.item_count == 16,
@@ -315,6 +341,7 @@ func check_full_pack_layout(panel: Control, member: Button) -> void:
         await settle()
         var gap: int = items.get_parent().get_theme_constant("separation")
         require(summary.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT and
+            summary.get_visible_line_count() == summary.get_line_count() and
             absf(summary.get_global_rect().end.x - items.get_global_rect().end.x) <= 1.0 and
             absf(summary.get_global_rect().position.y - items.get_global_rect().end.y - gap) <= 1.0,
             "The load summary sits directly below the grid and aligns to the right at %s%% text" % view[1])
@@ -355,18 +382,23 @@ func check_armor_swap(panel: Control, items: ItemList, fighter: Button) -> void:
     var armor_class: Label = fighter.get_node("ArmorClass")
     var leather_ac := int(armor_class.text.trim_prefix("AC "))
     require(columns[suits[0]][2] == "Equipped", "The fighter starts with leather readied")
-    for row in [suits[1], suits[2], suits[0]]:
-        items.select(row)
-        items.item_selected.emit(row)
-        await press(panel.get_node("%Equip"))
-        require(items.item_count == count, "An armor swap keeps every suit in the pack")
+    var summary: Label = panel.get_node("%LoadSummary")
+    var weight_line := summary.text.get_slice("\n", 0)
+    require_movement(summary, 12)
+    for swap in [[suits[1], suits[1], leather_ac - 3, 9], [suits[1], -1, leather_ac + 2, 12],
+                 [suits[2], suits[2], leather_ac - 5, 6], [suits[0], suits[2], leather_ac - 5, 6]]:
+        items.select(swap[0])
+        items.item_selected.emit(swap[0])
+        await press(panel.get_node("%Unequip" if swap[1] == -1 else "%Equip"))
+        require(items.item_count == count and summary.text.get_slice("\n", 0) == weight_line,
+            "Changing readied armor keeps every suit and its weight in the pack")
         columns = items.get("_rows")
-        var equipped := suits[1] if row == suits[1] else suits[2]
         for suit in suits:
-            require(columns[suit][2] == ("Equipped" if suit == equipped else "Not equipped"),
+            require(columns[suit][2] == ("Equipped" if suit == swap[1] else "Not equipped"),
                 "Equip changes just the worn suit, and a blocked change keeps the cursed plate")
-        require(int(armor_class.text.trim_prefix("AC ")) == leather_ac - (3 if row == suits[1] else 5),
+        require(int(armor_class.text.trim_prefix("AC ")) == swap[2],
             "The fighter's Armor Class reflects the readied suit: " + armor_class.text)
+        require_movement(summary, swap[3])
     require(panel.get_node("%Status").text.contains("Already using another item there"),
         "A blocked swap explains that the current suit still occupies the armor slot")
     await check_inventory_action_layout(panel, fighter)
