@@ -325,6 +325,7 @@ class CombatView : public godot::Control
     [[nodiscard]] bool quick_magic() const;
     void quick();
     void quick_all();
+    void disable_member_quick(int slot);
     void take_control();
     void toggle_quick_magic();
     [[nodiscard]] bool quick_turn(const opengold::rules::Snapshot &state) const;

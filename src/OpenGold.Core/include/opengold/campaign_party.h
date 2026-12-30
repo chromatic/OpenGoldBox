@@ -372,7 +372,7 @@ class CampaignParty
     // until the player takes control of the party or, unless Quick is kept,
     // the fight ends (CombatDemo::keep_quick). Settings, so they change during
     // a fight too.
-    void set_quick(MemberId id);
+    void set_quick(MemberId id, bool on = true);
     void set_gear_preference(MemberId id, GearPreference preference);
     // A new look, such as another portrait, which a player may choose at any time.
     void set_appearance(MemberId id, por::CharacterAppearance appearance);

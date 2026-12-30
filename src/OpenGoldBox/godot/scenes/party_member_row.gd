@@ -248,10 +248,19 @@ func _layout_card() -> void:
     row.position.y = _weapon.get_rect().end.y
     var armor: String = _card.get("armor", "")
     _place_equipment_row(_armor, armor, tr("Armor: {armor}").format({"armor": armor}), row)
-    _status.text = _status_line(_text.size.x)
     var status_height := _status.get_theme_font("font").get_height(_status.get_theme_font_size("font_size"))
-    _status.size = Vector2(_text.size.x, status_height)
-    _status.position = Vector2(left, maxf(_armor.get_rect().end.y, portrait.end.y - status_height))
+    var status_top := maxf(_armor.get_rect().end.y, portrait.end.y - status_height)
+    var disable_quick := get_node_or_null("DisableQuick") as Button
+    if disable_quick and disable_quick.visible:
+        disable_quick.accessibility_name = tr("Disable Quick mode")
+        disable_quick.tooltip_text = disable_quick.accessibility_name
+        disable_quick.position = Vector2(left, status_top)
+        disable_quick.size = Vector2.ONE * status_height
+        left = disable_quick.get_rect().end.x + HEALTH_GAP
+    var status_width := maxf(1.0, right - left)
+    _status.text = _status_line(status_width)
+    _status.size = Vector2(status_width, status_height)
+    _status.position = Vector2(left, status_top)
     custom_minimum_size.y = ceilf(_status.get_rect().end.y + style.get_margin(SIDE_BOTTOM))
     queue_redraw()
 

@@ -1013,10 +1013,10 @@ void CampaignParty::make_leader(MemberId id)
     state_.leader = id;
 }
 
-void CampaignParty::set_quick(MemberId id)
+void CampaignParty::set_quick(MemberId id, bool on)
 {
     require_in_party(state_, id);
-    edit(id).quick = true;
+    edit(id).quick = on;
 }
 
 void CampaignParty::take_control()

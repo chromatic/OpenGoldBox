@@ -701,6 +701,29 @@ void CombatView::quick_all()
     refresh();
 }
 
+void CombatView::disable_member_quick(int slot)
+{
+    if (!campaign_ || !demo_ || !demo_->has_combat() || flee_mode_ || slot < 0 ||
+        static_cast<std::size_t>(slot) >= campaign_->state().slots.size())
+    {
+        return;
+    }
+    const auto &state = demo_.snapshot();
+    const auto id = campaign_->state().slots[static_cast<std::size_t>(slot)];
+    if (state.outcome != Outcome::ongoing || !id)
+    {
+        return;
+    }
+    campaign_->set_quick(id, false);
+    if (state.actor == id && !quick_turn(state))
+    {
+        ai_delay_ = 0;
+        select_acting_character();
+    }
+    error_.clear();
+    refresh();
+}
+
 // Every party member back under the player's control.
 void CombatView::take_control()
 {
@@ -1047,6 +1070,9 @@ void CombatView::_ready()
     required_node<Control>(*this, "PartyRowsBounds")
         .connect("member_inventory_requested",
                  presentation::guarded(this, &CombatView::open_party_inventory));
+    required_node<Control>(*this, "PartyRowsBounds")
+        .connect("member_quick_disabled",
+                 presentation::guarded(this, &CombatView::disable_member_quick));
     for (const auto &[node, verb] : action_buttons)
     {
         required_node<Button>(*this, node)
@@ -5675,6 +5701,10 @@ void CombatView::draw_view()
                 entry["acting"] = id == snapshot.actor && snapshot.outcome == Outcome::ongoing &&
                                   !showing_spell_resolution();
                 entry["quick"] = is_quick(id);
+                entry["can_disable_quick"] = campaign_->member(id).quick && !flee_mode_ &&
+                                             snapshot.outcome == Outcome::ongoing &&
+                                             found != snapshot.combatants.end() &&
+                                             !found->computer_plays;
             }
             rows[slot] = entry;
         }
