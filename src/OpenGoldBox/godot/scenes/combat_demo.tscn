@@ -347,10 +347,14 @@ unique_name_in_owner = true
 theme_type_variation = &"LabelText16"
 autowrap_mode = 3
 
-[node name="Log" type="RichTextLabel" parent="LogStack/Content"]
+[node name="LogFrame" type="PanelContainer" parent="LogStack/Content"]
+size_flags_vertical = 3
+mouse_filter = 2
+theme_type_variation = &"CombatLogPanel"
+
+[node name="Log" type="RichTextLabel" parent="LogStack/Content/LogFrame"]
 unique_name_in_owner = true
 focus_mode = 2
-size_flags_vertical = 3
 theme_type_variation = &"RichTextLabelDialogueText18"
 scroll_active = true
 scroll_following = true

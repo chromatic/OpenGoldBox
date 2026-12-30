@@ -18,9 +18,13 @@ func _ready() -> void:
     hbar.custom_minimum_size.y = thickness
     vbar.custom_minimum_size.x = thickness
     var log_view := _view().get_node("%Log") as RichTextLabel
+    var log_frame := log_view.get_parent() as PanelContainer
     var fit_log := func() -> void:
         var font := log_view.get_theme_font("normal_font")
-        log_view.custom_minimum_size.y = ceilf(font.get_height(log_view.get_theme_font_size("normal_font_size")) * 4)
+        var history_height := ceilf(font.get_height(log_view.get_theme_font_size("normal_font_size")) * 4)
+        # Count the border within the history's height budget so it cannot push the battlefield up.
+        var border_height := log_frame.get_theme_stylebox("panel").get_minimum_size().y
+        log_view.custom_minimum_size.y = maxf(0.0, history_height - border_height)
     log_view.theme_changed.connect(fit_log)
     fit_log.call()
     var status := _view().get_node("LogStack/Content") as Control
