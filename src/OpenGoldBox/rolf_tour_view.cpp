@@ -4808,6 +4808,7 @@ Dictionary RolfTourView::tour_visuals()
             {
                 if (minimap_passage(*map, x, y, opengold::por::MapDirection{side}, passages))
                 {
+                    flags |= 1 << (9 + side);
                     continue;
                 }
                 if (cell.walls[side])

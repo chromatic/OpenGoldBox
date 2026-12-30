@@ -163,7 +163,7 @@ func map_edges(cell: Vector2i, direction: int) -> int:
     var view: Dictionary = town().tour_visuals()
     var entry: int = view["cells"][cell.y * view["columns"] + cell.x]
     require(entry >= 0, "The minimap shows the square at " + str(cell))
-    return entry & ((1 << (1 + direction)) | (1 << (5 + direction)))
+    return entry & ((1 << (1 + direction)) | (1 << (5 + direction)) | (1 << (9 + direction)))
 
 
 func check_archway() -> void:
@@ -172,13 +172,18 @@ func check_archway() -> void:
     var view: Dictionary = town().tour_visuals()
     require(view["pose"] == Vector2i(9, 14) and view["facing"] == 0 and view.has("wall_image"),
             "The party faces the reported archway in the first-person view")
-    var original_edge := map_edges(Vector2i(9, 14), 0)
+    require(map_edges(Vector2i(9, 14), 0) == 1 << 9,
+            "The reported archway has its own horizontal portal marker")
+    require(map_edges(Vector2i(9, 14), 1) == 0, "An ordinary passage has no marker")
     INPUT.tap(root, KEY_UP)
     await settle(30)
     require(town().tour_visuals()["pose"] == Vector2i(9, 13), "The party can walk through the archway")
-    require(original_edge == 0 and map_edges(Vector2i(9, 13), 2) == 0,
-            "Both sides of the archway are a gap in the minimap")
-    require(map_edges(Vector2i(9, 13), 0) == 0, "A second use of the same archway art is a gap")
+    require(map_edges(Vector2i(9, 13), 2) == 1 << 11,
+            "Crossing the archway shows the same portal on the opposite edge")
+
+    await open_fixture(folder.path_join("slums-vertical-archway.ogs"), "Slums vertical archway")
+    require(map_edges(Vector2i(10, 13), 1) == 1 << 10,
+            "The same archway artwork also marks a vertical edge")
 
     await open_fixture(folder.path_join("slums-real-door.ogs"), "Slums actual door")
     require((map_edges(Vector2i(6, 11), 0) & (1 << 5)) != 0,
