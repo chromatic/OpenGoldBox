@@ -4918,7 +4918,7 @@ void visit_city_hall_clerk(por::RolfTourSession &town, const std::shared_ptr<Cam
                            const Answer &answer = peaceful)
 {
     walk_to(town, party, 4, 5, answer);
-    step(town, party, index(por::MapDirection::east), answer);
+    step(town, party, static_cast<unsigned>(index(por::MapDirection::east)), answer);
 }
 
 // City Hall's clerk (ECL3:8, (5,5), past the guards at (4,5)) pays for Podol
@@ -11119,7 +11119,7 @@ void write_town_service_fixtures(const std::filesystem::path &directory,
     {
         auto [party, town] = create_party(directory);
         walk_to(town, party, 4, 5);
-        face(town, party, index(por::MapDirection::east));
+        face(town, party, static_cast<unsigned>(index(por::MapDirection::east)));
         write_campaign_file(folder / "office-5-5.ogs", encode_campaign(*party, &town, assets));
     }
     for (const std::uint16_t commission : std::array<std::uint16_t, 2>{0, 1})

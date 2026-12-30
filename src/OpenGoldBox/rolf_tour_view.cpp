@@ -1988,7 +1988,8 @@ void RolfTourView::change_stack(bool halve, std::int64_t candidate, std::int64_t
         }
         if (halve)
         {
-            const auto keep = retained ? std::optional<unsigned>(retained) : std::nullopt;
+            const auto keep =
+                retained ? std::optional(static_cast<unsigned>(retained)) : std::nullopt;
             campaign_->split_item(donor, item, keep);
         }
         else if (campaign_->joins_scrolls(donor, item))

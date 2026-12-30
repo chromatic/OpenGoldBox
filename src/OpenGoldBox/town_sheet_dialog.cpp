@@ -316,7 +316,7 @@ void TownSheetDialog::combat_pack_action(std::int64_t member, std::int64_t item,
         return;
     }
     const auto id = static_cast<opengold::MemberId>(member);
-    const auto keep = retained ? std::optional<unsigned>(retained) : std::nullopt;
+    const auto keep = retained ? std::optional(static_cast<unsigned>(retained)) : std::nullopt;
     combat->change_pack(id, static_cast<std::uint64_t>(item),
                         static_cast<opengold::PackAction>(action), keep);
     refresh_combat_inventory(inventory, *combat, id);

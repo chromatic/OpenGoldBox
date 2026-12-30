@@ -442,7 +442,7 @@ void split_join_and_trade_native_items(GoldBoxGame game, por::RolfTourSession &w
         party.restore(before);
     }
     {
-        const auto initial = party.checkpoint();
+        const auto before_split = party.checkpoint();
         party.take_item(first, gear(5));
         const auto bundle = party.member(first).character.inventory().items().back().id;
         for (unsigned n = 1; n < 16; ++n)
@@ -474,7 +474,7 @@ void split_join_and_trade_native_items(GoldBoxGame game, por::RolfTourSession &w
         check(inventory.find(bundle)->get().quantity == 4 &&
                   inventory.find(extra)->get().quantity == 1,
               "Splitting uses the requested quantity and retains the original record");
-        party.restore(initial);
+        party.restore(before_split);
     }
     party.take_item(first, gear(1));
     auto item = party.member(first).character.inventory().items().back().id;

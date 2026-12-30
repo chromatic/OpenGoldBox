@@ -14276,9 +14276,9 @@ void write_view_fixture()
                   !logged(*probe, "{attacker} hits {name} for {damage}.", "Striker"),
               "Manual and native Quick resolve a miss for the fixture");
     }
-    std::ofstream miss(folder / "melee_miss.save", std::ios::binary);
-    miss << misses.session->save();
-    check(bool(miss), "Write the melee miss cue fixture");
+    std::ofstream miss_fixture(folder / "melee_miss.save", std::ios::binary);
+    miss_fixture << misses.session->save();
+    check(bool(miss_fixture), "Write the melee miss cue fixture");
 
     auto archer = creature(30);
     archer.thac0 = 0;
