@@ -2500,9 +2500,10 @@ bool Session::can_counter(const Actor &wizard, const Actor &caster) const
 {
     // A level-3 slot or higher, one slot a turn, a Reaction, and the casting
     // seen within 60 feet; no spell is cast in an Antimagic Field.
+    const auto &counter = *detail::find_spell("counterspell");
     return wizard.source.side != caster.source.side && conscious(wizard) && wizard.reaction &&
-           !detail::incapacitated(wizard.effects) && lowest_slot(wizard, 3) && !wizard.spent_slot &&
-           detail::knows_spell(def(wizard).spells, "counterspell") &&
+           !detail::incapacitated(wizard.effects) && available_cast_level(wizard, counter) &&
+           !wizard.spent_slot && knows_cast_spell(wizard, def(wizard), counter.id) &&
            distance(wizard, caster) <= 60 && can_see(wizard, caster) && !sealed_off(wizard) &&
            !absent(wizard);
 }
@@ -2547,9 +2548,10 @@ bool Session::countered(Actor &caster, const detail::SpellDef &spell)
         }
         if (!protective)
         {
-            pay_for_spell(wizard,
-                          cast_at(counter, lowest_slot(wizard, 3), "counterspell", "").first,
-                          counter);
+            pay_for_spell(
+                wizard,
+                cast_at(counter, available_cast_level(wizard, counter), "counterspell", "").first,
+                counter);
         }
         if (saving_throw_succeeds(caster, detail::Ability::constitution,
                                   spell_dc(wizard, "counterspell")))

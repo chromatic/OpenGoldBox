@@ -778,6 +778,17 @@ cmake --build build/game --target OpenGoldBox
 <a id="docs-build-the-package-for-players"></a>
 ##### The package for players
 
+Ordinary repository builds include the in-game testing tools with any CMake
+build type. Configure with `-DPRODUCTION_BUILD=ON` to compile out the tools
+and their shortcut for a public package. On macOS use
+`./build.sh --package --production`. On Linux use
+`tools/linux_release_build.sh --production`. On Windows pass
+`-DPRODUCTION_BUILD=ON` to `build-opengoldbox.cmd`.
+The public tag workflow and `tools/release.py` enable the flag on all three
+platforms. To reuse a production build directory for development, configure it
+with `-DPRODUCTION_BUILD=OFF`.
+
+
 `win-package/` also collects development leftovers, so every build stages the
 package players get in `build/game/package/OpenGoldBox/` and zips it as
 `build/game/OpenGoldBox-<version>-windows-x86_64.zip`. It holds only the executables, the

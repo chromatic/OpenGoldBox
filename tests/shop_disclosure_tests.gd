@@ -100,6 +100,26 @@ func check_shopper_record(stock: ItemList) -> void:
     display.set_text_size(original_text_size)
     await settle()
 
+func check_admin_purchase(stock: ItemList) -> void:
+    var amount_in := RegEx.create_from_string(r"([0-9][0-9,]*)")
+    var before := int(amount_in.search(label("MapGold")).get_string(1).replace(",", ""))
+    for code in [KEY_ASCIITILDE, KEY_3, KEY_X, KEY_Q]:
+        INPUT.tap(root, code)
+    await settle()
+    var panel: Window = current_scene.get_node("AdminPanel")
+    require(panel != null and panel.visible, "The test shortcut also works while the store is open")
+    panel.get_node("Body/Rows/Gold/Amount").text = "1000"
+    await press("AdminPanel/Body/Rows/Gold/AddGold")
+    await press("AdminPanel/Body/Rows/Actions/Close")
+    var credited := int(amount_in.search(label("MapGold")).get_string(1).replace(",", ""))
+    require(credited == before + 1000, "The shop immediately sees the gold credit")
+    stock.select(0)
+    stock.item_selected.emit(0)
+    await press("CampaignTown/%Continue")
+    var after := int(amount_in.search(label("MapGold")).get_string(1).replace(",", ""))
+    require(after < credited, "The ordinary shop buys the selected item with shared gold")
+
+
 func run_checks() -> void:
     require(not fixture.is_empty(), "--shop-fixture required")
     var path := slot_path(SLOT)
@@ -119,6 +139,8 @@ func run_checks() -> void:
         var stock: ItemList = town().get_node("%Choices")
         if locale == "en":
             await check_shopper_record(stock)
+            if OS.get_cmdline_user_args().has("--check-admin-credit"):
+                await check_admin_purchase(stock)
         var marker := "is not usable by" if locale == "en" else "no puede usar este objeto"
         require(stock.item_count == 11, "The jeweler lists its eleven original items")
         require(stock.max_columns == 3, "The jeweler uses the shared three-column stock list")

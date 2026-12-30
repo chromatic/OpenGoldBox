@@ -10,6 +10,7 @@
 namespace opengold::rules
 {
 struct CharacterSheet;
+struct VitalState;
 }
 
 namespace opengold::por
@@ -143,6 +144,10 @@ inline constexpr int treasures_jump = 510, treasures_empowerment = 511;
 [[nodiscard]] int kit_saved_spell(int number, bool charged_item, bool writing) noexcept;
 // The spells a game's characters may know, in its table's order.
 [[nodiscard]] std::vector<int> castable_spells(GoldBoxGame game);
+#ifndef PRODUCTION_BUILD
+[[nodiscard]] unsigned enable_all_test_spells(const rules::CharacterSheet &sheet,
+                                              rules::VitalState &state);
+#endif
 [[nodiscard]] std::string_view spell_effect_description(int number, GoldBoxGame game);
 
 // A spell's stable ID, its class and name ("magic_user:sleep"), as sheets

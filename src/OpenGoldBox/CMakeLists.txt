@@ -88,6 +88,9 @@ add_library(opengoldbox_game SHARED rolf_tour_view.cpp rolf_tour_solar_map.cpp r
     training_control.cpp spell_choice_controls.cpp training_replacement_controls.cpp cantrip_control.cpp
     combat_weapon_controls.cpp initiative_controls.cpp optional_effect_controls.cpp nick_controls.cpp item_page_dialog.cpp
     ally_attack_controls.cpp continue_battle_controls.cpp)
+if(NOT PRODUCTION_BUILD)
+    target_sources(opengoldbox_game PRIVATE admin_panel.cpp)
+endif()
 target_link_libraries(opengoldbox_game PRIVATE opengold_core opengold_rules_srd5 opengold_rules_original godot-cpp)
 # The commit being built, for the head of the game's log; checked on every build.
 add_custom_target(opengoldbox_commit
@@ -505,11 +508,17 @@ if(OPENGOLD_BUILD_TESTS)
         -P "${PROJECT_SOURCE_DIR}/tests/area_crossing.cmake")
     set_tests_properties(opengold_godot_area_crossing PROPERTIES FIXTURES_REQUIRED "godot_project;expedition_fixtures"
         TIMEOUT 240 LABELS godot SKIP_REGULAR_EXPRESSION "Skipped: ")
+    if(PRODUCTION_BUILD)
+        set(check_admin_credit OFF)
+    else()
+        set(check_admin_credit ON)
+    endif()
     add_test(NAME opengold_godot_shop_disclosure COMMAND "${CMAKE_COMMAND}"
         "-DGODOT=${OPENGOLDBOX_CHECK_GODOT}" "-DPROJECT=${game_project}"
         "-DFIXTURES=${CMAKE_BINARY_DIR}/expedition-fixtures"
         "-DWORK=${CMAKE_BINARY_DIR}/shop-disclosure"
         "-DGAME_FINDER=$<TARGET_FILE:opengold_census>"
+        "-DCHECK_ADMIN_CREDIT=${check_admin_credit}"
         -P "${PROJECT_SOURCE_DIR}/tests/shop_disclosure.cmake")
     set_tests_properties(opengold_godot_shop_disclosure PROPERTIES FIXTURES_REQUIRED "godot_project;expedition_fixtures"
         TIMEOUT 240 LABELS godot SKIP_REGULAR_EXPRESSION "Skipped: ")
@@ -1136,6 +1145,19 @@ if(OPENGOLD_BUILD_TESTS)
             "-DRESTART_ARGS=--verify-equipment-reload"
             "-DRESTART_EXPECTED=Equipment reload restored both loadouts")
     endforeach()
+    if(PRODUCTION_BUILD)
+        opengold_settings_check(production_shortcut admin_panel_tests "Production test shortcut absent"
+            "-DARGS=--game=POOLRAD\;--rules=original\;--default-party\;--production-check")
+        add_test(NAME opengold_production_export
+            COMMAND "${CMAKE_COMMAND}" "-DOUTPUT=${game_output}" "-DEXPORT=${export_path}"
+                "-DLIBRARY=$<TARGET_FILE:opengoldbox_game>"
+                -P "${PROJECT_SOURCE_DIR}/tests/production_export.cmake")
+    else()
+        foreach(rules original srd)
+            opengold_settings_check(admin_panel_${rules} admin_panel_tests "Admin panel checks passed"
+                "-DARGS=--game=POOLRAD\;--rules=${rules}\;--default-party")
+        endforeach()
+    endif()
     opengold_settings_check(quick_save_pool quick_save_tests "Quick save passed: POOLRAD"
         "-DARGS=--game=POOLRAD\;--rules=srd\;--default-party")
     opengold_settings_check(quick_save_curse quick_save_tests "Quick save passed: CURSE"

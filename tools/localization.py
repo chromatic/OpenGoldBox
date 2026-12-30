@@ -44,7 +44,10 @@ def extract():
                 entry["plural"] = plural
             entry["refs"].add(f"{path.relative_to(ROOT).as_posix()}:{line}")
 
-    paths = sorted((ROOT / "src/OpenGoldBox").glob("*.cpp"))
+    # The development-only Admin Panel is compiled out of public builds.
+    # Keep its private test labels out of the player translation resources.
+    paths = sorted(path for path in (ROOT / "src/OpenGoldBox").glob("*.cpp")
+                   if path.name != "admin_panel.cpp")
     paths += sorted((ROOT / "src/OpenGoldBox").glob("*.h"))
     paths += sorted((ROOT / "src/OpenGoldBox/godot/scenes").glob("*.tscn"))
     paths += sorted((ROOT / "src/OpenGoldBox/godot/scenes").glob("*.gd"))

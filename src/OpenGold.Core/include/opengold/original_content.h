@@ -32,6 +32,13 @@ namespace opengold
 [[nodiscard]] std::map<unsigned, por::Equipment>
 load_item_definitions(const std::filesystem::path &folder, GoldBoxGame game);
 
+#ifndef PRODUCTION_BUILD
+// Canonical item records for the in-game test tools.
+[[nodiscard]] std::vector<por::Equipment> test_item_catalog(const std::filesystem::path &folder,
+                                                            GoldBoxGame game,
+                                                            const std::filesystem::path &design);
+#endif
+
 // A starting item (original::starting_items) as a new character receives
 // it: copied from `definitions`, known for what it is, with the count it
 // comes with; nothing when the definitions lack it.

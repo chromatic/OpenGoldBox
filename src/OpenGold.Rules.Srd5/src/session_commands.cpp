@@ -737,7 +737,7 @@ std::vector<Command> Session::offered_commands() const
     if (const auto &raise = *detail::find_spell("revivify"); a.actions.available(true))
     {
         std::vector<std::pair<std::string, std::string>> castings;
-        if (!a.spent_slot && detail::knows_spell(d.spells, raise.id))
+        if (!a.spent_slot && knows_cast_spell(a, d, raise.id))
         {
             for (const unsigned level : cast_levels(a, raise))
             {
@@ -775,7 +775,7 @@ std::vector<Command> Session::offered_commands() const
             continue;
         }
         std::vector<std::pair<std::string, std::string>> castings;
-        if (!a.spent_slot && detail::knows_spell(d.spells, animate.id))
+        if (!a.spent_slot && knows_cast_spell(a, d, animate.id))
         {
             for (const unsigned level : cast_levels(a, animate))
             {
@@ -1644,7 +1644,7 @@ std::vector<Command> Session::offered_commands() const
                         return other.life.hp > 0 && !other.life.dead && marked_by(other, a);
                     });
     const bool free_mark = a.bonus && a.free_casts[CharacterClass::ranger] > 0 && d.favored_enemy &&
-                           !marking && detail::knows_spell(d.spells, "hunters_mark") &&
+                           !marking && knows_cast_spell(a, d, "hunters_mark") &&
                            !d.str_dex_disadvantage;
     const bool moving_mark = a.bonus && mark_can_move(a);
     // Hex moves to a new creature as a Bonus Action once its first drops.
@@ -1838,7 +1838,7 @@ std::vector<Command> Session::offered_commands() const
                 add(id, std::move(read->first), std::move(read->second), a.smite_target);
                 commands.back().spell = spell_facts(a, spell);
             }
-            if (a.spent_slot || !detail::knows_spell(d.spells, spell.id))
+            if (a.spent_slot || !knows_cast_spell(a, d, spell.id))
             {
                 return;
             }
@@ -1850,7 +1850,7 @@ std::vector<Command> Session::offered_commands() const
                 commands.back().spell = spell_facts(a, spell);
             }
         };
-        if (melee && detail::knows_spell(d.spells, "divine_smite") &&
+        if (melee && knows_cast_spell(a, d, "divine_smite") &&
             a.free_casts[CharacterClass::paladin] > 0)
         {
             add(id, "divine_smite_free", "Divine Smite (Paladin's Smite)", a.smite_target);
@@ -2117,7 +2117,7 @@ std::vector<Command> Session::offered_commands() const
         }
         // True Strike: the cantrip's attack with the melee weapon in hand.
         if (feet <= d.reach && d.melee.count && !d.ranged_weapon &&
-            detail::knows_spell(d.spells, "true_strike") && a.actions.available(true))
+            knows_cast_spell(a, d, "true_strike") && a.actions.available(true))
         {
             add(id, "true_strike", "True Strike", other.source.id);
             add(id, "true_strike_radiant", "True Strike (Radiant)", other.source.id);

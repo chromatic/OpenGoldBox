@@ -1,3 +1,7 @@
+#include "shop_filter.h"
+#ifndef PRODUCTION_BUILD
+#include "character_creation_view.h"
+#endif
 #include "godot_images.h"
 #include "game_rules.h"
 #include "character_sheet_text.h"
@@ -464,22 +468,16 @@ namespace
     }
 }
 
-// What a shop's filter lists, ShopFilter's items in order; All is the default.
-constexpr std::array shop_filters{N_("All Armor"), N_("All Weapons"),  N_("Other"),
-                                  N_("All"),       N_("Usable Armor"), N_("Usable Weapons")};
+using presentation::all_items_filter;
+using presentation::filters_by_shopper;
+using presentation::shop_filters;
+
 constexpr std::array loot_filters{N_("All Items"),
                                   N_("Gold, Gems and Jewelry"),
                                   N_("Identified Magic"),
                                   N_("Unidentified Magic"),
                                   N_("Armor"),
                                   N_("Weapons")};
-constexpr std::int64_t all_items_filter = 3;
-constexpr std::int64_t usable_armor_filter = 4, usable_weapons_filter = 5;
-
-bool filters_by_shopper(std::int64_t filter)
-{
-    return filter == usable_armor_filter || filter == usable_weapons_filter;
-}
 
 } // namespace
 
@@ -1009,21 +1007,8 @@ void RolfTourView::fit_choice_columns()
 // rest, or all.
 bool RolfTourView::passes_shop_filter(const opengold::por::Equipment &item) const
 {
-    if (!campaign_ || shop_filter_ == all_items_filter)
-    {
-        return true;
-    }
-    using opengold::rules::EquipmentSlot;
-    const auto slot = campaign_->equipment_slot(item);
-    const bool armor = slot == EquipmentSlot::armor || slot == EquipmentSlot::shield;
-    const bool weapon = slot == EquipmentSlot::weapon;
-    if (filters_by_shopper(shop_filter_))
-    {
-        const bool matches = shop_filter_ == usable_armor_filter ? armor : weapon;
-        const auto buyer = campaign_->selected();
-        return matches && buyer && campaign_->can_use(buyer, item);
-    }
-    return shop_filter_ == 0 ? armor : shop_filter_ == 1 ? weapon : !armor && !weapon;
+    return !campaign_ ||
+           presentation::shop_filter_matches(*campaign_, campaign_->selected(), shop_filter_, item);
 }
 
 void RolfTourView::shop_filter_selected(std::int64_t index)
@@ -3161,6 +3146,14 @@ void RolfTourView::respond_to_input(const Ref<InputEvent> &event)
     {
         return;
     }
+#ifndef PRODUCTION_BUILD
+    if (auto *host = Object::cast_to<CharacterCreationView>(get_parent());
+        host && host->admin_shortcut(*key.ptr()))
+    {
+        get_viewport()->set_input_as_handled();
+        return;
+    }
+#endif
     if (approach_in_progress() && (fight_waits_on_picture_ || session_->snapshot().continue_ticket))
     {
         get_viewport()->set_input_as_handled();

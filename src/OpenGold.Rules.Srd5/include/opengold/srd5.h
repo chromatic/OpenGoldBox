@@ -6,6 +6,12 @@
 
 namespace opengold::srd5
 {
+#ifndef PRODUCTION_BUILD
+[[nodiscard]] unsigned enable_all_test_spells(const rules::RulesModule &module,
+                                              const rules::CharacterSheet &sheet,
+                                              rules::VitalState &state);
+#endif
+
 // Reads a pinned, curated content pack. Unknown definitions/mechanics fail.
 [[nodiscard]] std::unique_ptr<rules::RulesModule> load(const std::filesystem::path &content_pack);
 // The returned module owns its parsed content; the input may be discarded.

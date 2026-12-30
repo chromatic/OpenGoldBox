@@ -1,4 +1,7 @@
 #include "spell_costs.h"
+#ifndef PRODUCTION_BUILD
+#include "conditions.h"
+#endif
 #include "equipment_rules.h"
 #include "resource_pools.h"
 #include "opengold/scroll_key.h"
@@ -25,6 +28,30 @@ unsigned slot_level_of(std::string_view verb, const detail::SpellDef &spell)
 unsigned upcast_steps(std::string_view verb, const detail::SpellDef &spell)
 {
     return spell.level ? slot_level_of(verb, spell) - spell.level : 0;
+}
+
+bool knows_cast_spell(const Actor &a, const Definition &definition, std::string_view id)
+{
+#ifndef PRODUCTION_BUILD
+    if (test_spell_ready(a, id))
+    {
+        return true;
+    }
+#else
+    (void)a;
+#endif
+    return detail::knows_spell(definition.spells, id);
+}
+
+unsigned available_cast_level(const Actor &a, const detail::SpellDef &spell)
+{
+#ifndef PRODUCTION_BUILD
+    if (test_spell_ready(a, spell.id))
+    {
+        return spell.level;
+    }
+#endif
+    return lowest_slot(a, spell.level);
 }
 
 bool upcast_matters(const detail::SpellDef &spell, unsigned level)
@@ -58,6 +85,13 @@ std::vector<unsigned> cast_levels(const Actor &a, const detail::SpellDef &spell)
             result.push_back(level);
         }
     }
+#ifndef PRODUCTION_BUILD
+    if (spell.level && test_spell_ready(a, spell.id) &&
+        std::ranges::find(result, spell.level) == result.end())
+    {
+        result.insert(result.begin(), spell.level);
+    }
+#endif
     return result;
 }
 
@@ -393,6 +427,14 @@ void pay_for_spell(Actor &a, std::string_view verb, const detail::SpellDef &spel
         }
         return;
     }
+#ifndef PRODUCTION_BUILD
+    if (spell.level && slot_level_of(verb, spell) == spell.level && test_spell_ready(a, spell.id))
+    {
+        a.test_spells.erase(a.test_spells.find(spell.id));
+        a.spent_slot = true;
+        return;
+    }
+#endif
     --a.slots[slot_level_of(verb, spell)];
     a.spent_slot = true;
 }

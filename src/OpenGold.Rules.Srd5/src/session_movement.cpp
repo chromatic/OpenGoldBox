@@ -689,6 +689,15 @@ Snapshot Session::build_snapshot() const
         view.panicked = a.panicked;
         view.charging_in_panic = a.panicked && a.must_stay;
         view.spells = def(a).spells;
+#ifndef PRODUCTION_BUILD
+        for (const auto &spell : a.test_spells)
+        {
+            if (!detail::knows_spell(view.spells, spell))
+            {
+                view.spells.push_back(spell);
+            }
+        }
+#endif
         view.can_flee = a.source.side == Side::party && conscious(a) && !a.must_stay &&
                         (flight_always_succeeds(a) ||
                          std::none_of(actors_.begin(), actors_.end(),

@@ -114,10 +114,11 @@ const Session::ReactionAnswer *Session::answer_of(EntityId target, Asked asked) 
 // Shield takes a slot, unless Magic Initiate's free cast pays for it.
 bool Session::can_shield(const Actor &target) const
 {
-    const bool slot = lowest_slot(target, 1) && !target.spent_slot;
+    const bool slot =
+        available_cast_level(target, *detail::find_spell("shield")) && !target.spent_slot;
     const bool free = (target.initiate_casts & initiate_bit(def(target), "shield")) != 0;
     return conscious(target) && target.reaction && (slot || free) &&
-           detail::knows_spell(def(target).spells, "shield") &&
+           knows_cast_spell(target, def(target), "shield") &&
            !detail::incapacitated(target.effects) &&
            !detail::has_effect(target.effects, detail::EffectKind::shield);
 }
@@ -214,10 +215,11 @@ void Session::cast_shield(Actor &caster, bool protective)
         // Magic Initiate's free cast first: it can pay for nothing else, while
         // a slot could.
         const bool free = (caster.initiate_casts & initiate_bit(def(caster), "shield")) != 0;
-        pay_for_spell(caster,
-                      free ? "shield" + std::string(detail::initiate_suffix)
-                           : "shield_" + std::to_string(lowest_slot(caster, 1)),
-                      shield);
+        pay_for_spell(
+            caster,
+            free ? "shield" + std::string(detail::initiate_suffix)
+                 : cast_at(shield, available_cast_level(caster, shield), "shield", "").first,
+            shield);
     }
     detail::apply_poisoned(caster.effects, effect_source(caster), caster.source.name,
                            next_turn_ms(caster), detail::EffectKind::shield);
@@ -418,11 +420,12 @@ bool Session::can_rebuke(const Actor &warlock, const Actor &attacker) const
 {
     // A slot, or an Infernal Tiefling's free cast.
     const bool free = (warlock.initiate_casts & initiate_bit(def(warlock), "hellish_rebuke")) != 0;
+    const auto &spell = *detail::find_spell("hellish_rebuke");
     return warlock.source.side != attacker.source.side && conscious(warlock) && warlock.reaction &&
            !detail::incapacitated(warlock.effects) &&
-           (free || (lowest_slot(warlock, 1) && !warlock.spent_slot)) &&
-           detail::knows_spell(def(warlock).spells, "hellish_rebuke") &&
-           distance(warlock, attacker) <= 60 && can_see(warlock, attacker) && !attacker.life.dead;
+           (free || (available_cast_level(warlock, spell) && !warlock.spent_slot)) &&
+           knows_cast_spell(warlock, def(warlock), spell.id) && distance(warlock, attacker) <= 60 &&
+           can_see(warlock, attacker) && !attacker.life.dead;
 }
 
 void Session::rebuke(const Actor &attacker, Actor &warlock)
@@ -455,15 +458,14 @@ void Session::rebuke(const Actor &attacker, Actor &warlock)
     // The free cast first: it can pay for nothing else.
     const auto bit = initiate_bit(def(warlock), "hellish_rebuke");
     const bool free = (warlock.initiate_casts & bit) != 0;
-    const unsigned level = free ? 1 : lowest_slot(warlock, 1);
+    const unsigned level = free ? 1 : available_cast_level(warlock, spell);
     if (free)
     {
         warlock.initiate_casts &= ~bit;
     }
     else
     {
-        warlock.spent_slot = true;
-        --warlock.slots[level];
+        pay_for_spell(warlock, cast_at(spell, level, "hellish_rebuke", "").first, spell);
     }
     const bool saved = saving_throw_succeeds(foe, spell.save, spell_dc(warlock, spell.id));
     const int rolled = dice({static_cast<int>(level) + 1, 10, 0});
@@ -632,8 +634,8 @@ void Session::perform(const Command &command)
                     [&](const auto &other)
                     {
                         return can_shield(other) || def(other).deflect ||
-                               detail::knows_spell(def(other).spells, "hellish_rebuke") ||
-                               detail::knows_spell(def(other).spells, "counterspell") ||
+                               knows_cast_spell(other, def(other), "hellish_rebuke") ||
+                               knows_cast_spell(other, def(other), "counterspell") ||
                                def(other).giant != GiantBoon::none || def(other).retaliation ||
                                def(other).uncanny_dodge || def(other).superior_defense;
                     });

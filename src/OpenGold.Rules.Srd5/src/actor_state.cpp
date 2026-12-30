@@ -432,6 +432,50 @@ int movement_left(const Actor &a)
     return std::max(0, a.movement - penalty * (1 + a.dashes));
 }
 
+#ifndef PRODUCTION_BUILD
+void read_test_spells(std::istream &in, Actor &actor)
+{
+    in >> std::ws;
+    if (in.peek() != 'A')
+    {
+        return;
+    }
+    char marker{};
+    unsigned count{};
+    in >> marker >> count;
+    if (!in || count > detail::spell_table().size())
+    {
+        throw std::runtime_error("Invalid test spell count");
+    }
+    for (unsigned index = 0; index < count; ++index)
+    {
+        std::string id;
+        if (!(in >> std::quoted(id)) || !detail::find_spell(id) ||
+            !actor.test_spells.insert(std::move(id)).second)
+        {
+            throw std::runtime_error("Invalid test spell");
+        }
+    }
+}
+
+void write_test_spells(std::ostream &out, const Actor &actor)
+{
+    if (!actor.test_spells.empty())
+    {
+        out << " A " << actor.test_spells.size();
+        for (const auto &id : actor.test_spells)
+        {
+            out << ' ' << std::quoted(id);
+        }
+    }
+}
+
+bool test_spell_ready(const Actor &actor, std::string_view id)
+{
+    return actor.test_spells.contains(id);
+}
+#endif
+
 void restore_vitals(Actor &a, const VitalState &state)
 {
     a.life.hp = state.hit_points;
@@ -470,6 +514,9 @@ void restore_vitals(Actor &a, const VitalState &state)
         }
         detail::decode_stable_recovery(a.life.recovery);
         a.effects = detail::read_effects(in);
+#ifndef PRODUCTION_BUILD
+        read_test_spells(in, a);
+#endif
         in >> std::ws;
         if (!in.eof())
         {
@@ -547,6 +594,9 @@ VitalState vitals(const Actor &a)
     auto effects = all_effects(a);
     detail::remove_effects(effects, detail::EffectKind::hidden);
     detail::write_effects(out, effects);
+#ifndef PRODUCTION_BUILD
+    write_test_spells(out, a);
+#endif
     std::string description;
     for (unsigned level = 1; level <= max_slot_level; ++level)
     {

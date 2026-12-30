@@ -19,11 +19,15 @@ foreach(variable HOME APPDATA XDG_DATA_HOME)
 endforeach()
 set(ENV{OPENGOLD_SETTINGS_FILE} "${WORK}/home/settings.cfg")
 set(ENV{OPENGOLD_LANG} en)
+set(arguments "--shop-fixture=${fixture}")
+if(CHECK_ADMIN_CREDIT)
+    list(APPEND arguments --check-admin-credit)
+endif()
 execute_process(
     COMMAND "${CMAKE_COMMAND}" "-DGODOT=${GODOT}" "-DPROJECT=${PROJECT}"
     "-DSCRIPT=${CMAKE_CURRENT_LIST_DIR}/shop_disclosure_tests.gd"
     "-DEXPECTED=Shop disclosure checks passed" -DTEST_TIMEOUT=120
-    "-DARGS=--shop-fixture=${fixture}"
+    "-DARGS=${arguments}"
     -P "${CMAKE_CURRENT_LIST_DIR}/run_godot_test.cmake"
     RESULT_VARIABLE result)
 if(NOT result STREQUAL "0")

@@ -14,6 +14,9 @@
 #include "portrait_catalog.h"
 #include <godot_cpp/classes/control.hpp>
 #include <godot_cpp/classes/input_event.hpp>
+#ifndef PRODUCTION_BUILD
+#include <godot_cpp/classes/input_event_key.hpp>
+#endif
 #include <godot_cpp/classes/image_texture.hpp>
 #include <godot_cpp/classes/window.hpp>
 #include <exception>
@@ -58,6 +61,9 @@ class CharacterCreationView : public godot::Control
     // Shows a failed handler's error; called by presentation::run_guarded.
     void report_failure(const std::exception &failure);
     void save_before_exit();
+#ifndef PRODUCTION_BUILD
+    bool admin_shortcut(const godot::InputEventKey &key);
+#endif
     void campaign_save_finished(const presentation::CampaignSaveResult &result);
 
   protected:
@@ -267,6 +273,19 @@ class CharacterCreationView : public godot::Control
     int career_points_given_{}, general_points_given_{};
     int skill_tab_{}, selected_skill_{};
     std::shared_ptr<opengold::CampaignParty> campaign_;
+#ifndef PRODUCTION_BUILD
+    unsigned admin_key_index_{};
+    void open_admin_panel();
+    void open_admin_shop();
+    void admin_window_input(const godot::Ref<godot::InputEvent> &event, godot::Window *window);
+    void admin_item_selected(std::int64_t index);
+    void admin_add_gold();
+    void admin_enable_spells();
+    void admin_filter_items();
+    void admin_give_item();
+    void admin_refresh_party();
+    std::vector<opengold::por::Equipment> admin_catalog_;
+#endif
     std::size_t roster_index_{};
     bool party_open_{}, added_to_party_{}, party_check_{};
     bool saved_to_pool_{};

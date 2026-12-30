@@ -84,6 +84,9 @@ std::string Session::save() const
             out << id << ' ' << left << ' ';
         }
         detail::write_concentration(out, a.concentration);
+#ifndef PRODUCTION_BUILD
+        detail::write_test_spells(out, a);
+#endif
         out << '\n';
     }
     out << path_.size() << ' ' << path_index_ << '\n';
@@ -375,6 +378,9 @@ Actor read_checkpoint_actor(std::istream &input, const Content &content)
         throw std::runtime_error("Invalid checkpoint charge run");
     }
     actor.concentration = detail::read_concentration(input);
+#ifndef PRODUCTION_BUILD
+    detail::read_test_spells(input, actor);
+#endif
     // Hunter's Mark, 1 hour, is the longest Concentration spell in the game.
     if (const auto &held = actor.concentration.active();
         held && (held->source.caster != source.id || held->remaining_ms > 3600000))

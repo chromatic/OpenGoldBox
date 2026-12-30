@@ -2908,6 +2908,10 @@ class Module final : public RulesModule, public RestResourceRules
     {
         const auto &d = actor.definition;
         std::vector<CampAction> actions;
+        const auto knows = [&](std::string_view id)
+        {
+            return knows_cast_spell(actor, d, id);
+        };
         if (actor.life.dead || actor.life.hp == 0)
         {
             return actions;
@@ -2952,8 +2956,7 @@ class Module final : public RulesModule, public RestResourceRules
         }
         // Revivify in camp, right after a fight, on a member dead less than a
         // minute; the target list holds the dead.
-        if (const auto &raise = *detail::find_spell("revivify");
-            detail::knows_spell(d.spells, raise.id))
+        if (const auto &raise = *detail::find_spell("revivify"); knows(raise.id))
         {
             for (const unsigned level : cast_levels(actor, raise))
             {
@@ -2963,8 +2966,7 @@ class Module final : public RulesModule, public RestResourceRules
         }
         // Magic Circle in camp: a ward against one creature type, an hour and
         // one more for each slot level above 3, for the whole party's rest.
-        if (const auto &circle = *detail::find_spell("magic_circle");
-            detail::knows_spell(d.spells, circle.id))
+        if (const auto &circle = *detail::find_spell("magic_circle"); knows(circle.id))
         {
             for (const unsigned level : cast_levels(actor, circle))
             {
@@ -2989,7 +2991,7 @@ class Module final : public RulesModule, public RestResourceRules
                  spell.rider != detail::Rider::regenerate &&
                  spell.rider != detail::Rider::remove_curse &&
                  spell.rider != detail::Rider::missile_ward) ||
-                !detail::knows_spell(d.spells, spell.id))
+                !knows(spell.id))
             {
                 continue;
             }
@@ -5250,6 +5252,32 @@ std::unique_ptr<RulesModule> make_module(std::string_view content_bytes)
 
 namespace opengold::srd5
 {
+#ifndef PRODUCTION_BUILD
+unsigned enable_all_test_spells(const rules::RulesModule &module,
+                                const rules::CharacterSheet &sheet, rules::VitalState &state)
+{
+    auto actor = detail::actor_from(
+        detail::character_definition(module.character_profile(sheet, {}).data), state);
+    std::set<std::string, std::less<>> spells;
+    for (const auto &id : sheet.level_classes)
+    {
+        for (auto &spell : detail::allowed_spells(detail::class_from_id(id), 20))
+        {
+            if (detail::find_spell(spell))
+            {
+                spells.insert(std::move(spell));
+            }
+        }
+    }
+    if (!spells.empty())
+    {
+        actor.test_spells = std::move(spells);
+        state = detail::vitals(actor);
+    }
+    return static_cast<unsigned>(actor.test_spells.size());
+}
+#endif
+
 ClassExample class_example(const rules::RulesModule &module, rules::CharacterDraft draft)
 {
     const auto rules = character_rules();

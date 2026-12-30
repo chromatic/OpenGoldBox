@@ -86,15 +86,18 @@ class ReleaseToolTests(unittest.TestCase):
     def test_only_macos_linux_and_windows(self):
         self.assertEqual(release.platform_for("Darwin").name, "macOS")
         self.assertIn("--package", release.platform_for("Darwin").build_command)
+        self.assertIn("--production", release.platform_for("Darwin").build_command)
         self.assertEqual(release.platform_for("Linux").build_command,
-                         ("tools/linux_release_build.sh", "--test-all"), "built in the glibc 2.28 container")
+                         ("tools/linux_release_build.sh", "--test-all", "--production"),
+                         "the public build uses the glibc 2.28 container")
         with self.assertRaisesRegex(release.ReleaseError, "not FreeBSD"):
             release.platform_for("FreeBSD")
 
     def test_windows_builds_with_its_script_and_uploads_the_zip(self):
         commands = FakeCommands(self.root, package="build/game/OpenGoldBox-1.2.3-windows-x86_64.zip")
         self.release_with(commands, system="Windows")
-        self.assertIn(["cmd", "/c", r".\build-opengoldbox.cmd"], commands.commands)
+        self.assertIn(["cmd", "/c", r".\build-opengoldbox.cmd", "-DPRODUCTION_BUILD=ON"],
+                      commands.commands)
         created = commands.gh_release("create")
         self.assertEqual(len(created), 1)
         self.assertTrue(created[0][-1].endswith("OpenGoldBox-1.2.3-windows-x86_64.zip"))

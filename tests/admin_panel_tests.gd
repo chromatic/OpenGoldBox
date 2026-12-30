@@ -1,0 +1,248 @@
+extends "quick_save_tests.gd"
+
+func admin_key(code: Key, unicode := 0) -> void:
+    for down in [true, false]:
+        var event := InputEventKey.new()
+        event.keycode = code
+        event.unicode = unicode
+        event.pressed = down
+        root.push_input(event, true)
+    await settle()
+
+
+func open_sequence() -> void:
+    await admin_key(KEY_ASCIITILDE, 126)
+    await admin_key(KEY_3)
+    await admin_key(KEY_X)
+    await admin_key(KEY_Q)
+
+
+func options(list: OptionButton) -> Array:
+    return range(list.item_count).map(func(row): return list.get_item_text(row))
+
+
+func select_option(list: OptionButton, label: String) -> void:
+    var row := options(list).find(label)
+    require(row >= 0, "Choose " + label)
+    list.select(row)
+    list.item_selected.emit(row)
+    await settle()
+
+
+func inventory_names(slot: int) -> Array:
+    var card := town().get_node("%%PartyList/Rows/Member%d" % slot)
+    card.emit_signal("inventory_requested")
+    await settle()
+    var inventory := town().get_node("InventoryPanel")
+    require(inventory.visible, "Open the recipient's inventory")
+    var rows: Array = inventory.get_node("%Items").get("_rows")
+    var received := rows.map(func(row): return row[0])
+    await press("CampaignTown/InventoryPanel/%Close")
+    return received
+
+
+func admin_shop(panel: Window) -> void:
+    const PANEL := "AdminPanel/Body/Rows/"
+    await press(PANEL + "Actions/Shop")
+    var dialog: Window = panel.get_node("AdminShop")
+    require(dialog != null and dialog.visible, "Admin Shop opens a separate list")
+    var category: OptionButton = dialog.get_node("Body/Rows/Filters/Category")
+    var who: OptionButton = dialog.get_node("Body/Rows/Filters/Character")
+    var query: LineEdit = dialog.get_node("Body/Rows/Search/Name")
+    var list: ItemList = dialog.get_node("Body/Rows/Items")
+    var give: Button = dialog.get_node("Body/Rows/Actions/Give")
+    require(category.get_item_text(category.selected) == "All" and list.item_count > 50,
+        "Admin Shop opens on the full catalog")
+    require(options(category) == ["All Armor", "All Weapons", "Other", "All", "Usable Armor", "Usable Weapons"],
+        "The Admin Shop uses the normal category labels")
+    await select_option(who, "Hilde Varrow")
+    await select_option(category, "All Weapons")
+    query.text = "bOw"
+    query.text_changed.emit(query.text)
+    await settle()
+    var all_bows := range(list.item_count).map(func(i): return list.get_item_text(i))
+    require(all_bows.any(func(label): return "composite long" in label.to_lower()) and
+        all_bows.any(func(label): return "short bow +1" in label.to_lower()),
+        "Mixed case substring search finds mundane and magical bows: " + str(all_bows))
+    var row := all_bows.find_custom(func(label): return "short bow +1" in label.to_lower())
+    list.select(row)
+    list.item_selected.emit(row)
+    await press("AdminPanel/AdminShop/Body/Rows/Actions/Give")
+    require("Hilde Varrow" in dialog.get_node("Body/Rows/Status").text, "The grant names the chosen recipient")
+    query.text = "no-such-item-for-this-filter"
+    query.text_changed.emit(query.text)
+    await settle()
+    require(list.item_count == 0 and give.disabled, "No results clears the highlighted item and disables Give")
+    query.clear()
+    query.text_changed.emit(query.text)
+    await settle()
+    require(list.item_count > all_bows.size(), "Clearing Name leaves the weapon category active")
+    await select_option(category, "Usable Weapons")
+    var fighter_count := list.item_count
+    await select_option(who, "Corvin Mallory")
+    require(list.item_count < fighter_count, "Usable Weapons follows the selected recipient")
+    await select_option(category, "Other")
+    query.text = "potion"
+    query.text_changed.emit(query.text)
+    await settle()
+    require(list.item_count > 0, "The catalog includes consumables")
+    var potion := list.get_item_text(0)
+    list.select(0)
+    list.item_selected.emit(0)
+    await press("AdminPanel/AdminShop/Body/Rows/Actions/Give")
+    await press("AdminPanel/AdminShop/Body/Rows/Actions/Close")
+    require(not dialog.visible and panel.visible, "Closing Admin Shop returns to Admin Panel")
+    require("5000 GP" in panel.get_node("Body/Rows/Status").text.replace(",", ""), "Giving items did not spend party gold")
+    await press(PANEL + "Actions/Close")
+    var hilde_names := await inventory_names(1)
+    var corvin_names := await inventory_names(3)
+    require(hilde_names.any(func(label): return "short bow +1" in label.to_lower()) and
+        corvin_names.any(func(label): return potion.to_lower() in label.to_lower()),
+        "The magical weapon and the consumable landed in different character inventories")
+
+
+func original_haste(slot: int, cast_it: bool) -> void:
+    town().get_node("%%PartyList/Rows/Member%d" % slot).pressed.emit()
+    await settle()
+    await press("CampaignTown/%Cast")
+    var cast_panel: Control = town().get_node("CastPanel")
+    var spells: OptionButton = cast_panel.get_node("%Action")
+    var haste := options(spells).find_custom(func(label): return "Haste" in label)
+    require(haste >= 0, "The original-rules character can cast a third-level spell in exploration")
+    if cast_it:
+        await select_option(spells, spells.get_item_text(haste))
+        await press("CampaignTown/CastPanel/%Use")
+        require(options(spells).all(func(label): return not "Haste" in label),
+            "Casting Haste through the normal menu consumed the granted spell")
+    if cast_panel.visible:
+        await press("CampaignTown/CastPanel/%Close")
+
+
+func check_spells(panel: Window) -> void:
+    var who: OptionButton = panel.get_node("Body/Rows/Spells/Character")
+    const ENABLE := "AdminPanel/Body/Rows/Spells/EnableSpells"
+    await select_option(who, "Aveline Harrow")
+    await press(ENABLE)
+    require("ready to cast" in panel.get_node("Body/Rows/Status").text, "The cleric's spell list is ready")
+    await select_option(who, "Corvin Mallory")
+    await press(ENABLE)
+    require("ready to cast" in panel.get_node("Body/Rows/Status").text, "The wizard's spell list is ready")
+    if rules == "original":
+        await select_option(who, "Sylvaine Ashgrove")
+        await press(ENABLE)
+        require("ready to cast" in panel.get_node("Body/Rows/Status").text,
+            "The fighter/magic-user gets her casting class's spells")
+    await press("AdminPanel/Body/Rows/Actions/Close")
+    if rules == "original":
+        await original_haste(5, false)
+        await original_haste(3, true)
+    current_scene.call("start_check_fight")
+    await settle()
+    var fight: Control = current_scene.get_node("CampaignCombat")
+    var fight_log: RichTextLabel = fight.get_node("%Log")
+    var initiative: Window = fight.get_node("InitiativeChoice")
+    var end_turn: Button = fight.get_node("%End")
+    var cast: Button = fight.get_node("%Cast")
+    var decline: Button = fight.get_node("%Decline")
+    var cast_spell := false
+    var finished := rules == "original"
+    var seen_cleric := false
+    var prompt: Window = fight.get_node("CombatChoices")
+    var choices: ItemList = prompt.get_node("%Choices")
+    for frame in range(900):
+        if initiative.visible:
+            initiative.get_node("Keep").pressed.emit()
+        elif decline.is_visible_in_tree() and not decline.disabled:
+            decline.pressed.emit()
+        elif end_turn.is_visible_in_tree() and not end_turn.disabled:
+            var turn: String = fight.get_node("StatusStack/Turn").text
+            if "Aveline Harrow" in turn and not seen_cleric:
+                cast.pressed.emit()
+                await settle()
+                var has_above := range(choices.item_count).any(func(row):
+                    return choices.get_item_text(row).begins_with("Prayer" if rules == "original" else "Spirit Guardians"))
+                require(prompt.visible and has_above, "The cleric has her own list in the Cast dialog")
+                require(not range(choices.item_count).any(func(row): return choices.get_item_text(row).begins_with("Fireball")),
+                    "Granting the cleric spells does not mix in wizard spells")
+                prompt.hide()
+                seen_cleric = true
+            elif "Corvin Mallory" in turn and not cast_spell and not finished:
+                cast.pressed.emit()
+                await settle()
+                var mirror := range(choices.item_count).find_custom(func(row):
+                    return choices.get_item_text(row) == "Mirror Image" and not choices.is_item_disabled(row))
+                require(prompt.visible and mirror >= 0, "A first-level wizard can cast Mirror Image")
+                choices.select(mirror)
+                choices.item_activated.emit(mirror)
+                await settle()
+                var visuals: Dictionary = fight.battlefield_visuals()
+                var overlays: Array = visuals["overlays"]
+                var target := overlays.find_custom(func(entry): return entry["kind"] == "target")
+                if target >= 0:
+                    var cell: Vector2i = overlays[target]["cell"]
+                    fight.get_node("CombatLayout").call("center_on", cell, visuals["zoom"])
+                    await settle()
+                    var canvas: Control = fight.get_node("BattlefieldScroll/Canvas")
+                    var where: Vector2 = canvas.get_global_transform_with_canvas() * (
+                        (Vector2(cell) + Vector2(0.5, 0.5)) * fight.cell_pixels())
+                    for down in [true, false]:
+                        var click := InputEventMouseButton.new()
+                        click.button_index = MOUSE_BUTTON_LEFT
+                        click.pressed = down
+                        click.position = where
+                        root.push_input(click, true)
+                cast_spell = true
+            else:
+                end_turn.pressed.emit()
+        if "casts Mirror Image" in fight_log.get_parsed_text() or "gains Mirror Image" in fight_log.get_parsed_text():
+            finished = true
+        if finished and seen_cleric:
+            break
+        await settle()
+    require(finished and seen_cleric, "The ordinary combat engine resolved the granted higher-level spell: selected=%s cast=%s cleric=%s " % [cast_spell, finished, seen_cleric] + fight_log.get_parsed_text().right(1200))
+
+
+func run_checks() -> void:
+    root.gui_embed_subwindows = true
+    Engine.time_scale = 8
+    change_scene_to_file("res://scenes/startup.tscn")
+    await reach_exploring()
+    await reach_saving()
+    var before := location()
+    await admin_key(KEY_ASCIITILDE, 126)
+    await admin_key(KEY_3)
+    await admin_key(KEY_X)
+    var panel := current_scene.get_node_or_null("AdminPanel") as Window
+    require(panel == null or not panel.visible, "The partial sequence leaves the test panel closed")
+    await admin_key(KEY_R)
+    await admin_key(KEY_Q)
+    panel = current_scene.get_node_or_null("AdminPanel")
+    require(panel == null or not panel.visible, "An incorrect sequence leaves the test panel closed")
+    await open_sequence()
+    panel = current_scene.get_node_or_null("AdminPanel")
+    if OS.get_cmdline_user_args().has("--production-check"):
+        require(panel == null, "The production build does not respond to the test shortcut")
+        print("Production test shortcut absent")
+        quit(0)
+        return
+    require(panel != null and panel.visible and location() == before,
+        "The complete shortcut opens the test panel without moving the party")
+    await admin_key(KEY_ESCAPE)
+    require(not panel.visible, "Escape closes the Admin Panel immediately")
+    await open_sequence()
+    var status: Label = panel.get_node("Body/Rows/Status")
+    var amount: LineEdit = panel.get_node("Body/Rows/Gold/Amount")
+    var balance := RegEx.create_from_string(r"([0-9,]+) GP")
+    var prior := int(balance.search(status.text).get_string(1).replace(",", ""))
+    amount.text = "-1"
+    await press("AdminPanel/Body/Rows/Gold/AddGold")
+    require("positive whole number" in status.text, "A negative amount cannot change the purse")
+    amount.text = str(5000 - prior)
+    await press("AdminPanel/Body/Rows/Gold/AddGold")
+    require(balance.search(status.text) != null and "5000 GP" in status.text.replace(",", ""),
+        "Add Gold credits the shared balance")
+    await admin_shop(panel)
+    await open_sequence()
+    await check_spells(panel)
+    print("Admin panel checks passed")
+    quit(0)

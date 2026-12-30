@@ -13,6 +13,9 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#ifndef PRODUCTION_BUILD
+#include <set>
+#endif
 #include <string>
 #include <utility>
 #include <vector>
@@ -60,6 +63,9 @@ struct Actor
     Definition definition;
     int initiative{}, movement{}, winds{};
     SpellSlots slots{};
+#ifndef PRODUCTION_BUILD
+    std::set<std::string, std::less<>> test_spells;
+#endif
     int hit_dice{}, rushes{}, dashes{};
     // Class resources, each class's its own (MULTI-1): Action Surge and Focus;
     // the once-a-rest features; Lay On Hands' pool and other point pools; free

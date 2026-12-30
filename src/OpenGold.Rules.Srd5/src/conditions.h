@@ -163,6 +163,11 @@ inline constexpr std::array<Cell, 8> wave_headings{Cell{0, 1},  Cell{0, -1}, Cel
 inline constexpr std::string_view vitals_magic = "SRD13";
 
 void restore_vitals(Actor &a, const VitalState &state);
+#ifndef PRODUCTION_BUILD
+void read_test_spells(std::istream &in, Actor &actor);
+void write_test_spells(std::ostream &out, const Actor &actor);
+[[nodiscard]] bool test_spell_ready(const Actor &actor, std::string_view id);
+#endif
 
 // An actor for a rules call outside combat: full Second Winds and slots from
 // its definition, then its saved vitals. One place, so a new resource cannot be

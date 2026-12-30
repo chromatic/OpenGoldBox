@@ -118,6 +118,51 @@ std::vector<int> spells_left(const CharacterSheet &sheet, const VitalState &stat
     return memorized;
 }
 
+#ifndef PRODUCTION_BUILD
+unsigned enable_all_test_spells(const CharacterSheet &sheet, VitalState &state)
+{
+    const auto game = game_of(sheet.identity);
+    auto carried = carried_state(state.resources, game);
+    auto caster = carried.last_fight.value_or(character_combatant(sheet));
+    const auto &levels = original_numbers(sheet).class_levels;
+    const auto level = [&](ClassSlot slot)
+    {
+        return level_in(levels, slot);
+    };
+    const auto catalog = castable_spells(game);
+    unsigned count = 0;
+    for (const int number : catalog)
+    {
+        const auto &entry = *spell(number, game);
+        const bool available =
+            (entry.caster_class == SpellClass::cleric &&
+             (level(ClassSlot::cleric) || (level(ClassSlot::paladin) && entry.level <= 4))) ||
+            (entry.caster_class == SpellClass::magic_user &&
+             (level(ClassSlot::magic_user) || (level(ClassSlot::ranger) && entry.level <= 2))) ||
+            (entry.caster_class == SpellClass::druid && level(ClassSlot::ranger));
+        if (available)
+        {
+            if (std::ranges::find(caster.spells, number) == caster.spells.end())
+            {
+                caster.spells.push_back(number);
+            }
+            ++count;
+        }
+    }
+    if (count)
+    {
+        if (!carried.last_fight)
+        {
+            caster.effects.insert(caster.effects.end(), carried.conditions.begin(),
+                                  carried.conditions.end());
+        }
+        caster.hit_points = state.hit_points;
+        state.resources = caster.encode();
+    }
+    return count;
+}
+#endif
+
 // The conditions a member carries out of its fights (lasting_condition).
 std::vector<Effect> conditions_of(const CharacterSheet &sheet, const VitalState &state)
 {

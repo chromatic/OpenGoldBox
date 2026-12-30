@@ -10,6 +10,7 @@
 #               --test=town_services,localization_check; a name may leave out
 #               its opengold_ or opengold_godot_ prefix, and also runs the
 #               numbered checks a test is divided into (town_services_0, ...)
+#   --production  Exclude the game’s in-game testing tools from a public release
 #   --package   macOS: also write the disk image players download
 #   <preset>    build another CMake preset: default (native core and tests,
 #               build/), debug (the same, unoptimized), macos-universal, linux
@@ -45,8 +46,9 @@ for arg in "$@"; do
             NAMES="${arg#--test=}"
             ;;
         --package) PACKAGE=yes ;;
+        --production) PRODUCTION_OPTION=-DPRODUCTION_BUILD=ON ;;
         -*)
-            echo "Unknown option: $arg (use --test, --test-all, --test=NAMES, --package or a preset name)" >&2
+            echo "Unknown option: $arg (use --test, --test-all, --test=NAMES, --package, --production or a preset name)" >&2
             exit 2
             ;;
         *) PRESET="$arg" ;;
@@ -69,7 +71,12 @@ fi
 "$CMAKE" -DBUILD_DIR="$BUILD_DIR" -P cmake/remove_moved_build_dir.cmake
 
 # Configuration warnings fail just like the project compiler warnings.
-"$CMAKE" --preset "$PRESET" -Werror=dev -Werror=deprecated
+if [ -n "${PRODUCTION_OPTION:-}" ]; then
+    set -- "$PRODUCTION_OPTION"
+else
+    set --
+fi
+"$CMAKE" --preset "$PRESET" -Werror=dev -Werror=deprecated "$@"
 "$CMAKE" --build --preset "$PRESET" --parallel "$JOBS"
 if [ "$PRESET" = macos-universal ]; then
     echo "Game exported: mac-package/OpenGoldBox.app"

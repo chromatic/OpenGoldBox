@@ -8,6 +8,7 @@
 //
 // The cases follow the procedures of each game: magic.pas in the Pascal games,
 // spellfx.c in Dark Queen of Krynn and Unlimited Adventures.
+#include "opengold/character_rules.h"
 #include "opengold/dice.h"
 #include "opengold/gold_box_game.h"
 #include "opengold/original.h"
@@ -2405,12 +2406,38 @@ void check_game(GoldBoxGame game, Runner &runner, Counts &counts)
     }
 }
 
+#ifndef PRODUCTION_BUILD
+void test_spell_grants_follow_both_casting_classes()
+{
+    constexpr auto game = GoldBoxGame::pool_of_radiance;
+    rules::CharacterSheet cleric_mage;
+    cleric_mage.identity = original::identity(game);
+    cleric_mage.hit_points = 7;
+    cleric_mage.original.emplace();
+    original::level_in(cleric_mage.original->class_levels, ClassSlot::cleric) = 1;
+    original::level_in(cleric_mage.original->class_levels, ClassSlot::magic_user) = 1;
+    const auto original_levels = cleric_mage.original->class_levels;
+    rules::VitalState ready{.hit_points = 7};
+    const auto granted = original::enable_all_test_spells(cleric_mage, ready);
+    const auto caster = original::Combatant::decode(ready.resources, game);
+    const auto catalog = original::castable_spells(game);
+    check(granted == catalog.size() && caster && caster->spells == catalog,
+          "A first-level cleric/magic-user gets a ready copy of both complete lists");
+    check(cleric_mage.level == 1 && cleric_mage.original->class_levels == original_levels &&
+              ready.hit_points == 7,
+          "The grant keeps the character's original level, classes, and hit points");
+}
+#endif
+
 } // namespace
 
 int main()
 {
     Runner runner;
     Counts counts;
+#ifndef PRODUCTION_BUILD
+    runner.attempt(test_spell_grants_follow_both_casting_classes);
+#endif
     for (const auto game : gold_box_games)
     {
         if (is_buck_rogers(game))

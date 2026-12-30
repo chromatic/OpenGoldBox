@@ -1795,7 +1795,7 @@ void Session::offer_spells(std::vector<Command> &commands, const Actor &a, const
         // as a Magic action without a slot.
         const bool arcanum = !spells_blocked && !bonus_pass && d.arcanum.contains(spell.id) &&
                              !arcanum_spent(a, spell.level);
-        const bool known = !spells_blocked && detail::knows_spell(d.spells, spell.id);
+        const bool known = !spells_blocked && knows_cast_spell(a, d, spell.id);
         // A carried item's spell or effect (MAGIC-3): a potion with the Bonus
         // Action; a wand, missile or dust with the Action. A raging creature can
         // still drink or throw, but casts nothing from a wand.

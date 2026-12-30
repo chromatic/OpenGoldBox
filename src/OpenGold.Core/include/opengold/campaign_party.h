@@ -530,6 +530,9 @@ class CampaignParty
     void ready_as_saved(MemberId id, std::uint64_t item);
     void unequip(MemberId id, std::uint64_t item);
     void save_equipment_set(MemberId id, unsigned slot);
+#ifndef PRODUCTION_BUILD
+    [[nodiscard]] unsigned enable_all_test_spells(MemberId member);
+#endif
     void load_equipment_set(MemberId id, unsigned slot);
     [[nodiscard]] const std::vector<std::uint64_t> &equipment_set(MemberId id, unsigned slot) const;
     // Why equip() or unequip() would refuse this change now, in the words it

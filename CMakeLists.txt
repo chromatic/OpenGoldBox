@@ -40,6 +40,11 @@ if(MSVC)
     set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
 endif()
 
+option(PRODUCTION_BUILD "Exclude in-game testing tools from a public package" OFF)
+if(PRODUCTION_BUILD)
+    add_compile_definitions(PRODUCTION_BUILD)
+endif()
+
 option(OPENGOLD_BUILD_TESTS "Build the native test suite" ${BUILD_TESTING})
 option(OPENGOLD_BUILD_GODOT "Build the C++ Godot tour and combat scenes" OFF)
 option(OPENGOLD_BUILD_GAME "Build the OpenGoldBox Windows game" OFF)

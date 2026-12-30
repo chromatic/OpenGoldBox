@@ -32,6 +32,7 @@ permissions:
   contents: read
 
 env:
+  PRODUCTION_SETTING: ${{ startsWith(github.ref, 'refs/tags/v') && 'ON' || 'OFF' }}
   # .github/godot-sha512.txt holds this version's checksums.
   GODOT_VERSION: 4.7.2
   GODOT_RELEASE: https://github.com/godotengine/godot/releases/download/4.7.2-stable
@@ -66,7 +67,7 @@ jobs:
           cygpath -w "$PWD" >> "$GITHUB_PATH"
       - name: Build
         run: |
-          cmake -S . -B build/game -G Ninja -Werror=dev -Werror=deprecated -DCMAKE_BUILD_TYPE=RelWithDebInfo -DOPENGOLD_BUILD_GAME=ON
+          cmake -S . -B build/game -G Ninja -Werror=dev -Werror=deprecated -DCMAKE_BUILD_TYPE=RelWithDebInfo -DOPENGOLD_BUILD_GAME=ON "-DPRODUCTION_BUILD=$env:PRODUCTION_SETTING"
           cmake --build build/game --parallel 4 -- -k 0
       - name: Test
         if: github.ref != 'refs/heads/main' || github.event_name != 'push'
@@ -99,7 +100,12 @@ jobs:
           unzip -q -j "Godot_v${GODOT_VERSION}-stable_export_templates.tpz" templates/macos.zip templates/version.txt -d "$templates"
           rm ./*.zip ./*.tpz
       - name: Build
-        run: JOBS=3 ./build.sh --package
+        run: |
+          if [ "$PRODUCTION_SETTING" = ON ]; then
+            JOBS=3 ./build.sh --package --production
+          else
+            JOBS=3 ./build.sh --package
+          fi
       - name: Test
         run: ctest --preset macos-universal -j 3 --output-on-failure
       - uses: actions/upload-artifact@v7
@@ -148,7 +154,7 @@ jobs:
       - name: Build
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          cmake --preset linux-release -Werror=dev -Werror=deprecated
+          cmake --preset linux-release -Werror=dev -Werror=deprecated "-DPRODUCTION_BUILD=$PRODUCTION_SETTING"
           cmake --build --preset linux-release --parallel 4 -- -k 0
       - name: Test
         # As an ordinary user, as players run it: root reads even locked folders.

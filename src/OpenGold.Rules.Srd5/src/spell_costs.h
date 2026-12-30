@@ -26,6 +26,12 @@ using rules::EntityId;
 // Slot levels above the spell's own: each adds its upcast once more.
 [[nodiscard]] unsigned upcast_steps(std::string_view verb, const detail::SpellDef &spell);
 
+// Whether the actor has the spell from its ordinary sources or a test grant.
+[[nodiscard]] bool knows_cast_spell(const Actor &a, const Definition &definition,
+                                    std::string_view id);
+// The lowest normal slot or the spell's own dedicated grant.
+[[nodiscard]] unsigned available_cast_level(const Actor &a, const detail::SpellDef &spell);
+
 // Whether a slot of `level`, above the spell's own, changes the spell: more
 // dice, creatures or area, or a rider that grows with the slot.
 [[nodiscard]] bool upcast_matters(const detail::SpellDef &spell, unsigned level);

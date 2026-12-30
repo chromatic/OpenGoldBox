@@ -13,6 +13,10 @@
 #include "opengold/por_sound.h"
 #include "opengold/random_treasure.h"
 #include "opengold/ua_design.h"
+#ifndef PRODUCTION_BUILD
+#include "opengold/ua_session.h"
+#include <tuple>
+#endif
 
 #include <algorithm>
 #include <array>
@@ -319,6 +323,81 @@ std::vector<original::ItemKind> load_item_kinds(const std::filesystem::path &fol
     }
     return item_kinds(naming.templates, shown, naming.words, game);
 }
+
+#ifndef PRODUCTION_BUILD
+std::vector<por::Equipment> test_item_catalog(const std::filesystem::path &folder, GoldBoxGame game,
+                                              const std::filesystem::path &design)
+{
+    if (is_buck_rogers(game))
+    {
+        return {};
+    }
+    if (game == GoldBoxGame::unlimited_adventures)
+    {
+        const auto files = ua::DesignFiles(folder, design);
+        const auto source = ua::load_design_items(files);
+        std::vector<por::Equipment> catalog;
+        for (unsigned number = 1; number <= source.items.size(); ++number)
+        {
+            if (auto item = ua::design_item(source, number, true))
+            {
+                catalog.push_back(std::move(*item));
+            }
+        }
+        return catalog;
+    }
+
+    auto catalog = monster_items(folder, game);
+    const bool definitions = game == GoldBoxGame::pools_of_darkness ||
+                             game == GoldBoxGame::death_knights_of_krynn ||
+                             game == GoldBoxGame::dark_queen_of_krynn;
+    if (definitions || game == GoldBoxGame::champions_of_krynn)
+    {
+        for (auto &[number, item] : load_item_definitions(folder, game))
+        {
+            catalog.push_back(std::move(item));
+        }
+    }
+    if (game != GoldBoxGame::dark_queen_of_krynn)
+    {
+        const auto naming = por::detail::read_item_naming(folder, game);
+        if (!definitions)
+        {
+            std::ranges::move(listed_items(folder, naming, game), std::back_inserter(catalog));
+        }
+        for (const auto type : por::random_treasure_types(game))
+        {
+            if (type < naming.templates.size())
+            {
+                catalog.push_back(por::named_equipment(por::plain_treasure_item(game, type),
+                                                       naming.templates[type], naming.words));
+            }
+        }
+    }
+
+    std::erase_if(catalog,
+                  [](const auto &item)
+                  {
+                      return !item.stored.type || item.decoded_name.empty();
+                  });
+    for (auto &item : catalog)
+    {
+        item.identify();
+        item.stored.readied_raw = 0;
+        item.stored.write_item_fields();
+    }
+    const auto key = [](const por::Equipment &item)
+    {
+        const auto &record = item.stored;
+        return std::tie(item.decoded_name, record.type, record.magic_bonus, record.save_bonus,
+                        record.effect_codes, record.cursed_raw);
+    };
+    std::ranges::stable_sort(catalog, {}, key);
+    const auto duplicates = std::ranges::unique(catalog, {}, key);
+    catalog.erase(duplicates.begin(), duplicates.end());
+    return catalog;
+}
+#endif
 
 std::optional<por::Equipment>
 starting_equipment_item(const original::StartingItem &wanted,
