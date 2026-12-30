@@ -673,6 +673,8 @@ void RolfTourView::prepare_view()
         .connect("window_input", presentation::guarded(this, &RolfTourView::member_sheet_input));
     required_node<Button>(*this, "%LeaveShop")
         .connect("pressed", presentation::guarded(this, &RolfTourView::leave_shop));
+    required_node<Button>(*this, "%LeaveTemple")
+        .connect("pressed", presentation::guarded(this, &RolfTourView::leave_temple));
     required_node<Button>(*this, "%Appraise")
         .connect("pressed", presentation::guarded(this, &RolfTourView::appraise_at_shop));
     required_node<Button>(*this, "%DetectMagic")
@@ -1343,6 +1345,18 @@ void RolfTourView::appraise_at_shop()
     }
     dax_session().appraise_at_shop(session_->snapshot().continue_ticket);
     refresh();
+}
+
+void RolfTourView::leave_temple()
+{
+    if (auto *town = dax())
+    {
+        if (const auto leave = town->temple_leave_choice())
+        {
+            town->choose(town->snapshot().continue_ticket, *leave);
+            refresh();
+        }
+    }
 }
 
 void RolfTourView::leave_shop()
@@ -4021,6 +4035,7 @@ void RolfTourView::refresh()
     const bool loot_available = treasure && !dax_session().treasure_pile().empty();
     const bool in_shop = loaded && s.phase == TourPhase::shopping;
     const bool answer = loaded && s.phase == TourPhase::awaiting_input;
+    const auto temple_leave = dax() ? dax()->temple_leave_choice() : std::nullopt;
     const bool multiple = waiting && s.choices.size() > 1;
     const bool reading = waiting || answer || fight_waits_on_picture_;
     const String district = place_name(application_settings(*this).chosen_game(), session_.get());
@@ -4132,12 +4147,13 @@ void RolfTourView::refresh()
     auto &continue_button = required_node<Button>(*this, "%Continue");
     continue_button.set_disabled(fight_waits_on_picture_ || approach_in_progress() ||
                                  (!waiting && !in_shop && !treasure && !answer) ||
-                                 (treasure && (!loot_available || loot_search_)));
-    continue_button.set_text(i18n::text(treasure   ? N_("Take")
-                                        : in_shop  ? N_("Buy")
-                                        : multiple ? N_("Choose")
-                                        : answer   ? N_("Submit")
-                                                   : N_("Continue")));
+                                 (treasure && (!loot_available || loot_search_)) ||
+                                 temple_leave == std::size_t{0});
+    continue_button.set_text(i18n::text(treasure                   ? N_("Take")
+                                        : in_shop                  ? N_("Buy")
+                                        : multiple || temple_leave ? N_("Choose")
+                                        : answer                   ? N_("Submit")
+                                                                   : N_("Continue")));
     continue_button.set_meta("key_hint", s.phase == TourPhase::shopping ? "B" : "Enter");
     continue_button.set_visible(!completed && !(dax() && dax()->automatic_encounter_continue()));
     auto &progress = required_node<Label>(*this, "%Progress");
@@ -4201,7 +4217,7 @@ void RolfTourView::refresh()
                         : s.number_input ? 6
                                          : 40);
     auto *choices = &required_node<ItemList>(*this, "%Choices");
-    choices->set_visible(in_shop || multiple);
+    choices->set_visible(in_shop || multiple || (temple_leave && *temple_leave > 0));
     fit_choice_columns();
     if (treasure &&
         (displayed_ticket_ != s.continue_ticket || displayed_loot_leader_ != campaign_->leader()))
@@ -4292,9 +4308,12 @@ void RolfTourView::refresh()
         }
         else if (!s.host_choices.empty())
         {
-            for (const auto &c : s.host_choices)
+            for (std::size_t row = 0; row < s.host_choices.size(); ++row)
             {
-                choices->add_item(i18n::render(c));
+                if (temple_leave != row)
+                {
+                    choices->add_item(i18n::render(s.host_choices[row]));
+                }
             }
         }
         else
@@ -4379,6 +4398,7 @@ void RolfTourView::refresh()
     dialogue_box.call("show_mode",
                       in_shop                                ? "shopping"
                       : treasure                             ? "treasure"
+                      : temple_leave                         ? "temple"
                       : multiple && !fight_waits_on_picture_ ? "multiple"
                       : answer                               ? "answer"
                                                              : "normal",
