@@ -1088,6 +1088,8 @@ if(OPENGOLD_BUILD_TESTS)
                  COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/tests/release_tool_tests.py)
         add_test(NAME opengold_nightly_review_tests
                  COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/tests/nightly_review_tests.py)
+        add_test(NAME opengold_asset_pack_release_tests
+                 COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/tests/asset_pack_release_tests.py)
         # MSVC gives a lambda its own copy of a plain constexpr local table;
         # every function-local table must be static constexpr.
         add_test(NAME opengold_static_tables
