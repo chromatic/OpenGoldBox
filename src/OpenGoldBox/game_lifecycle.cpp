@@ -4,6 +4,7 @@
 #include "crash_reports.h"
 #include "game_log.h"
 #include "localization.h"
+#include "portrait_catalog.h"
 #include "screenshot_service.h"
 #include "guarded_handlers.h"
 #include "godot_nodes.h"
@@ -78,6 +79,9 @@ void GameLifecycle::_bind_methods()
                                 &settings::asset_pack_root);
     ClassDB::bind_static_method("GameLifecycle", D_METHOD("new_art_directory"),
                                 &settings::new_art_directory);
+    // For the portrait sheet, so it names small copies as the catalog does.
+    ClassDB::bind_static_method("GameLifecycle", D_METHOD("portrait_copy", "file"),
+                                &PortraitCatalog::small_copy);
 }
 
 std::int64_t GameLifecycle::dialogue_history_limit_bytes()

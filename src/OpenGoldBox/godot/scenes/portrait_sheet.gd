@@ -71,6 +71,14 @@ func _notification(what: int) -> void:
         grab_focus.call_deferred()
 
 
+# The portrait's small copy where the build made one, which decodes many times
+# faster than the original.
+func _read(file: String) -> Image:
+    var copy: String = GameLifecycle.portrait_copy(file)
+    var image: Image = null if copy.is_empty() else Image.load_from_file(copy)
+    return image if image != null else Image.load_from_file(file)
+
+
 # Source portraits are large, so thumbnails are made a few per frame, only
 # for the rows in view and only while the sheet is shown: reading every one of
 # a thousand portraits would keep the game busy for a minute.
@@ -83,10 +91,10 @@ func _process(_delta: float) -> void:
         if _thumbnails.has(file):
             continue
         # A file in the new art's folder, read as it is rather than imported.
-        var image := Image.load_from_file(file)
+        var image := _read(file)
         if image == null:
             for other in _fallbacks.get(file, []):
-                image = Image.load_from_file(other)
+                image = _read(other)
                 if image != null:
                     _resolved[file] = other
                     break

@@ -287,6 +287,7 @@ if(OPENGOLD_BUILD_TESTS)
             ENVIRONMENT "OPENGOLD_GAME_DIR=;OPENGOLD_GOLDBOX_DIR=;OPENGOLD_LANG=en;OPENGOLD_SCREENSHOT_DIR=${CMAKE_BINARY_DIR}/screenshots-test/${name}")
     endfunction()
     opengold_godot_test(save_fixture save_fixture_tests "Save fixture checks passed")
+    opengold_godot_test(portrait_thumbnails portrait_thumbnail_tests "Portrait thumbnail checks passed")
     add_test(NAME opengold_asset_pack_fixtures COMMAND "${Python3_EXECUTABLE}" -B
         "${PROJECT_SOURCE_DIR}/tests/asset_pack_fixtures.py" "${CMAKE_BINARY_DIR}/asset-pack-fixtures")
     set_tests_properties(opengold_asset_pack_fixtures PROPERTIES FIXTURES_SETUP asset_pack_fixtures)
