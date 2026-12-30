@@ -808,6 +808,7 @@ metadata/button_key = "L"
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
+theme_type_variation = &"LootClassRestriction"
 text = "Class restrictions"
 accessibility_name = "Only give class-restricted loot to characters who can use it"
 tooltip_text = "Only give class-restricted loot to characters who can use it"

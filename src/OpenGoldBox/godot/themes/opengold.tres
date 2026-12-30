@@ -1,4 +1,26 @@
-[gd_resource type="Theme" load_steps=34 format=3]
+[gd_resource type="Theme" load_steps=39 format=3]
+
+[ext_resource type="Texture2D" path="res://art/interface/loot_checkbox.png" id="1_loot_checkbox"]
+
+[sub_resource type="AtlasTexture" id="loot_checkbox_unchecked"]
+atlas = ExtResource("1_loot_checkbox")
+region = Rect2(0, 0, 28, 28)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="loot_checkbox_checked"]
+atlas = ExtResource("1_loot_checkbox")
+region = Rect2(28, 0, 28, 28)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="loot_checkbox_unchecked_disabled"]
+atlas = ExtResource("1_loot_checkbox")
+region = Rect2(0, 28, 28, 28)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="loot_checkbox_checked_disabled"]
+atlas = ExtResource("1_loot_checkbox")
+region = Rect2(28, 28, 28, 28)
+filter_clip = true
 
 [sub_resource type="FontVariation" id="bold_font"]
 variation_embolden = 0.6
@@ -760,6 +782,11 @@ ButtonText19/base_type = &"Button"
 ButtonText19/font_sizes/font_size = 19
 CheckBoxText13/base_type = &"CheckBox"
 CheckBoxText13/font_sizes/font_size = 13
+LootClassRestriction/base_type = &"CheckBox"
+LootClassRestriction/icons/checked = SubResource("loot_checkbox_checked")
+LootClassRestriction/icons/checked_disabled = SubResource("loot_checkbox_checked_disabled")
+LootClassRestriction/icons/unchecked = SubResource("loot_checkbox_unchecked")
+LootClassRestriction/icons/unchecked_disabled = SubResource("loot_checkbox_unchecked_disabled")
 DialogSurface/base_type = &"Panel"
 DialogSurface/styles/panel = SubResource("dialog_surface")
 ItemListText16/base_type = &"ItemList"

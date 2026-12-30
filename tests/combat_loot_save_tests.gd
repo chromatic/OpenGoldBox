@@ -195,6 +195,100 @@ func check_loot_layout(loot: Tree) -> void:
     await settle(10)
 
 
+func require_checkbox_indicator(checkbox: CheckBox) -> void:
+    await RenderingServer.frame_post_draw
+    var state := &"disabled" if checkbox.disabled else (&"pressed" if checkbox.button_pressed else &"normal")
+    var icon_name := "checked" if checkbox.button_pressed else "unchecked"
+    if checkbox.disabled:
+        icon_name += "_disabled"
+    var size := checkbox.get_theme_icon(icon_name).get_size()
+    var inset := checkbox.get_theme_stylebox(state).get_margin(SIDE_LEFT)
+    var origin := checkbox.get_global_transform_with_canvas() * Vector2(inset, (checkbox.size.y - size.y) * 0.5)
+    var rect := root.get_final_transform() * Rect2(origin, size)
+    var control_rect := root.get_final_transform() * checkbox.get_global_rect()
+    require(control_rect.encloses(rect) and checkbox.size.x >= checkbox.get_combined_minimum_size().x
+        and checkbox.size.y >= checkbox.get_combined_minimum_size().y,
+        "The loot footer allocates the checkbox indicator and label at %s" % root.size)
+    var icon := root.get_texture().get_image().get_region(Rect2i(rect.position.round(), rect.size.round()))
+    var ink := checkbox.get_theme_color(
+        &"font_disabled_color" if checkbox.disabled else &"font_color", &"Button")
+    var edges := [0, 0, 0, 0]
+    var tick := 0
+    for y in range(icon.get_height()):
+        for x in range(icon.get_width()):
+            var pixel := icon.get_pixel(x, y)
+            if maxf(maxf(absf(pixel.r - ink.r), absf(pixel.g - ink.g)), absf(pixel.b - ink.b)) > 0.15:
+                continue
+            var point := Vector2(x + 0.5, y + 0.5) / Vector2(icon.get_size())
+            if point.x < 0.22:
+                edges[0] += 1
+            elif point.x > 0.78:
+                edges[1] += 1
+            elif point.y < 0.22:
+                edges[2] += 1
+            elif point.y > 0.78:
+                edges[3] += 1
+            else:
+                tick += 1
+    require(edges.min() >= 3 and icon.get_width() >= 15,
+        "The checkbox has four visible sides at %s (edge pixels %s, size %s)" %
+        [root.size, edges, icon.get_size()])
+    require(tick >= 5 if checkbox.button_pressed else tick == 0,
+        "The rendered check mark shows the selected state at %s (mark pixels %d)" % [root.size, tick])
+
+
+func check_loot_checkbox() -> void:
+    var checkbox: CheckBox = town().get_node("%LootEligibleOnly")
+    var grid: Tree = town().get_node("%LootItems")
+    var display := root.get_node("DisplayLayout")
+    for setting in [[Vector2i(1920, 1080), 100], [Vector2i(1120, 800), 200]]:
+        root.size = setting[0]
+        require(display.set_text_size(setting[1]), "Set Loot checkbox text size")
+        checkbox.set_pressed_no_signal(false)
+        await settle(12)
+        var grid_rect := grid.get_global_rect()
+        require(not checkbox.disabled, "The restriction is enabled before Take All")
+        await require_checkbox_indicator(checkbox)
+        var point := checkbox.get_global_transform_with_canvas() * (checkbox.size * 0.5)
+        for pressed in [true, false]:
+            var click := InputEventMouseButton.new()
+            click.position = point
+            click.global_position = point
+            click.button_index = MOUSE_BUTTON_LEFT
+            click.pressed = pressed
+            root.push_input(click, true)
+        require(checkbox.button_pressed, "Clicking the class restriction checks it")
+        await require_checkbox_indicator(checkbox)
+        checkbox.grab_focus()
+        EXPLORATION_INPUT.tap(root, KEY_SPACE)
+        require(not checkbox.button_pressed, "Space toggles the focused class restriction off")
+        town().set_process(false)
+        await press("CampaignTown/%TakeAll")
+        require(checkbox.disabled and not checkbox.button_pressed, "Planning disables the unchecked restriction")
+        await require_checkbox_indicator(checkbox)
+        await press("CampaignTown/%LeaveShop")
+        town().set_process(true)
+        require(not checkbox.disabled, "Canceling the plan re-enables the restriction")
+        checkbox.grab_focus()
+        EXPLORATION_INPUT.tap(root, KEY_SPACE)
+        require(checkbox.button_pressed, "Space toggles the focused class restriction on")
+        town().set_process(false)
+        await press("CampaignTown/%TakeAll")
+        require(checkbox.disabled and checkbox.button_pressed, "Planning disables the checked restriction")
+        await require_checkbox_indicator(checkbox)
+        await press("CampaignTown/%LeaveShop")
+        town().set_process(true)
+        await settle()
+        require(not checkbox.disabled and grid.get_global_rect().is_equal_approx(grid_rect),
+            "The class restriction recovers while the Loot grid keeps its space")
+    await reload_loot(MIXED)
+    await press("CampaignTown/%TakeAll")
+    await complete_take_all()
+    require(town().get_node("%LeaveShop").is_visible_in_tree(),
+        "The restriction becomes available again after Take All with loot remaining")
+    await require_checkbox_indicator(town().get_node("%LootEligibleOnly"))
+
+
 func complete_take_all() -> void:
     var restriction: CheckBox = town().get_node("%LootEligibleOnly")
     var deadline := Time.get_ticks_msec() + 120000
@@ -441,6 +535,12 @@ func run_checks() -> void:
             "Each loot pair has Item and Value headings")
     var strict: CheckBox = town().get_node("%LootEligibleOnly")
     require(not strict.button_pressed and leave.text == "Finish Looting", "The class restriction starts unchecked")
+    if OS.get_cmdline_user_args().has("--loot-checkbox"):
+        await check_loot_checkbox()
+        restore_files()
+        print("Loot class restriction rendering passed")
+        quit()
+        return
     await save_at_loot(BEFORE)
     var saved_names := loot_names(loot)
     EXPLORATION_INPUT.tap(root, KEY_F5)
