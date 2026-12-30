@@ -11223,6 +11223,12 @@ void write_slums_treasure_fixture(const std::filesystem::path &directory,
     auto [party, town] = original_party_in_slums(directory);
     check(town.snapshot().area_id == 20 && town.map().at(0, 0).event_number() == 12,
           "The party reaches the Slums map with its original cache");
+    test::TourAccess::place(town, {9, 14, por::MapDirection::north});
+    write_campaign_file(fixture.parent_path() / "slums-archway.ogs",
+                        encode_campaign(*party, &town, assets));
+    test::TourAccess::place(town, {6, 11, por::MapDirection::north});
+    write_campaign_file(fixture.parent_path() / "slums-real-door.ogs",
+                        encode_campaign(*party, &town, assets));
     test::TourAccess::place(town, {1, 0, por::MapDirection::west});
 
     // One member has room, one has a full pack, and one can carry no more weight.

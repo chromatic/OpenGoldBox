@@ -149,17 +149,47 @@ func inventory_count(slot: int, name: String, quantity := 0) -> int:
     return matches
 
 
-func run_checks() -> void:
-    var path := ProjectSettings.globalize_path("user://saves/" + SAVE_NAME.to_utf8_buffer().hex_encode() + ".ogs")
+func open_fixture(file: String, slot: String) -> void:
+    var path := ProjectSettings.globalize_path("user://saves/" + slot.to_utf8_buffer().hex_encode() + ".ogs")
     DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-    require(DirAccess.copy_absolute(fixture, path) == OK, "The Slums treasure fixture exists")
-    root.gui_embed_subwindows = true
-    TranslationServer.set_locale("en")
+    require(DirAccess.copy_absolute(file, path) == OK, "The Slums fixture exists: " + slot)
     change_scene_to_file("res://scenes/character_creation.tscn")
     await settle()
     await press("Party")
-    await load_fixture_slot(SAVE_NAME)
+    await load_fixture_slot(slot)
     await press("PartyPanel/ActionRow2/Explore")
+
+
+func map_edges(cell: Vector2i, direction: int) -> int:
+    var view: Dictionary = town().tour_visuals()
+    var entry: int = view["cells"][cell.y * view["columns"] + cell.x]
+    require(entry >= 0, "The minimap shows the square at " + str(cell))
+    return entry & ((1 << (1 + direction)) | (1 << (5 + direction)))
+
+
+func check_archway() -> void:
+    var folder := fixture.get_base_dir()
+    await open_fixture(folder.path_join("slums-archway.ogs"), "Slums archway")
+    var view: Dictionary = town().tour_visuals()
+    require(view["pose"] == Vector2i(9, 14) and view["facing"] == 0 and view.has("wall_image"),
+            "The party faces the reported archway in the first-person view")
+    var original_edge := map_edges(Vector2i(9, 14), 0)
+    INPUT.tap(root, KEY_UP)
+    await settle(30)
+    require(town().tour_visuals()["pose"] == Vector2i(9, 13), "The party can walk through the archway")
+    require(original_edge == 0 and map_edges(Vector2i(9, 13), 2) == 0,
+            "Both sides of the archway are a gap in the minimap")
+    require(map_edges(Vector2i(9, 13), 0) == 0, "A second use of the same archway art is a gap")
+
+    await open_fixture(folder.path_join("slums-real-door.ogs"), "Slums actual door")
+    require((map_edges(Vector2i(6, 11), 0) & (1 << 5)) != 0,
+            "A physical door still displays its door marker")
+
+
+func run_checks() -> void:
+    root.gui_embed_subwindows = true
+    TranslationServer.set_locale("en")
+    await open_fixture(fixture, SAVE_NAME)
     var display := root.get_node("DisplayLayout")
     var baseline := {}
     for percent in [100, 200]:
@@ -229,5 +259,6 @@ func run_checks() -> void:
             "Arden received one bundle of ten Arrows +1")
     require(await inventory_count(1, "short") == 0 and await inventory_count(2, "short") == 0,
         "The attempts left both refused recipients' packs unchanged")
+    await check_archway()
     print("Slums treasure checks passed")
     quit(0)

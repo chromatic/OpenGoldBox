@@ -78,6 +78,7 @@
 #include <godot_cpp/variant/packed_color_array.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 #include <algorithm>
+#include <span>
 #include <utility>
 #include <array>
 #include <cmath>
@@ -4660,6 +4661,34 @@ static String landmark_tooltip(const opengold::Landmark &place, const char *cate
     return tooltip;
 }
 
+// Each visible tile publishes its own edges. Classify both faces of a
+// passage so the adjacent tile cannot paint a door across the opening.
+static bool minimap_passage(const opengold::por::GeoMap &map, unsigned x, unsigned y,
+                            opengold::por::MapDirection side, std::span<const unsigned> appearances)
+{
+    if (appearances.empty())
+    {
+        return false;
+    }
+    const auto open = [&](unsigned appearance)
+    {
+        return std::ranges::find(appearances, appearance) != appearances.end();
+    };
+    if (open(map.at(x, y).walls[index(side)]))
+    {
+        return true;
+    }
+    const auto next_x = static_cast<int>(x) + step_x(side);
+    const auto next_y = static_cast<int>(y) + step_y(side);
+    if (!map.wrap_view && (next_x < 0 || next_y < 0 || next_x >= static_cast<int>(map.width) ||
+                           next_y >= static_cast<int>(map.height)))
+    {
+        return false;
+    }
+    const auto &opposite = map.at(map.wrapped_x(next_x), map.wrapped_y(next_y));
+    return open(opposite.walls[index(reversed(side))]);
+}
+
 Dictionary RolfTourView::tour_visuals()
 {
     Dictionary data;
@@ -4726,6 +4755,8 @@ Dictionary RolfTourView::tour_visuals()
     {
         return data;
     }
+    const auto passages = campaign ? std::span<const unsigned>(campaign->wall_art().passages)
+                                   : std::span<const unsigned>{};
     Array cells;
     cells.resize(map->cells.size());
     for (unsigned y = 0; y < map->height; ++y)
@@ -4742,6 +4773,10 @@ Dictionary RolfTourView::tour_visuals()
             int flags = state.visited.test(index) ? 1 : 0;
             for (unsigned side = 0; side < 4; ++side)
             {
+                if (minimap_passage(*map, x, y, opengold::por::MapDirection{side}, passages))
+                {
+                    continue;
+                }
                 if (cell.walls[side])
                 {
                     flags |= 1 << (1 + side);
