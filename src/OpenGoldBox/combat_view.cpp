@@ -636,18 +636,31 @@ Array CombatView::ally_controls() const
     return allies;
 }
 
-bool CombatView::any_quick() const
+bool CombatView::can_set_quick(const CombatantView &member) const
 {
-    if (!campaign_ || !quick_.empty())
+    return member.side == rules::Side::party && !member.dead && !member.fled &&
+           !member.computer_plays &&
+           (!campaign_ || member.player_controls_ally ||
+            std::ranges::find(campaign_->state().slots, member.id) !=
+                campaign_->state().slots.end());
+}
+
+// No eligible members means the party command is unavailable.
+std::optional<bool> CombatView::all_quick(const Snapshot &state) const
+{
+    std::optional<bool> all;
+    for (const auto &member : state.combatants)
     {
-        return !quick_.empty();
+        if (can_set_quick(member))
+        {
+            if (!is_quick(member.id))
+            {
+                return false;
+            }
+            all = true;
+        }
     }
-    const auto &slots = campaign_->state().slots;
-    return std::any_of(slots.begin(), slots.end(),
-                       [&](auto id)
-                       {
-                           return is_quick(id);
-                       });
+    return all;
 }
 
 bool CombatView::quick_magic() const
@@ -655,23 +668,20 @@ bool CombatView::quick_magic() const
     return campaign_ ? campaign_->state().quick_magic : quick_magic_;
 }
 
-void CombatView::set_member_quick(EntityId id)
+void CombatView::set_member_quick(EntityId id, bool on)
 {
-    const auto &combatants = demo_.snapshot().combatants;
-    const auto member = std::ranges::find(combatants, id, &CombatantView::id);
-    if (member == combatants.end() || member->side != rules::Side::party || member->dead ||
-        member->fled)
-    {
-        return;
-    }
     if (campaign_ &&
         std::ranges::find(campaign_->state().slots, id) != campaign_->state().slots.end())
     {
-        campaign_->set_quick(id);
+        campaign_->set_quick(id, on);
     }
-    else if (!campaign_ || member->player_controls_ally)
+    else if (on)
     {
         quick_.insert(id);
+    }
+    else
+    {
+        quick_.erase(id);
     }
 }
 
@@ -682,20 +692,41 @@ void CombatView::quick()
     {
         return;
     }
-    set_member_quick(selected_ ? selected_ : demo_.snapshot().actor);
+    const auto &state = demo_.snapshot();
+    const auto id = selected_ ? selected_ : state.actor;
+    const auto member = std::ranges::find(state.combatants, id, &CombatantView::id);
+    if (member != state.combatants.end() && can_set_quick(*member))
+    {
+        set_member_quick(id, true);
+    }
     error_.clear();
     refresh();
 }
 
 void CombatView::quick_all()
 {
-    if (!demo_ || !demo_->has_combat() || demo_.snapshot().outcome != Outcome::ongoing)
+    if (!demo_ || !demo_->has_combat() || flee_mode_ ||
+        demo_.snapshot().outcome != Outcome::ongoing)
     {
         return;
     }
-    for (const auto &member : demo_.snapshot().combatants)
+    const auto &state = demo_.snapshot();
+    const auto all = all_quick(state);
+    if (!all)
     {
-        set_member_quick(member.id);
+        return;
+    }
+    for (const auto &member : state.combatants)
+    {
+        if (can_set_quick(member))
+        {
+            set_member_quick(member.id, !*all);
+        }
+    }
+    if (*all && !quick_turn(state))
+    {
+        ai_delay_ = 0;
+        select_acting_character();
     }
     error_.clear();
     refresh();
@@ -710,11 +741,13 @@ void CombatView::disable_member_quick(int slot)
     }
     const auto &state = demo_.snapshot();
     const auto id = campaign_->state().slots[static_cast<std::size_t>(slot)];
-    if (state.outcome != Outcome::ongoing || !id)
+    const auto member = std::ranges::find(state.combatants, id, &CombatantView::id);
+    if (state.outcome != Outcome::ongoing || member == state.combatants.end() ||
+        !can_set_quick(*member))
     {
         return;
     }
-    campaign_->set_quick(id, false);
+    set_member_quick(id, false);
     if (state.actor == id && !quick_turn(state))
     {
         ai_delay_ = 0;
@@ -758,7 +791,7 @@ bool CombatView::quick_turn(const Snapshot &state) const
 }
 
 // Q applies to the selected member. Shift+Q, M and Space provide party-wide
-// Quick, Quick magic and Take control respectively.
+// Quick toggle, Quick magic and Take control respectively.
 bool CombatView::quick_key(Key key, bool shift)
 {
     const auto &state = demo_.snapshot();
@@ -5277,7 +5310,20 @@ void CombatView::refresh()
         move.set_visible(normal_turn);
         move.set_disabled(movement_route_.empty());
         required_node<Button>(*this, "%Quick").set_visible(normal_turn);
-        required_node<Button>(*this, "%QuickAll").set_visible(normal_turn);
+        auto &party_quick = required_node<Button>(*this, "%QuickAll");
+        const auto party_quick_state = all_quick(s);
+        const bool all_on_quick = party_quick_state.value_or(false);
+        party_quick.set_visible(loaded && s.outcome == Outcome::ongoing && party_quick_state &&
+                                !flee_mode_ && !aiming_spell && !s.reaction_pending &&
+                                !resolving_spell && (normal_turn || computer || all_on_quick));
+        const auto quick_label = i18n::text(all_on_quick ? N_("Quick All Off") : N_("Quick All"));
+        if (party_quick.get_text() != quick_label)
+        {
+            party_quick.set_text(quick_label);
+            party_quick.set_tooltip_text(
+                i18n::text(all_on_quick ? N_("Return control of the party to the player.")
+                                        : N_("Let the computer control the whole party.")));
+        }
         required_node<Button>(*this, "%TakeControl").set_visible(computer);
         // M switches Quick magic while the computer plays.
         required_node<Button>(*this, "%QuickMagic").set_visible(computer);
@@ -5704,7 +5750,7 @@ void CombatView::draw_view()
                 entry["can_disable_quick"] = campaign_->member(id).quick && !flee_mode_ &&
                                              snapshot.outcome == Outcome::ongoing &&
                                              found != snapshot.combatants.end() &&
-                                             !found->computer_plays;
+                                             can_set_quick(*found);
             }
             rows[slot] = entry;
         }
