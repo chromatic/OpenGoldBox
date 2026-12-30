@@ -604,6 +604,7 @@ OpenGoldPalette/colors/character_palette_14 = Color(1.0, 1.0, 0.3333333333333333
 OpenGoldPalette/colors/character_palette_15 = Color(1.0, 1.0, 1.0, 1)
 OpenGoldPalette/colors/startup_fade_tint = Color(1, 1, 1, 1)
 OpenGoldPalette/colors/map_visited = Color(0.18823529411764706, 0.2784313725490196, 0.2784313725490196, 1)
+OpenGoldPalette/colors/map_portal = Color(0.23921568627450981, 0.611764705882353, 1, 1)
 OpenGoldPalette/colors/map_seen = Color(0.1450980392156863, 0.18823529411764706, 0.2196078431372549, 1)
 OpenGoldPalette/colors/map_landmark_0 = Color(0.25098039, 0.96470588, 0.46274510, 1)
 OpenGoldPalette/colors/map_landmark_1 = Color(0.73333333, 0.43921569, 1.00000000, 1)

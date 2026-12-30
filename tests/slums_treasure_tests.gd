@@ -5,12 +5,15 @@ const SAVE_COMPLETION := preload("save_completion.gd")
 const INPUT = preload("exploration_test_input.gd")
 const SAVE_NAME := "Slums treasure"
 var fixture := ""
+var check_portal_render := false
 
 
 func _initialize() -> void:
     for arg in OS.get_cmdline_user_args():
         if arg.begins_with("--fixture="):
             fixture = arg.trim_prefix("--fixture=")
+        elif arg == "--portal-markers":
+            check_portal_render = true
     call_deferred("run_checks")
 
 
@@ -200,6 +203,71 @@ func check_archway() -> void:
             "A physical door still displays its door marker")
 
 
+# Sample both end marks and the middle of the actual rendered map edge.
+func edge_pixels(cell: Vector2i, direction: Vector2) -> Array[Color]:
+    var map: Control = town().get_node("%MapBounds")
+    var view: Dictionary = town().tour_visuals()
+    var step := minf(map.size.x / view["columns"], map.size.y / view["rows"])
+    var visuals: Control = town().get_node("TourVisuals")
+    var inset := visuals.get_theme_constant("tour_map_grid_inset_tenths", "OpenGoldMetrics") / 10.0
+    var middle := map.global_position + (Vector2(cell) + Vector2.ONE * 0.5) * step
+    middle += direction * (step * 0.5 - inset)
+    var along := Vector2(-direction.y, direction.x) * (step - inset * 2.0)
+    RenderingServer.force_draw(false)
+    var image := root.get_texture().get_image()
+    var pixels: Array[Color] = []
+    for fraction: float in [-0.28, 0.0, 0.28]:
+        var at := root.get_final_transform() * (middle + along * fraction)
+        pixels.append(image.get_pixelv(Vector2i(at)))
+    return pixels
+
+
+func matches_marker(pixel: Color, marker: Color) -> bool:
+    return maxf(absf(pixel.r - marker.r), maxf(absf(pixel.g - marker.g),
+        absf(pixel.b - marker.b))) < 0.025
+
+
+func check_portal_colors() -> void:
+    var folder := fixture.get_base_dir()
+    var display := root.get_node("DisplayLayout")
+    var blue := Color("#3d9cff")
+    for screen in [[Vector2i(1920, 1080), 100], [Vector2i(1120, 800), 200]]:
+        root.size = screen[0]
+        require(display.set_text_size(screen[1]), "Set the portal check text size")
+        for edge in [
+                ["slums-archway.ogs", Vector2i(9, 14), Vector2.UP],
+                ["slums-vertical-archway.ogs", Vector2i(10, 13), Vector2.RIGHT]]:
+            await open_fixture(folder.path_join(edge[0]), "Portal marker")
+            # Step off the marked cell so the party arrow cannot cover the gap.
+            INPUT.tap(root, KEY_RIGHT)
+            await settle()
+            INPUT.tap(root, KEY_UP)
+            await settle()
+            require(town().tour_visuals()["pose"] == Vector2i(10, 14),
+                "The party marker leaves both portal edges visible")
+            var gold := town().get_theme_color("gold", "OpenGoldPalette")
+            var pixels := edge_pixels(edge[1], edge[2])
+            require(matches_marker(pixels[0], blue) and matches_marker(pixels[2], blue)
+                and not matches_marker(pixels[1], blue) and not matches_marker(pixels[1], gold),
+                "The portal at %s has two blue end marks and a clear center at %s: %s" %
+                [edge[1], screen, pixels])
+            if edge[2] == Vector2.UP:
+                for pixel: Color in edge_pixels(edge[1], Vector2.RIGHT):
+                    require(not matches_marker(pixel, blue) and not matches_marker(pixel, gold),
+                        "The ordinary passage beside the portal has no marker")
+
+        await open_fixture(folder.path_join("slums-real-door.ogs"), "Physical door marker")
+        INPUT.tap(root, KEY_DOWN)
+        await settle()
+        INPUT.tap(root, KEY_UP)
+        await settle()
+        require(town().tour_visuals()["pose"] == Vector2i(6, 12),
+            "The party marker leaves the real door visible")
+        var gold := town().get_theme_color("gold", "OpenGoldPalette")
+        var door := edge_pixels(Vector2i(6, 11), Vector2.UP)
+        require(matches_marker(door[1], gold), "The real door still has a solid gold center: %s" % [door])
+
+
 func check_passive_secret_door() -> void:
     var folder := fixture.get_base_dir()
     var outside := Vector2i(1, 0)
@@ -288,6 +356,11 @@ func check_secret_door() -> void:
 func run_checks() -> void:
     root.gui_embed_subwindows = true
     TranslationServer.set_locale("en")
+    if check_portal_render:
+        await check_portal_colors()
+        print("Slums portal marker colors passed")
+        quit(0)
+        return
     await open_fixture(fixture, SAVE_NAME)
     await check_secret_door()
     var saved_gold := displayed_gold()

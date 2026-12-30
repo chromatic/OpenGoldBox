@@ -11,11 +11,19 @@ endforeach()
 set(ENV{OPENGOLD_SETTINGS_FILE} "${WORK}/home/settings.cfg")
 set(ENV{OPENGOLD_LANG} en)
 file(WRITE "$ENV{OPENGOLD_SETTINGS_FILE}" "[game]\ndifficulty=\"easy\"\n")
+set(args "--fixture=${FIXTURES}/slums-treasure.ogs;--fixed-seed")
+set(expected "Slums treasure checks passed")
+set(display)
+if(PORTAL_MARKERS)
+    list(APPEND args --portal-markers)
+    set(expected "Slums portal marker colors passed")
+    set(display -DGRAPHICAL=ON)
+endif()
 execute_process(
     COMMAND "${CMAKE_COMMAND}" "-DGODOT=${GODOT}" "-DPROJECT=${PROJECT}"
     "-DSCRIPT=${CMAKE_CURRENT_LIST_DIR}/slums_treasure_tests.gd"
-    "-DEXPECTED=Slums treasure checks passed" -DTEST_TIMEOUT=120
-    "-DARGS=--fixture=${FIXTURES}/slums-treasure.ogs;--fixed-seed"
+    "-DEXPECTED=${expected}" -DTEST_TIMEOUT=120 ${display}
+    "-DARGS=${args}"
     -P "${CMAKE_CURRENT_LIST_DIR}/run_godot_test.cmake"
     RESULT_VARIABLE result)
 if(NOT result STREQUAL "0")

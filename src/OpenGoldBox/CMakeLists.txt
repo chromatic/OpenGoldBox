@@ -487,6 +487,15 @@ if(OPENGOLD_BUILD_TESTS)
         -P "${PROJECT_SOURCE_DIR}/tests/slums_treasure.cmake")
     set_tests_properties(opengold_godot_slums_treasure PROPERTIES FIXTURES_REQUIRED "godot_project;expedition_fixtures"
         TIMEOUT 240 LABELS godot SKIP_REGULAR_EXPRESSION "Skipped: ")
+    add_test(NAME opengold_godot_portal_markers COMMAND "${CMAKE_COMMAND}"
+        "-DGODOT=${OPENGOLDBOX_CHECK_GODOT}" "-DPROJECT=${game_project}"
+        "-DFIXTURES=${CMAKE_BINARY_DIR}/expedition-fixtures"
+        "-DWORK=${CMAKE_BINARY_DIR}/portal-markers" -DPORTAL_MARKERS=ON
+        "-DGAME_FINDER=$<TARGET_FILE:opengold_census>"
+        -P "${PROJECT_SOURCE_DIR}/tests/slums_treasure.cmake")
+    set_tests_properties(opengold_godot_portal_markers PROPERTIES
+        FIXTURES_REQUIRED "godot_project;expedition_fixtures"
+        TIMEOUT 240 LABELS godot SKIP_REGULAR_EXPRESSION "Skipped: ")
     add_test(NAME opengold_godot_area_crossing COMMAND "${CMAKE_COMMAND}"
         "-DGODOT=${OPENGOLDBOX_CHECK_GODOT}" "-DPROJECT=${game_project}"
         "-DEXPEDITION=$<TARGET_FILE:opengold_expedition_tests>"
@@ -966,6 +975,7 @@ if(OPENGOLD_BUILD_TESTS)
     find_program(OPENGOLD_CAGE cage)
     if(NOT OPENGOLD_CAGE)
         set_tests_properties(opengold_godot_spell_effects opengold_godot_creation_goliath
+            opengold_godot_portal_markers
             opengold_godot_weapon_sets opengold_godot_combat_demo_scene
             opengold_godot_combat_death_scene opengold_godot_combat_hover_scene
             opengold_godot_combat_unconscious_scene opengold_godot_sheet_keys_slums

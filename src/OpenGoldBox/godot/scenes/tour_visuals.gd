@@ -186,7 +186,7 @@ func _draw_map(view: Control, data: Dictionary) -> void:
                 draw_multiline(PackedVector2Array([
                     first.lerp(second, inset_fraction), first.lerp(second, gap_start),
                     second.lerp(first, inset_fraction), second.lerp(first, gap_start),
-                ]), _color("gold"), _metric("tour_map_door_width"))
+                ]), _color("map_portal"), _metric("tour_map_door_width"))
     var pose: Vector2i = data["pose"]
     var center := bounds.position + (Vector2(pose) + Vector2.ONE * 0.5) * cell
     var directions := [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]
