@@ -796,6 +796,9 @@ void write_shop_trade_fixture(const std::filesystem::path &folder,
     filler.base = world.resources()->item_templates.at(filler.stored.type);
     auto sword = filler;
     sword.stored.stored_name = "Long Sword";
+    sword.stored.weight = 2;
+    sword.stored.value = 6;
+    sword.stored.write_item_fields();
     party.take_item(donor, sword);
     const auto take_armor = [&](std::uint8_t type, const char *name, bool cursed)
     {
@@ -803,6 +806,7 @@ void write_shop_trade_fixture(const std::filesystem::path &folder,
         armor.stored.type = type;
         armor.stored.stored_name = name;
         armor.stored.weight = 10;
+        armor.stored.value = 26;
         armor.stored.stack_size = 1;
         armor.stored.cursed_raw = cursed ? 1 : 0;
         armor.stored.write_item_fields();

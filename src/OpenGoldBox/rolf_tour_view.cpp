@@ -933,7 +933,8 @@ void RolfTourView::next()
         return;
     }
     const auto &s = session_->snapshot();
-    const auto selected = required_node<ItemList>(*this, "%Choices").get_selected_items();
+    auto &choices = required_node<ItemList>(*this, "%Choices");
+    const auto selected = choices.get_selected_items();
     if (s.phase == TourPhase::shopping)
     {
         if (!selected.is_empty())
@@ -955,7 +956,13 @@ void RolfTourView::next()
     }
     else
     {
-        session_->choose(s.continue_ticket, selected.is_empty() ? 0 : selected[0]);
+        auto choice = selected.is_empty() ? 0 : selected[0];
+        if (!selected.is_empty() && dax() && dax()->listed_buck_rogers_gear_owner())
+        {
+            const Dictionary entry = choices.get_item_metadata(choice);
+            choice = static_cast<std::int32_t>(entry.get("choice", choice));
+        }
+        session_->choose(s.continue_ticket, choice);
     }
     refresh();
 }
@@ -1601,6 +1608,7 @@ bool RolfTourView::open_inventory(opengold::MemberId owner, OpenedFrom from)
         select_buyer(static_cast<unsigned>(found - slots.begin()));
     }
     return_to_inventory_sheet_ = from == OpenedFrom::sheet ? owner : 0;
+    displayed_inventory_owner_ = 0;
     refresh_inventory();
     required_node<Control>(*this, "InventoryPanel").show();
     required_node<ItemList>(*this, "InventoryPanel/%Items").call_deferred("grab_focus");
@@ -1694,12 +1702,23 @@ bool matches_equipped_item(const opengold::PartyMember &member, const opengold::
 void RolfTourView::refresh_inventory()
 {
     auto *items = &required_node<ItemList>(*this, "InventoryPanel/%Items");
-    if (!inventory_holder())
+    const auto holder = inventory_holder();
+    if (!holder)
     {
+        displayed_inventory_owner_ = 0;
         items->call("show_inventory_rows", Array());
         return;
     }
-    const auto &m = campaign_->member(inventory_holder());
+    const auto selected = items->get_selected_items();
+    const auto retain = displayed_inventory_owner_ == holder && !selected.is_empty()
+                            ? inventory_id_at(selected[0])
+                            : 0;
+    if (displayed_inventory_owner_ != holder)
+    {
+        items->call("reset_inventory_sort");
+        displayed_inventory_owner_ = holder;
+    }
+    const auto &m = campaign_->member(holder);
     required_node<Label>(*this, "InventoryPanel/%Header")
         .set_text(i18n::format("{name} / {class} / party {funds}",
                                {{"name", String::utf8(m.character.sheet().name.c_str())},
@@ -1750,7 +1769,7 @@ void RolfTourView::refresh_inventory()
         row["accessible"] = accessible;
         rows.push_back(row);
     }
-    items->call("show_inventory_rows", rows, colors);
+    items->call("show_inventory_rows", rows, colors, static_cast<std::int64_t>(retain));
     required_node<Button>(*this, "InventoryPanel/%Equip").set_disabled(!items->get_item_count());
     required_node<Button>(*this, "InventoryPanel/%Unequip").set_disabled(!items->get_item_count());
     const bool native = dax() && campaign_->rule_module().plays_original_records() &&
@@ -1808,9 +1827,10 @@ void RolfTourView::refresh_inventory()
     spell.set_disabled(!items->get_item_count());
     required_node<Button>(*this, "InventoryPanel/%UseItem").hide();
     set_inventory_status(i18n::text(N_("Inventory is empty. Visit a shop to buy equipment.")));
-    if (items->get_item_count())
+    const auto current = items->get_selected_items();
+    if (!current.is_empty())
     {
-        inventory_selected(0);
+        inventory_selected(current[0]);
     }
 }
 
@@ -1834,12 +1854,11 @@ void RolfTourView::inventory_input(const Ref<InputEvent> &event)
     auto &list = required_node<ItemList>(*this, "InventoryPanel/%Items");
     const auto row = list.get_item_at_position(click->get_position(), true);
     const auto &member = campaign_->member(inventory_holder());
-    const auto items = member.character.inventory().items();
-    if (row < 0 || static_cast<std::size_t>(row) >= items.size())
+    const auto id = inventory_id_at(row);
+    if (!id)
     {
         return;
     }
-    const auto id = items[static_cast<std::size_t>(row)].id;
     const auto slot = campaign_->equipment_info(member.id, id).slot;
     using opengold::rules::EquipmentSlot;
     const bool equipped = std::ranges::find(member.equipped, id) != member.equipped.end();
@@ -1861,13 +1880,13 @@ void RolfTourView::inventory_selected(std::int64_t index)
         return;
     }
     const auto &m = campaign_->member(inventory_holder());
-    const auto items = m.character.inventory().items();
-    if (index < 0 || static_cast<std::size_t>(index) >= items.size())
+    const auto found = m.character.inventory().find(inventory_id_at(index));
+    if (!found)
     {
         return;
     }
     drop_warned_.reset();
-    const auto &item = items[index];
+    const auto &item = found->get();
     required_node<Button>(*this, "InventoryPanel/%Identify")
         .set_disabled(!campaign_->magical(m.id, item.id));
     trade_warned_.reset();
@@ -1899,7 +1918,7 @@ void RolfTourView::inventory_selected(std::int64_t index)
     try
     {
         set_inventory_status(i18n::text(campaign_->rule_module().equipment_note(
-            m.character.sheet(), opengold::rules_definition(m, items[index]))));
+            m.character.sheet(), opengold::rules_definition(m, item))));
     }
     catch (const std::exception &e)
     {
@@ -1907,24 +1926,41 @@ void RolfTourView::inventory_selected(std::int64_t index)
     }
 }
 
+std::uint64_t RolfTourView::inventory_id_at(std::int64_t row) const
+{
+    const auto &list = required_node<ItemList>(*this, "InventoryPanel/%Items");
+    if (row < 0 || row >= list.get_item_count())
+    {
+        return 0;
+    }
+    const Dictionary entry = list.get_item_metadata(static_cast<std::int32_t>(row));
+    return static_cast<std::int64_t>(entry.get("id", 0));
+}
+
+void RolfTourView::select_inventory_id(std::uint64_t item)
+{
+    auto &list = required_node<ItemList>(*this, "InventoryPanel/%Items");
+    if (static_cast<bool>(list.call("select_inventory_id", static_cast<std::int64_t>(item))))
+    {
+        inventory_selected(list.get_selected_items()[0]);
+    }
+}
+
 RolfTourView::InventoryPick RolfTourView::picked_inventory_item() const
 {
     const auto selection =
         required_node<ItemList>(*this, "InventoryPanel/%Items").get_selected_items();
-
     if (selection.is_empty() || !inventory_holder())
     {
         throw std::runtime_error("Select an item first.");
     }
-
-    const auto items = campaign_->member(inventory_holder()).character.inventory().items();
-
-    if (selection[0] < 0 || static_cast<std::size_t>(selection[0]) >= items.size())
+    const auto &inventory = campaign_->member(inventory_holder()).character.inventory();
+    const auto item = inventory.find(inventory_id_at(selection[0]));
+    if (!item)
     {
         throw std::runtime_error("Select an existing item.");
     }
-
-    return {selection[0], items[static_cast<std::size_t>(selection[0])]};
+    return {selection[0], item->get()};
 }
 
 std::uint64_t RolfTourView::selected_inventory_item() const
@@ -1970,15 +2006,7 @@ void RolfTourView::change_stack(bool halve, std::int64_t candidate, std::int64_t
         {
             campaign_->join_like_items(donor, item);
         }
-        const auto &items = campaign_->member(donor).character.inventory().items();
-        const auto found = std::ranges::find(items, item, &opengold::InventoryItem::id);
         refresh_inventory();
-        if (found != items.end())
-        {
-            const auto index = static_cast<std::int32_t>(found - items.begin());
-            required_node<ItemList>(*this, "InventoryPanel/%Items").select(index);
-            inventory_selected(index);
-        }
         refresh();
     }
     catch (const std::exception &e)
@@ -2126,9 +2154,6 @@ void RolfTourView::equip_item(bool equip, bool swap)
             campaign_->unequip(id, item);
         }
         refresh_inventory();
-        auto &items = required_node<ItemList>(*this, "InventoryPanel/%Items");
-        items.select(picked.row);
-        items.ensure_current_is_visible();
         refresh();
         // An alignment-bound sword refuses a wielder of another alignment (#267).
         if (burn)
@@ -2170,8 +2195,6 @@ void RolfTourView::identify_item()
         }
         const bool revealed = campaign_->identify_at_shop(id, item);
         refresh_inventory();
-        required_node<ItemList>(*this, "InventoryPanel/%Items").select(picked.row);
-        inventory_selected(picked.row);
         refresh();
         const auto name = campaign_->member(id).character.inventory().find(item)->get().name;
         set_inventory_status(i18n::format(revealed
@@ -2271,11 +2294,7 @@ void RolfTourView::undo_shop_sale()
         refresh_inventory();
         if (inventory_holder() == seller)
         {
-            const auto held = campaign_->member(seller).character.inventory().items();
-            const auto row = static_cast<std::int32_t>(
-                std::ranges::find(held, restored, &opengold::InventoryItem::id) - held.begin());
-            required_node<ItemList>(*this, "InventoryPanel/%Items").select(row);
-            inventory_selected(row);
+            select_inventory_id(restored);
         }
         refresh();
         set_inventory_status(message);
@@ -2464,7 +2483,6 @@ void RolfTourView::cast_identify()
         }
         const bool revealed = campaign_->cast_identify(*caster, holder, item);
         refresh_inventory();
-        required_node<ItemList>(*this, "InventoryPanel/%Items").select(picked.row);
         refresh();
         const auto name = campaign_->member(holder).character.inventory().find(item)->get().name;
         const auto caster_name = member_name(*caster);
@@ -4256,13 +4274,14 @@ void RolfTourView::refresh()
                     const auto &item = record->items[index];
                     const auto name =
                         i18n::text(opengold::buck_rogers_item_name(item, stock.item_words));
-                    choices->add_item(name);
-                    inventory_rows.push_back(
-                        inventory_display_row(static_cast<std::int64_t>(index + 1), name, item));
+                    auto row =
+                        inventory_display_row(static_cast<std::int64_t>(index + 1), name, item);
+                    row["choice"] = static_cast<std::int64_t>(index);
+                    inventory_rows.push_back(row);
                 }
                 const auto exit = i18n::text(N_("Exit"));
-                choices->add_item(exit);
                 Dictionary action;
+                action["choice"] = static_cast<std::int64_t>(record->items.size());
                 action["name"] = exit;
                 action["value"] = "";
                 action["status"] = "";
@@ -4285,7 +4304,15 @@ void RolfTourView::refresh()
                                                     : choice_label(resource, c));
             }
         }
-        choices->call("present", inventory_rows);
+        if (inventory_rows.is_empty())
+        {
+            choices->call("present", Array());
+        }
+        else
+        {
+            choices->call("reset_inventory_sort");
+            choices->call("show_inventory_rows", inventory_rows);
+        }
         if (choices->get_item_count())
         {
             choices->select(0);

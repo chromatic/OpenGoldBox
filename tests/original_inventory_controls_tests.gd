@@ -2,6 +2,7 @@ extends "save_fixture.gd"
 
 const SLOT := "Original inventory control test"
 const EXPLORATION_INPUT := preload("exploration_test_input.gd")
+const INVENTORY := preload("party_inventory_helpers.gd")
 var fixture_dir := ""
 var game := ""
 var scribe := false
@@ -126,6 +127,12 @@ func run_checks() -> void:
     quit(0)
 
 func check_shop_trade(town: Node, rows: Node) -> void:
+    var panel: Control = town.get_node("InventoryPanel")
+    var items: ItemList = panel.get_node("%Items")
+    rows.get_node("Member0").emit_signal("inventory_requested")
+    await settle()
+    await INVENTORY.check_sort(items, require)
+    await press(panel.get_node("%Close"))
     await press(town.get_node("%Forward"))
     for step in range(20):
         if town.get_node("%LeaveShop").is_visible_in_tree(): break
@@ -141,13 +148,12 @@ func check_shop_trade(town: Node, rows: Node) -> void:
     require(town.get_node("%LeaveShop").is_visible_in_tree(), "Enter the shop before trading")
     var menu := current_scene.get_node("GameMenu")
     var auto_equip: OptionButton = menu.get_node("Options/Gameplay/Scroll/Page/Choices/AutoEquip")
-    var panel: Control = town.get_node("InventoryPanel")
-    var items: ItemList = panel.get_node("%Items")
     var mage: Button = rows.get_node("Member2")
     var unarmored_ac := int(mage.get_node("ArmorClass").text.trim_prefix("AC "))
     await check_full_pack_layout(panel, rows.get_node("Member1"))
     rows.get_node("Member0").emit_signal("inventory_requested")
     await settle()
+    await INVENTORY.check_sort(items, require, true)
     await check_recipient_colors(panel, items, rows)
     await press(panel.get_node("%Close"))
     for enabled in [false, true]:
@@ -283,6 +289,7 @@ func check_armor_swap(panel: Control, items: ItemList, fighter: Button) -> void:
     fighter.emit_signal("inventory_requested")
     await settle()
     var suits: Array[int] = []
+    await INVENTORY.click_sort(items, "name")
     var columns: Array = items.get("_rows")
     for name in ["Leather Armor", "Chain Mail", "Plate Mail"]:
         var row := columns.find_custom(func(entry: PackedStringArray) -> bool: return entry[0].begins_with(name))
@@ -323,6 +330,14 @@ func check_inventory_action_layout(panel: Control, member: Button) -> void:
         await settle()
         var close: Button = panel.get_node("%Close")
         var window := root.get_visible_rect()
+        var previous_header := Rect2()
+        for field in ["name", "value", "status", "weight"]:
+            var header := INVENTORY.sort_button(panel.get_node("%Items"), field)
+            var header_rect := header.get_global_rect()
+            require(header.is_visible_in_tree() and window.encloses(header_rect) and
+                (not previous_header.has_area() or previous_header.end.x < header_rect.position.x),
+                "Sort controls stay in order and fit the inventory at %s%%" % view[1])
+            previous_header = header_rect
         for row in [["Halve", "Join", "Split", "Trade"], ["Close", "Equip", "Unequip", "Identify", "Sell", "UndoSale", "Drop"]]:
             var previous := Rect2()
             for name in row:

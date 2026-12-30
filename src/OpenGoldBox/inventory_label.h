@@ -161,9 +161,13 @@ inline godot::Dictionary inventory_display_row(const opengold::CampaignParty &pa
                                      equipped, status);
     if (member.item_sources.contains(item.id))
     {
-        row["value"] = shop_amount(party, party.sale_offer(member.id, item.id, market));
+        const auto value = party.sale_offer(member.id, item.id, market);
+        row["value"] = shop_amount(party, value);
+        row["value_amount"] = value;
     }
-    row["weight"] = inventory_weight_text(party.inventory_item_weight(member, item, remaining));
+    const auto weight = party.inventory_item_weight(member, item, remaining);
+    row["weight"] = inventory_weight_text(weight);
+    row["weight_amount"] = weight;
     row["quantity"] = remaining.value_or(item.quantity);
     if (item.quantity > 1 && opengold::srd5::charge_noun(item.definition_id).empty())
     {
@@ -179,11 +183,14 @@ inline godot::Dictionary inventory_display_row(std::int64_t id, const godot::Str
     const bool ready = opengold::original::readied(item);
     auto row =
         inventory_display_row(id, label, ready, i18n::text(ready ? N_("Equipped") : N_("Carried")));
-    row["value"] =
-        i18n::format(N_("{amount} credits"), {{"amount", opengold::original::sale_price(item)}});
+    const auto value = opengold::original::sale_price(item);
+    row["value"] = i18n::format(N_("{amount} credits"), {{"amount", value}});
+    row["value_amount"] = value;
     const bool counted = item.quantity > 0 && (item.flags & 0x20) == 0;
     // Buck Rogers' original inventory reports the weight in record units.
-    row["weight"] = godot::String::num_uint64(item.weight * (counted ? item.quantity : 1u));
+    const auto weight = item.weight * (counted ? item.quantity : 1u);
+    row["weight"] = godot::String::num_uint64(weight);
+    row["weight_amount"] = weight;
     if (item.quantity > 1)
     {
         row["quantity_hint"] = i18n::format(N_("Quantity: {count}"), {{"count", item.quantity}});

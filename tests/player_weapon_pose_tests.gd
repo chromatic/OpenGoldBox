@@ -72,6 +72,10 @@ func check_pack_actions(combat: Control) -> void:
     await press("CampaignCombat/%Inventory")
     var gear: Window = combat.get_node("CombatInventory")
     var items := INVENTORY.items(gear)
+    await INVENTORY.check_sort(items, require)
+    await INVENTORY.click_sort(items, "weight", true)
+    require(INVENTORY.sort_button(items, "weight").text == "↑",
+        "Space activates the focused combat inventory sort control")
     var arrows := arrow_stacks(items)
     require(arrows.size() == 1 and arrows[0].quantity == 12 and arrows[0].readied,
         "The combat inventory shows twelve readied arrows")

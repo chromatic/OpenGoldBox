@@ -37,13 +37,14 @@ void RolfTourView::check_identification_spells()
     auto &items = required_node<ItemList>(*this, "InventoryPanel/%Items");
     const auto sword_row = [&]
     {
-        const auto carried = campaign_->member(campaign_->selected()).character.inventory().items();
-        return static_cast<int>(std::find_if(carried.begin(), carried.end(),
-                                             [&](const auto &item)
-                                             {
-                                                 return item.id == identify_check_sword_;
-                                             }) -
-                                carried.begin());
+        for (int row = 0; row < items.get_item_count(); ++row)
+        {
+            if (inventory_id_at(row) == identify_check_sword_)
+            {
+                return row;
+            }
+        }
+        throw std::runtime_error("The test sword is missing from the inventory");
     };
     if (shop_check_stage_ == 10)
     {
@@ -192,8 +193,7 @@ void RolfTourView::check_identification_spells()
     const int constitution = campaign_->member(campaign_->selected())
                                  .character.sheet()
                                  .scores[opengold::rules::Ability::constitution];
-    items.select(static_cast<int>(book - carried.begin()));
-    inventory_selected(book - carried.begin());
+    select_inventory_id(book->id);
     auto &use = required_node<Button>(*this, "InventoryPanel/%UseItem");
     if (!use.is_visible())
     {
@@ -215,8 +215,7 @@ void RolfTourView::check_identification_spells()
                                        return item.definition_id == "ring_of_protection+2";
                                    });
     const int armor_class = campaign_->profile(campaign_->selected()).armor_class;
-    items.select(static_cast<int>(ring - worn.begin()));
-    inventory_selected(ring - worn.begin());
+    select_inventory_id(ring->id);
     required_node<Button>(*this, "InventoryPanel/%Equip").emit_signal("pressed");
     if (campaign_->profile(campaign_->selected()).armor_class != armor_class + 2 ||
         campaign_->profile(campaign_->selected()).item_save_bonus != 2 ||
@@ -235,8 +234,7 @@ void RolfTourView::check_identification_spells()
                                             return item.definition_id.starts_with("scroll:");
                                         });
     const auto parchment_id = parchment->id;
-    items.select(static_cast<int>(parchment - carried_now.begin()));
-    inventory_selected(parchment - carried_now.begin());
+    select_inventory_id(parchment->id);
     if (!required_node<Button>(*this, "InventoryPanel/%UseItem").is_visible())
     {
         throw std::runtime_error("The inventory must offer Use for a scroll the Bard can read");
@@ -564,7 +562,7 @@ void RolfTourView::check_town()
         {
             throw std::runtime_error("A shield must keep the quarterstaff one-handed");
         }
-        required_node<ItemList>(*this, "InventoryPanel/%Items").select(0);
+        select_inventory_id(campaign_->member(id).character.inventory().items().front().id);
         required_node<Button>(*this, "InventoryPanel/%Unequip").emit_signal("pressed");
         if (campaign_->profile(id).weapon_hands != 2)
         {

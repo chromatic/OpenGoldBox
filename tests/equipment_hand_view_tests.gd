@@ -48,8 +48,9 @@ func run_checks() -> void:
             var action_path := "PartyPanel/InventoryModal/Panel/%Equip"
             var choice_path := "PartyPanel/InventoryModal/EquipmentChoice"
             var before: String = current_scene.get_node("PartyPanel/Sheet").get_parsed_text()
-            preload("party_inventory_helpers.gd").select(inventory, 1); await press(action_path)
-            var dialog: Window = current_scene.get_node(choice_path)
+            inventory.select_inventory_id(2); await press(action_path)
+            var dialog: Window = current_scene.get_node_or_null(choice_path)
+            require(dialog != null, "Selecting the dagger stack opens the hand choice")
             var hand: OptionButton = dialog.get_node("Hand")
             require(dialog.visible and dialog.size == Vector2i(660,340), "Approved hand dialog opens")
             require(hand.item_count == 2 and not hand.is_item_disabled(0) and hand.is_item_disabled(1), "Two-handed main weapon blocks the other hand")
@@ -57,11 +58,11 @@ func run_checks() -> void:
             await capture("hands-blocked-" + locale, dialog)
             await key(dialog, KEY_ESCAPE)
             require(not dialog.visible and current_scene.get_node("PartyPanel/Sheet").get_parsed_text() == before, "Escape preserves inventory, wounds and equipment")
-            preload("party_inventory_helpers.gd").select(inventory, 1); await press(action_path); await press(choice_path + "/Cancel")
+            inventory.select_inventory_id(2); await press(action_path); await press(choice_path + "/Cancel")
             require(current_scene.get_node("PartyPanel/Sheet").get_parsed_text() == before, "Cancel preserves all state")
-            preload("party_inventory_helpers.gd").select(inventory, 1); await press(action_path); await press(choice_path + "/Equip")
+            inventory.select_inventory_id(2); await press(action_path); await press(choice_path + "/Equip")
             require(not dialog.visible and preload("party_inventory_helpers.gd").rows(inventory).size() == 5, "Main hand splits exactly one stack unit")
-            preload("party_inventory_helpers.gd").select(inventory, 1); await press(action_path)
+            inventory.select_inventory_id(2); await press(action_path)
             require(not hand.is_item_disabled(1), "One-handed main weapon permits other hand")
             hand.select(1); hand.item_selected.emit(1); await settle()
             await capture("hands-other-" + locale, dialog)
@@ -69,7 +70,11 @@ func run_checks() -> void:
             require(not dialog.visible and preload("party_inventory_helpers.gd").rows(inventory).size() == 6, "Keyboard commits a distinct second stack unit")
             var main_label := "Main hand" if locale == "en" else "Mano principal"
             var other_label := "Other hand" if locale == "en" else "Otra mano"
-            require(main_label in preload("party_inventory_helpers.gd").rows(inventory)[4] and other_label in preload("party_inventory_helpers.gd").rows(inventory)[5], "Inventory identifies both hands")
+            var rows := preload("party_inventory_helpers.gd").rows(inventory)
+            var dagger := tr("Dagger")
+            require(rows.any(func(line: String) -> bool: return main_label in line and dagger in line) and
+                rows.any(func(line: String) -> bool: return other_label in line and dagger in line),
+                "Inventory identifies both readied daggers by hand")
             var sheet: String = current_scene.get_node("PartyPanel/Sheet").get_parsed_text()
             require(not sheet.contains(main_label) and not sheet.contains(other_label), "The inventory modal is the source for both hands")
             inventory.close()

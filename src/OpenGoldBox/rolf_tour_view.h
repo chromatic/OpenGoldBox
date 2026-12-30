@@ -225,6 +225,7 @@ class RolfTourView : public godot::Control
     std::unique_ptr<opengold::ExplorationSession> session_;
     opengold::MemberId return_to_crew_sheet_{};
     opengold::MemberId return_to_inventory_sheet_{};
+    opengold::MemberId displayed_inventory_owner_{};
     void return_to_member_sheet(opengold::MemberId member);
 
     // The DAX campaign played; null without one or while a design plays,
@@ -564,6 +565,8 @@ class RolfTourView : public godot::Control
         opengold::InventoryItem item;
     };
 
+    [[nodiscard]] std::uint64_t inventory_id_at(std::int64_t row) const;
+    void select_inventory_id(std::uint64_t item);
     [[nodiscard]] InventoryPick picked_inventory_item() const;
     [[nodiscard]] std::uint64_t selected_inventory_item() const;
     void identify_item();

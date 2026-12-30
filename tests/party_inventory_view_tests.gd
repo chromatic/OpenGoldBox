@@ -1,5 +1,7 @@
 extends SceneTree
 
+const INVENTORY := preload("party_inventory_helpers.gd")
+
 func _initialize() -> void:
     call_deferred("run_checks")
 
@@ -58,14 +60,14 @@ func run_checks() -> void:
     for index in range(24):
         records.append({
             "id": index + 1,
-            "name": "Long sword" if index == 0 else "Dagger " + str(index),
+            "name": "Arming sword" if index == 0 else "Dagger " + str(index),
             "status": "Weapon" if index == 0 else "Carried",
             "value": "15 gp" if index == 0 else "2 gp",
             "weight": "3 lb" if index == 0 else "1 lb",
             "readied": index == 0,
             "reason": "This character cannot equip that item" if index == 2 else "",
         })
-    records[23].name = "An unusually long magic item name with several words and a rule-specific qualifier"
+    records[23].name = "Unusually long magic item name with several words and a rule-specific qualifier"
     dialog.show_inventory(1, "Bartholomew Ironhand of Phlan · Inventory", records, {})
     dialog.open_inventory()
     await settle()
@@ -78,10 +80,18 @@ func run_checks() -> void:
     require(items.column_headings() == PackedStringArray(["Item", "Value", "Equipped", "Weight"])
         and items.get("_rows")[0][3] == "3 lb",
         "The inventory renderer shows Item, Value, Equipped and Weight")
+    await INVENTORY.click_sort(items, "name")
+    require(INVENTORY.sort_button(items, "name").text == "↓" and items.selected_entry().id == 1,
+        "Clicking the modal header at 200 percent reverses the order and retains the item: %s, %s" %
+            [INVENTORY.sort_button(items, "name").text, dialog.gui_get_hovered_control()])
+    await INVENTORY.click_sort(items, "name")
+    items.grab_focus()
     dialog.set_inventory_columns([&"weight", &"name"])
     await settle()
     require(items.column_headings() == PackedStringArray(["Item", "Weight"])
-        and items.selected_entry().id == 1 and items.get("_rows")[0][1] == "3 lb",
+        and items.selected_entry().id == 1 and items.get("_rows")[0][1] == "3 lb"
+        and not dialog.get_node("Panel/%ColumnTitles/Sort_value").visible
+        and not dialog.get_node("Panel/%ColumnTitles/Sort_status").visible,
         "Omitting columns retains the item and aligns the remaining headers and cells")
     dialog.set_inventory_columns([&"name", &"value", &"status", &"weight"])
     await settle()

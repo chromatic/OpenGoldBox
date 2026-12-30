@@ -122,7 +122,7 @@ func play_on() -> void:
 			go_on.pressed.emit()
 		await settle(4)
 
-# The wounded fighter's last two items, a lucky paper and a map, are read from
+# The wounded fighter's lucky paper and map are read from
 # the inventory (viewchar.pas, ReadLuckyPaper and ShowItemMap).
 func read_items() -> void:
 	town().get_node("%PartyList/Rows/Member0").emit_signal("inventory_requested")
@@ -132,7 +132,10 @@ func read_items() -> void:
 	var map: TextureRect = page.get_node("Rows/Map")
 	var text: Label = page.get_node("Rows/Text")
 	for shows_map in [false, true]:
-		var row := items.item_count - (1 if shows_map else 2)
+		var label := "map" if shows_map else "paper"
+		var row := range(items.item_count).find_custom(func(index: int) -> bool:
+			return String(items.get_item_metadata(index).name).to_lower().contains(label))
+		require(row >= 0, "The fighter carries the " + label)
 		items.select(row)
 		items.item_selected.emit(row)
 		await settle()
@@ -213,9 +216,14 @@ func read_in_a_fight() -> bool:
 		var documents := readable()
 		if not require(documents.size() == 2, "Reading takes no action: both documents can still be read"):
 			return false
-		inventory.call("select_inventory_id", documents[n].id)
-		await press("CampaignCombat/CombatInventory/Panel/%UseItem")
 		var shows_map: bool = n == 1
+		var label := "map" if shows_map else "paper"
+		var document := documents.find_custom(func(entry: Dictionary) -> bool:
+			return String(entry.name).to_lower().contains(label))
+		if not require(document >= 0, "The fighter can read the " + label):
+			return false
+		inventory.call("select_inventory_id", documents[document].id)
+		await press("CampaignCombat/CombatInventory/Panel/%UseItem")
 		if not require(page.visible and page.get_node("Rows/Map").visible == shows_map and page.get_node("Rows/Text").visible != shows_map,
 			"Use shows " + ("the map" if shows_map else "the lucky paper")):
 			return false
@@ -231,24 +239,35 @@ func read_in_a_fight() -> bool:
 func combat_items() -> ItemList:
 	return fight().get_node("CombatInventory/Panel/%Items")
 
-func readied_gear() -> Array:
+func swap_fixture_gear() -> Array[Dictionary]:
 	var items := combat_items()
-	var states := []
-	for index in range(items.item_count - 4, items.item_count):
-		states.append(items.get_item_metadata(index).readied)
-	return states
+	var gear: Array[Dictionary] = []
+	for index in items.item_count:
+		gear.append(items.get_item_metadata(index))
+	gear.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.id < b.id)
+	return gear.slice(-4)
 
-func right_click(row: int) -> void:
+
+func readied_gear() -> Array:
+	return swap_fixture_gear().map(func(item: Dictionary) -> bool: return item.readied)
+
+
+func right_click(gear_index: int) -> void:
 	var items := combat_items()
-	items.select(items.item_count - 4 + row)
+	var id: int = swap_fixture_gear()[gear_index].id
+	var row := range(items.item_count).find_custom(func(index: int) -> bool:
+		return items.get_item_metadata(index).id == id)
+	require(row >= 0, "The requested equipment is in the sorted combat inventory")
+	items.select(row)
 	items.ensure_current_is_visible()
 	await settle()
 	var event := InputEventMouseButton.new()
 	event.button_index = MOUSE_BUTTON_RIGHT
-	event.position = items.get_item_rect(items.item_count - 4 + row).get_center() - Vector2(0, items.get_v_scroll_bar().value)
+	event.position = items.get_item_rect(row).get_center() - Vector2(0, items.get_v_scroll_bar().value)
 	event.pressed = true
 	items.gui_input.emit(event)
 	await settle()
+
 
 func fighter_sprite() -> Texture2D:
 	var actor: int = fight().selected_character_id()
@@ -274,7 +293,7 @@ func swap_gear_in_a_fight() -> bool:
 		return false
 	if not require(fighter_sprite() != before, "The fighter's sprite holds the bow"):
 		return false
-	inventory.call("select_inventory_id", combat_items().get_item_metadata(combat_items().item_count - 4 + BLADE).id)
+	inventory.call("select_inventory_id", swap_fixture_gear()[BLADE].id)
 	await press("CampaignCombat/CombatInventory/Panel/%Equip")
 	await right_click(SHIELD)
 	if not require(readied_gear() == [true, true, false, false], "Equip and a right-click take weapon and shield back: %s" % [readied_gear()]):

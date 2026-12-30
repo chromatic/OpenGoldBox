@@ -66,6 +66,8 @@ func _fit_actions() -> void:
 func show_inventory(member: int, heading: String, entries: Array, strategy: Dictionary,
         combat: bool, manage_pack: bool) -> void:
     var retain: int = _items.selected_entry().get("id", 0) if _member == member else 0
+    if _member != member:
+        _items.reset_inventory_sort()
     _member = member
     _combat = combat
     _modal = true

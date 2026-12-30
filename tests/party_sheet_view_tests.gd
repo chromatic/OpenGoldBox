@@ -204,7 +204,8 @@ func run_checks() -> void:
 	require(frame.position.x >= (roster as Control).get_global_rect().end.x
 		and frame.end.y <= (panel().get_node("ActionRow2/Explore") as Control).global_position.y + 1
 		and frame.end.x <= root.get_visible_rect().size.x, "The sheet sits beside the roster, above the party controls: " + str(frame))
-	require(carried.size() == 4 and carried[1].begins_with("Weapon / "), "The member carries four items: " + str(carried))
+	require(carried == ["Dagger", "Armor / Leather armor", "Long sword", "Weapon / Short sword"],
+		"The member carries all four items in Item order: " + str(carried))
 	require(not page().get_node("%StripFrame").visible,
 		"The roster does not pin an inventory strip under the character sheet")
 	await check_strategy()
@@ -275,12 +276,17 @@ func run_checks() -> void:
 	var inventory := INVENTORY.items(dialog)
 	var action: Button = dialog.get_node("Panel/%Equip")
 	inventory.grab_focus()
-	await tap(KEY_DOWN)
+	var sword_row := range(inventory.item_count).find_custom(func(row: int) -> bool:
+		return String(inventory.get_item_metadata(row).name).begins_with("Short sword"))
+	require(sword_row > 0, "The short sword follows the first alphabetized item")
+	for row in range(sword_row):
+		await tap(KEY_DOWN)
 	var chosen: Dictionary = inventory.selected_entry()
 	require(String(chosen.name).begins_with("Short sword") and action.text == "Unequip selected",
 		"Down selects the equipped sword without changing it")
 	action.pressed.emit(); await settle()
-	require(not page().sheet_text().contains("THAC0 Short sword") and INVENTORY.rows(dialog)[1].begins_with("Short sword")
+	require(not page().sheet_text().contains("THAC0 Short sword") and
+		INVENTORY.rows(dialog)[inventory.get_selected_items()[0]].begins_with("Short sword")
 		and action.text == "Equip selected" and String(inventory.selected_entry().name).begins_with("Short sword"),
 		"Unequip retains the selection and updates the sheet and contextual action")
 	action.pressed.emit(); await settle()
