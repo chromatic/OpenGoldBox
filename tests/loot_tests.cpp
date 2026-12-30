@@ -103,6 +103,52 @@ void campaign_loot()
               std::to_string(share(fighter)) + "% and " + std::to_string(share(wizard)) + "%");
 }
 
+void campaign_loot_priorities()
+{
+    std::ifstream rules(OPENGOLD_SOURCE_DIR "/data/rules/srd-5.2.1/combat.rules");
+    const std::string content{std::istreambuf_iterator<char>(rules), {}};
+    CampaignParty party(srd5::parse_content(content), GoldBoxGame::pool_of_radiance);
+    const auto fighter = party.add_pc(create("Ida", false));
+
+    const auto good = [](unsigned weight, unsigned value)
+    {
+        por::Equipment item;
+        item.stored.type = 250;
+        item.stored.weight = static_cast<std::uint16_t>(weight);
+        item.stored.value = static_cast<std::uint16_t>(value);
+        return item;
+    };
+
+    // Leave space for either item individually, with no room for both.
+    party.take_item(fighter, good(party.carrying_capacity(fighter) * 10 - 100, 1));
+    const auto before = party.checkpoint();
+    const auto prefers = [&](const por::Equipment &first, const por::Equipment &second)
+    {
+        const std::array items{second, first};
+        party.restore(before);
+        return party.take_all_loot(items, {}, false) == std::vector<std::size_t>{1};
+    };
+
+    check(prefers(good(20, 8), good(100, 12)),
+          "Take All prefers the higher ordinary sale value per pound");
+    auto known = good(100, 1);
+    known.stored.magic_bonus = 1;
+    auto hidden = good(100, 1000);
+    hidden.stored.magic_bonus = 1;
+    hidden.stored.name_components[1] = 0xa2;
+    hidden.stored.hidden_name_words = 2;
+    check(prefers(known, hidden), "Identified magic goes ahead of unidentified magic");
+    check(prefers(hidden, good(100, 1000)),
+          "Unidentified magic goes ahead of higher-value ordinary gear");
+    auto jewelry = good(100, 0);
+    jewelry.stored.type = 70;
+    jewelry.stored.name_components[2] = 214;
+    check(prefers(jewelry, known), "Unappraised jewelry goes ahead of identified magic gear");
+    auto too_heavy = known;
+    too_heavy.stored.weight = 101;
+    check(prefers(good(20, 8), too_heavy), "An item that cannot fit does not block later loot");
+}
+
 auto score(std::vector<LootCarrier> carriers, const std::vector<LootCandidate> &items,
            const std::vector<std::optional<std::size_t>> &choices, bool strict)
 {
@@ -216,6 +262,16 @@ void over_capacity_pile()
         carriers[carrier].weight += carrier * 13U;
     }
     check_assignment(false, 3813, 23);
+}
+
+void density_is_an_ordered_priority()
+{
+    const std::array items{LootCandidate{500, 40, 1, false}, LootCandidate{500, 40, 1, false},
+                           LootCandidate{1000, 100, 1, false}};
+    const std::array carriers{LootCarrier{1000, 2}};
+    const auto taken = assign_loot(items, carriers, false, nullptr, nullptr, true);
+    check(taken.size() == 1 && taken.front().item == 2,
+          "Two lower-density items cannot displace one higher-density item");
 }
 
 void individually_uncollectable_loot()
@@ -418,6 +474,7 @@ int main()
     {
         compare_to_exhaustive_search();
         over_capacity_pile();
+        density_is_an_ordered_priority();
         individually_uncollectable_loot();
         evens_out_the_loads();
         repacks_when_local_swaps_get_stuck();
@@ -425,6 +482,7 @@ int main()
         balance_asks_the_packs();
         cancelled_packing_search();
         campaign_loot();
+        campaign_loot_priorities();
         return 0;
     }
     catch (const std::exception &error)

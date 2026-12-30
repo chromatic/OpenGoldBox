@@ -52,13 +52,13 @@ func _populate(previous: int) -> void:
             for cell in columns:
                 row.set_selectable(cell, false)
         row.set_selectable(column, true)
-        row.set_metadata(column, item_index)
+        row.set_metadata(column, _entries[item_index][3])
         for offset in COLUMNS_PER_ITEM:
             row.set_text(column + offset, _entries[item_index][offset])
         row.set_text_overrun_behavior(column, TextServer.OVERRUN_TRIM_ELLIPSIS)
         row.set_tooltip_text(column, _entries[item_index][0])
     if not _order.is_empty():
-        select_row(maxi(0, _order.find(previous)))
+        select_row(maxi(0, _item_position(previous)))
 
 
 func _fit_columns(repopulate := false, previous := -1) -> void:
@@ -133,8 +133,15 @@ func select_row(position: int) -> void:
     scroll_to_item(row)
 
 
+func _item_position(index: int) -> int:
+    for position in _order.size():
+        if _entries[_order[position]][3] == index:
+            return position
+    return -1
+
+
 func select_item_index(index: int) -> void:
-    select_row(_order.find(index))
+    select_row(_item_position(index))
 
 
 func selected_index() -> int:

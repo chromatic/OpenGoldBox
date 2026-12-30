@@ -245,8 +245,12 @@ class RolfTourSession final : private TourHost
         return treasure_service_.treasure_money();
     }
     [[nodiscard]] LootAppraisal appraise_treasure(std::size_t item) const;
-    [[nodiscard]] LootPlanner plan_treasure_pickup(bool eligible_only) const;
-    std::size_t collect_treasure(std::uint64_t ticket, std::span<const LootPickup> pickups);
+    [[nodiscard]] bool treasure_matches(std::size_t item, LootFilter filter) const;
+    [[nodiscard]] std::size_t treasure_entry_count(LootFilter filter) const;
+    [[nodiscard]] LootPlanner plan_treasure_pickup(bool eligible_only,
+                                                   LootFilter filter = LootFilter::all) const;
+    std::size_t collect_treasure(std::uint64_t ticket, std::span<const LootPickup> pickups,
+                                 LootFilter filter = LootFilter::all);
     // Leaves what is still in the pile behind for good; the script goes on.
     bool leave_treasure(std::uint64_t ticket);
     // The Buck Rogers games' solar map, the body the rocket orbits and the

@@ -3003,7 +3003,11 @@ LootPlanner CampaignParty::plan_loot(std::span<const por::Equipment> items,
                 mask |= static_cast<std::uint8_t>(1U << i);
             }
         }
-        candidates.push_back({weight, appraisal.value, mask, appraisal.restricted});
+        const auto priority = por::valuable_kind(game(), item) ? LootPriority::valuables
+                              : !por::is_magic(item.stored)    ? LootPriority::ordinary
+                              : appraisal.known                ? LootPriority::identified_magic
+                                                               : LootPriority::unidentified_magic;
+        candidates.push_back({weight, appraisal.value, mask, appraisal.restricted, priority});
     }
 
     const auto stacking = native_pack && shop_joins_stacks(game()) &&
@@ -3055,7 +3059,7 @@ LootPlanner CampaignParty::plan_loot(std::span<const por::Equipment> items,
                                       undo.pop_back();
                                   }};
         auto placements = assign_loot(candidates, carriers, eligible_only,
-                                      packing_party ? &packing : nullptr, stop);
+                                      packing_party ? &packing : nullptr, stop, true);
         std::vector<LootPickup> pickups;
         pickups.reserve(placements.size());
         for (const auto &placement : placements)

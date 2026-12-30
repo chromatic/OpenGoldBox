@@ -15,12 +15,23 @@
 
 namespace opengold
 {
+class CampaignParty;
 struct LootPickup;
 }
 
 namespace opengold::por
 {
 class TownServiceHost;
+
+enum class LootFilter
+{
+    all,
+    valuables,
+    identified_magic,
+    unidentified_magic,
+    armor,
+    weapons,
+};
 
 // Uncollected rewards. Encounter loot comes from defeated creature records;
 // script treasure (TREASURE) has no records and carries only its money.
@@ -123,8 +134,10 @@ class TreasureService
     // At a treasure: the selected member takes the pile's `item`. False, with
     // the reason in the diagnostic, when the member can carry no more.
     bool take_treasure(TownServiceHost &host, std::uint64_t ticket, std::size_t item);
+    [[nodiscard]] bool matches(const CampaignParty &party, std::size_t item,
+                               LootFilter filter) const;
     std::size_t collect(TownServiceHost &host, std::uint64_t ticket,
-                        std::span<const LootPickup> pickups);
+                        std::span<const LootPickup> pickups, LootFilter filter);
     // Leaves what is still in the pile behind for good; the script goes on.
     bool leave_treasure(TownServiceHost &host, std::uint64_t ticket);
 

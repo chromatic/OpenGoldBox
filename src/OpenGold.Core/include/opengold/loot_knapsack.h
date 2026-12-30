@@ -19,6 +19,14 @@ struct LootCarrier
     unsigned carried{};
 };
 
+enum class LootPriority
+{
+    ordinary,
+    unidentified_magic,
+    identified_magic,
+    valuables,
+};
+
 struct LootCandidate
 {
     unsigned weight;
@@ -26,6 +34,7 @@ struct LootCandidate
     // One bit per carrier. Unknown restrictions do not set class_restricted.
     std::uint8_t eligible;
     bool class_restricted;
+    LootPriority priority{LootPriority::ordinary};
 };
 
 struct LootPlacement
@@ -42,16 +51,16 @@ struct LootPacking
     std::function<void()> undo;
 };
 
-// Pickups in executable order. Prefer more gold, class matches and items,
-// then even out each carrier's share of its limit. If the search limit is
+// Pickups in executable order. Prefer higher loot tiers. When comparing price
+// per pound, prefer more items of each ratio in descending order. Break ties
+// by sale value, class matches and items, then even out the carried loads. If the search limit is
 // reached, return the best feasible plan so far. The default packs use additive
 // weight and record limits. A custom pack tests admission against its own rules.
 // Cancellation discards the plan. The optional flag must outlive the search.
-[[nodiscard]] std::vector<LootPlacement> assign_loot(std::span<const LootCandidate> items,
-                                                     std::span<const LootCarrier> carriers,
-                                                     bool eligible_only,
-                                                     const LootPacking *packing = nullptr,
-                                                     const std::atomic_bool *stop = nullptr);
+[[nodiscard]] std::vector<LootPlacement>
+assign_loot(std::span<const LootCandidate> items, std::span<const LootCarrier> carriers,
+            bool eligible_only, const LootPacking *packing = nullptr,
+            const std::atomic_bool *stop = nullptr, bool prefer_value_density = false);
 } // namespace opengold
 
 #endif

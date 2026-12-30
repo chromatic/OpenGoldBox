@@ -1,5 +1,6 @@
 #include "opengold/loot_knapsack.h"
 #include <algorithm>
+#include <array>
 #include <cassert>
 #include <numeric>
 #include <tuple>
@@ -11,18 +12,28 @@ namespace
 {
 struct Score
 {
-    std::uint64_t gold{};
+    std::array<std::size_t, 3> priorities{};
+    std::uint64_t value{};
     std::size_t eligible{};
     std::size_t count{};
 
     auto rank(std::size_t total) const
     {
-        return std::tuple{gold, count == total, eligible, count};
+        return std::tuple{priorities, value, count == total, eligible, count};
     }
 
     Score with(const LootCandidate &item, bool matches) const
     {
-        return {gold + item.sale_value, eligible + matches, count + 1};
+        auto next = *this;
+        if (item.priority != LootPriority::ordinary)
+        {
+            ++next.priorities[static_cast<std::size_t>(LootPriority::valuables) -
+                              static_cast<std::size_t>(item.priority)];
+        }
+        next.value += item.sale_value;
+        next.eligible += matches;
+        ++next.count;
+        return next;
     }
 };
 
@@ -30,10 +41,12 @@ class LootSearch
 {
   public:
     LootSearch(std::span<const LootCandidate> items, std::span<const LootCarrier> carriers,
-               bool eligible_only, const LootPacking *packing, const std::atomic_bool *stop)
+               bool eligible_only, const LootPacking *packing, const std::atomic_bool *stop,
+               bool prefer_density)
         : items_(items), remaining_(carriers.begin(), carriers.end()), order_(items.size()),
-          remaining_restrictions_(items.size() + 1), remaining_value_(items.size() + 1),
-          strict_(eligible_only), packing_(packing), stop_(stop)
+          bounds_(items.size() + 1),
+          density_group_(prefer_density ? items.size() : 0, items.size()), strict_(eligible_only),
+          prefer_density_(prefer_density), packing_(packing), stop_(stop)
     {
         assert(carriers.size() <= 8);
         std::iota(order_.begin(), order_.end(), std::size_t{});
@@ -58,23 +71,52 @@ class LootSearch
                     return true;
                 });
         }
+        const auto denser = [items, prefer_density](std::size_t left, std::size_t right)
+        {
+            const auto &a = items[left], &b = items[right];
+            if (prefer_density && (!a.sale_value || !b.sale_value))
+            {
+                return a.sale_value > b.sale_value;
+            }
+            if ((a.weight == 0) != (b.weight == 0))
+            {
+                return a.weight == 0;
+            }
+            return std::uint64_t{a.sale_value} * b.weight > std::uint64_t{b.sale_value} * a.weight;
+        };
         std::ranges::stable_sort(order_,
-                                 [items](auto left, auto right)
+                                 [&](std::size_t left, std::size_t right)
                                  {
-                                     const auto &a = items[left], &b = items[right];
-                                     if ((a.weight == 0) != (b.weight == 0))
-                                     {
-                                         return a.weight == 0;
-                                     }
-                                     const auto av = std::uint64_t{a.sale_value} * b.weight;
-                                     const auto bv = std::uint64_t{b.sale_value} * a.weight;
-                                     return av > bv;
+                                     const auto a = items[left].priority, b = items[right].priority;
+                                     return a != b ? a > b : denser(left, right);
                                  });
+        if (prefer_density_)
+        {
+            // Count each exact ratio separately, starting with the densest.
+            // Adding together the ratio ranks would let several lesser items
+            // outweigh one that is more valuable per pound.
+            auto previous = items_.size();
+            for (const auto index : order_)
+            {
+                if (items_[index].priority != LootPriority::ordinary || !items_[index].sale_value)
+                {
+                    continue;
+                }
+                if (previous == items_.size() || denser(previous, index))
+                {
+                    remaining_density_.push_back(0);
+                }
+                density_group_[index] = remaining_density_.size() - 1;
+                ++remaining_density_.back();
+                previous = index;
+            }
+            picked_density_.resize(remaining_density_.size());
+            best_density_.resize(remaining_density_.size());
+        }
         for (auto i = order_.size(); i > 0; --i)
         {
-            remaining_restrictions_[i - 1] =
-                remaining_restrictions_[i] + items_[order_[i - 1]].class_restricted;
-            remaining_value_[i - 1] = remaining_value_[i] + items_[order_[i - 1]].sale_value;
+            const auto &item = items_[order_[i - 1]];
+            bounds_[i - 1] = bounds_[i].with(item, item.class_restricted);
         }
     }
 
@@ -323,11 +365,12 @@ class LootSearch
     bool prove_relaxed_optimum()
     {
         std::vector<std::uint8_t> recipients(items_.size());
-        std::uint64_t item_weight = 0, capacity = 0;
+        std::uint64_t item_weight = 0, capacity = 0, pack_slots = 0;
         unsigned weight_unit = 0;
         for (const auto &space : remaining_)
         {
             capacity += space.pack_slots ? space.weight : 0;
+            pack_slots += space.pack_slots;
         }
         for (std::size_t index = 0; index < items_.size(); ++index)
         {
@@ -349,6 +392,22 @@ class LootSearch
                 item_weight += item.weight;
                 weight_unit = std::gcd(weight_unit, item.weight);
             }
+        }
+        if (prefer_density_)
+        {
+            // The scalar price table below cannot prove a density ordering.
+            // Taking every individually admissible item is optimal if we
+            // can fit them all in the real packs with their preferred users.
+            std::vector<std::size_t> selected;
+            for (const auto index : order_)
+            {
+                if (recipients[index])
+                {
+                    selected.push_back(index);
+                }
+            }
+            return item_weight <= capacity && selected.size() <= pack_slots &&
+                   fit_heaviest_first(selected, recipients);
         }
         // Items in these records usually weigh whole pounds or tenths of a
         // pound. Only exact multiples of their common unit are attainable.
@@ -406,6 +465,12 @@ class LootSearch
                 weight -= scaled;
             }
         }
+        return fit_heaviest_first(selected, recipients);
+    }
+
+    bool fit_heaviest_first(std::vector<std::size_t> &selected,
+                            const std::vector<std::uint8_t> &recipients)
+    {
         std::ranges::stable_sort(selected,
                                  [this](auto left, auto right)
                                  {
@@ -457,10 +522,11 @@ class LootSearch
     // fractional. This can only raise the value of what remains attainable.
     std::uint64_t upper_value(std::size_t next) const
     {
-        if (packing_)
+        if (packing_ || bounds_[next].priorities != Score{}.priorities)
         {
-            // Merging entries can change the actual weight and records used.
-            return remaining_value_[next];
+            // Fractional weight is only a valid bound when the traversal is
+            // ordered by the density of the score, and weights are additive.
+            return bounds_[next].value;
         }
         std::uint64_t weight = 0, bound = 0;
         for (const auto &carrier : remaining_)
@@ -506,6 +572,24 @@ class LootSearch
                                     });
     }
 
+    bool beats_best(const Score &score, bool optimistic = false) const
+    {
+        if (score.priorities != best_score_.priorities)
+        {
+            return score.priorities > best_score_.priorities;
+        }
+        for (std::size_t group = 0; group < picked_density_.size(); ++group)
+        {
+            const auto count =
+                picked_density_[group] + (optimistic ? remaining_density_[group] : 0);
+            if (count != best_density_[group])
+            {
+                return count > best_density_[group];
+            }
+        }
+        return score.rank(items_.size()) > best_score_.rank(items_.size());
+    }
+
     void search(std::size_t next, Score score)
     {
         if (search_done())
@@ -515,28 +599,35 @@ class LootSearch
         --probes_left_;
         // Every visited assignment already fits. Keep the best one in case
         // the search runs out of probes before it can prove an optimum.
-        if (score.rank(items_.size()) > best_score_.rank(items_.size()))
+        if (beats_best(score))
         {
             best_score_ = score;
+            best_density_ = picked_density_;
             best_ = assignment_;
         }
-        const auto remaining_count = order_.size() - next;
-        // Optimistically every remaining restricted item can find a user.
-        const Score bound{score.gold + upper_value(next),
-                          score.eligible + remaining_restrictions_[next],
-                          score.count + remaining_count};
-        if (next == order_.size() || bound.rank(items_.size()) <= best_score_.rank(items_.size()))
+        // Optimistically everything remaining can be taken by a user.
+        auto bound = bounds_[next];
+        for (std::size_t tier = 0; tier < bound.priorities.size(); ++tier)
+        {
+            bound.priorities[tier] += score.priorities[tier];
+        }
+        bound.value = score.value + upper_value(next);
+        bound.eligible += score.eligible;
+        bound.count += score.count;
+        if (next == order_.size() || !beats_best(bound, true))
         {
             return;
         }
         const auto item_index = order_[next];
         const auto &item = items_[item_index];
-        for (std::size_t carrier = 0; carrier < remaining_.size(); ++carrier)
+        const auto group = prefer_density_ ? density_group_[item_index] : items_.size();
+        const bool has_density_group = group != items_.size();
+        if (has_density_group)
         {
-            if (search_done())
-            {
-                return;
-            }
+            --remaining_density_[group];
+        }
+        for (std::size_t carrier = 0; carrier < remaining_.size() && !search_done(); ++carrier)
+        {
             auto &space = remaining_[carrier];
             const bool match = !item.class_restricted || eligible(item, carrier);
             if ((!match && strict_) ||
@@ -560,8 +651,15 @@ class LootSearch
                 space.weight -= item.weight;
                 --space.pack_slots;
             }
-            search(next + 1, {score.gold + item.sale_value,
-                              score.eligible + (match && item.class_restricted), score.count + 1});
+            if (has_density_group)
+            {
+                ++picked_density_[group];
+            }
+            search(next + 1, score.with(item, match && item.class_restricted));
+            if (has_density_group)
+            {
+                --picked_density_[group];
+            }
             if (packing_)
             {
                 packing_->undo();
@@ -574,6 +672,10 @@ class LootSearch
             assignment_.pop_back();
         }
         search(next + 1, score);
+        if (has_density_group)
+        {
+            ++remaining_density_[group];
+        }
     }
 
     bool search_done() const noexcept
@@ -590,13 +692,14 @@ class LootSearch
     std::vector<LootCarrier> remaining_;
     std::vector<std::size_t> order_;
     std::vector<LootPlacement> best_, assignment_;
-    std::vector<std::size_t> remaining_restrictions_;
-    std::vector<std::uint64_t> remaining_value_;
+    std::vector<Score> bounds_;
+    std::vector<std::size_t> density_group_, remaining_density_, picked_density_, best_density_;
     Score best_score_{};
     // Bound the fallback by work rather than elapsed time so all machines
     // choose the same loot. The relaxed solver has its own search limit.
     unsigned probes_left_{50'000};
     bool strict_;
+    bool prefer_density_;
     const LootPacking *packing_;
     const std::atomic_bool *stop_;
 };
@@ -604,8 +707,9 @@ class LootSearch
 
 std::vector<LootPlacement> assign_loot(std::span<const LootCandidate> items,
                                        std::span<const LootCarrier> carriers, bool eligible_only,
-                                       const LootPacking *packing, const std::atomic_bool *stop)
+                                       const LootPacking *packing, const std::atomic_bool *stop,
+                                       bool prefer_value_density)
 {
-    return LootSearch(items, carriers, eligible_only, packing, stop).solve();
+    return LootSearch(items, carriers, eligible_only, packing, stop, prefer_value_density).solve();
 }
 } // namespace opengold

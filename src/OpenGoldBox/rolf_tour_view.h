@@ -64,6 +64,7 @@ class RolfTourView : public godot::Control
                         Entry entry = Entry::new_campaign)
     {
         loot_search_.reset();
+        loot_filter_ = opengold::por::LootFilter::all;
         shop_sales_.clear();
         campaign_ = std::move(party);
         embedded_party_ = true;
@@ -341,14 +342,17 @@ class RolfTourView : public godot::Control
     bool treasure_leave_warned_{};
     // What the last take at a treasure gave, shown under the pile.
     godot::String treasure_notice_;
+    opengold::por::LootFilter loot_filter_{opengold::por::LootFilter::all};
 
     struct LootSearch
     {
-        LootSearch(std::uint64_t ticket, std::string party, opengold::LootPlanner plan);
+        LootSearch(std::uint64_t ticket, std::string party, opengold::por::LootFilter filter,
+                   opengold::LootPlanner plan);
         ~LootSearch();
 
         std::uint64_t ticket;
         std::string party;
+        opengold::por::LootFilter filter;
         // Declared before result so its worker finishes before the flag is destroyed.
         std::atomic_bool stop{false};
         std::future<std::vector<opengold::LootPickup>> result;
@@ -408,6 +412,7 @@ class RolfTourView : public godot::Control
     void choice_window_input(const godot::Ref<godot::InputEvent> &event);
     void fit_choice_columns();
     void shop_filter_selected(std::int64_t index);
+    void loot_filter_selected(std::int64_t index);
     [[nodiscard]] bool passes_shop_filter(const opengold::por::Equipment &item) const;
     void left();
     void right();

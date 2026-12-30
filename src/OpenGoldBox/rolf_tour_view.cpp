@@ -466,6 +466,12 @@ namespace
 // What a shop's filter lists, ShopFilter's items in order; All is the default.
 constexpr std::array shop_filters{N_("All Armor"), N_("All Weapons"),  N_("Other"),
                                   N_("All"),       N_("Usable Armor"), N_("Usable Weapons")};
+constexpr std::array loot_filters{N_("All Items"),
+                                  N_("Gold, Gems and Jewelry"),
+                                  N_("Identified Magic"),
+                                  N_("Unidentified Magic"),
+                                  N_("Armor"),
+                                  N_("Weapons")};
 constexpr std::int64_t all_items_filter = 3;
 constexpr std::int64_t usable_armor_filter = 4, usable_weapons_filter = 5;
 
@@ -601,6 +607,13 @@ void RolfTourView::prepare_view()
     filter.connect("item_selected",
                    presentation::guarded(this, &RolfTourView::shop_filter_selected));
     required_node<Label>(*this, "%FilterLabel").set_text(i18n::text(N_("Filter")));
+    auto &loot_filter = required_node<OptionButton>(*this, "%LootFilter");
+    for (const char *kind : loot_filters)
+    {
+        loot_filter.add_item(i18n::text(kind));
+    }
+    loot_filter.connect("item_selected",
+                        presentation::guarded(this, &RolfTourView::loot_filter_selected));
     required_node<ItemList>(*this, "%Choices")
         .connect("resized", presentation::guarded(this, &RolfTourView::fit_choice_columns));
     required_node<ItemList>(*this, "InventoryPanel/%Items")
@@ -807,6 +820,7 @@ String RolfTourView::member_name(opengold::MemberId id) const
 void RolfTourView::restart()
 {
     loot_search_.reset();
+    loot_filter_ = opengold::por::LootFilter::all;
     shop_sales_.clear();
     bool loading_campaign = false;
     forget_monster_picture();
@@ -1011,6 +1025,18 @@ void RolfTourView::shop_filter_selected(std::int64_t index)
     shop_filter_ = index;
     // The list is drawn again under the new filter.
     displayed_ticket_ = 0;
+    refresh();
+}
+
+void RolfTourView::loot_filter_selected(std::int64_t index)
+{
+    if (loot_search_ || !session_ || session_->snapshot().phase != TourPhase::treasure ||
+        index < 0 || index >= static_cast<std::int64_t>(loot_filters.size()))
+    {
+        return;
+    }
+    loot_filter_ = static_cast<opengold::por::LootFilter>(index);
+    show_loot_items(true);
     refresh();
 }
 
@@ -1443,6 +1469,10 @@ void RolfTourView::take_treasure(std::int64_t item)
         return;
     }
     const auto index = static_cast<std::size_t>(item);
+    if (!dax_session().treasure_matches(index, loot_filter_))
+    {
+        return;
+    }
     const auto &pile = dax_session().treasure_pile();
     const bool is_money = index == pile.size();
     const bool shared_funds =
@@ -1466,8 +1496,9 @@ void RolfTourView::take_treasure(std::int64_t item)
 }
 
 RolfTourView::LootSearch::LootSearch(std::uint64_t request_ticket, std::string party_before,
+                                     opengold::por::LootFilter active_filter,
                                      opengold::LootPlanner plan)
-    : ticket(request_ticket), party(std::move(party_before)),
+    : ticket(request_ticket), party(std::move(party_before)), filter(active_filter),
       result(std::async(std::launch::async, std::move(plan), &stop))
 {
 }
@@ -1481,7 +1512,7 @@ void RolfTourView::take_all_treasure()
 {
     auto *town = dax();
     if (loot_search_ || !campaign_ || !town || session_->snapshot().phase != TourPhase::treasure ||
-        !town->treasure_entry_count())
+        !town->treasure_entry_count(loot_filter_))
     {
         return;
     }
@@ -1490,7 +1521,7 @@ void RolfTourView::take_all_treasure()
     // The worker plans against the current party. Compare the saved party
     // fields before applying that plan to the live packs.
     loot_search_.emplace(ticket, opengold::encode_campaign(*campaign_, nullptr, {}, town->game()),
-                         town->plan_treasure_pickup(strict));
+                         loot_filter_, town->plan_treasure_pickup(strict, loot_filter_));
     treasure_leave_warned_ = false;
     treasure_notice_ = i18n::text(N_("Finding what the party can carry..."));
     refresh();
@@ -1515,6 +1546,7 @@ void RolfTourView::finish_treasure_search()
         return;
     }
     const auto ticket = loot_search_->ticket;
+    const auto filter = loot_search_->filter;
     const auto party_before = std::move(loot_search_->party);
     auto result = std::move(loot_search_->result);
     loot_search_.reset();
@@ -1527,7 +1559,7 @@ void RolfTourView::finish_treasure_search()
     std::size_t count{};
     try
     {
-        count = town->collect_treasure(ticket, result.get());
+        count = town->collect_treasure(ticket, result.get(), filter);
     }
     catch (const std::exception &)
     {
@@ -1661,6 +1693,10 @@ void RolfTourView::show_loot_items(bool retain_selection)
     const bool sensing = campaign_->detecting_magic();
     for (std::size_t i = 0; i < pile.size(); ++i)
     {
+        if (!dax_session().treasure_matches(i, loot_filter_))
+        {
+            continue;
+        }
         const auto &item = pile[i];
         const auto estimate = dax_session().appraise_treasure(i);
         const String name = i18n::text(item.label());
@@ -1672,10 +1708,12 @@ void RolfTourView::show_loot_items(bool retain_selection)
         row.push_back(unappraised ? i18n::text(N_("Unappraised"))
                                   : shop_amount(*campaign_, estimate.value));
         row.push_back(name);
+        row.push_back(static_cast<std::int64_t>(i));
         entries.push_back(row);
     }
-    if (const auto money = dax_session().treasure_money())
+    if (dax_session().treasure_matches(pile.size(), loot_filter_))
     {
+        const auto money = dax_session().treasure_money();
         const auto price_coin = static_cast<opengold::Coin>(campaign_->coin_rates().price_coin);
         const auto name = i18n::text(opengold::is_buck_rogers(dax_session().game()) ? N_("Credits")
                                      : price_coin == opengold::Coin::gold ? N_("Gold pieces")
@@ -1684,6 +1722,7 @@ void RolfTourView::show_loot_items(bool retain_selection)
         row.push_back(name);
         row.push_back(shop_amount(*campaign_, money));
         row.push_back(name);
+        row.push_back(static_cast<std::int64_t>(pile.size()));
         entries.push_back(row);
     }
     required_node<Control>(*this, "%LootItems").call("show_items", entries, retain_selection);
@@ -4068,6 +4107,7 @@ void RolfTourView::refresh()
     const bool treasure = loaded && s.phase == TourPhase::treasure;
     const bool combat_loot = treasure && dax() && dax()->collecting_combat_loot();
     const bool loot_available = treasure && dax_session().treasure_entry_count();
+    const bool matching_loot = loot_available && dax_session().treasure_entry_count(loot_filter_);
     const bool in_shop = loaded && s.phase == TourPhase::shopping;
     const bool answer = loaded && s.phase == TourPhase::awaiting_input;
     const auto temple_leave = dax() ? dax()->temple_leave_choice() : std::nullopt;
@@ -4191,7 +4231,7 @@ void RolfTourView::refresh()
     auto &continue_button = required_node<Button>(*this, "%Continue");
     continue_button.set_disabled(fight_waits_on_picture_ || approach_in_progress() ||
                                  (!waiting && !in_shop && !treasure && !answer) ||
-                                 (treasure && (!loot_available || loot_search_)) ||
+                                 (treasure && (!matching_loot || loot_search_)) ||
                                  temple_leave == std::size_t{0});
     continue_button.set_text(i18n::text(treasure                   ? N_("Take")
                                         : in_shop                  ? N_("Buy")
@@ -4239,7 +4279,20 @@ void RolfTourView::refresh()
     required_node<Button>(*this, "%LootEligibleOnly").set_visible(combat_loot && loot_available);
     auto &take_all = required_node<Button>(*this, "%TakeAll");
     take_all.set_visible(treasure);
-    take_all.set_disabled(!loot_available || loot_search_);
+    take_all.set_disabled(!matching_loot || loot_search_);
+    auto &loot_filter = required_node<OptionButton>(*this, "%LootFilter");
+    loot_filter.set_visible(treasure);
+    loot_filter.set_disabled(loot_search_.has_value());
+    if (!treasure)
+    {
+        loot_filter_ = opengold::por::LootFilter::all;
+    }
+    const auto filter_index = static_cast<std::int32_t>(loot_filter_);
+    if (loot_filter.get_selected() != filter_index)
+    {
+        loot_filter.select(filter_index);
+    }
+    loot_filter.set_tooltip_text(loot_filter.get_item_text(filter_index));
     required_node<Button>(*this, "%LootEligibleOnly").set_disabled(loot_search_.has_value());
     if (!combat_loot)
     {
@@ -4270,9 +4323,13 @@ void RolfTourView::refresh()
         displayed_loot_leader_ = campaign_->leader();
         if (displayed_ticket_ != s.continue_ticket)
         {
-            if (loot_available)
+            if (matching_loot)
             {
                 required_node<Control>(*this, "%LootItems").grab_focus();
+            }
+            else if (loot_available)
+            {
+                loot_filter.grab_focus();
             }
             else
             {

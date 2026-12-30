@@ -2,6 +2,7 @@
 #include "opengold/treasure_service.h"
 #include "opengold/authored_items.h"
 #include "opengold/creature_art.h"
+#include "opengold/magic_item_catalog.h"
 #include "opengold/random_treasure.h"
 
 #include <algorithm>
@@ -277,8 +278,35 @@ bool TreasureService::leave_treasure(TownServiceHost &host, std::uint64_t ticket
     return true;
 }
 
+bool TreasureService::matches(const CampaignParty &party, std::size_t item, LootFilter filter) const
+{
+    if (item >= pile_size())
+    {
+        return false;
+    }
+    const bool money = item == treasure_pile_.size();
+    if (filter == LootFilter::all || money)
+    {
+        return filter == LootFilter::all || filter == LootFilter::valuables;
+    }
+    const auto &entry = treasure_pile_[item];
+    if (filter == LootFilter::valuables)
+    {
+        return valuable_kind(party.game(), entry).has_value();
+    }
+    if (filter == LootFilter::identified_magic || filter == LootFilter::unidentified_magic)
+    {
+        return is_magic(entry.stored) &&
+               entry.identified() == (filter == LootFilter::identified_magic);
+    }
+    const auto slot = party.equipment_slot(entry);
+    return filter == LootFilter::weapons
+               ? slot == rules::EquipmentSlot::weapon
+               : slot == rules::EquipmentSlot::armor || slot == rules::EquipmentSlot::shield;
+}
+
 std::size_t TreasureService::collect(TownServiceHost &host, std::uint64_t ticket,
-                                     std::span<const LootPickup> pickups)
+                                     std::span<const LootPickup> pickups, LootFilter filter)
 {
     auto *campaign = host.campaign();
     if (!campaign || host.screen().phase != TourPhase::treasure || !ticket ||
@@ -288,28 +316,35 @@ std::size_t TreasureService::collect(TownServiceHost &host, std::uint64_t ticket
     }
     const auto before = host.held_items();
     std::vector<std::size_t> gems;
-    for (std::size_t item = 0; item < treasure_pile_.size(); ++item)
+    const bool collect_wealth = filter == LootFilter::all || filter == LootFilter::valuables;
+    if (collect_wealth)
     {
-        if (valuable_kind(host.game(), treasure_pile_[item]) == Coin::gems)
+        for (std::size_t item = 0; item < treasure_pile_.size(); ++item)
         {
-            gems.push_back(item);
+            if (valuable_kind(host.game(), treasure_pile_[item]) == Coin::gems)
+            {
+                gems.push_back(item);
+            }
         }
     }
     if (std::ranges::any_of(pickups,
                             [&](const LootPickup &pickup)
                             {
-                                return std::ranges::binary_search(gems, pickup.item);
+                                return pickup.item >= treasure_pile_.size() ||
+                                       !matches(*campaign, pickup.item, filter) ||
+                                       std::ranges::binary_search(gems, pickup.item);
                             }))
     {
-        throw std::logic_error("Shared gems do not belong in a pack assignment");
+        throw std::logic_error("Invalid loot for this filter");
     }
-    auto taken = campaign->collect_loot(treasure_pile_, pickups);
     host.screen().diagnostic.clear();
+    const bool money = collect_wealth && take_money(host);
+    auto taken = campaign->collect_loot(treasure_pile_, pickups);
     if (credit_treasure(host, Coin::gems, static_cast<unsigned>(gems.size())))
     {
         taken.insert(taken.end(), gems.begin(), gems.end());
     }
-    const auto count = taken.size() + take_money(host);
+    const auto count = taken.size() + money;
     if (count == 0)
     {
         return 0;
@@ -339,14 +374,33 @@ LootAppraisal RolfTourSession::appraise_treasure(std::size_t item) const
                      : LootAppraisal{};
 }
 
-LootPlanner RolfTourSession::plan_treasure_pickup(bool eligible_only) const
+bool RolfTourSession::treasure_matches(std::size_t item, LootFilter filter) const
+{
+    return campaign_ && treasure_service_.matches(*campaign_, item, filter);
+}
+
+std::size_t RolfTourSession::treasure_entry_count(LootFilter filter) const
+{
+    if (filter == LootFilter::all)
+    {
+        return treasure_entry_count();
+    }
+    std::size_t matching = 0;
+    for (std::size_t item = 0; item < treasure_entry_count(); ++item)
+    {
+        matching += treasure_matches(item, filter);
+    }
+    return matching;
+}
+
+LootPlanner RolfTourSession::plan_treasure_pickup(bool eligible_only, LootFilter filter) const
 {
     std::vector<Equipment> personal;
     std::vector<std::size_t> indices;
     const auto &pile = treasure_pile();
     for (std::size_t item = 0; item < pile.size(); ++item)
     {
-        if (valuable_kind(game(), pile[item]) != Coin::gems)
+        if (treasure_matches(item, filter) && valuable_kind(game(), pile[item]) != Coin::gems)
         {
             personal.push_back(pile[item]);
             indices.push_back(item);
@@ -365,9 +419,10 @@ LootPlanner RolfTourSession::plan_treasure_pickup(bool eligible_only) const
 }
 
 std::size_t RolfTourSession::collect_treasure(std::uint64_t ticket,
-                                              std::span<const LootPickup> pickups)
+                                              std::span<const LootPickup> pickups,
+                                              LootFilter filter)
 {
-    return treasure_service_.collect(*this, ticket, pickups);
+    return treasure_service_.collect(*this, ticket, pickups, filter);
 }
 
 namespace

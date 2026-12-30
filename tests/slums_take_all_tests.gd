@@ -60,14 +60,11 @@ func win_fight() -> bool:
                    "Winning the Original Rules fight opens post-battle Loot")
 
 
-func check_take_all() -> bool:
-    var loot: Tree = town().get_node("%LootItems")
-    var count: int = loot.call("item_count")
-    var take_all: Button = town().get_node("%TakeAll")
-    if not require(count >= 70 and not take_all.disabled,
-                   "The reported fight leaves a large pile and Take All is available (%d entries)" % count):
+func take_all() -> bool:
+    var take_all_button: Button = town().get_node("%TakeAll")
+    if not require(not take_all_button.disabled, "Take All is available"):
         return false
-    var position := take_all.get_global_rect().get_center()
+    var position := take_all_button.get_global_rect().get_center()
     for pressed in [true, false]:
         var event := InputEventMouseButton.new()
         event.button_index = MOUSE_BUTTON_LEFT
@@ -75,51 +72,64 @@ func check_take_all() -> bool:
         event.global_position = position
         event.pressed = pressed
         root.push_input(event, true)
-    if not require(take_all.disabled, "Clicking Take All starts planning"):
+    if not require(take_all_button.disabled, "Clicking Take All starts planning"):
         return false
     # The worker uses wall time. The normal result arrives far sooner, but
     # allow a slow machine running the full suite to finish its search.
     var started := Time.get_ticks_msec()
-    while take_all.disabled and Time.get_ticks_msec() - started < 10000:
+    var restrictions: CheckBox = town().get_node("%LootEligibleOnly")
+    while restrictions.disabled and Time.get_ticks_msec() - started < 10000:
         await process_frame
-    if not require(not take_all.disabled, "Take All finishes its search and restores the controls"):
+    if not require(not restrictions.disabled, "Take All finishes its search and restores the controls"):
         return false
-    var left: int = loot.call("item_count")
-    if not require(left > 0 and left < count, "Take All collects what fits and leaves the rest"):
-        return false
-    if not require(not town().get_node("%LootEligibleOnly").disabled,
-                   "Class restrictions becomes available again after the search"):
-        return false
-    print("Slums Take All collected %d of %d in %d ms" %
-          [count - left, count, Time.get_ticks_msec() - started])
+    print("Slums Take All finished in %d ms" % (Time.get_ticks_msec() - started))
     return true
 
 
-func run() -> void:
+func check_take_all() -> bool:
+    var loot: Tree = town().get_node("%LootItems")
+    var count: int = loot.call("item_count")
+    if not require(count >= 70, "The reported fight leaves a large pile (%d entries)" % count):
+        return false
+    if not await take_all():
+        return false
+    var left: int = loot.call("item_count")
+    if not require(left > 0 and left < count and not town().get_node("%TakeAll").disabled,
+                   "Take All collects what fits and restores controls for the remaining loot"):
+        return false
+    print("Slums Take All collected %d of %d" % [count - left, count])
+    return true
+
+
+func prepare_fight() -> bool:
     root.gui_embed_subwindows = true
     var settings := OS.get_environment("OPENGOLD_SETTINGS_FILE")
     if not require(FileAccess.file_exists(fixture) and not settings.is_empty(),
                    "Run the Slums encounter fixture with isolated game settings"):
-        return
+        return false
     var preferences := ConfigFile.new()
     preferences.set_value("game", "difficulty", "easy")
     if not require(preferences.save(settings) == OK, "Use Easy to preserve the saved dice"):
-        return
+        return false
     var path := slot_path(SLOT)
     DirAccess.make_dir_recursive_absolute(path.get_base_dir())
     if not require(DirAccess.copy_absolute(fixture, path) == OK,
                    "Install the fixture in the isolated test home"):
-        return
+        return false
     change_scene_to_file("res://scenes/character_creation.tscn")
     await settle(8)
     if not require(await press("Party") and await press("PartyPanel/Load") and await explore_slot(SLOT),
                    "Load the Original Rules party before the encounter"):
-        return
+        return false
     var map: Dictionary = town().tour_visuals()
     if not require(map["pose"] == Vector2i(3, 4) and map["facing"] == 0,
                    "The party is south of Slums (3, 3) and faces the door"):
-        return
-    if not (await start_fight() and await win_fight() and await check_take_all()):
+        return false
+    return await start_fight() and await win_fight()
+
+
+func run() -> void:
+    if not (await prepare_fight() and await check_take_all()):
         return
     print("Slums Take All passed")
     quit(0)

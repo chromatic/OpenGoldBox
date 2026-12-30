@@ -11546,13 +11546,24 @@ void write_slums_treasure_fixture(const std::filesystem::path &directory,
                   }) &&
               member.character.inventory().find(jewel_id),
           "An unappraised piece is held personally and cannot be sold as ordinary gear");
+    using por::LootFilter;
+    check(town.treasure_entry_count(LootFilter::valuables) == 4,
+          "The combined valuables filter includes three gems and the remaining jewelry");
+    const auto valuables = town.plan_treasure_pickup(false, LootFilter::valuables)(nullptr);
+    coins(gold_taken, Coin::gems) += 3;
+    check(town.collect_treasure(town.snapshot().continue_ticket, valuables,
+                                LootFilter::valuables) == 4 &&
+              town.treasure_entry_count() == 1 && party->state().wealth == gold_taken &&
+              town.treasure_matches(0, LootFilter::weapons),
+          "Exploration Take All collects the matching valuables but leaves the bow");
     const auto remaining_bow = std::ranges::find_if(pile, is_short_bow);
     check(remaining_bow != pile.end() &&
               town.take_treasure(town.snapshot().continue_ticket,
                                  static_cast<std::size_t>(remaining_bow - pile.begin())),
           "Arden takes the cache's Short Bow +1");
-    const auto &bow_entry = member.character.inventory().items().back();
-    const auto &taken_bow = member.item_sources.at(bow_entry.id);
+    const auto &bow_holder = party->member(arden);
+    const auto &bow_entry = bow_holder.character.inventory().items().back();
+    const auto &taken_bow = bow_holder.item_sources.at(bow_entry.id);
     check(taken_bow.identified() && taken_bow.label() == "Short Bow +1" &&
               taken_bow.stored.value == 3500 && taken_bow.bonuses.weapon_to_hit == 1 &&
               taken_bow.bonuses.weapon_damage == 1,
