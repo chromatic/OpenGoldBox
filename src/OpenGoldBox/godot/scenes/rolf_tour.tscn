@@ -835,6 +835,15 @@ text_overrun_behavior = 3
 fit_to_longest_item = false
 accessibility_name = "Loot filter"
 
+[node name="ShopRecord" type="Button" parent="Layout/Page/Body/Main/DialogueBounds/DialogueRows/DialogueBottom/Actions"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+text = "Record"
+tooltip_text = "Open the selected shopper's Character Record (V)"
+metadata/button_key = "V"
+script = ExtResource("wrapped_tooltip")
+
 [node name="ServiceLog" type="MarginContainer" parent="Layout/Page"]
 unique_name_in_owner = true
 visible = false

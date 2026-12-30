@@ -32,6 +32,7 @@ var _reading_height_limit := INF
 @onready var _keep_list_here: Control = %DialogueBottom
 @onready var _heading: Control = %Heading
 @onready var _service_log: Control = %ServiceLog
+@onready var _progress: Label = %Progress
 @onready var _keep_button_here: Control = _continue.get_parent()
 @onready var _continue_position := _continue.get_index()
 
@@ -42,6 +43,7 @@ func _ready() -> void:
     visibility_changed.connect(_fit_modal, CONNECT_DEFERRED)
     _modal.window_input.connect(_modal_input)
     _choices.resized.connect(_fit_service_stock, CONNECT_DEFERRED)
+    _keep_button_here.resized.connect(_fit_service_stock, CONNECT_DEFERRED)
     _loot_description.resized.connect(_fit_loot_description, CONNECT_DEFERRED)
     _loot_description.theme_changed.connect(_fit_loot_description, CONNECT_DEFERRED)
     _fit_text()
@@ -49,6 +51,11 @@ func _ready() -> void:
 
 func show_mode(mode: String, service_log := false, loot_description := "") -> void:
     var shopping := mode == "shopping"
+    # Give the shop buttons room without letting their shortcut hint wrap the footer.
+    _progress.autowrap_mode = TextServer.AUTOWRAP_OFF if shopping else TextServer.AUTOWRAP_WORD_SMART
+    _progress.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS if shopping \
+        else TextServer.OVERRUN_NO_TRIMMING
+    _progress.mouse_filter = MOUSE_FILTER_PASS if shopping else MOUSE_FILTER_IGNORE
     var text_parent: Control = _service_log.get_node("TextBounds") if service_log else _heading
     if _dialogue.get_parent() != text_parent:
         _dialogue.reparent(text_parent, false)
@@ -146,6 +153,8 @@ func _fit_service_stock() -> void:
     var display := get_node_or_null("/root/DisplayLayout")
     var enlarged: bool = display != null and display.percent > 125
     var rows := 3 if enlarged else SHOP_ROWS
+    if enlarged and (_keep_button_here as HFlowContainer).get_line_count() > 1:
+        rows -= 1
     # Every stock row contains a single line of text. Reserve the row height
     # even when the current filter leaves some or all of the slots empty.
     var font := _choices.get_theme_font("font")

@@ -683,6 +683,8 @@ void RolfTourView::prepare_view()
         .connect("window_input", presentation::guarded(this, &RolfTourView::member_sheet_input));
     required_node<Button>(*this, "%LeaveShop")
         .connect("pressed", presentation::guarded(this, &RolfTourView::leave_shop));
+    required_node<Button>(*this, "%ShopRecord")
+        .connect("pressed", presentation::guarded(this, &RolfTourView::open_selected_member_sheet));
     required_node<Button>(*this, "%LeaveTemple")
         .connect("pressed", presentation::guarded(this, &RolfTourView::leave_temple));
     required_node<Button>(*this, "%Appraise")
@@ -2871,12 +2873,15 @@ void RolfTourView::open_member_inventory(std::int64_t slot)
 
 void RolfTourView::open_member_sheet(std::int64_t index)
 {
-    party_selected(index);
     if (index < 0 || index >= 8 || !session_ || !campaign_ || !campaign_->state().slots[index])
     {
         return;
     }
     const auto slot = static_cast<unsigned>(index);
+    if (campaign_->state().selected_slot.index != slot)
+    {
+        party_selected(slot);
+    }
     if (embedded_party_)
     {
         emit_signal("party_member_selected", slot);
@@ -2909,6 +2914,14 @@ void RolfTourView::open_member_sheet(std::int64_t index)
     auto &sheet = required_node<Window>(*this, "MemberSheet");
     sheet.move_to_center();
     sheet.popup();
+}
+
+void RolfTourView::open_selected_member_sheet()
+{
+    if (campaign_ && campaign_->selected())
+    {
+        open_member_sheet(campaign_->state().selected_slot.index);
+    }
 }
 
 void RolfTourView::open_member_spells()
@@ -3268,7 +3281,7 @@ void RolfTourView::respond_to_input(const Ref<InputEvent> &event)
         return;
     }
     if (session_ && (session_->snapshot().choices.size() > 1 || listing) &&
-        code != Key::KEY_ENTER && !(shopping && code == Key::KEY_I))
+        code != Key::KEY_ENTER && !(shopping && (code == Key::KEY_I || code == Key::KEY_V)))
     {
         return;
     }
@@ -3345,10 +3358,7 @@ void RolfTourView::respond_to_input(const Ref<InputEvent> &event)
         break;
     case Key::KEY_V:
         // V for the original's View: the selected member's sheet.
-        if (campaign_)
-        {
-            open_member_sheet(campaign_->state().selected_slot.index);
-        }
+        open_selected_member_sheet();
         break;
     default:
         return;
@@ -4255,6 +4265,7 @@ void RolfTourView::refresh()
         : in_shop && campaign_       ? i18n::text(N_("Tab or number keys: choose the buyer"))
         : s.tour_finished || waiting ? String()
                                      : i18n::text("Following the guide"));
+    progress.set_tooltip_text(in_shop ? progress.get_text() : String());
     auto &movement_note = required_node<Label>(*this, "%Movement");
     movement_note.set_text(note_seconds_ > 0 ? note_ : i18n::text(N_("Movement paused")));
     movement_note.set_visible(note_seconds_ > 0 || (!completed && !treasure));
@@ -4279,6 +4290,9 @@ void RolfTourView::refresh()
     // Pressed while Search mode is on, whether the button or S turned it on.
     required_node<Button>(*this, "%Search").set_pressed_no_signal(s.searching);
     required_node<Button>(*this, "%LeaveShop").set_visible(in_shop || treasure);
+    auto &shop_record = required_node<Button>(*this, "%ShopRecord");
+    shop_record.set_visible(in_shop && campaign_);
+    shop_record.set_disabled(!campaign_ || !campaign_->selected());
     required_node<Control>(*this, "%LootItems").set_visible(treasure);
     required_node<Button>(*this, "%LootEligibleOnly").set_visible(combat_loot && loot_available);
     auto &take_all = required_node<Button>(*this, "%TakeAll");

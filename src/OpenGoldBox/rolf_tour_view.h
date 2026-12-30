@@ -591,6 +591,7 @@ class RolfTourView : public godot::Control
     // A double click also opens the member's sheet, as do Enter and Space on
     // the selected member's row and V while exploring.
     void open_member_sheet(std::int64_t index);
+    void open_selected_member_sheet();
     // A party row has the keyboard's focus, which Enter then acts on.
     [[nodiscard]] bool member_row_has_keyboard_focus() const;
     // The party list's Make leader: the selected member leads the party.

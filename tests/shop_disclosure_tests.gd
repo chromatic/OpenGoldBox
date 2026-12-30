@@ -1,5 +1,7 @@
 extends "save_fixture.gd"
 
+const INPUT := preload("exploration_test_input.gd")
+
 # Original-data integration: OPENGOLD_GAME_DIR must point at the installed game the
 # fixture was written for. The fixture is a created party outside the New Phlan
 # jeweler at (8,10) (OPENGOLD_SHOP_FIXTURE from opengold_expedition_tests). The
@@ -41,6 +43,63 @@ func open_shop() -> void:
         await press("CampaignTown/%Continue")
     require(false, "The jeweler's shop opens")
 
+func click(control: Control) -> void:
+    for pressed in [true, false]:
+        var event := InputEventMouseButton.new()
+        event.button_index = MOUSE_BUTTON_LEFT
+        event.position = control.get_global_rect().get_center()
+        event.global_position = event.position
+        event.pressed = pressed
+        root.push_input(event, true)
+    await settle()
+
+func check_shopper_record(stock: ItemList) -> void:
+    var display := root.get_node("DisplayLayout")
+    var original_size := root.size
+    var original_text_size: int = display.percent
+    var buyer: Button = town().get_node("%PartyList/Rows/Member1")
+    var sheet: Window = current_scene.get_node("TownSheet")
+    var wealth := label("MapGold")
+    var shop := label("Coordinates")
+    for view in [[Vector2i(1920, 1080), 100], [Vector2i(1120, 800), 200]]:
+        root.size = view[0]
+        require(display.set_text_size(view[1]), "Set the text size for the shop Record check")
+        await settle()
+        await click(buyer)
+        require(buyer.theme_type_variation == &"SelectedMemberRow" and not sheet.visible,
+            "Left-click changes the shopper and keeps the shop open")
+        var row := stock.item_count - 1
+        stock.select(row)
+        stock.ensure_current_is_visible()
+        stock.grab_focus()
+        await settle()
+        var scroll := stock.get_v_scroll_bar().value
+        require(view[1] != 200 or scroll > 0.0, "The enlarged shop test scrolls to the selected stock")
+        var item := stock.get_item_text(row)
+        INPUT.tap(root, KEY_V)
+        await settle()
+        require(sheet.visible and sheet.get_node("Text").get_parsed_text().begins_with(buyer.accessibility_name),
+            "V opens the selected shopper's Character Record with focus on stock")
+        await press("TownSheet/Close")
+        require(stock.has_focus(), "Closing the record from V returns focus to the stock list")
+        var record := town().get_node_or_null("%ShopRecord") as Button
+        require(record != null and record.is_visible_in_tree() and not record.disabled and
+            root.get_visible_rect().grow(1).encloses(record.get_global_rect()) and
+            record.get_index() > town().get_node("%Continue").get_index() and "V" in record.tooltip_text,
+            "The fixed shop footer includes Record and its V tooltip at %d%% text (%s in %s)" %
+                [view[1], record.get_global_rect() if record else Rect2(), root.get_visible_rect()])
+        await click(record)
+        require(sheet.visible and sheet.get_node("Text").get_parsed_text().begins_with(buyer.accessibility_name),
+            "Clicking Record opens the same shopper")
+        await press("TownSheet/Close")
+        require(record.has_focus() and stock.get_selected_items() == PackedInt32Array([row]) and
+            is_equal_approx(stock.get_v_scroll_bar().value, scroll) and stock.get_item_text(row) == item and
+            buyer.theme_type_variation == &"SelectedMemberRow" and label("Coordinates") == shop and
+            label("MapGold") == wealth, "Closing Record restores the shop and makes no purchase or sale")
+    root.size = original_size
+    display.set_text_size(original_text_size)
+    await settle()
+
 func run_checks() -> void:
     require(not fixture.is_empty(), "--shop-fixture required")
     var path := slot_path(SLOT)
@@ -58,6 +117,8 @@ func run_checks() -> void:
         require(label("Coordinates").contains(" 9, 10 "), "The party stands outside the jeweler")
         await open_shop()
         var stock: ItemList = town().get_node("%Choices")
+        if locale == "en":
+            await check_shopper_record(stock)
         var marker := "is not usable by" if locale == "en" else "no puede usar este objeto"
         require(stock.item_count == 11, "The jeweler lists its eleven original items")
         require(stock.max_columns == 3, "The jeweler uses the shared three-column stock list")
