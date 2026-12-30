@@ -111,14 +111,16 @@ func require_same_layout(expected: Dictionary) -> void:
                 "%s keeps its position and size: %s → %s" % [node_name, expected[node_name], actual[node_name]])
 
 
-func inventory_count(slot: int, name: String) -> int:
+func inventory_count(slot: int, name: String, quantity := 0) -> int:
     town().get_node("%PartyList/Rows/Member" + str(slot)).inventory_requested.emit()
     await settle()
     var inventory: Control = town().get_node("InventoryPanel")
     require(inventory.is_visible_in_tree(), "The recipient's inventory opens")
     var matches := 0
-    for row in inventory.get_node("%Items").get("_rows"):
-        if str(row[0]).to_lower().contains(name):
+    var items: ItemList = inventory.get_node("%Items")
+    for index in items.item_count:
+        var item: Dictionary = items.get_item_metadata(index)
+        if str(item.name).to_lower().contains(name) and (quantity == 0 or item.quantity == quantity):
             matches += 1
     await press("CampaignTown/InventoryPanel/%Close")
     return matches
@@ -180,6 +182,9 @@ func run_checks() -> void:
     await click(take, take.size / 2)
     require(count(grid) == 1 and passage().contains("Arden takes"), "Take gives Arden the bow")
     await select_item(grid, "arrow")
+    var ammunition := grid.get_selected().get_text(grid.get_selected_column())
+    require(ammunition.begins_with("20 ") and ammunition.contains("+1"),
+            "The Slums cache offers twenty Arrows +1: " + ammunition)
     INPUT.tap(root, KEY_ENTER)
     await settle()
     require(count(grid) == 0 and passage().contains("Arden takes"), "Enter gives Arden the arrows")
@@ -192,7 +197,8 @@ func run_checks() -> void:
             "Leaving dismisses Loot and resumes exploration")
     require_same_layout(baseline[200])
     require(await inventory_count(0, "short") == 1, "Arden received one bow")
-    require(await inventory_count(0, "arrow") == 1, "Arden received the arrows")
+    require(await inventory_count(0, "arrow") == 1 and await inventory_count(0, "+1", 20) == 1,
+            "Arden received one bundle of twenty Arrows +1")
     require(await inventory_count(1, "short") == 0 and await inventory_count(2, "short") == 0,
         "The attempts left both refused recipients' packs unchanged")
     print("Slums treasure checks passed")

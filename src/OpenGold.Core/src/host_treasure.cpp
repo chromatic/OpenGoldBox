@@ -429,8 +429,27 @@ void RolfTourSession::stage_treasure(const EclRequest &request)
         {
             throw EclError("Unknown treasure list " + std::to_string(items));
         }
+        // ECL2:20 AB2F is the Slums (0, 0) cache. A second event uses the
+        // same list. Change the item copied for this invocation alone.
+        constexpr auto slums_cache = 0xAB2F;
+        const bool cache = game() == GoldBoxGame::pool_of_radiance && current_area_ == 20 &&
+                           current_script_ == 20 && request.instruction->address == slums_cache &&
+                           items == 41;
         for (auto item : found->second)
         {
+            if (cache && item.stored.type == original_item::arrows && item.stored.stack_size == 20)
+            {
+                auto record = item.stored;
+                constexpr std::uint8_t plus_one = 162, arrows_name = 61;
+                record.name_components = {0, plus_one, arrows_name};
+                record.magic_bonus = 1;
+                record.hidden_name_words = 0;
+                record.stored_name = "20 Arrows +1";
+                record.raw.front() = static_cast<std::uint8_t>(record.stored_name.size());
+                std::ranges::copy(record.stored_name, record.raw.begin() + 1);
+                record.write_item_fields();
+                item = named_equipment(std::move(record), item.base, town_->item_words);
+            }
             if (original_item::excludes_ammunition(game(), item.stored, plays_original_records()))
             {
                 continue;
