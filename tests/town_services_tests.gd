@@ -1642,6 +1642,48 @@ func takes(name: String) -> bool:
 		if name.begins_with(prefix): return false
 	return true
 
+func check_tavern(file: String) -> void:
+	var outside := position()
+	var walked_in := false
+	for visit in range(12):
+		if town().tour_visuals().get("tavern_interior", false):
+			bug("the tavern picture shows outside the tavern", str(outside))
+		if not await press("CampaignTown/%Forward") or not town().tour_visuals().get("tavern_interior", false):
+			bug("crossing the tavern door does not show its picture", str(position()))
+			return
+		if visit == 0:
+			var original_size := root.size
+			for window_size in [Vector2i(1920, 1080), Vector2i(1120, 800)]:
+				root.size = window_size
+				await settle()
+				var bounds: Control = town().get_node("%SceneBounds")
+				if absf(bounds.size.x - bounds.size.y * 5.0 / 6.0) > 1.0:
+					bug("the tavern picture frame is not five by six", str(bounds.size))
+			root.size = original_size
+			await settle()
+		for prompt in range(16):
+			if exploring() or "DRUNKEN BRAWL" in dialogue():
+				break
+			if not await choose("NO") and not await choose("IGNORE"):
+				await press("CampaignTown/%Continue")
+		if exploring():
+			walked_in = true
+			break
+		# A random brawl starts combat. Reload at the door to check a peaceful exit.
+		if "DRUNKEN BRAWL" not in dialogue() or not await load_fixture(file):
+			break
+	if not walked_in:
+		bug("the tavern did not return to exploration after the conversation", dialogue())
+		return
+	await press("CampaignTown/%TurnAround")
+	await press("CampaignTown/%Forward")
+	if position() != outside or town().tour_visuals().get("tavern_interior", false):
+		bug("leaving the tavern does not restore the first-person view", str(party_place()) + " | " + dialogue())
+		return
+	await press("CampaignTown/%TurnAround")
+	if not await press("CampaignTown/%Forward") or not town().tour_visuals().get("tavern_interior", false):
+		bug("reentering the tavern does not show the picture again", str(party_place()))
+
 func run() -> void:
 	root.gui_embed_subwindows = true
 	load_records()
@@ -1664,6 +1706,9 @@ func run() -> void:
 			continue
 		if kind == "office":
 			await check_clerk()
+			continue
+		if kind == "tavern":
+			await check_tavern(file)
 			continue
 		if kind == "inn" and party == "memorize":
 			await check_inn_memorization()

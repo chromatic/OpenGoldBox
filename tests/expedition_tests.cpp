@@ -12,6 +12,7 @@
 #include "opengold/default_party.h"
 #include "opengold/directions.h"
 #include "opengold/ecl_party_host.h"
+#include "opengold/minimap_landmarks.h"
 #include "opengold/combat_demo.h"
 #include "opengold/random_treasure.h"
 #include "opengold/rolf_tour.h"
@@ -10938,6 +10939,50 @@ void write_town_service_fixtures(const std::filesystem::path &directory,
                             encode_campaign(*party, &town, assets));
     }
     auto probe = create_party(directory);
+    por::MapKnowledge known;
+    known.set();
+    const auto &map = probe.town.map();
+    const auto landmarks =
+        minimap_landmarks(0, map, known, known, probe.town.shops(), probe.town.temples(),
+                          {.classes_trained = [](TrainingHall)
+                           {
+                               return std::vector<std::string>{};
+                           }});
+    std::set<std::string> taverns;
+    for (unsigned y = 0; y < map.height; ++y)
+    {
+        for (unsigned x = 0; x < map.width; ++x)
+        {
+            const auto &landmark = landmarks[y * map.width + x];
+            if (!landmark || landmark->category != LandmarkCategory::tavern ||
+                taverns.contains(landmark->name))
+            {
+                continue;
+            }
+            static constexpr std::array<int, 4> dx{0, 1, 0, -1}, dy{-1, 0, 1, 0};
+            for (unsigned d = 0; d < dx.size(); ++d)
+            {
+                const auto from_x = static_cast<int>(x) - dx[d];
+                const auto from_y = static_cast<int>(y) - dy[d];
+                if (from_x < 0 || from_y < 0 ||
+                    in_new_phlan_tavern(0, static_cast<unsigned>(from_x),
+                                        static_cast<unsigned>(from_y)))
+                {
+                    continue;
+                }
+                auto [party, town] = create_party(directory);
+                if (walk_to_door(town, party, x, y, landmark->name, peaceful, false, false, d))
+                {
+                    write_campaign_file(
+                        folder / ("tavern-" + std::to_string(x) + "-" + std::to_string(y) + ".ogs"),
+                        encode_campaign(*party, &town, assets));
+                    taverns.insert(landmark->name);
+                    break;
+                }
+            }
+        }
+    }
+    check(taverns.size() == 4, "The tavern fixtures start outside all four New Phlan taverns");
     {
         auto [party, town] = create_party(directory);
         walk_to(town, party, 4, 5);

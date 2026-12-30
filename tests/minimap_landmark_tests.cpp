@@ -129,6 +129,10 @@ void landmarks_respect_discovery()
           "Taverns and inns have separate categories, with rooms grouped within each location");
     check(!landmarks(20)[cell(9, 13)],
           "Changing districts does not carry New Phlan landmarks into the new map");
+    check(
+        in_new_phlan_tavern(0, 10, 8) && in_new_phlan_tavern(0, 9, 8) &&
+            !in_new_phlan_tavern(0, 4, 12) && !in_new_phlan_tavern(20, 10, 8),
+        "The tavern view covers its whole room and excludes inns and matching coordinates in other districts");
 }
 } // namespace
 

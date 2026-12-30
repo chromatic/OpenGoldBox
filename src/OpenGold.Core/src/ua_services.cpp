@@ -476,9 +476,15 @@ void UaSession::train_member(const EventRecord &event, const ServiceEnd &end, un
 void UaSession::tavern_event(const EventRecord &event, bool in_town, const ServiceEnd &end)
 {
     drunkenness_ = 0;
+    tavern_open_ = true;
     const auto open = [this, event, in_town, end]
     {
-        tavern_menu(event, in_town, end);
+        tavern_menu(event, in_town,
+                    [this, end](unsigned next)
+                    {
+                        tavern_open_ = false;
+                        end(next);
+                    });
     };
     if (word_at(event, 4) == 0 || in_town)
     {

@@ -43,6 +43,9 @@ struct LandmarkServices
     bool sokal_keep_free{};
 };
 
+// The room footprint includes its service tiles and the floor between them.
+[[nodiscard]] bool in_new_phlan_tavern(unsigned area, unsigned x, unsigned y);
+
 // Discovered New Phlan landmarks and their revealed interior squares.
 // Map knowledge already belongs to the campaign save.
 [[nodiscard]] std::vector<std::optional<Landmark>>

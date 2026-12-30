@@ -7,6 +7,7 @@
 /mac-package/
 /linux-package/
 /src/OpenGoldBox/godot/.godot/
+/src/OpenGoldBox/godot/art/locations/tavern.png.import
 /src/OpenGoldBox/godot/bin/
 /src/OpenGoldBox/godot/data/
 /src/OpenGoldBox/godot/export_presets.cfg
@@ -65,6 +66,9 @@ dev_tools/tile_art_viewer/godot/icon.png.import
 !/art/OpenGoldBoxGameLettering.png
 !/art/OpenGoldBoxEngineLettering.es.png
 !/art/OpenGoldBoxGameLettering.es.png
+
+# Original location artwork bundled in the Godot project.
+!/src/OpenGoldBox/godot/art/locations/tavern.png
 
 !/demos/godot/shaders/hqx/hq4x.png
 

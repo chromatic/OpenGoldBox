@@ -276,6 +276,11 @@ class UaSession final : public ExplorationSession
     // The area's name as the designer wrote it.
     [[nodiscard]] std::string area_name() const override;
 
+    [[nodiscard]] bool in_tavern() const noexcept
+    {
+        return tavern_open_;
+    }
+
     // A dungeon's walls and doors, where its header allows the overhead map
     // (bit 0 of +7), in the window around the party; none out of doors.
     // Secret doors show as walls.
@@ -682,6 +687,7 @@ class UaSession final : public ExplorationSession
     unsigned rest_minutes_{24 * 60};
     RestUnit rest_unit_{RestUnit::hours};
     // A tavern's drinks this visit and the next tale it tells in order.
+    bool tavern_open_{};
     unsigned drunkenness_{}, tavern_tale_next_{};
     // The open shop's ITEM.DAT numbers.
     std::vector<unsigned> shop_stock_;

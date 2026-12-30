@@ -10,6 +10,28 @@ namespace opengold
 {
 namespace
 {
+struct TavernTile
+{
+    unsigned x, y;
+    bool marker{true};
+};
+
+constexpr TavernTile copper_cup[]{{10, 8}, {9, 8, false}, {11, 8, false}, {9, 9, false}};
+constexpr TavernTile lantern_and_cask[]{{8, 9}, {8, 8, false}};
+constexpr TavernTile sailors_table[]{{14, 10}, {15, 10}};
+constexpr TavernTile crooked_oar[]{{15, 12}, {15, 13}, {15, 14}};
+
+struct TavernRoom
+{
+    const char *name;
+    std::span<const TavernTile> tiles;
+};
+
+constexpr TavernRoom taverns[]{{"The Copper Cup", copper_cup},
+                               {"The Lantern and Cask", lantern_and_cask},
+                               {"The Sailor's Table", sailors_table},
+                               {"The Crooked Oar", crooked_oar}};
+
 struct HallRoom
 {
     unsigned x, y;
@@ -47,6 +69,20 @@ std::vector<std::string> boat_destinations(const LandmarkServices &services)
     return {"Sokal Keep", "the east", "the west", "the north side of the bay"};
 }
 } // namespace
+
+bool in_new_phlan_tavern(unsigned area, unsigned x, unsigned y)
+{
+    return area == 0 &&
+           std::ranges::any_of(taverns,
+                               [x, y](const TavernRoom &room)
+                               {
+                                   return std::ranges::any_of(room.tiles,
+                                                              [x, y](const TavernTile &tile)
+                                                              {
+                                                                  return x == tile.x && y == tile.y;
+                                                              });
+                               });
+}
 
 std::vector<std::optional<Landmark>>
 minimap_landmarks(unsigned area, const por::GeoMap &map, const por::MapKnowledge &visited,
@@ -119,10 +155,13 @@ minimap_landmarks(unsigned area, const por::GeoMap &map, const por::MapKnowledge
     mark({inn, "The Wayfarer's Rest", {}, false}, {{4, 12}, {4, 13}});
     mark({inn, "The Open Lantern", {}, false}, {{6, 12}, {6, 13}});
     mark({inn, "The Westward Inn", {}, false}, {{0, 14}, {1, 14}, {2, 14}});
-    mark({tavern, "The Copper Cup", {}, false}, {{10, 8}});
-    mark({tavern, "The Lantern and Cask", {}, false}, {{8, 9}});
-    mark({tavern, "The Sailor's Table", {}, false}, {{14, 10}, {15, 10}});
-    mark({tavern, "The Crooked Oar", {}, false}, {{15, 12}, {15, 13}, {15, 14}});
+    for (const auto &room : taverns)
+    {
+        for (const auto &tile : room.tiles)
+        {
+            put(tile.x, tile.y, {tavern, room.name, {}, false, tile.marker});
+        }
+    }
 
     // Fill the non-trigger floor cells inside the walls and doors of GEO3:0.
     // Keep these separate from service triggers. The gate and the outer dock
@@ -138,8 +177,6 @@ minimap_landmarks(unsigned area, const por::GeoMap &map, const por::MapKnowledge
         {6, 1, 6, 0},   {6, 1, 7, 1},   {6, 1, 8, 1},   {6, 1, 9, 1},
         {6, 1, 7, 2},   {6, 1, 8, 2},   {6, 1, 9, 2},   // Training Halls' shared rooms
         {11, 1, 12, 1},                                 // Passenger Docks
-        {10, 8, 9, 8},  {10, 8, 11, 8}, {10, 8, 9, 9},  // The Copper Cup
-        {8, 9, 8, 8},                                   // The Lantern and Cask
         {11, 3, 9, 4},  {11, 3, 10, 4}, {11, 3, 11, 4}, // Temple of Tyr
         {8, 6, 9, 6},   {8, 6, 10, 6},  {1, 1, 2, 1},   {1, 1, 1, 2}, // Temple of Sune
         {0, 12, 0, 13}, {0, 12, 1, 13}, {0, 12, 2, 13},               // Temple of Tempus
@@ -147,7 +184,7 @@ minimap_landmarks(unsigned area, const por::GeoMap &map, const por::MapKnowledge
     std::set<std::string> discovered;
     for (std::size_t i = 0; i < tiles.size(); ++i)
     {
-        if (tiles[i] && visited.test(i))
+        if (tiles[i] && tiles[i]->show_symbol && visited.test(i))
         {
             discovered.insert(tiles[i]->name);
         }

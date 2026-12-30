@@ -2470,8 +2470,15 @@ void the_town_serves_the_party(const std::filesystem::path &kit)
     check(opengold::gold_value(party->state().wealth, party->coin_rates()) ==
               money - 1000 * party->coin_rates().worth[4] / party->coin_rates().worth[3],
           "Training costs 1,000 platinum");
-    visit(2, 1, {"Talk"});
-    check(player.heard("THEY SAY THE MAYOR HIDES GOLD."), "The tavern tells its tale");
+    session.place(7, 2, 1, MapDirection::north);
+    check(!session.in_tavern(), "The tavern view is hidden until its event opens");
+    session.look();
+    check(session.in_tavern(), "Opening the tavern menu shows the tavern view");
+    player.answers = {"Talk", "Leave"};
+    player.said.clear();
+    player.play();
+    check(player.heard("THEY SAY THE MAYOR HIDES GOLD.") && !session.in_tavern(),
+          "The tavern tells its tale and leaving restores the exploration view");
     visit(2, 1, {"Fight"});
     check(player.fights == 1, "The brawl is the tavern's fight");
     // Count each item in a stack when checking purchases.

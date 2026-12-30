@@ -4542,6 +4542,12 @@ Dictionary RolfTourView::tour_visuals()
     data["wall_image"] = wall_image_;
     // A design has no portraits or sprites (docs/PROJECT-REFERENCE.md).
     const auto *campaign = dax();
+    const auto *design = played_design();
+    data["tavern_interior"] =
+        (campaign && !state.overland &&
+         campaign->game() == opengold::GoldBoxGame::pool_of_radiance &&
+         opengold::in_new_phlan_tavern(state.area_id, state.pose.x, state.pose.y)) ||
+        (design && design->in_tavern());
     if (campaign && fight_waits_on_picture_ && !monster_frames_.empty())
     {
         data["picture"] = monster_frames_[current_monster_frame()];

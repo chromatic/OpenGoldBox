@@ -1,5 +1,7 @@
 extends Control
 
+const TAVERN_INTERIOR := preload("res://art/locations/tavern.png")
+
 # C++ supplies map state and decoded art. The Godot scene and theme own every
 # on-screen rectangle, color, line width, and art scaling decision.
 
@@ -111,7 +113,10 @@ func _draw_scene(view: Control, data: Dictionary) -> void:
     var pixel_scale := Vector2(scale, scale * stretch)
     var image_size := source * pixel_scale
     var image_rect := Rect2(bounds.position + (bounds.size - image_size) * 0.5, image_size)
-    draw_texture_rect(wall, image_rect, false)
+    if data.get("tavern_interior", false) and not data["fight_waits"]:
+        draw_texture_rect(TAVERN_INTERIOR, bounds, false)
+    else:
+        draw_texture_rect(wall, image_rect, false)
     if data["fight_waits"]:
         $FightPrompt.show_on.call_deferred(image_rect)
     if data.has("picture"):
