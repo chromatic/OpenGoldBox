@@ -44,14 +44,16 @@ func count_rows(loot: Tree, item: String) -> int:
 func check_loot_layout(loot: Tree) -> void:
     root.size = Vector2i(1920, 1080)
     await settle(10)
-    var pane: Control = town().get_node("%ServiceLog")
-    var text: RichTextLabel = town().get_node("%Dialogue")
-    var log_rect := pane.get_global_rect()
+    var overlay: Control = town().get_node("%LootOverlay")
+    var text: RichTextLabel = town().get_node("%LootLog")
+    var log_rect := text.get_global_rect()
+    require(overlay.is_visible_in_tree() and overlay.is_ancestor_of(loot),
+            "Post-combat loot uses the shared Loot overlay")
     for action in ["%TakeAll", "%LeaveShop", "%Continue"]:
         require(town().get_node(action).get_global_rect().end.y <= log_rect.position.y,
                 "The loot log is below every loot action")
-    require(pane.is_ancestor_of(text) and text.scroll_active and
-            is_equal_approx(log_rect.size.x, pane.get_parent().size.x),
+    require(overlay.is_ancestor_of(text) and text.scroll_active and
+            is_equal_approx(log_rect.size.x, text.get_parent().size.x),
             "An untitled, independently scrolling loot log spans the page")
     var complete_rows := 0
     for row in loot.get_root().get_children():
@@ -74,6 +76,19 @@ func check_loot_layout(loot: Tree) -> void:
     sorted.sort_custom(func(a: String, b: String) -> bool: return a.naturalnocasecmp_to(b) < 0)
     require(names == sorted and names.size() == loot.call("item_count"),
             "Read all three item columns alphabetically from left to right, then down")
+    var display := root.get_node("DisplayLayout")
+    require(display.set_text_size(200), "Enlarge the loot screen text")
+    root.size = Vector2i(1120, 800)
+    await settle(12)
+    loot.call("select_row", 0)
+    await settle()
+    var first := loot.get_item_area_rect(loot.get_root().get_first_child(), 0)
+    require(loot.columns < 6 and first.end.y <= loot.size.y,
+        "At 200%% text the grid makes enough room to show a full item row: %s within %s" % [first, loot.size])
+    for name in ["%LootItems", "%LootEligibleOnly", "%TakeAll", "%LeaveShop", "%Continue", "%LootLog"]:
+        var control: Control = town().get_node(name)
+        require(root.get_visible_rect().encloses(control.get_global_rect()),
+                "All loot controls remain reachable with large text: %s %s" % [name, control.get_global_rect()])
     for line in range(30):
         text.call("show_passage", "Loot message %d" % line)
     await settle()
@@ -84,19 +99,6 @@ func check_loot_layout(loot: Tree) -> void:
     await settle()
     require(loot.get_scroll().y > 0 and is_zero_approx(scroll.value),
             "Scrolling the loot table leaves the log at its independent scroll position")
-    var display := root.get_node("DisplayLayout")
-    require(display.set_text_size(200), "Enlarge the loot screen text")
-    root.size = Vector2i(1120, 800)
-    await settle(12)
-    loot.call("select_row", 0)
-    await settle()
-    var first := loot.get_item_area_rect(loot.get_root().get_first_child(), 0)
-    require(loot.columns < 6 and first.end.y <= loot.size.y,
-        "At 200%% text the grid makes enough room to show a full item row: %s within %s" % [first, loot.size])
-    for name in ["%LootItems", "%LootEligibleOnly", "%TakeAll", "%LeaveShop", "%Continue", "%ServiceLog"]:
-        var control: Control = town().get_node(name)
-        require(root.get_visible_rect().encloses(control.get_global_rect()),
-                "All loot controls remain reachable with large text: %s %s" % [name, control.get_global_rect()])
     require(display.set_text_size(100), "Restore the test text size")
     root.size = Vector2i(1920, 1080)
     await settle(10)

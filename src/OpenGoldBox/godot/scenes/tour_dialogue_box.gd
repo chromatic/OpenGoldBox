@@ -1,18 +1,18 @@
 extends MarginContainer
 
-# Shops and loot put their scrollback below the main layout. A scripted decision
-# borrows the same choice list and button inside its own modal.
+# Shops put their scrollback below the main layout. Choice and loot overlays
+# borrow the existing actions without entering the underlying container layout.
 @export var height := 232.0
 @export var shop_height := 312.0
 
 const INSET := 14.0
 const CHOICE_MARGIN := 24.0
 const SHOP_ROWS := 6
-const LOOT_ROWS := 5
 
 var _reading := false
 var _shopping := false
 var _choosing := false
+var _looting := false
 var _reading_height_limit := INF
 
 @onready var _dialogue: RichTextLabel = %Dialogue
@@ -20,6 +20,9 @@ var _reading_height_limit := INF
 @onready var _choices: ItemList = %Choices
 @onready var _choice_headings: Control = %ChoiceColumnTitles
 @onready var _loot: Tree = %LootItems
+@onready var _loot_overlay: PanelContainer = %LootOverlay
+@onready var _loot_contents: VBoxContainer = %LootContents
+@onready var _loot_log: RichTextLabel = %LootLog
 @onready var _continue: Button = %Continue
 @onready var _modal: Window = %ChoiceModal
 @onready var _contents: VBoxContainer = %ChoiceContents
@@ -37,7 +40,6 @@ func _ready() -> void:
     visibility_changed.connect(_fit_modal, CONNECT_DEFERRED)
     _modal.window_input.connect(_modal_input)
     _choices.resized.connect(_fit_service_stock, CONNECT_DEFERRED)
-    _loot.resized.connect(_fit_service_stock, CONNECT_DEFERRED)
     _loot_description.resized.connect(_fit_loot_description, CONNECT_DEFERRED)
     _loot_description.theme_changed.connect(_fit_loot_description, CONNECT_DEFERRED)
     _fit_text()
@@ -50,7 +52,6 @@ func show_mode(mode: String, service_log := false, loot_description := "") -> vo
         _dialogue.reparent(text_parent, false)
         if not service_log:
             _choices.custom_minimum_size.y = 0
-            _loot.custom_minimum_size.y = 88
     _service_log.visible = service_log
     if _loot_description.text != loot_description:
         _loot_description.text = loot_description
@@ -81,13 +82,39 @@ func show_mode(mode: String, service_log := false, loot_description := "") -> vo
             _continue.reparent(_keep_button_here, false)
             _keep_button_here.move_child(_continue, _continue_position)
             _choices.custom_minimum_size.y = 0
+    _show_loot(mode == "treasure")
     _fit_text()
     _fit_modal.call_deferred()
 
 
+func _show_loot(looting: bool) -> void:
+    if _looting == looting:
+        return
+    _looting = looting
+    if looting:
+        _loot_log.call("reset_history")
+        _keep_button_here.reparent(_loot_contents, false)
+        _loot_contents.move_child(_keep_button_here, _loot_log.get_index())
+        _loot_overlay.show()
+        var focus: Control = _loot if _loot.get_root() and _loot.get_root().get_child_count() else %LeaveShop
+        focus.grab_focus.call_deferred()
+    else:
+        _loot_overlay.hide()
+        _keep_button_here.reparent(_keep_list_here, false)
+        var forward: Button = %Forward
+        if not forward.disabled:
+            forward.grab_focus.call_deferred()
+
+
 func _fit_text() -> void:
+    if not is_inside_tree():
+        return
     var font := _dialogue.get_theme_font("normal_font")
     var line_height := font.get_height(_dialogue.get_theme_font_size("normal_font_size"))
+    var display := get_node_or_null("/root/DisplayLayout")
+    var enlarged: bool = display != null and display.percent > 125
+    _loot_overlay.anchor_top = 0.40 if enlarged else 0.52
+    _loot_log.custom_minimum_size.y = ceilf((1 if enlarged else 2) * line_height) + 4
     if _service_log.visible:
         _dialogue.custom_minimum_size.y = ceilf(2 * line_height) + 4
         _fit_service_stock.call_deferred()
@@ -103,29 +130,10 @@ func _fit_loot_description() -> void:
 
 
 func _fit_service_stock() -> void:
-    if not _service_log.visible:
+    if not is_inside_tree() or not _service_log.visible:
         return
     var display := get_node_or_null("/root/DisplayLayout")
     var enlarged: bool = display != null and display.percent > 125
-    if _loot.visible:
-        var top := _loot.get_root()
-        var count := top.get_child_count() if top else 0
-        if count:
-            var last := top.get_child(mini(count, 1 if enlarged else LOOT_ROWS) - 1)
-            var first := _loot.get_item_area_rect(top.get_first_child(), 0)
-            var last_rect := _loot.get_item_area_rect(last, 0)
-            var font := _loot.get_theme_font("title_button_font")
-            var title := font.get_height(_loot.get_theme_font_size("title_button_font_size"))
-            title += _loot.get_theme_stylebox("title_button_normal").get_minimum_size().y
-            var frame := _loot.get_theme_stylebox("panel").get_minimum_size().y
-            var wanted := ceilf(last_rect.end.y - first.position.y + title + frame)
-            # At large text sizes even one wrapped row can grow much taller
-            # than its pane. Scroll it and keep the actions in reach.
-            var limit := get_viewport_rect().size.y * (0.145 if enlarged else 0.20)
-            _loot.custom_minimum_size.y = minf(wanted, limit)
-        else:
-            _loot.custom_minimum_size.y = 88
-        return
     var rows := 3 if enlarged else SHOP_ROWS
     # Every stock row contains a single line of text. Reserve the row height
     # even when the current filter leaves some or all of the slots empty.
@@ -177,6 +185,8 @@ func _fit_height() -> void:
 
 func show_passage(passage: String, new_entry := false) -> void:
     _dialogue.call("show_passage", passage, new_entry)
+    if _looting:
+        _loot_log.call("show_passage", passage, new_entry)
     if _choosing:
         _prompt.text = passage
 

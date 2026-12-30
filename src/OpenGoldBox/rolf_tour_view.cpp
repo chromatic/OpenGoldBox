@@ -770,9 +770,7 @@ void RolfTourView::prepare_view()
 
 bool RolfTourView::shop_layout() const
 {
-    // A treasure lists its items as a shop does.
-    return session_ && (session_->snapshot().phase == TourPhase::shopping ||
-                        session_->snapshot().phase == TourPhase::treasure);
+    return session_ && session_->snapshot().phase == TourPhase::shopping;
 }
 
 void RolfTourView::layout()
@@ -3996,7 +3994,7 @@ void RolfTourView::refresh()
     if (treasure && campaign_ && campaign_->selected())
     {
         const auto &taker = campaign_->member(campaign_->selected());
-        required_node<Label>(*this, "%Speaker")
+        required_node<Label>(*this, "%LootSpeaker")
             .set_text(i18n::format(
                 N_("Treasure / {name} takes: carrying {carried}/{capacity} lb"),
                 {{"name", String::utf8(taker.character.sheet().name.c_str())},
@@ -4051,7 +4049,7 @@ void RolfTourView::refresh()
                                      : i18n::text("Following the guide"));
     auto &movement_note = required_node<Label>(*this, "%Movement");
     movement_note.set_text(note_seconds_ > 0 ? note_ : i18n::text(N_("Movement paused")));
-    movement_note.set_visible(note_seconds_ > 0 || !completed);
+    movement_note.set_visible(note_seconds_ > 0 || (!completed && !treasure));
     for (const char *name :
          {"%Left", "%Forward", "%Right", "%TurnAround", "%Camp", "%Cast", "%Search"})
     {
@@ -4067,7 +4065,7 @@ void RolfTourView::refresh()
     for (const char *name : {"%QuickLoad", "%QuickSave"})
     {
         required_node<Button>(*this, name)
-            .set_visible(embedded_party_ && completed && !on_solar_map());
+            .set_visible(embedded_party_ && (completed || treasure) && !on_solar_map());
     }
     required_node<Button>(*this, "%QuestItems").set_visible(dax() && dax()->can_view_quest_items());
     // Pressed while Search mode is on, whether the button or S turned it on.
@@ -4267,10 +4265,11 @@ void RolfTourView::refresh()
     auto &dialogue_box = required_node<Node>(*this, "%DialogueBounds");
     dialogue_box.call("show_mode",
                       in_shop                                ? "shopping"
+                      : treasure                             ? "treasure"
                       : multiple && !fight_waits_on_picture_ ? "multiple"
                       : answer                               ? "answer"
                                                              : "normal",
-                      in_shop || treasure,
+                      in_shop,
                       treasure && !combat_loot ? rest_notice(resource + "/dialogue", s.dialogue)
                                                : String());
     if (treasure)

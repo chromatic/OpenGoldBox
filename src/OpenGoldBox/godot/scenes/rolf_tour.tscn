@@ -689,12 +689,6 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"LabelGoldText19"
 
-[node name="LootDescription" type="RichTextLabel" parent="Layout/Page/Body/Main/DialogueBounds/DialogueRows/Heading"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_type_variation = &"RichTextLabelDialogueText18"
-
 [node name="Dialogue" type="RichTextLabel" parent="Layout/Page/Body/Main/DialogueBounds/DialogueRows/Heading"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -733,17 +727,6 @@ size_flags_horizontal = 3
 theme_type_variation = &"ItemListText17"
 script = ExtResource("tour_choices")
 column_titles = NodePath("%ChoiceColumnTitles")
-
-[node name="LootItems" type="Tree" parent="Layout/Page/Body/Main/DialogueBounds/DialogueRows/DialogueBottom"]
-unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(0, 88)
-layout_mode = 2
-size_flags_vertical = 3
-theme_type_variation = &"LootItemTree"
-columns = 6
-hide_root = true
-script = ExtResource("14_loot_items")
 
 [node name="Actions" type="HFlowContainer" parent="Layout/Page/Body/Main/DialogueBounds/DialogueRows/DialogueBottom"]
 layout_mode = 2
@@ -876,6 +859,56 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"RichTextLabelDialogueText18"
 scroll_active = true
+
+[node name="LootOverlay" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+anchor_left = 0.36
+anchor_top = 0.52
+anchor_right = 0.98
+anchor_bottom = 0.98
+theme_type_variation = &"DialogSurface"
+
+[node name="LootMargin" type="MarginContainer" parent="LootOverlay"]
+layout_mode = 2
+theme_type_variation = &"MarginTourDialogue"
+
+[node name="LootContents" type="VBoxContainer" parent="LootOverlay/LootMargin"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"VBoxContainerGap8"
+
+[node name="LootSpeaker" type="Label" parent="LootOverlay/LootMargin/LootContents"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+theme_type_variation = &"LabelGoldText19"
+
+[node name="LootDescription" type="RichTextLabel" parent="LootOverlay/LootMargin/LootContents"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+scroll_active = true
+theme_type_variation = &"RichTextLabelDialogueText18"
+
+[node name="LootItems" type="Tree" parent="LootOverlay/LootMargin/LootContents"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"LootItemTree"
+columns = 6
+hide_root = true
+script = ExtResource("14_loot_items")
+
+[node name="LootLog" type="RichTextLabel" parent="LootOverlay/LootMargin/LootContents"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"RichTextLabelDialogueText18"
+scroll_active = true
+scroll_following = true
+script = ExtResource("13_history")
 
 [node name="InventoryPanel" parent="." groups=["button_shortcut_context"] instance=ExtResource("8_inventory_panel")]
 visible = false

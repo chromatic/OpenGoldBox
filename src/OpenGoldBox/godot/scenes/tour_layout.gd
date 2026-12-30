@@ -1,7 +1,7 @@
 extends MarginContainer
 
 # The exploration screen's layout. Its containers place every control; this
-# script grows the dialogue box in a shop or at a treasure pile, for the list
+# script grows the dialogue box in a shop for the list
 # of goods, and lays out the party's cards, the same everywhere: two to a row
 # when the list is wide enough, in four rows sized to fit the list's height,
 # room for six characters and two NPCs.

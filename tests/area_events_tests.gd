@@ -104,7 +104,7 @@ func shopping() -> bool:
 	return town().get_node("%LeaveShop").is_visible_in_tree() and not at_treasure()
 
 func at_treasure() -> bool:
-	return town().get_node("%LeaveShop").is_visible_in_tree() and town().get_node("%Speaker").text.begins_with("Treasure")
+	return town().get_node("%LootOverlay").is_visible_in_tree()
 
 # A treasure lists what the fight or the script left: the selected member takes
 # the first item and the second member the next, each with Enter, and both must

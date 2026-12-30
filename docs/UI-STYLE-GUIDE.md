@@ -167,7 +167,9 @@ Use proximity to show ownership, alignment to support comparison and space to se
 | List with details | Keep the selection visible in the list. Put its description, applicable commands and result together. At narrow widths place detail below and retain the selected row in view. | A modal for every inspection forces repeated closing and loss of position. |
 | Creation wizard | Give the current choice the main area. Keep progress subordinate and Back/Next together. Explain any loss before a reset. | **Start over** looks like ordinary navigation, or the entire step list pushes the current choice out of view. |
 | Command bar | Group commands by target and frequency. Keep related controls together when wrapping. Separate irreversible actions from repeated ones. | Changing a selection moves a destructive command under the pointer. |
-| Dialog | Reserve interruption for a decision that must be resolved before returning. Show the object, consequence, explicit action and safe exit. Fit the body to the content and keep actions reachable. | A fixed shell leaves blank space under the buttons while the body scrolls after a few lines. |
+| Dialog | Reserve interruption for a decision that must be resolved before returning. Show the object, consequence, explicit action and safe exit. Place the dialog over the current screen and keep its actions reachable. | Opening a dialog moves or resizes the screen behind it. |
+
+**Keep modal layouts stable.** Draw the modal over the existing screen. Keep the underlying panes and controls in their original positions and sizes while it is open. Set the modal bounds from the window and display settings. Keep those bounds fixed as the contents change, and scroll lists within them. In Loot, a short pile and a long pile use the same dialog and item-list space.
 
 **Space has a job.** A gap can separate groups, hold a wider translated label or keep a button steady as data changes. A panel should enclose its contents. If an edge crosses a line of text or a vast unused region sits beside clipped values, inspect the parent bounds and column allocation before changing the font.
 

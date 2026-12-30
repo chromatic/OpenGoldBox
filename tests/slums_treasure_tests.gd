@@ -87,7 +87,6 @@ func check_layout(grid: Tree, take: Button) -> void:
         "The two-item pile uses the shared item and value grid")
     var viewport := root.get_visible_rect()
     require(viewport.encloses(take.get_global_rect()), "Take stays in reach")
-    require(grid.size.y <= viewport.size.y * 0.22, "The small pile leaves room for dialogue")
     require(not town().get_node("%TakeAll").is_visible_in_tree(),
         "The room keeps its single-item pickup controls")
 
@@ -96,6 +95,20 @@ func check_layout_after_pickup() -> void:
     var description: RichTextLabel = town().get_node("%LootDescription")
     require(description.is_visible_in_tree() and description.text.to_lower().contains("treasure room"),
         "Pickup feedback leaves the room description readable")
+
+
+func exploration_rects() -> Dictionary:
+    var rects := {}
+    for node_name in ["SceneBounds", "MapBounds", "PartyList", "DialogueBounds"]:
+        rects[node_name] = town().get_node("%" + node_name).get_global_rect()
+    return rects
+
+
+func require_same_layout(expected: Dictionary) -> void:
+    var actual := exploration_rects()
+    for node_name in expected:
+        require(actual[node_name].is_equal_approx(expected[node_name]),
+                "%s keeps its position and size: %s → %s" % [node_name, expected[node_name], actual[node_name]])
 
 
 func inventory_count(slot: int, name: String) -> int:
@@ -122,7 +135,17 @@ func run_checks() -> void:
     await press("Party")
     await load_fixture_slot(SAVE_NAME)
     await press("PartyPanel/ActionRow2/Explore")
+    var display := root.get_node("DisplayLayout")
+    var baseline := {}
+    for percent in [100, 200]:
+        require(display.set_text_size(percent), "Set the exploration text size")
+        await settle(12)
+        baseline[percent] = exploration_rects()
     await enter_room()
+    await settle(12)
+    require_same_layout(baseline[200])
+    var overlay: Control = town().get_node("%LootOverlay")
+    require(overlay.is_visible_in_tree(), "Entering the room opens the Loot overlay")
 
     var grid: Tree = town().get_node("%LootItems")
     var take: Button = town().get_node("%Continue")
@@ -130,11 +153,13 @@ func run_checks() -> void:
         "Exploration treasure uses the same grid as post-combat loot")
     require(count(grid) == 2, "The original cache contains a short bow and arrows")
     require(take.tooltip_text.contains("Enter"), "Take advertises Enter")
-    var display := root.get_node("DisplayLayout")
     for percent in [100, 200]:
         require(display.set_text_size(percent), "Set the loot text size")
         await settle(12)
         check_layout(grid, take)
+        require_same_layout(baseline[percent])
+    var overlay_rect := overlay.get_global_rect()
+    var grid_rect := grid.get_global_rect()
     grid.call("select_row", 0)
     grid.grab_focus()
     var first: int = grid.call("selected_index")
@@ -159,8 +184,13 @@ func run_checks() -> void:
     await settle()
     require(count(grid) == 0 and passage().contains("Arden takes"), "Enter gives Arden the arrows")
     check_layout_after_pickup()
+    require(overlay.get_global_rect().is_equal_approx(overlay_rect) and
+            grid.get_global_rect().is_equal_approx(grid_rect),
+            "The Loot overlay and item list keep their sizes as the pile becomes empty")
     await press("CampaignTown/%LeaveShop")
-    require(not town().get_node("%Forward").disabled, "Leaving resumes the room's script and exploration")
+    require(not overlay.visible and not town().get_node("%Forward").disabled,
+            "Leaving dismisses Loot and resumes exploration")
+    require_same_layout(baseline[200])
     require(await inventory_count(0, "short") == 1, "Arden received one bow")
     require(await inventory_count(0, "arrow") == 1, "Arden received the arrows")
     require(await inventory_count(1, "short") == 0 and await inventory_count(2, "short") == 0,
