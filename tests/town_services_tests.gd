@@ -1063,6 +1063,51 @@ func check_party_summary(count: int) -> void:
 		bug("the party summary does not identify the item's owner and the party's gold", str(lines))
 
 
+func check_identify() -> void:
+	if not await enter(shopping):
+		bug("the Identify fixture cannot enter the shop", dialogue())
+		return
+	EXPLORATION_INPUT.tap(root, KEY_1)
+	EXPLORATION_INPUT.tap(root, KEY_I)
+	await settle()
+	var panel: Control = town().get_node("InventoryPanel")
+	if not panel.visible:
+		bug("the shop inventory does not open for Identify", "")
+		return
+	var items: ItemList = panel.get_node("%Items")
+	var identify: Button = panel.get_node("%Identify")
+	var ordinary := -1
+	var magical := -1
+	for index in items.item_count:
+		var name: String = items.get_item_metadata(index).name.to_lower()
+		if name == "long sword": ordinary = index
+		if name.contains("unidentified magic"): magical = index
+	if ordinary < 0 or magical < 0:
+		bug("Identify needs an ordinary and an unidentified magical item", str(items.get("_rows")))
+		return
+	var gold := party_gold()
+	for index in [ordinary, magical, ordinary]:
+		items.select(index)
+		items.item_selected.emit(index)
+		await settle()
+		if identify.disabled != (index == ordinary):
+			bug("ID is enabled exactly for the magical item", items.get_item_text(index))
+	EXPLORATION_INPUT.tap(root, KEY_I)
+	await settle()
+	if party_gold() != gold:
+		bug("the ID shortcut charged for ordinary gear", "%d -> %d" % [gold, party_gold()])
+		gold = party_gold()
+	items.select(magical)
+	items.item_selected.emit(magical)
+	await settle()
+	if not await press("CampaignTown/InventoryPanel/%Identify"):
+		bug("ID cannot identify the magical item", identify.text)
+		return
+	if party_gold() != gold - 200 or not inventory_status().contains("Long Sword +1"):
+		bug("ID must reveal the enchantment for 200 gp", inventory_status())
+	await press("CampaignTown/InventoryPanel/%Close")
+
+
 # Sell immediately applies the price displayed in the inventory. Undo returns
 # the last item to its seller and takes back precisely those coins.
 func check_sell_and_drop() -> void:
@@ -1707,6 +1752,9 @@ func run() -> void:
 			continue
 		if kind == "inn" and party == "memorize":
 			await check_inn_memorization()
+			continue
+		if kind == "shop" and party == "identify":
+			await check_identify()
 			continue
 		check_health_bars()
 		if file == files[0]:

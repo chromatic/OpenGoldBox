@@ -514,21 +514,19 @@ void RolfTourView::check_town()
             throw std::runtime_error("Inventory Unequip did not remove shield AC");
         }
         required_node<Button>(*this, "InventoryPanel/%Equip").emit_signal("pressed");
-        // The shop's ID takes any item for 200 gp; a plain shield hides nothing.
+        // Ordinary gear stays selectable, but paid Identify is disabled.
         auto purse = campaign_->state().wealth;
         coins(purse, Coin::gold) = 250;
         campaign_->set_wealth(purse);
         auto &identify = required_node<Button>(*this, "InventoryPanel/%Identify");
-        if (!identify.is_visible() || identify.is_disabled())
+        if (!identify.is_visible() || !identify.is_disabled())
         {
-            throw std::runtime_error("The shop must offer ID in the inventory");
+            throw std::runtime_error("Paid Identify must be disabled on an ordinary shield");
         }
         identify.emit_signal("pressed");
-        if (gold() != 50 || !required_node<Label>(*this, "InventoryPanel/%Status")
-                                 .get_text()
-                                 .contains("nothing new"))
+        if (gold() != 250)
         {
-            throw std::runtime_error("ID must charge 200 gp and report what it learned");
+            throw std::runtime_error("Identifying an ordinary shield must leave the purse intact");
         }
         auto retained = campaign_->checkpoint();
         auto changed = retained;

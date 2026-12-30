@@ -10902,6 +10902,26 @@ void write_town_service_fixtures(const std::filesystem::path &directory,
         {
             opengold::test::TourAccess::set_variable(town, attacked_the_watch, 1);
         }
+        if (who == "identify")
+        {
+            const auto id = party->state().slots.front();
+            por::Equipment sword;
+            sword.stored.type = 36;
+            sword.stored.weight = 60;
+            sword.stored.value = 15;
+            sword.stored.write_item_fields();
+            party->take_item(id, sword);
+
+            sword.stored.value = 2000;
+            sword.stored.name_components = {0, 162, 36};
+            sword.stored.magic_bonus = 1;
+            sword.stored.hidden_name_words = 2;
+            sword.stored.write_item_fields();
+            sword.bonuses.weapon_to_hit = 1;
+            sword.decoded_name = "Long Sword +1";
+            sword.unidentified_name = "Long Sword";
+            party->take_item(id, sword);
+        }
         const auto name = kind + "-" + std::to_string(x) + "-" + std::to_string(y) +
                           (who.empty() ? std::string{} : "-" + who) + ".ogs";
         write_campaign_file(folder / name, encode_campaign(*party, &town, assets));
@@ -11047,6 +11067,7 @@ void write_town_service_fixtures(const std::filesystem::path &directory,
     }
     // Too poor for the general store's oil or the temple's cheapest Cure.
     write(15, 8, "shop", "poor", gold(0), "");
+    write(9, 13, "shop", "identify", gold(500), "");
     write(11, 3, "temple", "poor", gold(50), "sick");
     write(4, 12, "inn", "poor", gold(9), "wounded");
     // Platinum pays any price, with change (no gold at all).

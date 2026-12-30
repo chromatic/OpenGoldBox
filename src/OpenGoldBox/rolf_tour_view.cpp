@@ -1732,12 +1732,11 @@ void RolfTourView::refresh_inventory()
             required_node<Button>(*this, path).set_disabled(true);
         }
     }
-    // As in the original, only a shop identifies items, and it takes any item.
     auto &identify = required_node<Button>(*this, "InventoryPanel/%Identify");
     identify.set_text(i18n::format(
         "ID ({fee})", {{"fee", shop_amount(*campaign_, campaign_->identification_fee())}}));
-    identify.set_visible(session_ && session_->snapshot().phase == TourPhase::shopping);
-    identify.set_disabled(!items->get_item_count());
+    identify.set_visible(shopping);
+    identify.set_disabled(true);
     // Any shop buys any item but a cursed one, and any item but a cursed one
     // can be dropped (SELL-1).
     auto &sell = required_node<Button>(*this, "InventoryPanel/%Sell");
@@ -1823,6 +1822,8 @@ void RolfTourView::inventory_selected(std::int64_t index)
     }
     drop_warned_.reset();
     const auto &item = items[index];
+    required_node<Button>(*this, "InventoryPanel/%Identify")
+        .set_disabled(!campaign_->magical(m.id, item.id));
     trade_warned_.reset();
     if (required_node<Control>(*this, "InventoryPanel/%OriginalActions").is_visible())
     {
@@ -2090,14 +2091,23 @@ void RolfTourView::equip_item(bool equip, bool swap)
 
 void RolfTourView::identify_item()
 {
+    if (!shop_layout())
+    {
+        return;
+    }
     try
     {
         const auto picked = picked_inventory_item();
         const auto id = inventory_holder();
         const auto item = picked.item.id;
+        if (!campaign_->magical(id, item))
+        {
+            return;
+        }
         const bool revealed = campaign_->identify_at_shop(id, item);
         refresh_inventory();
         required_node<ItemList>(*this, "InventoryPanel/%Items").select(picked.row);
+        inventory_selected(picked.row);
         refresh();
         const auto name = campaign_->member(id).character.inventory().find(item)->get().name;
         set_inventory_status(i18n::format(revealed
