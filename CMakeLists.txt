@@ -428,7 +428,21 @@ if(OPENGOLD_BUILD_TESTS)
     target_link_libraries(opengold_original_modify_tests PRIVATE opengold_rules_original
         opengold_rules_srd5 opengold_core)
     add_test(NAME opengold_original_modify_tests COMMAND opengold_original_modify_tests)
-    add_executable(opengold_original_combat_tests tests/original_combat_tests.cpp)
+    add_executable(opengold_original_combat_tests
+        tests/original_combat_tests.cpp
+        tests/original_combat_test_support.cpp
+        tests/original_combat_computer_tests.cpp
+        tests/original_combat_curse_tests.cpp
+        tests/original_combat_darkness_tests.cpp
+        tests/original_combat_gear_tests.cpp
+        tests/original_combat_kit_tests.cpp
+        tests/original_combat_later_spells_tests.cpp
+        tests/original_combat_leadership_tests.cpp
+        tests/original_combat_missiles_tests.cpp
+        tests/original_combat_secret_tests.cpp
+        tests/original_combat_spells_tests.cpp
+        tests/original_combat_touches_tests.cpp
+        tests/original_combat_turns_tests.cpp)
     target_link_libraries(opengold_original_combat_tests PRIVATE opengold_rules_original opengold_core)
     target_compile_definitions(opengold_original_combat_tests PRIVATE OPENGOLD_BINARY_DIR="${PROJECT_BINARY_DIR}")
     if(MSVC)
