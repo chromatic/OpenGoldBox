@@ -5,9 +5,10 @@ request, with a one-line summary pushed to a phone (docs/NIGHTLY-REVIEW.md).
 
 Usage: tools/nightly_review/nightly_review.py [--pr N] [--dry-run] [--force]
 
-A pull request is reviewed once per head commit: a review already posted for
-its current commit is not repeated unless --force is given. --dry-run prints
-the comment and the notification instead of posting them.
+A timer runs it every hour. A pull request is reviewed once per head commit: a
+review already posted for its current commit is not repeated unless --force is
+given, and one that failed is tried again a day later. --dry-run prints the
+comment and the notification instead of posting them.
 """
 import argparse
 import errno
@@ -20,6 +21,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.request
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -49,6 +51,9 @@ CONTAINER_JOBS = 12
 CONTAINER_MEMORY = "20g"
 BUILD_TIMEOUT_SECONDS = 4 * 60 * 60
 CLAUDE_TIMEOUT_SECONDS = 30 * 60
+# The timer runs hourly: without a wait, a pull request that cannot be reviewed
+# would be built again, and reported to the phone, every hour.
+FAILED_REVIEW_RETRY_SECONDS = 24 * 60 * 60
 # Enough for any ordinary pull request; a larger diff is reviewed in part.
 DIFF_LIMIT_CHARACTERS = 300_000
 COMMENT_LIMIT_CHARACTERS = 60_000
@@ -119,6 +124,22 @@ def already_reviewed(pr, sha, reviewer):
                for page in comments for comment in page)
 
 
+def failure_record(pr, sha):
+    return STATE / "failures" / f"pr-{pr.number}-{sha}"
+
+
+def record_failure(pr, sha):
+    record = failure_record(pr, sha)
+    record.parent.mkdir(parents=True, exist_ok=True)
+    record.touch()
+
+
+def failed_recently(pr, sha):
+    record = failure_record(pr, sha)
+    return (record.exists() and
+            time.time() - record.stat().st_mtime < FAILED_REVIEW_RETRY_SECONDS)
+
+
 def changed_files(pr, sha):
     return git("diff", "--name-only", f"origin/{pr.base}...{sha}").splitlines()
 
@@ -165,7 +186,7 @@ def claude_path():
 
 SECURITY_INSTRUCTIONS = """\
 You are the security reviewer for OpenGoldBox, a C++ and Godot game. The diff
-below is a pull request, possibly from a stranger. Tonight it will be built and
+below is a pull request, possibly from a stranger. Next it will be built and
 its tests run in a container with no network, but you decide first whether it
 is safe to build, and your review is posted publicly on the pull request.
 
@@ -333,7 +354,7 @@ def log_tail(text, count=40):
 
 
 def comment_body(sha, security, safe, build, review):
-    parts = [f"## Nightly review of {sha[:12]}",
+    parts = [f"## Automated review of {sha[:12]}",
              "_Automated: a security review, a build and test run with GCC 14 in a "
              "network-less container, and a code review by Claude._",
              "### Security review", security]
@@ -359,10 +380,20 @@ def post_comment(pr, body):
 
 
 def review(pr, reviewer, force, dry_run):
-    """Reviews one pull request; returns its line for the night's summary, or None."""
+    """Reviews one pull request if it needs it; returns its line for the run's summary, or None."""
     sha = fetch(pr)
-    if not force and already_reviewed(pr, sha, reviewer):
+    if not force and (failed_recently(pr, sha) or already_reviewed(pr, sha, reviewer)):
         return None
+    try:
+        return review_commit(pr, sha, dry_run)
+    except Exception:
+        if not dry_run:
+            record_failure(pr, sha)
+        raise
+
+
+def review_commit(pr, sha, dry_run):
+    """Reviews one commit and posts the comment; returns its line for the run's summary."""
     files = changed_files(pr, sha)
     diff = diff_text(pr, sha)
     safe, security = security_review(diff)
@@ -378,7 +409,7 @@ def review(pr, reviewer, force, dry_run):
 
 
 def review_or_report(pr, reviewer, force, dry_run):
-    """Reviews one pull request; its failure is its summary line, not the night's end."""
+    """Reviews one pull request; its failure is its summary line, not the run's end."""
     try:
         return review(pr, reviewer, force, dry_run)
     except Exception as error:  # Any failure: the other pull requests still get reviewed.
@@ -436,10 +467,10 @@ def main():
     options = parser.parse_args()
 
     STATE.mkdir(parents=True, exist_ok=True)
-    # One run at a time: a long night must not overlap the next.
+    # One run at a time: a long run must not overlap the next.
     with review_lock(STATE / "lock") as acquired:
         if not acquired:
-            print("Another nightly review is running.", file=sys.stderr)
+            print("Another review is running.", file=sys.stderr)
             return 1
         try:
             reviewer = gh("api", "user", "--jq", ".login").strip()
@@ -448,10 +479,10 @@ def main():
                      if (line := review_or_report(pr, reviewer, options.force,
                                                   options.dry_run))]
         except Exception as error:
-            notify("OpenGoldBox nightly review failed", str(error)[:200], options.dry_run)
+            notify("OpenGoldBox pull request review failed", str(error)[:200], options.dry_run)
             raise
     if lines:
-        notify("OpenGoldBox nightly review", "; ".join(lines), options.dry_run)
+        notify("OpenGoldBox pull request review", "; ".join(lines), options.dry_run)
     else:
         print("No pull request needed a review.")
     return 0

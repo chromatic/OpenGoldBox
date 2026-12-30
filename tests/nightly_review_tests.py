@@ -1,6 +1,7 @@
 """Exercise tools/nightly_review/nightly_review.py's decisions without GitHub, Claude or Podman."""
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -112,6 +113,57 @@ class OnePullRequestFailing(unittest.TestCase):
                 mock.patch("sys.stderr"):
             line = nightly_review.review_or_report(PULL, "reviewer", False, True)
         self.assertEqual(line, "#7 review failed (RuntimeError)")
+
+
+class WhichCommitsAreReviewed(unittest.TestCase):
+    def setUp(self):
+        state = tempfile.TemporaryDirectory()
+        self.addCleanup(state.cleanup)
+        self.review_commit = mock.Mock(return_value="#7 passed")
+        for name, value in (("STATE", Path(state.name)),
+                            ("review_commit", self.review_commit)):
+            patch = mock.patch.object(nightly_review, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def run_review(self, head=SHA, reviewed=None, force=False, dry_run=False):
+        comments = [("reviewer", nightly_review.MARKER.format(sha=reviewed))] if reviewed else []
+        with mock.patch.object(nightly_review, "fetch", return_value=head), \
+                mock.patch.object(nightly_review, "gh", return_value=comments_page(*comments)):
+            return nightly_review.review(PULL, "reviewer", force, dry_run)
+
+    def fail_review(self, **options):
+        self.review_commit.side_effect = RuntimeError("tag")
+        with self.assertRaisesRegex(RuntimeError, "tag"):
+            self.run_review(**options)
+        self.review_commit.side_effect = None
+        self.review_commit.reset_mock()
+
+    def test_a_new_pull_request_and_new_commits_are_reviewed(self):
+        self.assertEqual(self.run_review(), "#7 passed")
+        self.assertEqual(self.run_review(reviewed="c" * 40), "#7 passed")
+
+    def test_an_unchanged_pull_request_is_left_alone(self):
+        self.assertIsNone(self.run_review(reviewed=SHA))
+        self.review_commit.assert_not_called()
+
+    def test_a_failed_review_waits_a_day(self):
+        self.fail_review()
+        self.assertIsNone(self.run_review())
+        self.review_commit.assert_not_called()
+
+        a_day_ago = nightly_review.time.time() - nightly_review.FAILED_REVIEW_RETRY_SECONDS - 1
+        os.utime(nightly_review.failure_record(PULL, SHA), (a_day_ago, a_day_ago))
+        self.assertEqual(self.run_review(), "#7 passed")
+
+    def test_a_failed_review_does_not_hold_back_a_new_commit_or_force(self):
+        self.fail_review()
+        self.assertEqual(self.run_review(head="d" * 40), "#7 passed")
+        self.assertEqual(self.run_review(force=True), "#7 passed")
+
+    def test_a_failed_dry_run_leaves_no_record(self):
+        self.fail_review(dry_run=True)
+        self.assertEqual(self.run_review(), "#7 passed")
 
 
 class Suite(unittest.TestCase):
