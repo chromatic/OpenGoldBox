@@ -1081,12 +1081,18 @@ downloaded from Godot's releases:
   and newer. Its tests run as an ordinary user, since root reads even the locked
   folders the game finder must pass over.
 
-Each then runs every test. The original game files are never on GitHub, so the
-checks that need them skip themselves; everything else must pass. The packages
-and the symbols archives are kept with the run, under **Artifacts**.
+On a tag or a run by hand, each then runs every test. The original game files
+are never on GitHub, so the checks that need them skip themselves; everything
+else must pass. The packages and the symbols archives are kept with the run,
+under **Artifacts**.
 
-It runs in two cases:
+It runs in three cases:
 
+- **A push to `main`** that touches the code, data, art, tests, tools or build
+  files. Only the Windows job runs: it builds and packages the game and compiles
+  its tests, but does not run them or keep the package. It reports every file
+  Visual Studio's compiler rejects, so check it after pushing from macOS or
+  Linux. Pushes take turns, and only the newest waiting one is built.
 - **A version tag.** Pushing `v<version>` (the version in `CMakeLists.txt`'s
   `project()`) builds the tag and attaches the three packages to its release.
   If the tag has no release yet, the workflow creates one as a draft. A package
@@ -1097,7 +1103,7 @@ It runs in two cases:
   or from a terminal: `gh workflow run build.yml --ref main`. A run started by
   hand attaches nothing to a release.
 
-A run takes about 25 to 35 minutes: Linux finishes first, then Windows, then
+A full run takes about 25 to 35 minutes: Linux finishes first, then Windows, then
 macOS, whose universal app is compiled twice. Watch it under **Actions** on
 GitHub, or with `gh run watch`.
 

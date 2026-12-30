@@ -1,13 +1,32 @@
 # Builds the packages for players on Windows, macOS and Linux and runs every
 # test that does not need the original game files (those skip themselves).
 # A version tag v<version> also attaches the packages to that tag's GitHub
-# release, as a draft when there is none yet. See docs/PROJECT-REFERENCE.md, "GitHub Actions".
+# release, as a draft when there is none yet. A push to main only builds the game and
+# its tests on Windows, whose compiler rejects code the others accept.
+# See docs/PROJECT-REFERENCE.md, "GitHub Actions".
 name: Build
 
 on:
   push:
     tags: ['v*']
+    branches: [main]
+    # GitHub ignores these for a tag.
+    paths:
+      - .github/workflows/build.yml
+      - .github/godot-sha512.txt
+      - CMakeLists.txt
+      - art/**
+      - cmake/**
+      - data/**
+      - src/**
+      - tests/**
+      - tools/**
   workflow_dispatch:
+
+# Pushes to main take turns, and only the newest waiting one runs, so a busy day
+# neither piles up builds nor cancels each one before it finishes.
+concurrency:
+  group: build-${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'main' || github.run_id }}
 
 permissions:
   contents: read
@@ -50,9 +69,10 @@ jobs:
           cmake -S . -B build/game -G Ninja -Werror=dev -Werror=deprecated -DCMAKE_BUILD_TYPE=RelWithDebInfo -DOPENGOLD_BUILD_GAME=ON
           cmake --build build/game --parallel 4 -- -k 0
       - name: Test
+        if: github.ref != 'refs/heads/main' || github.event_name != 'push'
         run: ctest --test-dir build/game -j 4 --output-on-failure
       - uses: actions/upload-artifact@v7
-        if: success() || failure()
+        if: (success() || failure()) && (github.ref != 'refs/heads/main' || github.event_name != 'push')
         with:
           name: windows
           if-no-files-found: error
@@ -61,6 +81,7 @@ jobs:
             build/game/OpenGoldBox-*-windows-symbols.zip
 
   macos:
+    if: github.ref != 'refs/heads/main' || github.event_name != 'push'
     runs-on: macos-15
     timeout-minutes: 300
     steps:
@@ -91,6 +112,7 @@ jobs:
             build/macos-universal/OpenGoldBox-*-macos-symbols.zip
 
   linux:
+    if: github.ref != 'refs/heads/main' || github.event_name != 'push'
     # AlmaLinux 8's glibc 2.28, as tools/linux_release_build.sh builds it, so
     # the package runs on any x86_64 distribution from 2019 on.
     runs-on: ubuntu-24.04
