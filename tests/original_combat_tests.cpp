@@ -14228,6 +14228,28 @@ void write_view_fixture()
     move_fixture << moving.session->save();
     check(bool(move_fixture), "The view's mid-move fixture is written");
 
+    for (const bool walker_first : {true, false})
+    {
+        auto wounded = creature(30);
+        wounded.hit_points = 0;
+        std::vector<Placed> formation{{"Walker", rules::Side::party, {2, 2}, creature(30)},
+                                      {"Downed ally", rules::Side::party, {3, 2}, wounded}};
+        if (!walker_first)
+        {
+            std::reverse(formation.begin(), formation.end());
+        }
+        formation.push_back({"Sentry", rules::Side::opposition, {7, 7}, creature(30)});
+        auto overlap = arrange(formation, 7);
+        until_turn_of(*overlap.session, "Walker");
+        check(!view_of(overlap.session->snapshot(), "Downed ally").conscious &&
+                  offered(*overlap.session, "move", {}, rules::Cell{3, 2}).has_value(),
+              "The conscious ally can move onto the downed ally's square");
+        std::ofstream fixture(folder / (walker_first ? "downed_high.save" : "downed_low.save"),
+                              std::ios::binary);
+        fixture << overlap.session->save();
+        check(bool(fixture), "Write the shared-square fixture");
+    }
+
     for (const bool lethal : {false, true})
     {
         auto striker = creature(30);
