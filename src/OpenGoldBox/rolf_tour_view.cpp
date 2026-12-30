@@ -3933,7 +3933,11 @@ int RolfTourView::shown_sprite_frame() const
                    ? 0
                    : session_->snapshot().sprite_frame;
     }
-    return approach_seconds_ < distant_hold ? 2 : approach_seconds_ < 2 * distant_hold ? 1 : 0;
+    const int timed_frame = approach_seconds_ < distant_hold       ? 2
+                            : approach_seconds_ < 2 * distant_hold ? 1
+                                                                   : 0;
+    // Keep the full approach time by holding the first frame the map has room for.
+    return std::min(timed_frame, static_cast<int>(session_->snapshot().approach_depth));
 }
 
 bool RolfTourView::approach_in_progress() const

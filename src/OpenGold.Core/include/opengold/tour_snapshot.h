@@ -148,6 +148,7 @@ struct TourSnapshot
     // animates its sprites independently of the script distance. Like the
     // transient sprites, this is not saved.
     unsigned approach{};
+    unsigned approach_depth{}; // Clear squares ahead when the approach starts, up to two.
     bool tour_finished{};
     // The party has just won the game: its closing words are shown until the
     // player goes on (the view plays the game's ending film first, if any).

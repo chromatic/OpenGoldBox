@@ -1227,6 +1227,12 @@ bool EncounterHost::choose_encounter(TourHost &tour, std::size_t choice)
     return true;
 }
 
+void EncounterHost::begin_approach(TourHost &tour)
+{
+    tour.screen().approach = ++approaches_;
+    tour.screen().approach_depth = tour.overland() ? 2U : tour.room_ahead();
+}
+
 void EncounterHost::setup_monster(TourHost &tour, const EclRequest &request)
 {
     // Operand n as a number.
@@ -1355,7 +1361,11 @@ void EncounterHost::setup_monster(TourHost &tour, const EclRequest &request)
     const bool slums_surprise = tour.game() == GoldBoxGame::pool_of_radiance &&
                                 tour.current_script() == 20 &&
                                 request.instruction->address == slums_surprise_setup;
-    tour.screen().approach = slums_surprise ? ++approaches_ : previous_approach;
+    tour.screen().approach = previous_approach;
+    if (slums_surprise)
+    {
+        begin_approach(tour);
+    }
     tour.screen().sprite_id = arg(0);
     monster_picture_id_ = arg(2);
     tour.shown_picture().reset();
@@ -1460,7 +1470,7 @@ void EncounterHost::open_menu(TourHost &tour, const EclRequest &request)
     }
     encounter_menu_ = request;
     encounter_distance_ = std::min<unsigned>(arg(1), tour.room_ahead());
-    tour.screen().approach = ++approaches_;
+    begin_approach(tour);
     show_encounter_menu(tour);
 }
 
@@ -1829,7 +1839,7 @@ bool EncounterHost::fight(TourHost &tour, const EclRequest &request)
         if (!tour.screen().approach && tour.screen().sprite_frame >= 0 &&
             tour.encounter_sprites()[2].width)
         {
-            tour.screen().approach = ++approaches_;
+            begin_approach(tour);
         }
         // The original shows the approached monster's close-up until a key press.
         showing_monster_picture_ =

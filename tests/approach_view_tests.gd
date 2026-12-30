@@ -8,6 +8,8 @@ extends "save_fixture.gd"
 # the distance the rules keep.
 const EXPLORATION_INPUT = preload("exploration_test_input.gd")
 const SLOT := "Approach fixture"
+const SCRIPTED_ORCS := "Orcs in the locked room"
+const TROLLS := "Trolls with one square ahead"
 const CHOICES := ["Fight", "Wait", "Flee", "Advance"]
 var fixture := ""
 
@@ -42,7 +44,7 @@ func choices() -> Array:
 
 # Loads the save and steps forward to the goblins. On Easy a load keeps the
 # save's dice, so every run meets the same ones.
-func step_into_encounter(slot: String) -> void:
+func load_encounter_slot(slot: String) -> void:
     change_scene_to_file("res://scenes/character_creation.tscn")
     await settle(12)
     await press("Party")
@@ -50,6 +52,9 @@ func step_into_encounter(slot: String) -> void:
     await open_slot(slot)
     if not town().visible:
         await press("PartyPanel/ActionRow2/Explore")
+
+func step_into_encounter(slot: String) -> void:
+    await load_encounter_slot(slot)
     EXPLORATION_INPUT.tap(root, KEY_UP)
 
 
@@ -194,6 +199,78 @@ func check_surprise() -> void:
     await settle()
     require(current_scene.has_node("CampaignCombat"), "One fresh key starts the surprised orc battle")
 
+func check_scripted_orcs() -> void:
+    await load_encounter_slot(SCRIPTED_ORCS)
+    require(town().tour_visuals().get("pose") == Vector2i(3, 4) and
+        town().tour_visuals().get("facing") == 0, "Start outside the locked Slums room, facing north")
+    await press("CampaignTown/%Forward")
+    var rows: ItemList = town().get_node("%Choices")
+    var bash := choices().find("Bash")
+    require(bash >= 0, "The locked door to Slums (3, 3) offers Bash")
+    rows.select(bash)
+    rows.item_selected.emit(bash)
+    var advance: Button = town().get_node("%Continue")
+    advance.pressed.emit()
+    var intro_deadline := Engine.get_process_frames() + 60
+    while choices() != ["PRESS <RETURN> OR BUTTON TO CONTINUE"] and Engine.get_process_frames() < intro_deadline:
+        await process_frame
+    require("HOW DARE YOU BREAK INTO OUR HOME" in town().get_node("%Dialogue").get_parsed_text() and
+        advance.is_visible_in_tree() and not advance.disabled, "The scripted orc greets the party in the room")
+    advance.pressed.emit()
+    var frames: Array[int] = []
+    var first_frame := -1
+    var deadline := Engine.get_process_frames() + 220
+    while not EXPLORATION_INPUT.close_up_waits(town()) and Engine.get_process_frames() < deadline:
+        var view: Dictionary = town().tour_visuals()
+        if view.has("sprite"):
+            require(view.get("pose") == Vector2i(3, 3) and view.get("facing") == 0,
+                "The scripted orcs are inside Slums (3, 3), with the party facing the wall")
+            if first_frame < 0:
+                first_frame = Engine.get_process_frames()
+                enter_key(true)
+            if frames.is_empty() or frames.back() != view.sprite_frame:
+                frames.append(view.sprite_frame)
+        require(not current_scene.has_node("CampaignCombat"), "Combat waits for the scripted orc close-up")
+        await process_frame
+    require(frames == [0], "The wall immediately ahead allows only the near orc sprite: %s" % [frames])
+    var elapsed := Engine.get_process_frames() - first_frame
+    require(absi(elapsed - 120) <= 2 and EXPLORATION_INPUT.close_up_waits(town()),
+        "The near orc holds for two seconds and the close-up starts automatically: %d frames" % elapsed)
+    var pictures := {}
+    for frame in range(120):
+        enter_key(true, true)
+        await process_frame
+        var view: Dictionary = town().tour_visuals()
+        require(view.get("fight_waits") and view.has("picture") and not current_scene.has_node("CampaignCombat"),
+            "The held input leaves the scripted orc close-up open")
+        pictures[view.picture.get_instance_id()] = true
+    require(pictures.size() == 2, "The scripted orc close-up still uses both frames")
+    enter_key(false)
+    EXPLORATION_INPUT.tap(root, KEY_ENTER)
+    await settle()
+    require(current_scene.has_node("CampaignCombat"), "One fresh key starts the scripted orc battle")
+
+func check_one_square_ahead() -> void:
+    await step_into_encounter(TROLLS)
+    var stages := []
+    var advance: Button = town().get_node("%Continue")
+    var deadline := Engine.get_process_frames() + 240
+    while not EXPLORATION_INPUT.close_up_waits(town()) and Engine.get_process_frames() < deadline:
+        if advance.is_visible_in_tree() and not advance.disabled:
+            advance.pressed.emit()
+        var view: Dictionary = town().tour_visuals()
+        if view.has("sprite") and advance.disabled:
+            require(view.get("pose") == Vector2i(0, 14) and view.get("facing") == 0,
+                "The party faces north into the two-square-deep trolls' room")
+            if stages.is_empty() or stages.back().frame != view.sprite_frame:
+                stages.append({"frame": view.sprite_frame, "at": Engine.get_process_frames()})
+        await process_frame
+    require(stages.map(func(stage: Dictionary) -> int: return stage.frame) == [1, 0],
+        "One clear square gives the trolls a middle and near approach: %s" % [stages])
+    require(EXPLORATION_INPUT.close_up_waits(town()) and absi(stages[1].at - stages[0].at - 60) <= 2
+        and absi(Engine.get_process_frames() - stages[1].at - 60) <= 2,
+        "The middle and near stages hold for one second each before the close-up")
+
 
 func run_checks() -> void:
     require(not fixture.is_empty(), "--slums-fixture required")
@@ -203,7 +280,11 @@ func run_checks() -> void:
     require(settings.save(OS.get_environment("OPENGOLD_SETTINGS_FILE")) == OK, "The check has its own settings")
     write_slot(SLOT, fixture)
     write_slot("Surprised by orcs", fixture.get_base_dir().path_join("orc-surprise.ogs"))
+    write_slot(SCRIPTED_ORCS, fixture.get_base_dir().get_base_dir().path_join("slums-take-all.ogs"))
+    write_slot(TROLLS, fixture.get_base_dir().path_join("trolls.ogs"))
     root.gui_embed_subwindows = true
+    await check_scripted_orcs()
+    await check_one_square_ahead()
     await meet_goblins()
     EXPLORATION_INPUT.tap(root, KEY_ENTER)
     require(choices() == CHOICES and not EXPLORATION_INPUT.close_up_waits(town()),

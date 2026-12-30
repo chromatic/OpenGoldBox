@@ -87,6 +87,7 @@ class EncounterHost
     // original's encounter menu (its 29h), whose choices choose_encounter
     // answers.
     void setup_monster(TourHost &tour, const EclRequest &request);
+    void begin_approach(TourHost &tour);
     void load_monster(TourHost &tour, const EclRequest &request);
     void open_menu(TourHost &tour, const EclRequest &request);
 
