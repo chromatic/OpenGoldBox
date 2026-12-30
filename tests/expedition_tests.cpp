@@ -11420,6 +11420,23 @@ void write_slums_treasure_fixture(const std::filesystem::path &directory,
     check(pile.size() == 8 && town.treasure_money() == 842 && count(Coin::gems) == 4 &&
               count(Coin::jewelry) == 2 && party->state().wealth == purse_before,
           "The Slums cache offers the bow, ammunition, coins and unappraised valuables");
+    const auto is_short_bow = [](const por::Equipment &item)
+    {
+        return por::item_type_name(item.stored.type) == "Short bow";
+    };
+    const auto bow = std::ranges::find_if(pile, is_short_bow);
+    check(bow != pile.end() && bow->label() == "Short Bow +1" && bow->identified() &&
+              bow->bonuses.weapon_to_hit == 1 && bow->bonuses.weapon_damage == 1 &&
+              bow->stored.value == 3500,
+          "The Slums cache offers an identified Short Bow +1 worth 3500 GP before appraisal");
+    const auto appraisal = town.appraise_treasure(static_cast<std::size_t>(bow - pile.begin()));
+    check(appraisal.known && appraisal.value > 100,
+          "Loot appraises the bow as a known magic weapon");
+    const auto &shared_list = test::TourAccess::item_list(town, 20, 41);
+    const auto shared_bow = std::ranges::find_if(shared_list, is_short_bow);
+    check(shared_bow != shared_list.end() && !shared_bow->identified() &&
+              shared_bow->stored.value == 3500,
+          "Other rewards from the same list keep the original unknown bow");
     const auto purse_at_limit = [&]
     {
         auto value = purse_before;
@@ -11487,6 +11504,17 @@ void write_slums_treasure_fixture(const std::filesystem::path &directory,
                   }) &&
               member.character.inventory().find(jewel_id),
           "An unappraised piece is held personally and cannot be sold as ordinary gear");
+    const auto remaining_bow = std::ranges::find_if(pile, is_short_bow);
+    check(remaining_bow != pile.end() &&
+              town.take_treasure(town.snapshot().continue_ticket,
+                                 static_cast<std::size_t>(remaining_bow - pile.begin())),
+          "Arden takes the cache's Short Bow +1");
+    const auto &bow_entry = member.character.inventory().items().back();
+    const auto &taken_bow = member.item_sources.at(bow_entry.id);
+    check(taken_bow.identified() && taken_bow.label() == "Short Bow +1" &&
+              taken_bow.stored.value == 3500 && taken_bow.bonuses.weapon_to_hit == 1 &&
+              taken_bow.bonuses.weapon_damage == 1,
+          "The bow keeps its known enchantment and value in the recipient's pack");
 }
 
 void installed_first_expedition(const std::filesystem::path &executable,

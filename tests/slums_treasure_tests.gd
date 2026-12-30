@@ -310,7 +310,7 @@ func run_checks() -> void:
 
     INPUT.tap(root, KEY_1)
     await settle()
-    await select_item(grid, "short")
+    await select_item(grid, "short bow +1")
     await click(take, take.size / 2)
     require(count(grid) == 1 and passage().contains("Arden takes"), "Take gives Arden the bow")
     check_pairs_fill_width(grid, 1)
@@ -332,7 +332,7 @@ func run_checks() -> void:
     require(not overlay.visible and not town().get_node("%Forward").disabled,
             "Leaving dismisses Loot and resumes exploration")
     require_same_layout(baseline[200])
-    require(await inventory_count(0, "short") == 1, "Arden received one bow")
+    require(await inventory_count(0, "short bow +1") == 1, "Arden received one identified Short Bow +1")
     require(await inventory_count(0, "unappraised jewelry") == 2
         and await inventory_count(0, "unappraised gem") == 0,
         "Jewelry stays unappraised in the receiving character's inventory")

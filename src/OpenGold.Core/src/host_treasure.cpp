@@ -550,6 +550,7 @@ void RolfTourSession::stage_treasure(const EclRequest &request)
         // ECL2:20 AB2F is the Slums (0, 0) cache. A second event uses the
         // same list. Change the item copied for this invocation alone.
         constexpr auto slums_cache = 0xAB2F;
+        constexpr std::uint8_t short_bow = 44;
         const bool cache = game() == GoldBoxGame::pool_of_radiance && current_area_ == 20 &&
                            current_script_ == 20 && request.instruction->address == slums_cache &&
                            items == 41;
@@ -564,6 +565,13 @@ void RolfTourSession::stage_treasure(const EclRequest &request)
                 std::ranges::copy(record.stored_name, record.raw.begin() + 1);
                 record.write_item_fields();
                 item = named_equipment(std::move(record), item.base, town_->item_words);
+            }
+            else if (cache && item.stored.type == short_bow && item.stored.magic_bonus == 1)
+            {
+                item.identify();
+                // Use the complete item name instead of the record's plain "Short Bow".
+                item.stored.stored_name.clear();
+                item.stored.raw.front() = 0;
             }
             if (original_item::excludes_ammunition(game(), item.stored, plays_original_records()))
             {
