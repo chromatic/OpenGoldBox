@@ -233,6 +233,10 @@ function(opengold_add_zstd)
     # Zstandard 1.5.7 enables generic ASM with MSVC but only compiles C sources there.
     if(MSVC AND POLICY CMP0194)
         set(CMAKE_POLICY_DEFAULT_CMP0194 OLD)
+        # Visual Studio's bundled CMake 4.3.1 also uses the unpadded policy number.
+        set(CMAKE_POLICY_DEFAULT_CMP194 OLD)
+        # Zstandard sets cache variables also provided by FetchContent.
+        set(CMAKE_POLICY_DEFAULT_CMP0126 NEW)
     endif()
     # Keep CMake 4.5's warnings about upstream directory-wide flags visible.
     if(CMAKE_VERSION VERSION_GREATER_EQUAL 4.5)
