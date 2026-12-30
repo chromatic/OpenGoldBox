@@ -376,7 +376,7 @@ void rogue_checks(const std::filesystem::path &directory)
         face(town, MapDirection::north);
         write_fixture(*party, town, directory, "alley-hidden");
     }
-    // Stepping in without searching, only the elf rolls.
+    // Walking past without searching reports a discovery and keeps misses silent.
     for (unsigned steps = 0; steps < 10 && !door_found(town); ++steps)
     {
         face(town, MapDirection::east);
@@ -384,9 +384,17 @@ void rogue_checks(const std::filesystem::path &directory)
         face(town, MapDirection::west);
         step(town, ExplorationCommand::forward);
         const auto &searches = town.snapshot().secret_door_searches;
-        check(door_found(town) || (searches.size() == 1 && searches[0].member == "Elf" &&
-                                   searches[0].needed == 1),
-              "Without searching, only an elf can find the door");
+        if (door_found(town) && !searches.empty())
+        {
+            const auto &discovery = searches.front();
+            check(searches.size() == 1 && discovery.member == "Elf" && discovery.die == 1 &&
+                      discovery.passive_discovery == MapDirection::north,
+                  "A passive discovery credits the elf");
+        }
+        else
+        {
+            check(searches.empty(), "Walking past a concealed door gives no hint on a miss");
+        }
     }
     if (!door_found(town))
     {

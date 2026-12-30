@@ -3768,10 +3768,17 @@ String door_check_notice(const DoorCheck &check, opengold::GoldBoxGame game)
 
 String secret_door_search_notice(const SecretDoorSearch &search)
 {
+    const auto name = String::utf8(search.member.c_str());
+    if (search.passive_discovery)
+    {
+        static constexpr std::array discovery{N_("{name} finds a secret door in the north wall."),
+                                              N_("{name} finds a secret door in the east wall."),
+                                              N_("{name} finds a secret door in the south wall."),
+                                              N_("{name} finds a secret door in the west wall.")};
+        return i18n::format(discovery[index(*search.passive_discovery)], {{"name", name}});
+    }
     return i18n::format("{name} searches for a secret door: d6 {die}, needing {needed} or less.",
-                        {{"name", String::utf8(search.member.c_str())},
-                         {"die", search.die},
-                         {"needed", search.needed}});
+                        {{"name", name}, {"die", search.die}, {"needed", search.needed}});
 }
 
 // Script dialogue followed by the coins the party's purses exchanged for it,

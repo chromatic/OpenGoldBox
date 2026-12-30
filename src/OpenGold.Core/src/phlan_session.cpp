@@ -5388,25 +5388,37 @@ void DoorHost::search_for_secret_door(TourHost &tour)
         {
             continue;
         }
-        const auto rolls = tour.campaign()->search_for_secret_door(tour.event_searched());
-        for (const auto &roll : rolls)
+        const bool searching = tour.event_searched();
+        const auto rolls = tour.campaign()->search_for_secret_door(searching);
+        if (searching)
         {
-            tour.screen().secret_door_searches.push_back(
-                {tour.campaign()->member(roll.member).character.sheet().name, roll.die,
-                 roll.needed});
+            for (const auto &roll : rolls)
+            {
+                tour.screen().secret_door_searches.push_back(
+                    {tour.campaign()->member(roll.member).character.sheet().name, roll.die,
+                     roll.needed, std::nullopt});
+            }
         }
         if (!rolls.empty() && rolls.back().die <= rolls.back().needed)
         {
+            const auto direction = inside ? site.side : reversed(site.side);
             tour.screen().secret_door_found = true;
             reveal_entrance(tour, site.id);
+            if (!searching)
+            {
+                const auto &roll = rolls.back();
+                tour.screen().secret_door_searches.push_back(
+                    {tour.campaign()->member(roll.member).character.sheet().name, roll.die,
+                     roll.needed, direction});
+                return;
+            }
             static constexpr std::array<std::string_view, 4> found{
                 "You find a secret door in the north wall.",
                 "You find a secret door in the east wall.",
                 "You find a secret door in the south wall.",
                 "You find a secret door in the west wall."};
             tour.screen().dialogue +=
-                (tour.screen().dialogue.empty() ? "" : "\n") +
-                std::string(found[index(inside ? site.side : reversed(site.side))]);
+                (tour.screen().dialogue.empty() ? "" : "\n") + std::string(found[index(direction)]);
         }
         return;
     }

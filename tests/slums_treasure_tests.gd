@@ -190,6 +190,27 @@ func check_archway() -> void:
             "A physical door still displays its door marker")
 
 
+func check_passive_secret_door() -> void:
+    var folder := fixture.get_base_dir()
+    var outside := Vector2i(1, 0)
+    for found in [false, true]:
+        var outcome := "finds" if found else "misses"
+        await open_fixture(folder.path_join("slums-passive-search-" + outcome + ".ogs"),
+            "Slums passive search " + outcome)
+        INPUT.tap(root, KEY_UP)
+        await settle(20)
+        require(town().tour_visuals()["pose"] == outside, "The party walks up to the hidden entrance")
+        require(not passage().contains("searches for a secret door"),
+                "Passive detection only reports a discovery: " + passage())
+        if found:
+            require(passage().contains("Arden finds a secret door in the west wall.")
+                    and (map_edges(outside, 3) & (1 << 8)) != 0,
+                    "The elf is credited for revealing the door: " + passage())
+        else:
+            require(not passage().contains("secret door") and map_edges(outside, 3) == 1 << 4,
+                    "A failed passive check leaves the wall concealed and gives no hint")
+
+
 func check_secret_door() -> void:
     var wall_bit := 1 << (1 + 3)
     var door_bit := 1 << (5 + 3)
@@ -202,6 +223,7 @@ func check_secret_door() -> void:
             "A concealed door cannot be entered or selected for bashing")
     await press("CampaignTown/%Look")
     require(map_edges(outside, 3) == wall_bit and not passage().contains("You find a secret door")
+        and passage().contains("Arden searches for a secret door")
         and town().tour_visuals()["wall_image"].get_data() == hidden_view.get_data(),
         "The failed search leaves the map and first-person wall unchanged")
     await press("CampaignTown/%Look")
@@ -319,5 +341,6 @@ func run_checks() -> void:
     require(await inventory_count(1, "short") == 0 and await inventory_count(2, "short") == 0,
         "The attempts left both refused recipients' packs unchanged")
     await check_archway()
+    await check_passive_secret_door()
     print("Slums treasure checks passed")
     quit(0)

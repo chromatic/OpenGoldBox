@@ -116,11 +116,12 @@ struct DoorCheck
     bool thieves_tools{}, magic_lock_picks{};
 };
 
-// One member's roll to find a secret door, for the player's log (SECRET-1).
+// A deliberate search roll or a passive discovery for the exploration log.
 struct SecretDoorSearch
 {
     std::string member;
     int die{}, needed{};
+    std::optional<MapDirection> passive_discovery;
 };
 
 struct TourSnapshot

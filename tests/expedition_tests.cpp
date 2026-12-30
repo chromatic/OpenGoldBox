@@ -2896,7 +2896,8 @@ void defeat_four_orcs(Expedition &trip)
 
 // Six created fighters under the original rules, each with a long sword
 // equipped and the new-character purse.
-std::shared_ptr<CampaignParty> original_fighters(const std::filesystem::path &directory)
+std::shared_ptr<CampaignParty> original_fighters(const std::filesystem::path &directory,
+                                                 bool elf_leader = false)
 {
     auto party =
         new_campaign_party({GameRules::Set::original, original::default_aging}, rules_files());
@@ -2908,7 +2909,8 @@ std::shared_ptr<CampaignParty> original_fighters(const std::filesystem::path &di
     for (const auto *name : {"Arden", "Bryn", "Cora", "Darin", "Elin", "Fenn"})
     {
         CharacterCreator creator(party->character_rules(), seed++);
-        creator.select(rules::CreationField::race, "human");
+        creator.select(rules::CreationField::race,
+                       elf_leader && std::string_view(name) == "Arden" ? "elf" : "human");
         creator.select(rules::CreationField::character_class, "fighter");
         creator.name(name);
         for (int page = 0; page < 3; ++page)
@@ -11266,9 +11268,9 @@ void write_town_service_fixtures(const std::filesystem::path &directory,
     }
 }
 
-Expedition original_party_in_slums(const std::filesystem::path &directory)
+Expedition original_party_in_slums(const std::filesystem::path &directory, bool elf_leader = false)
 {
-    auto party = original_fighters(directory);
+    auto party = original_fighters(directory, elf_leader);
     auto town = por::RolfTourSession::load(directory, repository_encounters(), {}, game_monsters());
     town.campaign_party(party);
     settle(town, party);
@@ -11282,6 +11284,28 @@ Expedition original_party_in_slums(const std::filesystem::path &directory)
 void write_slums_treasure_fixture(const std::filesystem::path &directory,
                                   const std::filesystem::path &fixture, const std::string &assets)
 {
+    {
+        auto [elves, elf_town] = original_party_in_slums(directory, true);
+        test::TourAccess::place(elf_town, {2, 0, por::MapDirection::west});
+        for (const bool find : {false, true})
+        {
+            auto state = elves->checkpoint();
+            for (std::uint64_t seed = 1;; ++seed)
+            {
+                RandomState dice{seed};
+                if ((roll_die(dice, 6) == 1) == find)
+                {
+                    state.random_state = RandomState{seed};
+                    break;
+                }
+            }
+            elves->restore(std::move(state));
+            const auto file =
+                find ? "slums-passive-search-finds.ogs" : "slums-passive-search-misses.ogs";
+            write_campaign_file(fixture.parent_path() / file,
+                                encode_campaign(*elves, &elf_town, assets));
+        }
+    }
     auto [party, town] = original_party_in_slums(directory);
     check(town.snapshot().area_id == 20 && town.map().at(0, 0).event_number() == 12,
           "The party reaches the Slums map with its original cache");
