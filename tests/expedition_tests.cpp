@@ -1,5 +1,6 @@
 #include "ai_scenario.h"
 #include "game_rules.h"
+#include "opengold/original_ammunition.h"
 #include "opengold/original_combat.h"
 #include "opengold/original_rules.h"
 #include "opengold/npc_shares.h"
@@ -11239,6 +11240,50 @@ void write_slums_treasure_fixture(const std::filesystem::path &directory,
               party->carried_weight(burdened) == party->carrying_capacity(burdened) * 100,
           "The fixture separates pack capacity from carrying weight");
     write_campaign_file(fixture, encode_campaign(*party, &town, assets));
+
+    for (unsigned step = 0; step < 100 && town.snapshot().phase != por::TourPhase::treasure; ++step)
+    {
+        const auto &view = town.snapshot();
+        if (view.phase == por::TourPhase::running)
+        {
+            town.advance(.5);
+        }
+        else if (view.phase == por::TourPhase::awaiting_continue)
+        {
+            const auto bash = std::ranges::find(view.choices, "Bash");
+            const auto choice = bash == view.choices.end()
+                                    ? 0u
+                                    : static_cast<std::size_t>(bash - view.choices.begin());
+            check(route_choose(town, view.continue_ticket, choice),
+                  "Continue into the Slums cache");
+        }
+        else
+        {
+            check(view.phase == por::TourPhase::completed &&
+                      route_explore(town, por::ExplorationCommand::forward),
+                  "Enter the Slums cache from its door");
+        }
+    }
+    const auto &pile = town.treasure_pile();
+    check(pile.size() == 2, "The Slums cache has the bow and its magical ammunition");
+    const auto arrows = std::ranges::find_if(pile,
+                                             [](const por::Equipment &item)
+                                             {
+                                                 return item.stored.type == original_item::arrows;
+                                             });
+    check(arrows != pile.end() && arrows->stored.stack_size == 10 &&
+              arrows->stored.magic_bonus == 1 && arrows->stored.value == 150,
+          "The cache offers ten Arrows +1 at the stored bundle value of 150 GP");
+    const auto arden = party->state().slots.front();
+    party->select(PartySlot{0});
+    check(town.take_treasure(town.snapshot().continue_ticket,
+                             static_cast<std::size_t>(arrows - pile.begin())),
+          "Arden takes the arrows from the Slums cache");
+    const auto &member = party->member(arden);
+    const auto &taken = member.character.inventory().items().back();
+    const auto &stored = member.item_sources.at(taken.id).stored;
+    check(taken.quantity == 10 && stored.magic_bonus == 1 && stored.value == 150,
+          "Taking the cache arrows retains their quantity, enchantment and stored value");
 }
 
 void installed_first_expedition(const std::filesystem::path &executable,

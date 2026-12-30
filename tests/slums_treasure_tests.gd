@@ -211,8 +211,8 @@ func run_checks() -> void:
             "Changing from two item pairs to one retains the overlay and list bounds")
     await select_item(grid, "arrow")
     var ammunition := grid.get_selected().get_text(grid.get_selected_column())
-    require(ammunition.begins_with("20 ") and ammunition.contains("+1"),
-            "The Slums cache offers twenty Arrows +1: " + ammunition)
+    require(ammunition.begins_with("10 ") and ammunition.contains("+1"),
+            "The Slums cache offers ten Arrows +1: " + ammunition)
     INPUT.tap(root, KEY_ENTER)
     await settle()
     require(count(grid) == 0 and passage().contains("Arden takes"), "Enter gives Arden the arrows")
@@ -225,8 +225,8 @@ func run_checks() -> void:
             "Leaving dismisses Loot and resumes exploration")
     require_same_layout(baseline[200])
     require(await inventory_count(0, "short") == 1, "Arden received one bow")
-    require(await inventory_count(0, "arrow") == 1 and await inventory_count(0, "+1", 20) == 1,
-            "Arden received one bundle of twenty Arrows +1")
+    require(await inventory_count(0, "arrow") == 1 and await inventory_count(0, "+1", 10) == 1,
+            "Arden received one bundle of ten Arrows +1")
     require(await inventory_count(1, "short") == 0 and await inventory_count(2, "short") == 0,
         "The attempts left both refused recipients' packs unchanged")
     print("Slums treasure checks passed")

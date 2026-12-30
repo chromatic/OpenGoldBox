@@ -439,12 +439,9 @@ void RolfTourSession::stage_treasure(const EclRequest &request)
         {
             if (cache && item.stored.type == original_item::arrows && item.stored.stack_size == 20)
             {
-                auto record = item.stored;
-                constexpr std::uint8_t plus_one = 162, arrows_name = 61;
-                record.name_components = {0, plus_one, arrows_name};
-                record.magic_bonus = 1;
-                record.hidden_name_words = 0;
-                record.stored_name = "20 Arrows +1";
+                // Use the same lowest-bonus bundle as generated treasure.
+                auto record = plain_treasure_item(game(), item.stored.type);
+                record.stored_name = std::to_string(record.stack_size) + " Arrows +1";
                 record.raw.front() = static_cast<std::uint8_t>(record.stored_name.size());
                 std::ranges::copy(record.stored_name, record.raw.begin() + 1);
                 record.write_item_fields();
