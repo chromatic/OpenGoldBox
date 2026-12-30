@@ -508,10 +508,13 @@ class LootSearch
 
     void search(std::size_t next, Score score)
     {
-        if (stop_requested())
+        if (search_done())
         {
             return;
         }
+        --probes_left_;
+        // Every visited assignment already fits. Keep the best one in case
+        // the search runs out of probes before it can prove an optimum.
         if (score.rank(items_.size()) > best_score_.rank(items_.size()))
         {
             best_score_ = score;
@@ -530,7 +533,7 @@ class LootSearch
         const auto &item = items_[item_index];
         for (std::size_t carrier = 0; carrier < remaining_.size(); ++carrier)
         {
-            if (stop_requested())
+            if (search_done())
             {
                 return;
             }
@@ -573,6 +576,11 @@ class LootSearch
         search(next + 1, score);
     }
 
+    bool search_done() const noexcept
+    {
+        return probes_left_ == 0 || stop_requested();
+    }
+
     bool stop_requested() const noexcept
     {
         return stop_ && stop_->load(std::memory_order_relaxed);
@@ -585,6 +593,9 @@ class LootSearch
     std::vector<std::size_t> remaining_restrictions_;
     std::vector<std::uint64_t> remaining_value_;
     Score best_score_{};
+    // Bound the fallback by work rather than elapsed time so all machines
+    // choose the same loot. The relaxed solver has its own search limit.
+    unsigned probes_left_{50'000};
     bool strict_;
     const LootPacking *packing_;
     const std::atomic_bool *stop_;

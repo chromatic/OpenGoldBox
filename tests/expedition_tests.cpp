@@ -11280,6 +11280,41 @@ Expedition original_party_in_slums(const std::filesystem::path &directory, bool 
     return {std::move(party), std::move(town)};
 }
 
+// Six armored fighters can win the large native orc fight at Slums (3, 3).
+// Their limited packs force Take All to leave some of the battlefield's gear.
+void write_slums_take_all_fixture(const std::filesystem::path &directory,
+                                  const std::filesystem::path &fixture, const std::string &assets)
+{
+    auto [party, town] = original_party_in_slums(directory);
+    party->award_experience(party->rule_module().experience_for_level(4), "slums-1371:strong");
+    party->add_coins(Coin::gold, 100'000);
+    for (const auto id : party->state().slots)
+    {
+        if (!id)
+        {
+            continue;
+        }
+        while (party->member(id).character.sheet().level < 4)
+        {
+            party->train_by_sting(id, {});
+        }
+        for (const auto [type, weight] : {std::pair{58u, 450u}, std::pair{59u, 1u}})
+        {
+            por::Equipment armor;
+            armor.stored.type = static_cast<std::uint8_t>(type);
+            armor.stored.weight = static_cast<std::uint16_t>(weight);
+            armor.stored.write_item_fields();
+            armor.base = town.resources()->item_templates.at(type);
+            party->take_item(id, armor);
+            party->equip(id, party->member(id).character.inventory().items().back().id,
+                         rules::EquipmentOperation::equip);
+        }
+    }
+    test::TourAccess::place(town, {3, 4, por::MapDirection::north});
+    heal(*party);
+    write_campaign_file(fixture, encode_campaign(*party, &town, assets));
+}
+
 // Slums' north-west cache (ECL2:20 AB2F, ITEM2:41) before the party enters.
 void write_slums_treasure_fixture(const std::filesystem::path &directory,
                                   const std::filesystem::path &fixture, const std::string &assets)
@@ -11544,6 +11579,8 @@ void installed_first_expedition(const std::filesystem::path &executable,
     if (const auto *fixture = std::getenv("OPENGOLD_SLUMS_TREASURE_FIXTURE"))
     {
         write_slums_treasure_fixture(directory, fixture, assets);
+        write_slums_take_all_fixture(
+            directory, std::filesystem::path(fixture).parent_path() / "slums-take-all.ogs", assets);
         written_fixtures.insert("OPENGOLD_SLUMS_TREASURE_FIXTURE");
         if (requested_fixtures_written())
         {

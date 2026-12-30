@@ -42,11 +42,11 @@ struct LootPacking
     std::function<void()> undo;
 };
 
-// Pickups in executable order: the most gold, then the most class matches and
-// items, and of the ways to carry those the one single moves and swaps cannot
-// make more even, by each carrier's share of its limit. The default packs use additive weight and
-// record limits. A custom pack tests admission against its own rules.
-// The optional cancellation flag must outlive the search.
+// Pickups in executable order. Prefer more gold, class matches and items,
+// then even out each carrier's share of its limit. If the search limit is
+// reached, return the best feasible plan so far. The default packs use additive
+// weight and record limits. A custom pack tests admission against its own rules.
+// Cancellation discards the plan. The optional flag must outlive the search.
 [[nodiscard]] std::vector<LootPlacement> assign_loot(std::span<const LootCandidate> items,
                                                      std::span<const LootCarrier> carriers,
                                                      bool eligible_only,

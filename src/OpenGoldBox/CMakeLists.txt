@@ -892,6 +892,11 @@ if(OPENGOLD_BUILD_TESTS)
         "-DARGS=--slums-fixture=${CMAKE_BINARY_DIR}/expedition-fixtures/slums/orcs-strong.ogs\;--mixed-loot-fixture=${CMAKE_BINARY_DIR}/expedition-fixtures/slums/orcs-mixed-loot.ogs")
     set_tests_properties(opengold_godot_combat_loot_save PROPERTIES
         FIXTURES_REQUIRED "godot_project;expedition_fixtures")
+    opengold_original_check(slums_take_all "Slums Take All passed"
+        -DSCRIPT=slums_take_all_tests
+        "-DARGS=--fixture=${CMAKE_BINARY_DIR}/expedition-fixtures/slums-take-all.ogs\;--fixed-seed")
+    set_tests_properties(opengold_godot_slums_take_all PROPERTIES
+        FIXTURES_REQUIRED "godot_project;expedition_fixtures")
     opengold_original_check(adventure_clock "Adventure clock checks passed"
         -DSCRIPT=adventure_clock_tests
         "-DARGS=--clock-fixture=${CMAKE_BINARY_DIR}/expedition-fixtures/original-hall.ogs")
