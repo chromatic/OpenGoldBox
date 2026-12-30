@@ -175,6 +175,8 @@ Use proximity to show ownership, alignment to support comparison and space to se
 
 **Space has a job.** A gap can separate groups, hold a wider translated label or keep a button steady as data changes. A panel should enclose its contents. If an edge crosses a line of text or a vast unused region sits beside clipped values, inspect the parent bounds and column allocation before changing the font.
 
+**Frame an independent scrollable region when nearby text could be mistaken for part of it.** Use a thin neutral border from the shared theme around the viewport and its scrollbar, with padding between the border and the content. Keep separate prompts and status outside the frame. In combat, place the action prompt and turn status above the framed history.
+
 ### 7.1 Exploration and encounters
 
 Keep the scene, map, roster and commands in predictable regions. Show direction on the map while it is readable. Preserve orientation when the map is hidden or a position preference calls for it. Provide a complete keyboard movement path. A partial set of mouse arrows can falsely suggest that other directions are unavailable.
