@@ -11123,6 +11123,12 @@ void write_town_service_fixtures(const std::filesystem::path &directory,
         face(town, party, static_cast<unsigned>(index(por::MapDirection::east)));
         write_campaign_file(folder / "office-5-5.ogs", encode_campaign(*party, &town, assets));
     }
+    {
+        auto [party, town] = create_party(directory);
+        test::TourAccess::place(town, {11, 5, por::MapDirection::west});
+        write_campaign_file(folder / "temple-10-5-bishop.ogs",
+                            encode_campaign(*party, &town, assets));
+    }
     for (const std::uint16_t commission : std::array<std::uint16_t, 2>{0, 1})
     {
         auto [party, town] = create_party(directory);

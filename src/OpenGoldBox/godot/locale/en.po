@@ -2302,6 +2302,10 @@ msgstr "Big Grey Cat"
 msgid "Biology"
 msgstr "Biology"
 
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+msgid "Bishop's Office"
+msgstr "Bishop's Office"
+
 #: src/OpenGold.Rules.Srd5/src/combat_model.cpp:180 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Bite"
 msgstr "Bite"

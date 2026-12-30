@@ -1250,6 +1250,25 @@ func in_heal_list() -> bool:
 	return (choices().has("Leave") or (leave and leave.is_visible_in_tree())) \
 		and choices().any(func(c): return c.contains(" gp)"))
 
+
+func check_bishop_office() -> void:
+	var before: Dictionary = town().tour_visuals().get("landmarks", {})
+	if position() != Vector2i(11, 5) or before.has(5 * 16 + 10):
+		bug("the bishop's office is marked before the party meets the guards", str(party_place()))
+	if not await enter(func() -> bool: return dialogue().to_lower().contains("bishop") and choices().size() > 1):
+		bug("the guards do not stop the party on the way to the bishop", dialogue())
+		return
+	var leave: Array = choices().filter(func(choice: String) -> bool: return choice.to_lower() == "leave")
+	if leave.is_empty() or not await choose(leave.front()):
+		bug("the guards do not let the party leave", str(choices()))
+		return
+	await answer_until_street()
+	check_landmark(10, 5, 1, "Bishop's Office")
+	var markers: Dictionary = town().tour_visuals().get("landmarks", {})
+	if not exploring() or markers.has(5 * 16 + 11) or not markers.get(5 * 16 + 10, {}).get("show_symbol", false):
+		bug("the temple marker must stay on the guarded office when the party leaves", str(markers))
+
+
 func check_temple(x: int, y: int, party: String) -> void:
 	var door_side := party_place()
 	await press("CampaignTown/%TurnAround")
@@ -1907,6 +1926,9 @@ func run() -> void:
 			continue
 		if kind == "shop": await check_shop(x, y, party)
 		elif kind == "temple":
+			if party == "bishop":
+				await check_bishop_office()
+				continue
 			await check_temple(x, y, party)
 			if x == 11 and y == 3 and party == "dead":
 				await check_raise_dead_exit(file)
