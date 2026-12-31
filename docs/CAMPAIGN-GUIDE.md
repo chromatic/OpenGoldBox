@@ -3529,6 +3529,15 @@ gear.
 <a id="docs-original-rules-party-area-spells"></a>
 ### Party area spells
 
+In *Pool of Radiance* under Original Rules, Lightning Bolt can strike
+creatures along the entire visible path, starting in the first square
+beyond the caster. A creature is struck once per pass and can be hit again
+when a wall reflects the bolt. Each strike keeps its normal saving throw
+and damage. This intentionally differs from DOS *Pool of Radiance*, where
+the caster-to-aim segment is visual and damage begins at the aim square.
+The selected square still sets the direction and the original travel budget
+beyond it still applies. See [#1395](https://github.com/stdarg/OpenGoldBox/issues/1395).
+
 *The user's decision, 2026-11-21.* A computer-run member of the party, a
 member on Quick (its spells with Quick magic on, its magic items either way)
 or a companion the computer plays on the party's side, weighs what an area

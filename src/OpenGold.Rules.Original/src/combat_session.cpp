@@ -3570,10 +3570,23 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
             cast_generic(caster, number, level, within(aim, 2), damage, 9);
             break;
         }
-        lightning_at(aim, damage, level);
-        auto *beam_path = game_ == GoldBoxGame::pool_of_radiance ? &cue.beam_path : nullptr;
-        cue.area = lightning_path(caster.cell, aim, bolt_length(), damage, level, true, Save::spell,
-                                  12, number, beam_path);
+        if (game_ == GoldBoxGame::pool_of_radiance)
+        {
+            pool_lightning_walk(caster.cell, aim,
+                                [&](Cell cell, EntityId target)
+                                {
+                                    cue.beam_path.push_back({cell, target != 0});
+                                    if (target)
+                                    {
+                                        lightning_at(cell, damage, level);
+                                    }
+                                });
+        }
+        else
+        {
+            lightning_at(aim, damage, level);
+            cue.area = lightning_path(caster.cell, aim, bolt_length(), damage, level, true);
+        }
         break;
     }
     case 47:
@@ -3973,8 +3986,9 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
             std::ranges::copy(clouds_[index].covered_squares(), std::back_inserter(cue.area));
         }
     }
-    else if (const int area = known.area & 15;
-             cue.area.empty() && damage_dice_ && !known.effect && area >= 8 && area <= 14)
+    else if (const int area = known.area & 15; cue.area.empty() && cue.beam_path.empty() &&
+                                               damage_dice_ && !known.effect && area >= 8 &&
+                                               area <= 14)
     {
         cue.area = spell_footprint(number, aim);
     }
@@ -3985,7 +3999,7 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
                   {
                       return board_.at(cell) == rules::Terrain::obstacle;
                   });
-    if (cue.area.empty() || !cue.beam_path.empty())
+    if (cue.area.empty() && cue.beam_path.empty())
     {
         for (const auto &target : before)
         {
@@ -6374,20 +6388,11 @@ bool Session::ends_bolt_leg(Cell cell) const
 // Each leg takes the whole distance walked so far from what is left, as Pool
 // of Radiance counts it; Curse and the games after it take only the leg's own.
 std::vector<Cell> Session::lightning_path(Cell origin, Cell aim, int length, int damage, int level,
-                                          bool bounce, Save save, int element, int spell_number,
-                                          std::vector<Cell> *beam_path)
+                                          bool bounce, Save save, int element, int spell_number)
 {
-    if (beam_path)
-    {
-        beam_path->push_back(aim);
-    }
     std::vector<Cell> footprint{aim};
     const auto strike = [&](Cell cell)
     {
-        if (beam_path)
-        {
-            beam_path->push_back(cell);
-        }
         if (std::ranges::find(footprint, cell) == footprint.end())
         {
             footprint.push_back(cell);

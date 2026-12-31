@@ -704,28 +704,40 @@ class Session::Forecast
         case 60:
         {
             const bool javelin = number_ == 60;
-            if (const auto id = session.standing_at(aim))
-            {
-                reach.hits.push_back({id, javelin ? mark_way : bolt_way});
-            }
+            const bool full_path = !javelin && session.game_ == GoldBoxGame::pool_of_radiance;
+            Cell from = full_path ? caster_.cell : aim;
             std::vector<Cell> line;
-            Cell from = aim;
-            line.push_back(aim);
-            session.bolt_walk(caster_.cell, aim, javelin ? 3 : session.bolt_length(), !javelin,
-                              [&](Cell cell)
-                              {
-                                  if (const auto id = session.standing_at(cell))
+            const auto contact = [&](Cell cell, EntityId target, int way)
+            {
+                if (target)
+                {
+                    reach.hits.push_back({target, way});
+                }
+                for (LineWalk walk(from, cell); walk.next();)
+                {
+                    line.push_back(walk.at);
+                }
+                from = cell;
+            };
+            if (full_path)
+            {
+                session.pool_lightning_walk(caster_.cell, aim,
+                                            [&](Cell cell, EntityId target)
+                                            {
+                                                contact(cell, target, bolt_way);
+                                            });
+            }
+            else
+            {
+                line.push_back(aim);
+                contact(aim, session.standing_at(aim), javelin ? mark_way : bolt_way);
+                session.bolt_walk(caster_.cell, aim, javelin ? 3 : session.bolt_length(), !javelin,
+                                  [&](Cell cell)
                                   {
-                                      reach.hits.push_back({id, bolt_way});
-                                  }
-                                  LineWalk walk(from, cell);
-                                  while (walk.next())
-                                  {
-                                      line.push_back(walk.at);
-                                  }
-                                  from = cell;
-                                  return session.turns_bolt(cell);
-                              });
+                                      contact(cell, session.standing_at(cell), bolt_way);
+                                      return session.turns_bolt(cell);
+                                  });
+            }
             downed_on(line);
             break;
         }

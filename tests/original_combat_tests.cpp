@@ -14382,33 +14382,53 @@ void write_lightning_bolt_fixtures(const std::filesystem::path &folder)
 {
     auto mage = caster(ClassSlot::magic_user, 5, {51});
     mage.initiative_bonus = 20;
-    auto orc = victim(100);
-    orc.movement = 0;
-    for (const bool rebounds : {false, true})
+    auto monster = victim(100);
+    monster.movement = 0;
+
+    struct Layout
     {
-        std::vector<Placed> fighters{{"Mage", rules::Side::party, {1, 2}, mage},
-                                     {"Orc", rules::Side::opposition, {5, 2}, orc},
-                                     {"Aside", rules::Side::opposition, {8, 5}, orc}};
-        if (!rebounds)
+        const char *file;
+        int wall;
+        bool trolls;
+    };
+
+    for (const auto [file, wall, trolls] :
+         {Layout{"lightning_open.save", 0, false}, Layout{"lightning_wall.save", 6, false},
+          Layout{"lightning_trolls.save", 6, true},
+          Layout{"lightning_trolls_short_return.save", 11, true}})
+    {
+        std::vector<Placed> fighters{
+            {"Mage", rules::Side::party, {1, 2}, mage},
+            {trolls ? "Far Troll" : "Orc", rules::Side::opposition, {5, 2}, monster},
+            {"Aside", rules::Side::opposition, {8, 5}, monster}};
+        if (trolls)
         {
-            fighters.push_back({"Before the aim", rules::Side::opposition, {3, 2}, orc});
-            fighters.push_back({"Far Orc", rules::Side::opposition, {13, 2}, orc});
+            fighters.push_back({"Near Troll", rules::Side::opposition, {2, 2}, monster});
+            fighters.push_back({"Middle Troll", rules::Side::opposition, {4, 2}, monster});
+        }
+        else if (!wall)
+        {
+            fighters.push_back({"Before the aim", rules::Side::opposition, {3, 2}, monster});
+            fighters.push_back({"Far Orc", rules::Side::opposition, {13, 2}, monster});
         }
         const auto fight =
             arrange(fighters, 127, {}, 100, pool_campaign, false, false,
-                    [rebounds](rules::Encounter &encounter)
+                    [wall, trolls](rules::Encounter &encounter)
                     {
                         encounter.battlefield = {
                             16, 8, std::vector<rules::Terrain>(128, rules::Terrain::open)};
-                        if (rebounds)
+                        if (wall)
                         {
-                            encounter.battlefield.terrain[2 * 16 + 6] = rules::Terrain::obstacle;
+                            encounter.battlefield.terrain[2 * 16 + wall] = rules::Terrain::obstacle;
+                        }
+                        if (trolls)
+                        {
+                            encounter.participants[3].footprint = {2, 2};
                         }
                     });
         check(actor_name(*fight.session) == "Mage",
               "The Mage acts first in the Lightning Bolt fixture");
-        std::ofstream out(folder / (rebounds ? "lightning_wall.save" : "lightning_open.save"),
-                          std::ios::binary);
+        std::ofstream out(folder / file, std::ios::binary);
         out << fight.session->save();
         check(bool(out), "Write the Lightning Bolt fixture");
     }

@@ -86,6 +86,7 @@ func cast_option(label: String) -> void:
 
 func load_turn(fixture: String, caster: String, ask_to_continue := false) -> void:
     require(current_scene.load_original_check(fixtures.path_join(fixture), 0, ask_to_continue), "Load " + fixture)
+    current_scene.get_node("AttackAudio").stop()
     await settle()
     require(heading().contains(caster + " turn") and ordinary_turn(), caster + " has a turn: " + heading())
 
@@ -229,16 +230,18 @@ func check_lightning_bolt(rebounds: bool) -> void:
     await click_square(Vector2i(5, 2))
     var effects: Array = current_scene.battlefield_visuals()["spell_effects"]
     var legs := effects.filter(func(leg: Dictionary): return leg.travel == "zigzag")
-    require(legs.size() >= 2 and legs[0].from == Vector2(1.5, 2.5) and legs[0].to == Vector2(5.5, 2.5),
-        "Lightning visibly travels from the Mage to the aim before continuing: " + str(effects))
+    require(legs.size() >= 2 and legs[0].from == Vector2(1.5, 2.5),
+        "Lightning visibly travels from the Mage before continuing: " + str(effects))
     if rebounds:
         require(legs.size() >= 3 and legs[1].from == legs[0].to and legs[1].to == Vector2(6, 2.5) and
             legs[2].from == legs[1].to and legs[2].to == legs[0].to and
             legs.all(func(leg: Dictionary): return leg.to.x <= 6.0),
             "Lightning turns at the near face of the wall and retraces the line")
     else:
-        require(legs[1].from == legs[0].to and legs[1].to == Vector2(13.5, 2.5),
-            "The bolt crosses empty squares and reaches eight squares beyond the aim")
+        require(legs.size() == 3 and legs[0].to == Vector2(3.5, 2.5) and
+            not legs[0].arrivals.is_empty() and legs[1].to == Vector2(5.5, 2.5) and
+            legs[2].from == legs[1].to and legs[2].to == Vector2(13.5, 2.5),
+            "The bolt cues the creature before the aim and reaches eight squares beyond the aim")
     for leg_index in range(1, legs.size()):
         require(legs[leg_index].time < legs[leg_index - 1].time,
             "The bolt reaches each leg in travel order")
@@ -246,12 +249,41 @@ func check_lightning_bolt(rebounds: bool) -> void:
     var actors: Array = current_scene.battlefield_visuals()["actors"]
     for actor: Dictionary in actors:
         var cell: Vector2i = actor.cell
-        if cell in [Vector2i(3, 2), Vector2i(8, 5)]:
-            require(actor.hit_points == 100, "The visual-only approach and squares off its line are safe")
-        elif cell in [Vector2i(5, 2), Vector2i(13, 2)]:
+        if cell == Vector2i(8, 5):
+            require(actor.hit_points == 100, "Creatures off the visible line are safe")
+        elif cell in [Vector2i(3, 2), Vector2i(5, 2), Vector2i(13, 2)]:
             require(actor.hit_points < 100, "The resolved bolt damages creatures along its line")
     if rebounds:
-        require(log_text().count("Orc takes") >= 2, "The Orc is hit again on the return path: " + log_text())
+        require(log_text().count("Orc takes") == 2 and log_text().count("Mage takes") == 1,
+            "The Orc is struck twice and the Mage is struck only on the return: " + log_text())
+
+func check_lightning_through_trolls(short_return: bool) -> void:
+    await load_turn("lightning_trolls_short_return.save" if short_return else "lightning_trolls.save", "Mage")
+    await begin("Mage", "Lightning Bolt")
+    await wait_for_target("Mage", "Lightning Bolt")
+    var before: Array = current_scene.battlefield_visuals()["actors"]
+    await click_square(Vector2i(5, 2))
+    var visuals: Dictionary = current_scene.battlefield_visuals()
+    var hits: Array[Vector2i] = effect_recipients(visuals)
+    var approach: Array = visuals["spell_effects"].slice(0, 3)
+    require(approach.map(func(leg): return leg["to"]) ==
+        [Vector2(2.5, 2.5), Vector2(4.5, 2.5), Vector2(5.5, 2.5)] and
+        hits.has(Vector2i(2, 2)) and hits.has(Vector2i(4, 2)) and hits.has(Vector2i(5, 2)),
+        "Aiming at the far troll strikes and cues the two trolls in front of it")
+    await watch_the_spell()
+    var log := log_text()
+    var expected_hits := 1 if short_return else 2
+    require(hits.size() == 3 * expected_hits, "The rendered path cues each strike exactly once")
+    for name in ["Near Troll", "Middle Troll", "Far Troll"]:
+        require(log.count(name + " takes") == expected_hits,
+            "Each troll takes one strike per pass the bolt reaches it, including the wide troll: " + log)
+    var after: Array = visuals["actors"]
+    for id in [1, 3]:
+        var previous := before.find_custom(func(actor): return actor["id"] == id)
+        var current := after.find_custom(func(actor): return actor["id"] == id)
+        require(previous >= 0 and current >= 0 and before[previous].hit_points == after[current].hit_points,
+            "The Mage and the creature off the line stay unharmed")
+    require(log.find("Near Troll takes") < log.find("Far Troll takes"), "The approach hits in travel order")
 
 func check_lethal_fireball() -> void:
     await load_turn("lethal_fireball.save", "Mage", true)
@@ -477,6 +509,8 @@ func run_checks() -> void:
     await check_lost_to_a_blow()
     await check_abort_at_completion()
     await check_instant_spell()
+    await check_lightning_through_trolls(false)
+    await check_lightning_through_trolls(true)
     await check_lightning_bolt(false)
     await check_lightning_bolt(true)
     await check_lethal_fireball()

@@ -1638,7 +1638,9 @@ class Session final : public rules::CombatSession
                       int spell_number = 51);
     std::vector<Cell> lightning_path(Cell origin, Cell aim, int length, int damage, int level,
                                      bool bounce, Save save = Save::spell, int element = 12,
-                                     int spell_number = 51, std::vector<Cell> *beam_path = nullptr);
+                                     int spell_number = 51);
+    template <typename Contact>
+    void pool_lightning_walk(Cell origin, Cell aim, const Contact &contact) const;
     [[nodiscard]] bool blocked_lightning_aim(int spell_number, Cell cell) const;
     [[nodiscard]] bool turns_bolt(Cell cell) const;
     [[nodiscard]] bool ends_bolt_leg(Cell cell) const;
@@ -2313,6 +2315,33 @@ void Session::bolt_walk(Cell origin, Cell aim, int length, bool bounce, const St
             walked_before = walk.distance;
         } while (!blocked && budget > 0);
     }
+}
+
+// Pool of Radiance's OpenGoldBox bolt can strike from its first step.
+template <typename Contact>
+void Session::pool_lightning_walk(Cell origin, Cell aim, const Contact &contact) const
+{
+    auto last = standing_at(origin);
+    const auto visit = [&](Cell cell, bool end_of_leg)
+    {
+        const auto here = standing_at(cell);
+        const EntityId target = here != last ? here : 0;
+        last = here;
+        if (end_of_leg || target)
+        {
+            contact(cell, target);
+        }
+    };
+    for (LineWalk approach(origin, aim); approach.next();)
+    {
+        visit(approach.at, approach.at == aim);
+    }
+    bolt_walk(origin, aim, bolt_length(), true,
+              [&](Cell cell)
+              {
+                  visit(cell, true);
+                  return turns_bolt(cell);
+              });
 }
 
 // Treasures' bolt (its magic.pas, LightningPath) walks its length counting

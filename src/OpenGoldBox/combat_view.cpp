@@ -3474,27 +3474,22 @@ void CombatView::launch_spell_cues(double delay)
         if (!cue.beam_path.empty())
         {
             auto start = from;
-            for (const auto cell : cue.beam_path)
+            for (const auto &stop : cue.beam_path)
             {
-                auto end = square_center(cell);
+                auto end = square_center(stop.cell);
                 const auto line = end - start;
                 const auto span = std::max(std::abs(line.x), std::abs(line.y));
-                if (span > 0 && state.battlefield.at(cell) == Terrain::obstacle)
+                if (span > 0 && state.battlefield.at(stop.cell) == Terrain::obstacle)
                 {
                     end -= line * (real_t{0.5} / span);
                 }
-                const bool hit = std::ranges::any_of(cue.targets,
-                                                     [&](const auto &target)
-                                                     {
-                                                         return rules::covers(
-                                                             target.cell, target.footprint, cell);
-                                                     });
                 PackedVector3Array arrivals;
-                if (hit)
+                if (stop.struck)
                 {
                     arrivals.push_back(Vector3(end.x, end.y, 0.0F));
                 }
-                start_spell_effect(*effect, start, end, std::move(arrivals), wait, !hit, "zigzag");
+                start_spell_effect(*effect, start, end, std::move(arrivals), wait, !stop.struck,
+                                   "zigzag");
                 wait += spell_casts_.back().travel_seconds;
                 start = end;
             }
