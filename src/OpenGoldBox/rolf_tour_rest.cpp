@@ -149,7 +149,7 @@ void RolfTourView::show_rest_options(bool camp)
     set_number("Duration/Minutes", duration % 60);
     required_node<CheckBox>(content, "Heal").set_pressed_no_signal(true);
     required_node<CheckBox>(content, "Memorize").set_pressed_no_signal(true);
-    required_node<CheckBox>(content, "WakeTime/Wake").set_pressed_no_signal(true);
+    required_node<CheckBox>(content, "WakeTime/Wake").set_pressed_no_signal(false);
     auto &hours = required_node<OptionButton>(content, "WakeTime/Hour");
     hours.clear();
     const auto format = settings::adventure_clock_format();
@@ -1152,9 +1152,9 @@ void RolfTourView::check_rest_controls()
                 presentation::required_node<OptionButton>(options, "Content/Mode").get_selected() ==
                         1 &&
                     presentation::required_node<CheckBox>(options, "Content/Heal").is_pressed() &&
-                    presentation::required_node<CheckBox>(options, "Content/WakeTime/Wake")
-                        .is_pressed(),
-                "The party can rest fully healed with healing spells and a wake time");
+                    !presentation::required_node<CheckBox>(options, "Content/WakeTime/Wake")
+                         .is_pressed(),
+                "Camp defaults to full healing with healing spells and no scheduled wake time");
             presentation::required_node<Button>(options, "Content/Actions/CampActions")
                 .emit_signal("pressed");
         };

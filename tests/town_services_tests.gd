@@ -1450,6 +1450,14 @@ func asks_to_stay() -> bool:
 func inn_dialog() -> Window:
 	return town().get_node("InnRestDialog")
 
+func check_wake_default(entry: String) -> void:
+	var content := inn_dialog().get_node("Content/WakeTime")
+	var wake: CheckBox = content.get_node("Wake")
+	var hours: OptionButton = content.get_node("Hour")
+	var minutes: SpinBox = content.get_node("Minute")
+	if wake.button_pressed or not hours.disabled or minutes.editable:
+		bug(entry + " must open with Wake at unchecked and its time fields inactive", dialogue())
+
 func check_inn_controls(change_options: bool) -> void:
 	var window := inn_dialog()
 	if not window.visible or not window.exclusive or town().get_node("RestDialog").visible:
@@ -1475,23 +1483,55 @@ func check_inn_controls(change_options: bool) -> void:
 	var wake: CheckBox = window.get_node("Content/WakeTime/Wake")
 	var hours: OptionButton = window.get_node("Content/WakeTime/Hour")
 	var minutes: SpinBox = window.get_node("Content/WakeTime/Minute")
-	if not wake.button_pressed or hours.disabled or hours.get_selected_id() != 8 or minutes.value != 0.0 or not window.get_node("Content/Opening").text.contains("no shop schedule"):
-		bug("the inn does not enable the labeled New Phlan wake time", window.get_node("Content/Opening").text)
+	check_wake_default("Inn")
+	if hours.get_selected_id() != 8 or minutes.value != 0.0 or not window.get_node("Content/Opening").text.contains("no shop schedule"):
+		bug("the inn does not show the suggested New Phlan wake time", window.get_node("Content/Opening").text)
 	if not change_options:
 		return
+	wake.button_pressed = true
 	hours.select(3)
 	hours.item_selected.emit(3)
 	await settle()
 	var preview: String = window.get_node("Content/Projected").text
-	if hours.disabled or not preview.contains("03:00"):
+	if hours.disabled or not minutes.editable or not preview.contains("03:00"):
 		bug("the wake preview ignores the player override", preview)
 	wake.button_pressed = false
 	spells.button_pressed = false
 	mode.select(0)
 	mode.item_selected.emit(0)
 	await settle()
-	if not hours.disabled or not window.get_node("Content/Duration").visible:
+	if not hours.disabled or minutes.editable or not window.get_node("Content/Duration").visible:
 		bug("the inn cannot switch to timed rest without a wake time", dialogue())
+
+func check_wake_override() -> void:
+	var content := inn_dialog().get_node("Content")
+	var wake: CheckBox = content.get_node("WakeTime/Wake")
+	var hours: OptionButton = content.get_node("WakeTime/Hour")
+	var minutes: SpinBox = content.get_node("WakeTime/Minute")
+	var memorize: CheckBox = content.get_node("Memorize")
+	var projected: Label = content.get_node("Projected")
+	memorize.button_pressed = false
+	await settle()
+	var timed := projected.text
+	var clock := RegEx.create_from_string(r"(\d\d):\d\d").search(timed)
+	if not clock:
+		bug("the timed rest preview does not show the projected finish", timed)
+		memorize.button_pressed = true
+		return
+	var hour := (int(clock.get_string(1)) + 1) % 24
+	wake.button_pressed = true
+	hours.select(hour)
+	hours.item_selected.emit(hour)
+	minutes.value = 17
+	await settle()
+	if hours.disabled or not minutes.editable or projected.text == timed or not projected.text.contains("%02d:17" % hour):
+		bug("checking Wake at must enable both fields and change the rest plan", projected.text)
+	wake.button_pressed = false
+	await settle()
+	if not hours.disabled or minutes.editable or projected.text != timed:
+		bug("clearing Wake at must restore the timed rest plan", projected.text)
+	memorize.button_pressed = true
+	await settle()
 
 # Toggle the actual rest control with both casters starting without any
 # memorized spells. Once they've rested, the same choice adds no time.
@@ -1519,16 +1559,25 @@ func check_memorization_preview(expected: int) -> void:
 func check_inn_memorization() -> void:
 	place = Vector2i(4, 12)
 	await press("CampaignTown/%Camp")
+	check_wake_default("Camp")
 	await check_memorization_preview(270)
+	await check_wake_override()
+	inn_dialog().get_node("Content/WakeTime/Wake").button_pressed = true
+	await press("CampaignTown/InnRestDialog/Content/Actions/Cancel")
+	await press("CampaignTown/%Camp")
+	check_wake_default("Camp reopened after selecting Wake at")
 	await press("CampaignTown/InnRestDialog/Content/Actions/Cancel")
 	if not await enter_inn():
 		bug("the two casters must be able to enter the inn", dialogue())
 		return
 	await choose("YES")
+	check_wake_default("Inn")
 	await check_memorization_preview(270)
+	await check_wake_override()
 	await press("CampaignTown/InnRestDialog/Content/Actions/Confirm")
 	await answer_until_street()
 	await press("CampaignTown/%Camp")
+	check_wake_default("Camp reopened")
 	await check_memorization_preview(5)
 	await press("CampaignTown/InnRestDialog/Content/Actions/Cancel")
 
