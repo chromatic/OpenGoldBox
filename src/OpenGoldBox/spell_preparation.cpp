@@ -44,14 +44,17 @@ SpellText original_details(GoldBoxGame game, int number, int deity)
                             ? i18n::format(N_("Heals {dice} hit points."), {{"dice", gs(roll)}})
                             : i18n::text(N_("This spell has no healing effect in this game.")));
     }
-    else if (number == 1)
+    else if (number == 166 && game == GoldBoxGame::champions_of_krynn && deity == 4)
     {
-        notes.push_back(i18n::text(
-            N_("Allies gain +1 to attack rolls. Allies next to an enemy are unaffected.")));
+        notes.push_back(i18n::text(N_("Mishakal's clerics deal 2 additional damage.")));
     }
-    else if (number == 47)
+    else if (number == 12 && game != GoldBoxGame::pool_of_radiance)
     {
-        notes.push_back(i18n::text(N_("Deals 1d6 fire damage per caster level.")));
+        notes.push_back(i18n::text(N_("From levels 7–10, grants Strength 19–22, respectively.")));
+        if (game == GoldBoxGame::secret_of_the_silver_blades)
+        {
+            notes.push_back(i18n::text(N_("From caster level 12, grants Strength 23.")));
+        }
     }
     else if (number == 15)
     {
@@ -85,6 +88,12 @@ SpellText original_details(GoldBoxGame game, int number, int deity)
                           {"extra", String::num_int64(spell->range_per_level)},
                           {"divisor", String::num_int64(spell->range_divisor)}}));
     }
+    else if (spell->range_per_level && !spell->range_fixed)
+    {
+        notes.push_back(i18n::plural("Range is {count} square per caster level.",
+                                     "Range is {count} squares per caster level.",
+                                     spell->range_per_level));
+    }
     else if (spell->range_fixed || spell->range_per_level)
     {
         notes.push_back(i18n::format(
@@ -93,7 +102,13 @@ SpellText original_details(GoldBoxGame game, int number, int deity)
             {{"base", String::num_int64(spell->range_fixed / spell->range_divisor)},
              {"extra", String::num_int64(spell->range_per_level / spell->range_divisor)}}));
     }
-    if (spell->minutes_fixed || spell->minutes_per_level)
+    if (spell->minutes_per_level && !spell->minutes_fixed)
+    {
+        notes.push_back(i18n::plural("Lasts {count} minute per caster level.",
+                                     "Lasts {count} minutes per caster level.",
+                                     spell->minutes_per_level));
+    }
+    else if (spell->minutes_fixed)
     {
         notes.push_back(i18n::format(
             spell->minutes_per_level ? N_("Duration {base} minutes plus {extra} per caster level.")
@@ -101,7 +116,8 @@ SpellText original_details(GoldBoxGame game, int number, int deity)
             {{"base", String::num_int64(spell->minutes_fixed)},
              {"extra", String::num_int64(spell->minutes_per_level)}}));
     }
-    if (spell->save_result == 1 || spell->save_result == 2)
+    // Fumble and Slay Living both have a different effect on a successful save.
+    if ((spell->save_result == 1 || spell->save_result == 2) && number != 176 && number != 186)
     {
         notes.push_back(i18n::text(spell->save_result == 1
                                        ? N_("A successful save negates the spell.")

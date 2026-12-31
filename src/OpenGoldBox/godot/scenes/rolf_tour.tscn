@@ -15,7 +15,7 @@
 
 [ext_resource type="Script" path="res://scenes/tour_dialogue_history.gd" id="13_history"]
 [ext_resource type="Script" path="res://scenes/loot_items.gd" id="14_loot_items"]
-[ext_resource type="Theme" path="res://themes/loot_tooltips.tres" id="loot_tooltips"]
+[ext_resource type="Theme" path="res://themes/tooltip_surface.tres" id="loot_tooltips"]
 [ext_resource type="Script" path="res://scenes/wrapped_tooltip.gd" id="wrapped_tooltip"]
 
 [ext_resource type="Script" path="res://scenes/minimap_legend.gd" id="15_minimap_legend"]

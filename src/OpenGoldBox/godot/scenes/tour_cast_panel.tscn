@@ -1,4 +1,7 @@
-[gd_scene format=3]
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Theme" path="res://themes/tooltip_surface.tres" id="1_tooltip"]
+[ext_resource type="Script" path="res://scenes/cast_spell_options.gd" id="2_tooltip"]
 
 [node name="CastPanel" type="PanelContainer"]
 theme_type_variation = &"PanelInventory"
@@ -23,6 +26,8 @@ theme_type_variation = &"LabelText20"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
+theme = ExtResource("1_tooltip")
+script = ExtResource("2_tooltip")
 metadata/button_key = "A"
 
 [node name="Target" type="OptionButton" parent="Margin/Rows"]

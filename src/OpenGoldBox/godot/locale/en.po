@@ -520,6 +520,10 @@ msgstr "A dwarf of the hill clans."
 msgid "A dwarf of the mountain clans."
 msgstr "A dwarf of the mountain clans."
 
+#: src/OpenGold.Rules.Original/src/spells.cpp:702
+msgid "A failed save leaves the target helpless. A successful save slows it instead."
+msgstr "A failed save leaves the target helpless. A successful save slows it instead."
+
 #: src/OpenGoldBox/creation_class_page.cpp:1697 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "A feat or ability points."
 msgstr "A feat or ability points."
@@ -812,17 +816,21 @@ msgstr "A spellcaster with innate magic. Primary ability: Charisma. Hit Die: d6.
 msgid "A stored spell takes effect when its trigger happens."
 msgstr "A stored spell takes effect when its trigger happens."
 
-#: src/OpenGoldBox/spell_preparation.cpp:108
+#: src/OpenGoldBox/spell_preparation.cpp:124
 msgid "A successful save halves damage."
 msgstr "A successful save halves damage."
 
-#: src/OpenGoldBox/spell_preparation.cpp:107
+#: src/OpenGoldBox/spell_preparation.cpp:123
 msgid "A successful save negates the spell."
 msgstr "A successful save negates the spell."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:640
-msgid "A successful touch weakens the target with a lasting curse."
-msgstr "A successful touch weakens the target with a lasting curse."
+#: src/OpenGold.Rules.Original/src/spells.cpp:645
+msgid "A successful touch curses the target. It takes −4 to attacks and saves."
+msgstr "A successful touch curses the target. It takes −4 to attacks and saves."
+
+#: src/OpenGold.Rules.Original/src/spells.cpp:737
+msgid "A successful touch forces the creature to dance for 1d4+1 rounds and worsens its Armor Class by 4."
+msgstr "A successful touch forces the creature to dance for 1d4+1 rounds and worsens its Armor Class by 4."
 
 #: src/OpenGoldBox/creation_race_page.cpp:239
 msgid "A temple does not bring this race back from death."
@@ -1208,23 +1216,59 @@ msgstr "Additional Fighting Style"
 msgid "Addled"
 msgstr "Addled"
 
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:166
+msgid "Adds 1d4 Radiant damage to the caster's weapon hits."
+msgstr "Adds 1d4 Radiant damage to the caster's weapon hits."
+
 #: src/OpenGold.Rules.Srd5/src/effect_labels.h:159
 msgid "Adds 1d4 to ability checks with one skill."
 msgstr "Adds 1d4 to ability checks with one skill."
+
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:209
+msgid "Adds 1d4 to an eligible ability check."
+msgstr "Adds 1d4 to an eligible ability check."
 
 #: src/OpenGold.Rules.Srd5/src/effect_labels.h:49
 msgid "Adds 1d4 to attack rolls and saving throws."
 msgstr "Adds 1d4 to attack rolls and saving throws."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:681
-msgid "Adds fire damage to a touch attack."
-msgstr "Adds fire damage to a touch attack."
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:224
+msgid "Adds 1d6 Force damage to the caster's weapon hits against the marked target."
+msgstr "Adds 1d6 Force damage to the caster's weapon hits against the marked target."
+
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:218
+msgid "Adds 1d6 Necrotic damage when the caster hits the cursed target. It has Disadvantage on checks with the chosen ability."
+msgstr "Adds 1d6 Necrotic damage when the caster hits the cursed target. It has Disadvantage on checks with the chosen ability."
+
+#: src/OpenGold.Rules.Original/src/spells.cpp:697
+msgid "Adds 2d6 fire damage to a successful hit. A successful save halves it."
+msgstr "Adds 2d6 fire damage to a successful hit. A successful save halves it."
 
 #: src/OpenGoldBox/creation_class_page.cpp:1326
 msgid "Adds its ranger level to the damage of each blow against the giant-class foes the game names."
 msgstr "Adds its ranger level to the damage of each blow against the giant-class foes the game names."
 
-#: src/OpenGold.Rules.Srd5/src/srd5.cpp:363 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:376
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "Adds one beam at character levels {first}, {second}, and {third}."
+msgstr "Adds one beam at character levels {first}, {second}, and {third}."
+
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:418
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "Adds {count} to the number of darts per slot level above the spell's level."
+msgstr "Adds {count} to the number of darts per slot level above the spell's level."
+
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:420
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "Adds {count} to the number of rays per slot level above the spell's level."
+msgstr "Adds {count} to the number of rays per slot level above the spell's level."
+
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:421
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "Adds {count} to the number of targets per slot level above the spell's level."
+msgstr "Adds {count} to the number of targets per slot level above the spell's level."
+
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:412 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Adds {dice} per slot level above the spell's level."
 msgstr "Adds {dice} per slot level above the spell's level."
@@ -1298,9 +1342,18 @@ msgstr "Advantage on saves to keep its Concentration."
 msgid "Adventure clock"
 msgstr "Adventure clock"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:647
-msgid "Afflicts the creature touched with disease if it fails its save."
-msgstr "Afflicts the creature touched with disease if it fails its save."
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:133
+msgid "Affected enemies subtract 1d4 from attack rolls and saving throws."
+msgstr "Affected enemies subtract 1d4 from attack rolls and saving throws."
+
+#: src/OpenGold.Rules.Original/src/spells.cpp:669
+msgid "Affected enemies take −1 to attack rolls and −5 to morale."
+msgstr "Affected enemies take −1 to attack rolls and −5 to morale."
+
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:336
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "After 1 minute, restores {dice} Hit Points. Restores 1 more at the start of each turn."
+msgstr "After 1 minute, restores {dice} Hit Points. Restores 1 more at the start of each turn."
 
 #: src/OpenGoldBox/training_control.h:67
 msgid "After a melee hit, attack a second creature within 5 feet of the first with the same weapon. Once per turn."
@@ -1484,7 +1537,7 @@ msgstr "All general"
 msgid "All races"
 msgstr "All races"
 
-#: src/OpenGoldBox/spell_preparation.cpp:50
+#: src/OpenGold.Rules.Original/src/spells.cpp:648
 msgid "Allies gain +1 to attack rolls. Allies next to an enemy are unaffected."
 msgstr "Allies gain +1 to attack rolls. Allies next to an enemy are unaffected."
 
@@ -1496,7 +1549,7 @@ msgstr "Allies within 30 feet have Resistance to Necrotic damage, and one at 0 H
 msgid "Allow the computer to cast spells on Quick turns."
 msgstr "Allow the computer to cast spells on Quick turns."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:665
+#: src/OpenGold.Rules.Original/src/spells.cpp:677
 msgid "Allows the caster to see invisible creatures."
 msgstr "Allows the caster to see invisible creatures."
 
@@ -1512,7 +1565,7 @@ msgstr "Already added. Use Rejoin party for a reserved member."
 msgid "Already using another item there"
 msgstr "Already using another item there"
 
-#: src/OpenGold.Rules.Srd5/src/srd5.cpp:337 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:368 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Also deals {dice} {damage} damage."
 msgstr "Also deals {dice} {damage} damage."
@@ -1633,7 +1686,7 @@ msgstr "Animal Shapes: Wolf"
 msgid "Animal Training"
 msgstr "Animal Training"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:152 src/OpenGold.Rules.Original/src/spells.cpp:248 src/OpenGold.Rules.Original/src/spells.cpp:59 src/OpenGold.Rules.Original/src/spells.cpp:638 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/spells.cpp:152 src/OpenGold.Rules.Original/src/spells.cpp:248 src/OpenGold.Rules.Original/src/spells.cpp:59 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Animate Dead"
 msgstr "Animate Dead"
 
@@ -1739,12 +1792,12 @@ msgstr "Arcane Sword attack"
 msgid "Archery"
 msgstr "Archery"
 
-#: src/OpenGoldBox/spell_preparation.cpp:67
+#: src/OpenGoldBox/spell_preparation.cpp:70
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Area radius in squares {count}"
 msgstr "Area radius in squares {count}"
 
-#: src/OpenGold.Rules.Srd5/src/srd5.cpp:343 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:382 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Area radius {feet} ft."
 msgstr "Area radius {feet} ft."
@@ -1894,6 +1947,10 @@ msgstr "At level 1"
 msgid "At that size Charm Person and Hold Person do not work on this race."
 msgstr "At that size Charm Person and Hold Person do not work on this race."
 
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:140
+msgid "At the end of each turn, the caster vanishes on a roll of 4–6 on 1d6."
+msgstr "At the end of each turn, the caster vanishes on a roll of 4–6 on 1d6."
+
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Athletics"
 msgstr "Athletics"
@@ -1951,25 +2008,21 @@ msgstr "Attacker's Aurak bonus"
 msgid "Attacks / round"
 msgstr "Attacks / round"
 
+#: src/OpenGold.Rules.Original/src/spells.cpp:643
+msgid "Attacks against the protected ally take −1. The ally gains +1 to eligible saves."
+msgstr "Attacks against the protected ally take −1. The ally gains +1 to eligible saves."
+
 #: src/OpenGoldBox/character_sheet_data.cpp:210
 msgid "Attacks/rd."
 msgstr "Attacks/rd."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:664
+#: src/OpenGold.Rules.Original/src/spells.cpp:676
 msgid "Attempts to destroy a creature outright."
 msgstr "Attempts to destroy a creature outright."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:668
+#: src/OpenGold.Rules.Original/src/spells.cpp:680
 msgid "Attempts to disintegrate one creature."
 msgstr "Attempts to disintegrate one creature."
-
-#: src/OpenGold.Rules.Original/src/spells.cpp:740
-msgid "Attempts to kill a living creature with a touch."
-msgstr "Attempts to kill a living creature with a touch."
-
-#: src/OpenGold.Rules.Original/src/spells.cpp:671
-msgid "Attempts to remove ongoing magical effects."
-msgstr "Attempts to remove ongoing magical effects."
 
 #: src/OpenGoldBox/creation_attributes.cpp:367 src/OpenGoldBox/godot/scenes/character_creation.tscn:240 src/OpenGoldBox/godot/scenes/character_creation.tscn:2693
 msgid "Attribute"
@@ -2309,7 +2362,7 @@ msgstr "Berserker: Mindless Rage. While raging you cannot be Charmed or Frighten
 msgid "Berserker: Retaliation. When a creature within 5 feet damages you, your Reaction makes a melee attack against it.\nA fourth Weapon Mastery."
 msgstr "Berserker: Retaliation. When a creature within 5 feet damages you, your Reaction makes a melee attack against it.\nA fourth Weapon Mastery."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:1225 src/OpenGold.Rules.Original/src/spells.cpp:168 src/OpenGold.Rules.Original/src/spells.cpp:640 src/OpenGold.Rules.Original/src/spells.cpp:67 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:1225 src/OpenGold.Rules.Original/src/spells.cpp:168 src/OpenGold.Rules.Original/src/spells.cpp:67 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Bestow Curse"
 msgstr "Bestow Curse"
 
@@ -2381,7 +2434,7 @@ msgstr "Black Circle Headquarters"
 msgid "Black Tentacles"
 msgstr "Black Tentacles"
 
-#: src/OpenGold.Rules.Original/src/effect_views.cpp:94 src/OpenGold.Rules.Original/src/spells.cpp:214 src/OpenGold.Rules.Original/src/spells.cpp:641 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/effect_views.cpp:94 src/OpenGold.Rules.Original/src/spells.cpp:214 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Blade Barrier"
 msgstr "Blade Barrier"
 
@@ -2409,7 +2462,7 @@ msgstr "Blade Barrier (vertical)"
 msgid "Blast"
 msgstr "Blast"
 
-#: src/OpenGold.Rules.Original/src/effect_views.cpp:23 src/OpenGold.Rules.Original/src/spells.cpp:20 src/OpenGold.Rules.Original/src/spells.cpp:921 src/OpenGold.Rules.Srd5/src/effect_labels.h:49 src/OpenGold.Rules.Srd5/src/module.cpp:1485 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/effect_views.cpp:23 src/OpenGold.Rules.Original/src/spells.cpp:20 src/OpenGold.Rules.Original/src/spells.cpp:974 src/OpenGold.Rules.Srd5/src/effect_labels.h:49 src/OpenGold.Rules.Srd5/src/module.cpp:1485 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Bless"
 msgstr "Bless"
 
@@ -2486,13 +2539,13 @@ msgstr "Blindness training"
 msgid "Blindness/Deafness (blindness option): Constitution save; repeat at end of turn; up to 1 minute. Level 2 slot."
 msgstr "Blindness/Deafness (blindness option): Constitution save; repeat at end of turn; up to 1 minute. Level 2 slot."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:713
-msgid "Blinds creatures with sufficiently low hit points."
-msgstr "Blinds creatures with sufficiently low hit points."
+#: src/OpenGold.Rules.Original/src/spells.cpp:741
+msgid "Blinds nearby creatures with up to 100 maximum Hit Points in total."
+msgstr "Blinds nearby creatures with up to 100 maximum Hit Points in total."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:645
-msgid "Blinds the creature touched if it fails its save."
-msgstr "Blinds the creature touched if it fails its save."
+#: src/OpenGold.Rules.Original/src/spells.cpp:651
+msgid "Blinds the creature touched on a failed save. Its attack rolls and saves take −4, and its Armor Class worsens by 4."
+msgstr "Blinds the creature touched on a failed save. Its attack rolls and saves take −4, and its Armor Class worsens by 4."
 
 #: src/OpenGold.Rules.Original/src/effect_views.cpp:50 src/OpenGold.Rules.Original/src/spells.cpp:257 src/OpenGold.Rules.Original/src/spells.cpp:68 src/OpenGold.Rules.Srd5/src/effect_labels.h:276 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Blink"
@@ -2501,6 +2554,10 @@ msgstr "Blink"
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Blocked:"
 msgstr "Blocked:"
+
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:198
+msgid "Blocks spells cast from outside its 10-foot area. The blocked spells must use slots below the slot used to cast the globe."
+msgstr "Blocks spells cast from outside its 10-foot area. The blocked spells must use slots below the slot used to cast the globe."
 
 #: src/OpenGoldBox/monster_ability_options.h:65
 msgid "Bloodied Fury"
@@ -2845,7 +2902,7 @@ msgstr "Burial Glen"
 msgid "Burning"
 msgstr "Burning"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:28 src/OpenGold.Rules.Original/src/spells.cpp:644 src/OpenGold.Rules.Original/src/spells.cpp:923 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/spells.cpp:28 src/OpenGold.Rules.Original/src/spells.cpp:976 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Burning Hands"
 msgstr "Burning Hands"
 
@@ -2860,10 +2917,6 @@ msgstr "Burning Hands (level 2 slot)"
 #: src/OpenGold.Rules.Srd5/src/effect_labels.h:107 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Burning acid (Acid Arrow)"
 msgstr "Burning acid (Acid Arrow)"
-
-#: src/OpenGold.Rules.Original/src/spells.cpp:680
-msgid "Burns creatures that hit the caster in melee and protects against one element."
-msgstr "Burns creatures that hit the caster in melee and protects against one element."
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Burst the bead (Delayed Blast Fireball)"
@@ -2913,7 +2966,7 @@ msgstr "Call Lightning"
 msgid "Call Lightning: another bolt"
 msgstr "Call Lightning: another bolt"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:709
+#: src/OpenGold.Rules.Original/src/spells.cpp:735
 msgid "Calls creatures to fight for the caster."
 msgstr "Calls creatures to fight for the caster."
 
@@ -2984,7 +3037,7 @@ msgstr "Can roll a d20 again once."
 msgid "Can target another creature as a Magic action."
 msgstr "Can target another creature as a Magic action."
 
-#: src/OpenGoldBox/ally_attack_controls.cpp:19 src/OpenGoldBox/campaign_save_view.cpp:187 src/OpenGoldBox/character_creation_view.cpp:1207 src/OpenGoldBox/equipment_choice_dialog.cpp:60 src/OpenGoldBox/godot/scenes/asset_packs.tscn:230 src/OpenGoldBox/godot/scenes/combat_choices.tscn:67 src/OpenGoldBox/godot/scenes/game_folder_questions.tscn:66 src/OpenGoldBox/godot/scenes/level_up_dialog.tscn:325 src/OpenGoldBox/godot/scenes/startup.tscn:108 src/OpenGoldBox/level_up_dialog.cpp:151 src/OpenGoldBox/nick_controls.cpp:32 src/OpenGoldBox/rolf_tour_rest.cpp:106 src/OpenGoldBox/rolf_tour_rest.cpp:359 src/OpenGoldBox/rolf_tour_rest.cpp:639 src/OpenGoldBox/rolf_tour_view.cpp:1117 src/OpenGoldBox/save_slots.cpp:162 src/OpenGoldBox/spell_choice_controls.cpp:164 src/OpenGoldBox/startup_view.cpp:697
+#: src/OpenGoldBox/ally_attack_controls.cpp:19 src/OpenGoldBox/campaign_save_view.cpp:187 src/OpenGoldBox/character_creation_view.cpp:1207 src/OpenGoldBox/equipment_choice_dialog.cpp:60 src/OpenGoldBox/godot/scenes/asset_packs.tscn:230 src/OpenGoldBox/godot/scenes/combat_choices.tscn:70 src/OpenGoldBox/godot/scenes/game_folder_questions.tscn:66 src/OpenGoldBox/godot/scenes/level_up_dialog.tscn:325 src/OpenGoldBox/godot/scenes/startup.tscn:108 src/OpenGoldBox/level_up_dialog.cpp:151 src/OpenGoldBox/nick_controls.cpp:32 src/OpenGoldBox/rolf_tour_rest.cpp:106 src/OpenGoldBox/rolf_tour_rest.cpp:359 src/OpenGoldBox/rolf_tour_rest.cpp:639 src/OpenGoldBox/rolf_tour_view.cpp:1117 src/OpenGoldBox/save_slots.cpp:162 src/OpenGoldBox/spell_choice_controls.cpp:164 src/OpenGoldBox/startup_view.cpp:697
 msgid "Cancel"
 msgstr "Cancel"
 
@@ -3164,7 +3217,7 @@ msgstr "Carried, no ammunition"
 msgid "Carried: +1 to ability checks, Initiative included, and saving throws. A second stone adds nothing."
 msgstr "Carried: +1 to ability checks, Initiative included, and saving throws. A second stone adds nothing."
 
-#: src/OpenGoldBox/combat_view.cpp:2296 src/OpenGoldBox/combat_view.cpp:5503 src/OpenGoldBox/godot/scenes/combat_demo.tscn:524 src/OpenGoldBox/godot/scenes/combat_demo.tscn:683 src/OpenGoldBox/godot/scenes/rolf_tour.tscn:147 src/OpenGoldBox/godot/scenes/tour_cast_panel.tscn:55
+#: src/OpenGoldBox/combat_view.cpp:2296 src/OpenGoldBox/combat_view.cpp:5503 src/OpenGoldBox/godot/scenes/combat_demo.tscn:524 src/OpenGoldBox/godot/scenes/combat_demo.tscn:683 src/OpenGoldBox/godot/scenes/rolf_tour.tscn:147 src/OpenGoldBox/godot/scenes/tour_cast_panel.tscn:60
 msgid "Cast"
 msgstr "Cast"
 
@@ -3285,23 +3338,23 @@ msgstr "Casts their spells {how_often}, with {ability} {score} or more."
 msgid "Casts their spells {how_often}."
 msgstr "Casts their spells {how_often}."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:61 src/OpenGold.Rules.Original/src/spells.cpp:645
+#: src/OpenGold.Rules.Original/src/spells.cpp:61
 msgid "Cause Blindness"
 msgstr "Cause Blindness"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:125 src/OpenGold.Rules.Original/src/spells.cpp:646
+#: src/OpenGold.Rules.Original/src/spells.cpp:125
 msgid "Cause Critical Wounds"
 msgstr "Cause Critical Wounds"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:63 src/OpenGold.Rules.Original/src/spells.cpp:647
+#: src/OpenGold.Rules.Original/src/spells.cpp:63
 msgid "Cause Disease"
 msgstr "Cause Disease"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:23 src/OpenGold.Rules.Original/src/spells.cpp:648
+#: src/OpenGold.Rules.Original/src/spells.cpp:23
 msgid "Cause Light Wounds"
 msgstr "Cause Light Wounds"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:113 src/OpenGold.Rules.Original/src/spells.cpp:649
+#: src/OpenGold.Rules.Original/src/spells.cpp:113
 msgid "Cause Serious Wounds"
 msgstr "Cause Serious Wounds"
 
@@ -3401,6 +3454,10 @@ msgstr "Change the game's settings: the difficulty and the other Options."
 #: src/OpenGoldBox/godot/scenes/character_creation.tscn:263
 msgid "Change the rolled scores and Hit Points within what the race, class and Hit Dice allow."
 msgstr "Change the rolled scores and Hit Points within what the race, class and Hit Dice allow."
+
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:177
+msgid "Changes a creature's size. Enlarge adds 1d4 weapon damage and gives Advantage on Strength checks and saves. Reduce subtracts 1d4 and gives Disadvantage."
+msgstr "Changes a creature's size. Enlarge adds 1d4 weapon damage and gives Advantage on Strength checks and saves. Reduce subtracts 1d4 and gives Disadvantage."
 
 #: src/OpenGoldBox/creation_alignment_model.cpp:345
 msgid "Changes: alignment is fixed at creation. Nothing in the game changes it, and no class loses its powers over it."
@@ -3506,11 +3563,11 @@ msgstr "Charisma"
 msgid "Charm Monster"
 msgstr "Charm Monster"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:138 src/OpenGold.Rules.Original/src/spells.cpp:650
+#: src/OpenGold.Rules.Original/src/spells.cpp:138
 msgid "Charm Monsters"
 msgstr "Charm Monsters"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:29 src/OpenGold.Rules.Original/src/spells.cpp:651 src/OpenGold.Rules.Original/src/spells.cpp:922 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/spells.cpp:29 src/OpenGold.Rules.Original/src/spells.cpp:975 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Charm Person"
 msgstr "Charm Person"
 
@@ -3522,7 +3579,7 @@ msgstr "Charm Person (Magic Initiate)"
 msgid "Charm Person (level 2 slot)"
 msgstr "Charm Person (level 2 slot)"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:185 src/OpenGold.Rules.Original/src/spells.cpp:652
+#: src/OpenGold.Rules.Original/src/spells.cpp:185
 msgid "Charm Person or Mammal"
 msgstr "Charm Person or Mammal"
 
@@ -3557,6 +3614,10 @@ msgstr "Charmed and fighting for the creature that dominated it; it saves again 
 #: src/OpenGold.Rules.Srd5/src/effect_labels.h:395
 msgid "Charmed until the fight ends; a hit slays it."
 msgstr "Charmed until the fight ends; a hit slays it."
+
+#: src/OpenGold.Rules.Original/src/spells.cpp:725
+msgid "Charms enemies with total Hit Dice up to twice the caster's level. Targets save at −2."
+msgstr "Charms enemies with total Hit Dice up to twice the caster's level. Targets save at −2."
 
 #: src/OpenGoldBox/godot/scenes/asset_install.gd:166 src/OpenGoldBox/godot/scenes/asset_install.gd:90 src/OpenGoldBox/godot/scenes/asset_jobs.gd:149 src/OpenGoldBox/godot/scenes/asset_jobs.gd:165
 msgid "Check free space and write access."
@@ -4196,7 +4257,7 @@ msgstr "Cloak of Protection"
 msgid "Cloaks"
 msgstr "Cloaks"
 
-#: src/OpenGoldBox/character_creation_view.cpp:841 src/OpenGoldBox/godot/scenes/character_creation.tscn:1406 src/OpenGoldBox/godot/scenes/character_creation.tscn:1492 src/OpenGoldBox/godot/scenes/character_creation.tscn:1537 src/OpenGoldBox/godot/scenes/character_creation.tscn:1592 src/OpenGoldBox/godot/scenes/character_creation.tscn:1887 src/OpenGoldBox/godot/scenes/game_menu.tscn:1254 src/OpenGoldBox/godot/scenes/level_up_lab.tscn:181 src/OpenGoldBox/godot/scenes/portrait_dialog.tscn:83 src/OpenGoldBox/godot/scenes/spell_preparation.tscn:76 src/OpenGoldBox/godot/scenes/tour_cast_panel.tscn:48 src/OpenGoldBox/godot/scenes/tour_inventory_panel.gd:95 src/OpenGoldBox/godot/scenes/tour_member_sheet.tscn:58
+#: src/OpenGoldBox/character_creation_view.cpp:841 src/OpenGoldBox/godot/scenes/character_creation.tscn:1406 src/OpenGoldBox/godot/scenes/character_creation.tscn:1492 src/OpenGoldBox/godot/scenes/character_creation.tscn:1537 src/OpenGoldBox/godot/scenes/character_creation.tscn:1592 src/OpenGoldBox/godot/scenes/character_creation.tscn:1887 src/OpenGoldBox/godot/scenes/game_menu.tscn:1254 src/OpenGoldBox/godot/scenes/level_up_lab.tscn:181 src/OpenGoldBox/godot/scenes/portrait_dialog.tscn:83 src/OpenGoldBox/godot/scenes/spell_preparation.tscn:76 src/OpenGoldBox/godot/scenes/tour_cast_panel.tscn:53 src/OpenGoldBox/godot/scenes/tour_inventory_panel.gd:95 src/OpenGoldBox/godot/scenes/tour_member_sheet.tscn:58
 msgid "Close"
 msgstr "Close"
 
@@ -4424,7 +4485,12 @@ msgstr "Compulsion"
 msgid "Compulsion: name a direction"
 msgstr "Compulsion: name a direction"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:154 src/OpenGold.Rules.Original/src/spells.cpp:654 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:386
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "Cone length {feet} ft."
+msgstr "Cone length {feet} ft."
+
+#: src/OpenGold.Rules.Original/src/spells.cpp:154 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Cone of Cold"
 msgstr "Cone of Cold"
 
@@ -4509,7 +4575,7 @@ msgstr "Conjure Minor Elementals: Lightning"
 msgid "Conjure Woodland Beings"
 msgstr "Conjure Woodland Beings"
 
-#: src/OpenGold.Rules.Srd5/src/actor_state.cpp:307 src/OpenGold.Rules.Srd5/src/session_turns.cpp:880 src/OpenGold.Rules.Srd5/src/srd5.cpp:368 src/OpenGoldBox/character_sheet_model.cpp:293 src/OpenGoldBox/character_sheet_text.cpp:233 src/OpenGoldBox/character_text.h:10 src/OpenGoldBox/creation_race_page.cpp:181 src/OpenGoldBox/creation_sheet_model.cpp:89 src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/character_creation.tscn:2020
+#: src/OpenGold.Rules.Srd5/src/actor_state.cpp:307 src/OpenGold.Rules.Srd5/src/session_turns.cpp:880 src/OpenGold.Rules.Srd5/src/srd5.cpp:427 src/OpenGoldBox/character_sheet_model.cpp:293 src/OpenGoldBox/character_sheet_text.cpp:233 src/OpenGoldBox/character_text.h:10 src/OpenGoldBox/creation_race_page.cpp:181 src/OpenGoldBox/creation_sheet_model.cpp:89 src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/character_creation.tscn:2020
 msgid "Constitution"
 msgstr "Constitution"
 
@@ -4664,34 +4730,39 @@ msgstr "Create character"
 msgid "Create new party"
 msgstr "Create new party"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:641
-msgid "Creates a barrier of blades that damages creatures in its area."
-msgstr "Creates a barrier of blades that damages creatures in its area."
+#: src/OpenGold.Rules.Original/src/spells.cpp:734
+msgid "Creates 1d4 duplicates that can take hits in the caster's place."
+msgstr "Creates 1d4 duplicates that can take hits in the caster's place."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:747
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:244
+msgid "Creates 3 duplicates that can take attacks aimed at the caster."
+msgstr "Creates 3 duplicates that can take attacks aimed at the caster."
+
+#: src/OpenGold.Rules.Original/src/spells.cpp:646
+msgid "Creates a barrier of blades that deals 8d8 damage to creatures inside it."
+msgstr "Creates a barrier of blades that deals 8d8 damage to creatures inside it."
+
+#: src/OpenGold.Rules.Original/src/spells.cpp:798
 msgid "Creates a cloud that disables creatures that fail their save."
 msgstr "Creates a cloud that disables creatures that fail their save."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:745
+#: src/OpenGold.Rules.Original/src/spells.cpp:795
 msgid "Creates a magical hammer for the caster to attack with."
 msgstr "Creates a magical hammer for the caster to attack with."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:653
+#: src/OpenGold.Rules.Original/src/spells.cpp:661
 msgid "Creates a poisonous cloud that can kill creatures in its area."
 msgstr "Creates a poisonous cloud that can kill creatures in its area."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:708
-msgid "Creates duplicates that can take a hit in the caster's place."
-msgstr "Creates duplicates that can take a hit in the caster's place."
-
-#: src/OpenGold.Rules.Original/src/spells.cpp:746
-msgid "Creates snakes that fight for the caster."
-msgstr "Creates snakes that fight for the caster."
-
-#: src/OpenGold.Rules.Srd5/src/srd5.cpp:380 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:439 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Creates {count} darts at the spell's base level."
 msgstr "Creates {count} darts at the spell's base level."
+
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:444
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "Creates {count} rays at the spell's base level."
+msgstr "Creates {count} rays at the spell's base level."
 
 #: src/OpenGold.Rules.Original/src/combat_session.cpp:1264
 msgid "Creature-type bonus"
@@ -4770,23 +4841,23 @@ msgstr "Cunning Strike"
 msgid "Cunning Strike: when an attack would deal Sneak Attack damage, give up a die to Poison the target if you carry a Poisoner's Kit (Constitution save or Poisoned), Trip it (Dexterity save or Prone) or Withdraw (half your Speed without provoking).\nUncanny Dodge: your Reaction halves the damage of a hit.\nSneak Attack 3d6; Proficiency Bonus +3."
 msgstr "Cunning Strike: when an attack would deal Sneak Attack damage, give up a die to Poison the target if you carry a Poisoner's Kit (Constitution save or Poisoned), Trip it (Dexterity save or Prone) or Withdraw (half your Speed without provoking).\nUncanny Dodge: your Reaction halves the damage of a hit.\nSneak Attack 3d6; Proficiency Bonus +3."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:60 src/OpenGold.Rules.Original/src/spells.cpp:656 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/spells.cpp:60 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Cure Blindness"
 msgstr "Cure Blindness"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:123 src/OpenGold.Rules.Original/src/spells.cpp:657 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/spells.cpp:123 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Cure Critical Wounds"
 msgstr "Cure Critical Wounds"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:219 src/OpenGold.Rules.Original/src/spells.cpp:62 src/OpenGold.Rules.Original/src/spells.cpp:658 src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/cure_anyway.tscn:4
+#: src/OpenGold.Rules.Original/src/spells.cpp:219 src/OpenGold.Rules.Original/src/spells.cpp:62 src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/cure_anyway.tscn:4
 msgid "Cure Disease"
 msgstr "Cure Disease"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:188 src/OpenGold.Rules.Original/src/spells.cpp:22 src/OpenGold.Rules.Original/src/spells.cpp:659 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/spells.cpp:188 src/OpenGold.Rules.Original/src/spells.cpp:22 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Cure Light Wounds"
 msgstr "Cure Light Wounds"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:111 src/OpenGold.Rules.Original/src/spells.cpp:660 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/spells.cpp:111 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Cure Serious Wounds"
 msgstr "Cure Serious Wounds"
 
@@ -4875,6 +4946,11 @@ msgstr "Damage"
 #: src/OpenGoldBox/character_sheet_data.cpp:208
 msgid "Damage bonus"
 msgstr "Damage bonus"
+
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:377
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "Damage dice double at character level {first}, triple at {second}, and quadruple at {third}."
+msgstr "Damage dice double at character level {first}, triple at {second}, and quadruple at {third}."
 
 #: src/OpenGoldBox/character_sheet_model.cpp:611
 msgid "Damage rolls include the weapon bonus"
@@ -5001,63 +5077,55 @@ msgstr "Dazed"
 msgid "Dead"
 msgstr "Dead"
 
-#: src/OpenGoldBox/spell_preparation.cpp:60
+#: src/OpenGold.Rules.Original/src/spells.cpp:650
+msgid "Deals 1 fire damage per caster level to a nearby creature."
+msgstr "Deals 1 fire damage per caster level to a nearby creature."
+
+#: src/OpenGold.Rules.Original/src/spells.cpp:662
+msgid "Deals 1d4+1 cold damage per caster level in a cone."
+msgstr "Deals 1d4+1 cold damage per caster level in a cone."
+
+#: src/OpenGoldBox/spell_preparation.cpp:63
 msgid "Deals 1d4+1 damage per two caster levels, rounded down."
 msgstr "Deals 1d4+1 damage per two caster levels, rounded down."
 
-#: src/OpenGoldBox/spell_preparation.cpp:54
-msgid "Deals 1d6 fire damage per caster level."
-msgstr "Deals 1d6 fire damage per caster level."
+#: src/OpenGold.Rules.Original/src/spells.cpp:698
+msgid "Deals 1d6 fire damage per caster level in an area."
+msgstr "Deals 1d6 fire damage per caster level in an area."
+
+#: src/OpenGold.Rules.Original/src/spells.cpp:723
+msgid "Deals 1d6 lightning damage per caster level along the bolt's path."
+msgstr "Deals 1d6 lightning damage per caster level along the bolt's path."
+
+#: src/OpenGold.Rules.Original/src/spells.cpp:656
+msgid "Deals 1d8 damage with a successful touch."
+msgstr "Deals 1d8 damage with a successful touch."
+
+#: src/OpenGold.Rules.Original/src/spells.cpp:779
+msgid "Deals 1d8 lightning damage plus 1 per caster level with a successful touch."
+msgstr "Deals 1d8 lightning damage plus 1 per caster level with a successful touch."
+
+#: src/OpenGold.Rules.Original/src/spells.cpp:657
+msgid "Deals 2d8+1 damage with a successful touch."
+msgstr "Deals 2d8+1 damage with a successful touch."
+
+#: src/OpenGold.Rules.Original/src/spells.cpp:715
+msgid "Deals 3d10 damage to creatures caught in the hailstorm."
+msgstr "Deals 3d10 damage to creatures caught in the hailstorm."
 
 #: src/OpenGold.Rules.Original/src/spells.cpp:654
-msgid "Deals cold damage in a cone."
-msgstr "Deals cold damage in a cone."
+msgid "Deals 3d8+3 damage with a successful touch."
+msgstr "Deals 3d8+3 damage with a successful touch."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:704
-msgid "Deals damage in several explosions."
-msgstr "Deals damage in several explosions."
-
-#: src/OpenGold.Rules.Original/src/spells.cpp:694
-msgid "Deals damage to creatures caught in the hailstorm."
-msgstr "Deals damage to creatures caught in the hailstorm."
-
-#: src/OpenGold.Rules.Original/src/spells.cpp:648
-msgid "Deals damage with a successful touch."
-msgstr "Deals damage with a successful touch."
-
-#: src/OpenGold.Rules.Original/src/spells.cpp:682
-msgid "Deals fire damage in an area."
-msgstr "Deals fire damage in an area."
-
-#: src/OpenGold.Rules.Original/src/spells.cpp:644
-msgid "Deals fire damage to a nearby creature."
-msgstr "Deals fire damage to a nearby creature."
-
-#: src/OpenGold.Rules.Original/src/spells.cpp:683
-msgid "Deals fire damage to the target."
-msgstr "Deals fire damage to the target."
-
-#: src/OpenGold.Rules.Original/src/spells.cpp:700
-msgid "Deals lightning damage along its path."
-msgstr "Deals lightning damage along its path."
-
-#: src/OpenGold.Rules.Original/src/spells.cpp:737
-msgid "Deals lightning damage with a successful touch."
-msgstr "Deals lightning damage with a successful touch."
-
-#: src/OpenGold.Rules.Original/src/spells.cpp:646
-msgid "Deals severe damage with a successful touch."
-msgstr "Deals severe damage with a successful touch."
-
-#: src/OpenGold.Rules.Original/src/spells.cpp:649
-msgid "Deals substantial damage with a successful touch."
-msgstr "Deals substantial damage with a successful touch."
+#: src/OpenGold.Rules.Original/src/spells.cpp:699
+msgid "Deals 6d8 fire damage to the target."
+msgstr "Deals 6d8 fire damage to the target."
 
 #: src/OpenGoldBox/startup_view.cpp:141
 msgid "Death Knights of Krynn"
 msgstr "Death Knights of Krynn"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:189 src/OpenGold.Rules.Original/src/spells.cpp:662
+#: src/OpenGold.Rules.Original/src/spells.cpp:189
 msgid "Death Spell"
 msgstr "Death Spell"
 
@@ -5081,7 +5149,7 @@ msgstr "Deathless Strike"
 msgid "Deception"
 msgstr "Deception"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:729
+#: src/OpenGold.Rules.Original/src/spells.cpp:770
 msgid "Deciphers magical writing on scrolls."
 msgstr "Deciphers magical writing on scrolls."
 
@@ -5196,7 +5264,7 @@ msgstr "Delay 4 rounds"
 msgid "Delay 5 rounds"
 msgstr "Delay 5 rounds"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:199 src/OpenGold.Rules.Original/src/spells.cpp:663 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/spells.cpp:199 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Delayed Blast Fireball"
 msgstr "Delayed Blast Fireball"
 
@@ -5254,11 +5322,11 @@ msgstr "Detect Evil"
 msgid "Detect Evil reveals whether a visible creature within 60 feet is evil without spending an attack."
 msgstr "Detect Evil reveals whether a visible creature within 60 feet is evil without spending an attack."
 
-#: src/OpenGold.Rules.Original/src/effect_views.cpp:41 src/OpenGold.Rules.Original/src/spells.cpp:50 src/OpenGold.Rules.Original/src/spells.cpp:665
+#: src/OpenGold.Rules.Original/src/effect_views.cpp:41 src/OpenGold.Rules.Original/src/spells.cpp:50
 msgid "Detect Invisibility"
 msgstr "Detect Invisibility"
 
-#: src/OpenGold.Rules.Original/src/effect_views.cpp:25 src/OpenGold.Rules.Original/src/spells.cpp:131 src/OpenGold.Rules.Original/src/spells.cpp:24 src/OpenGold.Rules.Original/src/spells.cpp:30 src/OpenGold.Rules.Original/src/spells.cpp:666 src/OpenGold.Rules.Original/src/spells.cpp:919 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/effect_views.cpp:25 src/OpenGold.Rules.Original/src/spells.cpp:131 src/OpenGold.Rules.Original/src/spells.cpp:24 src/OpenGold.Rules.Original/src/spells.cpp:30 src/OpenGold.Rules.Original/src/spells.cpp:972 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Detect Magic"
 msgstr "Detect Magic"
 
@@ -5278,7 +5346,7 @@ msgstr "Devious Strikes: three more Cunning Strike effects. Daze (2 dice): a Con
 msgid "Devouring Blade"
 msgstr "Devouring Blade"
 
-#: src/OpenGold.Rules.Srd5/src/actor_state.cpp:307 src/OpenGold.Rules.Srd5/src/session_turns.cpp:880 src/OpenGold.Rules.Srd5/src/srd5.cpp:368 src/OpenGoldBox/buck_rogers_creation_pages.cpp:71 src/OpenGoldBox/character_sheet_model.cpp:292 src/OpenGoldBox/character_sheet_model.cpp:460 src/OpenGoldBox/character_sheet_text.cpp:233 src/OpenGoldBox/character_text.h:9 src/OpenGoldBox/creation_attributes.cpp:223 src/OpenGoldBox/creation_sheet_model.cpp:88 src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/character_creation.tscn:1993
+#: src/OpenGold.Rules.Srd5/src/actor_state.cpp:307 src/OpenGold.Rules.Srd5/src/session_turns.cpp:880 src/OpenGold.Rules.Srd5/src/srd5.cpp:427 src/OpenGoldBox/buck_rogers_creation_pages.cpp:71 src/OpenGoldBox/character_sheet_model.cpp:292 src/OpenGoldBox/character_sheet_model.cpp:460 src/OpenGoldBox/character_sheet_text.cpp:233 src/OpenGoldBox/character_text.h:9 src/OpenGoldBox/creation_attributes.cpp:223 src/OpenGoldBox/creation_sheet_model.cpp:88 src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/character_creation.tscn:1993
 msgid "Dexterity"
 msgstr "Dexterity"
 
@@ -5310,7 +5378,7 @@ msgstr "Difficult Terrain costs it nothing extra, and magic cannot slow, paralyz
 msgid "Difficulty"
 msgstr "Difficulty"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:142 src/OpenGold.Rules.Original/src/spells.cpp:667 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/spells.cpp:142 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Dimension Door"
 msgstr "Dimension Door"
 
@@ -5406,7 +5474,7 @@ msgstr "Disguise"
 msgid "Disintegrate"
 msgstr "Disintegrate"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:1223 src/OpenGold.Rules.Original/src/combat_session.cpp:1258 src/OpenGold.Rules.Original/src/effect_views.cpp:73 src/OpenGold.Rules.Original/src/effect_views.cpp:83 src/OpenGold.Rules.Original/src/spells.cpp:127 src/OpenGold.Rules.Original/src/spells.cpp:669
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:1223 src/OpenGold.Rules.Original/src/combat_session.cpp:1258 src/OpenGold.Rules.Original/src/effect_views.cpp:73 src/OpenGold.Rules.Original/src/effect_views.cpp:83 src/OpenGold.Rules.Original/src/spells.cpp:127
 msgid "Dispel Evil"
 msgstr "Dispel Evil"
 
@@ -5426,7 +5494,7 @@ msgstr "Dispel Evil and Good: Dismissal"
 msgid "Dispel Evil: an evil character attacks at -7 a creature that bears Dispel Evil, and a blow from that creature removes the character from the fight unless a saving throw is made."
 msgstr "Dispel Evil: an evil character attacks at -7 a creature that bears Dispel Evil, and a blow from that creature removes the character from the fight unless a saving throw is made."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:64 src/OpenGold.Rules.Original/src/spells.cpp:671 src/OpenGold.Rules.Original/src/spells.cpp:69 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/spells.cpp:64 src/OpenGold.Rules.Original/src/spells.cpp:69 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Dispel Magic"
 msgstr "Dispel Magic"
 
@@ -5443,7 +5511,7 @@ msgstr "Dispel Magic ends a spell's area."
 msgid "Displacement"
 msgstr "Displacement"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:677
+#: src/OpenGold.Rules.Original/src/spells.cpp:692
 msgid "Disrupts a spellcaster's mind and prevents spellcasting."
 msgstr "Disrupts a spellcaster's mind and prevents spellcasting."
 
@@ -5587,6 +5655,14 @@ msgstr "Done aiming"
 msgid "Double-click the item to use it."
 msgstr "Double-click the item to use it."
 
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:212
+msgid "Doubles Speed, grants +2 Armor Class and Advantage on Dexterity saves, and gives one extra limited action per turn. Its end leaves the target lethargic."
+msgstr "Doubles Speed, grants +2 Armor Class and Advantage on Dexterity saves, and gives one extra limited action per turn. Its end leaves the target lethargic."
+
+#: src/OpenGold.Rules.Original/src/spells.cpp:705
+msgid "Doubles movement and attack rates for up to one ally per caster level. On a slowed ally, it only ends Slow."
+msgstr "Doubles movement and attack rates for up to one ally per caster level. On a slowed ally, it only ends Slow."
+
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Down"
 msgstr "Down"
@@ -5711,9 +5787,9 @@ msgstr "Draining attachment"
 msgid "Draining hits"
 msgstr "Draining hits"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:672
-msgid "Drains the target's experience levels."
-msgstr "Drains the target's experience levels."
+#: src/OpenGold.Rules.Original/src/spells.cpp:686
+msgid "Drains one experience level from the target."
+msgstr "Drains one experience level from the target."
 
 #: src/OpenGoldBox/monster_ability_options.h:36
 msgid "Dreadful Glare"
@@ -5847,12 +5923,12 @@ msgstr "Dungeon, levels 2 and 1"
 msgid "Dungeon, levels 6 to 3"
 msgstr "Dungeon, levels 6 to 3"
 
-#: src/OpenGoldBox/spell_preparation.cpp:99
+#: src/OpenGoldBox/spell_preparation.cpp:114
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Duration {base} minutes plus {extra} per caster level."
 msgstr "Duration {base} minutes plus {extra} per caster level."
 
-#: src/OpenGoldBox/spell_preparation.cpp:100
+#: src/OpenGoldBox/spell_preparation.cpp:115
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Duration {base} minutes."
 msgstr "Duration {base} minutes."
@@ -5899,12 +5975,16 @@ msgstr "Each Haste spell or Potion of Speed used on the character adds a year to
 msgid "Each award of experience is divided by {count}. The character keeps one experience total, and each class gains a level when that total reaches its own table, so the classes rise at different speeds."
 msgstr "Each award of experience is divided by {count}. The character keeps one experience total, and each class gains a level when that total reaches its own table, so the classes rise at different speeds."
 
+#: src/OpenGold.Rules.Original/src/spells.cpp:683
+msgid "Each eligible effect has a 50% chance to end at equal caster levels. Add 5 percentage points per level higher or subtract 2 per level lower."
+msgstr "Each eligible effect has a 50% chance to end at equal caster levels. Add 5 percentage points per level higher or subtract 2 per level lower."
+
 #: src/OpenGoldBox/ship_combat_view.cpp:1227
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Each member gains {points} experience points."
 msgstr "Each member gains {points} experience points."
 
-#: src/OpenGoldBox/spell_preparation.cpp:61
+#: src/OpenGoldBox/spell_preparation.cpp:64
 msgid "Each missile deals 1d4+1 damage. The number of missiles is half the caster level, rounded up."
 msgstr "Each missile deals 1d4+1 damage. The number of missiles is half the caster level, rounded up."
 
@@ -6104,7 +6184,7 @@ msgstr "Elf Keen Senses"
 msgid "Eligible to rest."
 msgstr "Eligible to rest."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:890 src/OpenGold.Rules.Original/src/spells.cpp:891
+#: src/OpenGold.Rules.Original/src/spells.cpp:943 src/OpenGold.Rules.Original/src/spells.cpp:944
 msgid "Elixir of Youth"
 msgstr "Elixir of Youth"
 
@@ -6189,6 +6269,14 @@ msgstr "End the current turn and give up remaining movement and actions."
 msgid "End turn"
 msgstr "End turn"
 
+#: src/OpenGold.Rules.Original/src/spells.cpp:771
+msgid "Ends Enlarge on the target if it fails its save."
+msgstr "Ends Enlarge on the target if it fails its save."
+
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:206
+msgid "Enemies within 10 feet take 20 Radiant damage, halved by a Dexterity save. The guardian vanishes after dealing 60 damage."
+msgstr "Enemies within 10 feet take 20 Radiant damage, halved by a Dexterity save. The guardian vanishes after dealing 60 damage."
+
 #: src/OpenGoldBox/combat_view.cpp:4758
 msgid "Enemy out of range or blocked for the equipped weapon."
 msgstr "Enemy out of range or blocked for the equipped weapon."
@@ -6202,7 +6290,7 @@ msgstr "Enemy turn"
 msgid "Enemy: {ship}"
 msgstr "Enemy: {ship}"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:216 src/OpenGold.Rules.Original/src/spells.cpp:672
+#: src/OpenGold.Rules.Original/src/spells.cpp:216
 msgid "Energy Drain"
 msgstr "Energy Drain"
 
@@ -6448,6 +6536,14 @@ msgstr "Every party member is written in your book: the first one dropped to 0 H
 msgid "Everyone runs away. There's no one to fight!"
 msgstr "Everyone runs away. There's no one to fight!"
 
+#: src/OpenGold.Rules.Original/src/spells.cpp:753
+msgid "Evil attackers take −2 to attack rolls. The protected creature gains +2 to saves against them."
+msgstr "Evil attackers take −2 to attack rolls. The protected creature gains +2 to saves against them."
+
+#: src/OpenGold.Rules.Original/src/spells.cpp:750 src/OpenGold.Rules.Original/src/spells.cpp:755
+msgid "Evil creatures take −2 to attacks against allies within 1 square of the recipient. Those allies gain +2 to saves against evil creatures."
+msgstr "Evil creatures take −2 to attacks against allies within 1 square of the recipient. Those allies gain +2 to saves against evil creatures."
+
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Evoker"
 msgstr "Evoker"
@@ -6624,7 +6720,7 @@ msgstr "F: fire | T: target | L: load | J: jury rig | Q: quit | V: view | C: com
 msgid "F: fire | T: target | Q: quit | V: view | C: close | W: withdraw | R: ram | B: board"
 msgstr "F: fire | T: target | Q: quit | V: view | C: close | W: withdraw | R: ram | B: board"
 
-#: src/OpenGold.Rules.Original/src/effect_views.cpp:74 src/OpenGold.Rules.Original/src/spells.cpp:133 src/OpenGold.Rules.Original/src/spells.cpp:675 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/effect_views.cpp:74 src/OpenGold.Rules.Original/src/spells.cpp:133 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Faerie Fire"
 msgstr "Faerie Fire"
 
@@ -6859,7 +6955,7 @@ msgstr "Final score: {score}"
 msgid "Find / remove traps"
 msgstr "Find / remove traps"
 
-#: src/OpenGold.Rules.Original/src/effect_views.cpp:36 src/OpenGold.Rules.Original/src/spells.cpp:43 src/OpenGold.Rules.Original/src/spells.cpp:678 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/effect_views.cpp:36 src/OpenGold.Rules.Original/src/spells.cpp:43 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Find Traps"
 msgstr "Find Traps"
 
@@ -6945,7 +7041,7 @@ msgstr "Fire Bolt"
 msgid "Fire Knife Hideout"
 msgstr "Fire Knife Hideout"
 
-#: src/OpenGold.Rules.Original/src/effect_views.cpp:76 src/OpenGold.Rules.Original/src/effect_views.cpp:77 src/OpenGold.Rules.Original/src/effect_views.cpp:82 src/OpenGold.Rules.Original/src/rules_module.cpp:4731 src/OpenGold.Rules.Original/src/spells.cpp:144 src/OpenGold.Rules.Original/src/spells.cpp:679 src/OpenGold.Rules.Srd5/src/effect_labels.h:287 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/effect_views.cpp:76 src/OpenGold.Rules.Original/src/effect_views.cpp:77 src/OpenGold.Rules.Original/src/effect_views.cpp:82 src/OpenGold.Rules.Original/src/rules_module.cpp:4731 src/OpenGold.Rules.Original/src/spells.cpp:144 src/OpenGold.Rules.Srd5/src/effect_labels.h:287 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Fire Shield"
 msgstr "Fire Shield"
 
@@ -6961,7 +7057,7 @@ msgstr "Fire Shield (warm)"
 msgid "Fire Storm"
 msgstr "Fire Storm"
 
-#: src/OpenGold.Rules.Original/src/effect_views.cpp:91 src/OpenGold.Rules.Original/src/spells.cpp:227 src/OpenGold.Rules.Original/src/spells.cpp:681
+#: src/OpenGold.Rules.Original/src/effect_views.cpp:91 src/OpenGold.Rules.Original/src/spells.cpp:227
 msgid "Fire Touch"
 msgstr "Fire Touch"
 
@@ -7013,7 +7109,7 @@ msgstr "Flame Blade"
 msgid "Flame Blade attack"
 msgstr "Flame Blade attack"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:128 src/OpenGold.Rules.Original/src/spells.cpp:683 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/spells.cpp:128 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Flame Strike"
 msgstr "Flame Strike"
 
@@ -7057,7 +7153,7 @@ msgstr "Flees the source with the Dash action."
 msgid "Fleet Step"
 msgstr "Fleet Step"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:197 src/OpenGold.Rules.Original/src/spells.cpp:684 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/spells.cpp:197 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Flesh to Stone"
 msgstr "Flesh to Stone"
 
@@ -7295,10 +7391,6 @@ msgstr "Forcecage (box)"
 msgid "Forcecage (cage)"
 msgstr "Forcecage (cage)"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:711
-msgid "Forces a creature to dance, preventing its normal actions."
-msgstr "Forces a creature to dance, preventing its normal actions."
-
 #: src/OpenGoldBox/startup_view.cpp:117
 msgid "Forgotten Realms"
 msgstr "Forgotten Realms"
@@ -7306,6 +7398,10 @@ msgstr "Forgotten Realms"
 #: src/OpenGoldBox/rolf_tour_solar_map.cpp:40
 msgid "Fortuna"
 msgstr "Fortuna"
+
+#: src/OpenGold.Rules.Original/src/spells.cpp:729
+msgid "Four meteors each deal 10d4 damage along their path and 10d4 in a one-square burst."
+msgstr "Four meteors each deal 10d4 damage along their path and 10d4 in a one-square burst."
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Four pieces of the Oracle"
@@ -7384,6 +7480,14 @@ msgstr "Frightened of the mummy until the end of its next turn."
 #: src/OpenGoldBox/game_menu_view.cpp:718 src/OpenGoldBox/godot/scenes/game_menu.tscn:233
 msgid "From Hard: monsters use their potions, wands and scrolls, and temples cast no Resurrection. Each monster ability below has its own lowest difficulty."
 msgstr "From Hard: monsters use their potions, wands and scrolls, and temples cast no Resurrection. Each monster ability below has its own lowest difficulty."
+
+#: src/OpenGoldBox/spell_preparation.cpp:56
+msgid "From caster level 12, grants Strength 23."
+msgstr "From caster level 12, grants Strength 23."
+
+#: src/OpenGoldBox/spell_preparation.cpp:53
+msgid "From levels 7–10, grants Strength 19–22, respectively."
+msgstr "From levels 7–10, grants Strength 19–22, respectively."
 
 #: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:316
 msgid "Front Rank"
@@ -7640,11 +7744,15 @@ msgstr "Girdle of Giant Strength"
 msgid "Girdle of the Dwarves"
 msgstr "Girdle of the Dwarves"
 
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:313
+msgid "Gives the ally +1 to Armor Class and saves and Resistance to all damage. The caster takes the same damage as the ally."
+msgstr "Gives the ally +1 to Armor Class and saves and Resistance to all damage. The caster takes the same damage as the ally."
+
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Glaive"
 msgstr "Glaive"
 
-#: src/OpenGold.Rules.Original/src/effect_views.cpp:85 src/OpenGold.Rules.Original/src/spells.cpp:192 src/OpenGold.Rules.Original/src/spells.cpp:687 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/effect_views.cpp:85 src/OpenGold.Rules.Original/src/spells.cpp:192 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Globe of Invulnerability"
 msgstr "Globe of Invulnerability"
 
@@ -7704,6 +7812,14 @@ msgstr "Gone"
 msgid "Gone to another plane, Incapacitated, while the caster concentrates."
 msgstr "Gone to another plane, Incapacitated, while the caster concentrates."
 
+#: src/OpenGold.Rules.Original/src/spells.cpp:761
+msgid "Good attackers take −2 to attack rolls. The protected creature gains +2 to saves against them."
+msgstr "Good attackers take −2 to attack rolls. The protected creature gains +2 to saves against them."
+
+#: src/OpenGold.Rules.Original/src/spells.cpp:763
+msgid "Good creatures take −2 to attacks against allies within 1 square of the recipient. Those allies gain +2 to saves against good creatures."
+msgstr "Good creatures take −2 to attacks against allies within 1 square of the recipient. Those allies gain +2 to saves against good creatures."
+
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Good; grants Protection from Evil in a radius."
 msgstr "Good; grants Protection from Evil in a radius."
@@ -7751,6 +7867,18 @@ msgstr "Granted spells"
 #: src/OpenGoldBox/creation_class_page.cpp:834
 msgid "Granted spells a day"
 msgstr "Granted spells a day"
+
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:238
+msgid "Grants +1 to a nonmagical weapon's attack and damage rolls, +2 from slot level 3 and +3 from slot level 6."
+msgstr "Grants +1 to a nonmagical weapon's attack and damage rolls, +2 from slot level 3 and +3 from slot level 6."
+
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:288
+msgid "Grants +2 Armor Class to the target."
+msgstr "Grants +2 Armor Class to the target."
+
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:187
+msgid "Grants 2d4+4 Temporary Hit Points, plus 5 per slot level above 1."
+msgstr "Grants 2d4+4 Temporary Hit Points, plus 5 per slot level above 1."
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Graze"
@@ -7962,6 +8090,22 @@ msgstr "Halt"
 msgid "Halve"
 msgstr "Halve"
 
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:296
+msgid "Halves Speed and applies −2 to Armor Class. Affected creatures lose reactions and can take either an action or a Bonus Action."
+msgstr "Halves Speed and applies −2 to Armor Class. Affected creatures lose reactions and can take either an action or a Bonus Action."
+
+#: src/OpenGold.Rules.Original/src/spells.cpp:773
+msgid "Halves cold damage and gives +3 to saves against cold."
+msgstr "Halves cold damage and gives +3 to saves against cold."
+
+#: src/OpenGold.Rules.Original/src/spells.cpp:774
+msgid "Halves fire damage and gives +3 to saves against fire."
+msgstr "Halves fire damage and gives +3 to saves against fire."
+
+#: src/OpenGold.Rules.Original/src/spells.cpp:789
+msgid "Halves movement and attack rates for up to one enemy per caster level. On a hasted enemy, it only ends Haste."
+msgstr "Halves movement and attack rates for up to one enemy per caster level. On a hasted enemy, it only ends Haste."
+
 #: src/OpenGold.Rules.Srd5/src/effect_labels.h:402
 msgid "Hampered"
 msgstr "Hampered"
@@ -7989,10 +8133,6 @@ msgstr "Handaxe"
 #: src/OpenGoldBox/monster_ability_options.h:75
 msgid "Hard"
 msgstr "Hard"
-
-#: src/OpenGold.Rules.Original/src/spells.cpp:639
-msgid "Hardens an ally's skin to improve Armor Class."
-msgstr "Hardens an ally's skin to improve Armor Class."
 
 #: src/OpenGold.Rules.Original/src/spells.cpp:181 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Harm"
@@ -8225,21 +8365,21 @@ msgstr "Hideous Laughter (Magic Initiate)"
 msgid "Hideous Laughter (level 2 slot)"
 msgstr "Hideous Laughter (level 2 slot)"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:695
-msgid "Hides a creature from sight until it attacks or the effect is broken."
-msgstr "Hides a creature from sight until it attacks or the effect is broken."
+#: src/OpenGold.Rules.Original/src/spells.cpp:716
+msgid "Hides a creature until the effect breaks. Attacks against it take −4."
+msgstr "Hides a creature until the effect breaks. Attacks against it take −4."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:703
-msgid "Hides a group of allies from sight."
-msgstr "Hides a group of allies from sight."
+#: src/OpenGold.Rules.Original/src/spells.cpp:727
+msgid "Hides a group of allies. Attacks against the hidden allies take −4."
+msgstr "Hides a group of allies. Attacks against the hidden allies take −4."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:697
-msgid "Hides nearby allies from sight."
-msgstr "Hides nearby allies from sight."
+#: src/OpenGold.Rules.Original/src/spells.cpp:719
+msgid "Hides nearby allies. Attacks against the hidden allies take −4."
+msgstr "Hides nearby allies. Attacks against the hidden allies take −4."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:696
-msgid "Hides the target from animals."
-msgstr "Hides the target from animals."
+#: src/OpenGold.Rules.Original/src/spells.cpp:717
+msgid "Hides the target from animals. Their attacks against it take −4."
+msgstr "Hides the target from animals. Their attacks against it take −4."
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "High Elf"
@@ -8380,15 +8520,15 @@ msgstr "Hits by the creature that marked it deal an extra 1d6 Force damage."
 msgid "Hobgoblin"
 msgstr "Hobgoblin"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:222 src/OpenGold.Rules.Original/src/spells.cpp:691
+#: src/OpenGold.Rules.Original/src/spells.cpp:222
 msgid "Hold Animal"
 msgstr "Hold Animal"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:158 src/OpenGold.Rules.Original/src/spells.cpp:692 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/spells.cpp:158 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Hold Monster"
 msgstr "Hold Monster"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:44 src/OpenGold.Rules.Original/src/spells.cpp:693 src/OpenGold.Rules.Original/src/spells.cpp:72 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/spells.cpp:44 src/OpenGold.Rules.Original/src/spells.cpp:72 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Hold Person"
 msgstr "Hold Person"
 
@@ -8599,7 +8739,7 @@ msgstr "Ice Knife (Magic Initiate)"
 msgid "Ice Knife (level 2 slot)"
 msgstr "Ice Knife (level 2 slot)"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:146 src/OpenGold.Rules.Original/src/spells.cpp:694 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/spells.cpp:146 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Ice Storm"
 msgstr "Ice Storm"
 
@@ -8680,25 +8820,9 @@ msgstr "Improved Cunning Strike"
 msgid "Improved Cunning Strike: one Sneak Attack may carry two Cunning Strike effects, paying for both.\nSneak Attack 6d6."
 msgstr "Improved Cunning Strike: one Sneak Attack may carry two Cunning Strike effects, paying for both.\nSneak Attack 6d6."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:642
-msgid "Improves allied attack rolls. Allies engaged in melee are skipped."
-msgstr "Improves allied attack rolls. Allies engaged in melee are skipped."
-
-#: src/OpenGold.Rules.Original/src/spells.cpp:716
-msgid "Improves allies' rolls and penalizes enemies' rolls."
-msgstr "Improves allies' rolls and penalizes enemies' rolls."
-
-#: src/OpenGold.Rules.Original/src/spells.cpp:736
-msgid "Improves the caster's Armor Class and blocks Magic Missile."
-msgstr "Improves the caster's Armor Class and blocks Magic Missile."
-
-#: src/OpenGold.Rules.Original/src/spells.cpp:719
-msgid "Improves the target's defenses against evil creatures."
-msgstr "Improves the target's defenses against evil creatures."
-
-#: src/OpenGold.Rules.Original/src/spells.cpp:723
-msgid "Improves the target's defenses against good creatures."
-msgstr "Improves the target's defenses against good creatures."
+#: src/OpenGold.Rules.Original/src/spells.cpp:721
+msgid "Improves the target's Armor Class by 4."
+msgstr "Improves the target's Armor Class by 4."
 
 #: src/OpenGoldBox/creation_race_page.cpp:315
 msgid "In body armor a human casts no magic-user spell in a fight, unless a ranger above level 8."
@@ -8778,9 +8902,14 @@ msgstr "Increase battlefield zoom by 10 percentage points"
 msgid "Increase battlefield zoom by 100 percentage points"
 msgstr "Increase battlefield zoom by 100 percentage points"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:673
-msgid "Increases the target's size and combat strength."
-msgstr "Increases the target's size and combat strength."
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:341
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "Increases current and maximum Hit Points by {dice}."
+msgstr "Increases current and maximum Hit Points by {dice}."
+
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:234
+msgid "Increases the target's Speed by 10 feet."
+msgstr "Increases the target's Speed by 10 feet."
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Independent spell learning choices are required"
@@ -8998,7 +9127,7 @@ msgstr "Investigation"
 msgid "Invisibility"
 msgstr "Invisibility"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:135 src/OpenGold.Rules.Original/src/spells.cpp:696
+#: src/OpenGold.Rules.Original/src/spells.cpp:135
 msgid "Invisibility to Animals"
 msgstr "Invisibility to Animals"
 
@@ -9006,7 +9135,7 @@ msgstr "Invisibility to Animals"
 msgid "Invisibility to animals"
 msgstr "Invisibility to animals"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:259 src/OpenGold.Rules.Original/src/spells.cpp:697 src/OpenGold.Rules.Original/src/spells.cpp:73
+#: src/OpenGold.Rules.Original/src/spells.cpp:259 src/OpenGold.Rules.Original/src/spells.cpp:73
 msgid "Invisibility, 10' Radius"
 msgstr "Invisibility, 10' Radius"
 
@@ -9050,7 +9179,7 @@ msgstr "Ioun Stone of Leadership"
 msgid "Iron Dragon Scale"
 msgstr "Iron Dragon Scale"
 
-#: src/OpenGold.Rules.Original/src/effect_views.cpp:92 src/OpenGold.Rules.Original/src/spells.cpp:228 src/OpenGold.Rules.Original/src/spells.cpp:698
+#: src/OpenGold.Rules.Original/src/effect_views.cpp:92 src/OpenGold.Rules.Original/src/spells.cpp:228
 msgid "Iron Skin"
 msgstr "Iron Skin"
 
@@ -9270,7 +9399,7 @@ msgstr "Joins as an NPC with its levels and experience. Its money stays behind."
 msgid "Joins as it was saved: its levels, experience, spells, items and money."
 msgstr "Joins as it was saved: its levels, experience, spells, items and money."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:906
+#: src/OpenGold.Rules.Original/src/spells.cpp:959
 msgid "Jump"
 msgstr "Jump"
 
@@ -9339,13 +9468,13 @@ msgstr "Key: {binding}"
 msgid "Keyhole Pass"
 msgstr "Keyhole Pass"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:714
-msgid "Kills creatures with sufficiently low hit points."
-msgstr "Kills creatures with sufficiently low hit points."
+#: src/OpenGold.Rules.Original/src/spells.cpp:783
+msgid "Kills a susceptible creature on a failed save. A successful save takes 2d8+1 damage."
+msgstr "Kills a susceptible creature on a failed save. A successful save takes 2d8+1 damage."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:662
-msgid "Kills susceptible creatures in the affected area."
-msgstr "Kills susceptible creatures in the affected area."
+#: src/OpenGold.Rules.Original/src/spells.cpp:742
+msgid "Kills the first target with 11–60 maximum Hit Points. If none qualifies, kills all targets with 10 or fewer maximum Hit Points."
+msgstr "Kills the first target with 11–60 maximum Hit Points. If none qualifies, kills all targets with 10 or fewer maximum Hit Points."
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/krynn_sheet_names.h:18
 msgid "Kiri-Jolith"
@@ -9457,6 +9586,13 @@ msgstr "Large"
 msgid "Lasts while its summoner keeps Concentration."
 msgstr "Lasts while its summoner keeps Concentration."
 
+#: src/OpenGoldBox/spell_preparation.cpp:107
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "Lasts {count} minute per caster level."
+msgid_plural "Lasts {count} minutes per caster level."
+msgstr[0] "Lasts {count} minute per caster level."
+msgstr[1] "Lasts {count} minutes per caster level."
+
 #: src/OpenGoldBox/creation_class_page.cpp:1704
 msgid "Later levels"
 msgstr "Later levels"
@@ -9465,7 +9601,7 @@ msgstr "Later levels"
 msgid "Launch or throw"
 msgstr "Launch or throw"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:701
+#: src/OpenGold.Rules.Original/src/spells.cpp:724
 msgid "Launches magic missiles that hit without an attack roll."
 msgstr "Launches magic missiles that hit without an attack roll."
 
@@ -9629,11 +9765,11 @@ msgstr "Let the computer control the selected party member."
 msgid "Let the computer control the whole party."
 msgstr "Let the computer control the whole party."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:689
-msgid "Lets allies move and attack faster."
-msgstr "Lets allies move and attack faster."
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:157
+msgid "Lets a protected creature survive its first drop to 0 Hit Points or an instant-death effect."
+msgstr "Lets a protected creature survive its first drop to 0 Hit Points or an instant-death effect."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:678
+#: src/OpenGold.Rules.Original/src/spells.cpp:693
 msgid "Lets the party detect traps while exploring."
 msgstr "Lets the party detect traps while exploring."
 
@@ -9885,7 +10021,7 @@ msgstr "Light transport"
 msgid "Lightning"
 msgstr "Lightning"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:700 src/OpenGold.Rules.Original/src/spells.cpp:75 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/spells.cpp:75 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Lightning Bolt"
 msgstr "Lightning Bolt"
 
@@ -9896,6 +10032,11 @@ msgstr "Lightning Breath"
 #: src/OpenGold.Rules.Srd5/src/session_spells.cpp:2957
 msgid "Lightning strikes from the storm cloud."
 msgstr "Lightning strikes from the storm cloud."
+
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:390
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "Line {length} ft. long and {width} ft. wide."
+msgstr "Line {length} ft. long and {width} ft. wide."
 
 #: src/OpenGold.Rules.Srd5/src/combat_model.cpp:664
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
@@ -10228,7 +10369,7 @@ msgstr "Magic Jar"
 msgid "Magic Lock Picks"
 msgstr "Magic Lock Picks"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:34 src/OpenGold.Rules.Original/src/spells.cpp:701 src/OpenGold.Rules.Srd5/src/module.cpp:1493 src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/combat_demo.tscn:192
+#: src/OpenGold.Rules.Original/src/spells.cpp:34 src/OpenGold.Rules.Srd5/src/module.cpp:1493 src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/combat_demo.tscn:192
 msgid "Magic Missile"
 msgstr "Magic Missile"
 
@@ -10358,21 +10499,17 @@ msgstr "Make leader"
 msgid "Make the species' choices."
 msgstr "Make the species' choices."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:655
+#: src/OpenGold.Rules.Original/src/spells.cpp:663
 msgid "Makes affected creatures act unpredictably on their turns."
 msgstr "Makes affected creatures act unpredictably on their turns."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:676
+#: src/OpenGold.Rules.Original/src/spells.cpp:691
 msgid "Makes susceptible enemies flee."
 msgstr "Makes susceptible enemies flee."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:643
+#: src/OpenGold.Rules.Original/src/spells.cpp:649
 msgid "Makes the caster vanish and reappear during combat."
 msgstr "Makes the caster vanish and reappear during combat."
-
-#: src/OpenGold.Rules.Original/src/spells.cpp:686
-msgid "Makes the target unable to fight normally."
-msgstr "Makes the target unable to fight normally."
 
 #: src/OpenGold.Rules.Original/src/character_rules.cpp:60 src/OpenGold.Rules.Srd5/src/character_rules.cpp:335 src/OpenGoldBox/ship_combat_view.cpp:69
 msgid "Male"
@@ -10402,7 +10539,7 @@ msgstr "Martial Arts and Unarmored Defense; Monk's Focus (Flurry of Blows, Patie
 msgid "Martian"
 msgstr "Martian"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:229 src/OpenGold.Rules.Original/src/spells.cpp:702
+#: src/OpenGold.Rules.Original/src/spells.cpp:229
 msgid "Mass Charm"
 msgstr "Mass Charm"
 
@@ -10414,7 +10551,7 @@ msgstr "Mass Cure Wounds"
 msgid "Mass Healing Word"
 msgstr "Mass Healing Word"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:202 src/OpenGold.Rules.Original/src/spells.cpp:703
+#: src/OpenGold.Rules.Original/src/spells.cpp:202
 msgid "Mass Invisibility"
 msgstr "Mass Invisibility"
 
@@ -10784,7 +10921,7 @@ msgstr "Metamagic: Twinned Spell (1 Sorcery Point)"
 msgid "Metamagic: cancel"
 msgstr "Metamagic: cancel"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:237 src/OpenGold.Rules.Original/src/spells.cpp:704
+#: src/OpenGold.Rules.Original/src/spells.cpp:237
 msgid "Meteor Swarm"
 msgstr "Meteor Swarm"
 
@@ -10800,7 +10937,7 @@ msgstr "Middle Level of the Castle"
 msgid "Mimic"
 msgstr "Mimic"
 
-#: src/OpenGold.Rules.Original/src/effect_views.cpp:93 src/OpenGold.Rules.Original/src/spells.cpp:234 src/OpenGold.Rules.Original/src/spells.cpp:705 src/OpenGold.Rules.Srd5/src/effect_labels.h:340 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/effect_views.cpp:93 src/OpenGold.Rules.Original/src/spells.cpp:234 src/OpenGold.Rules.Srd5/src/effect_labels.h:340 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Mind Blank"
 msgstr "Mind Blank"
 
@@ -10820,7 +10957,7 @@ msgstr "Mines of Verdigris"
 msgid "Minimum"
 msgstr "Minimum"
 
-#: src/OpenGold.Rules.Original/src/effect_views.cpp:78 src/OpenGold.Rules.Original/src/spells.cpp:148 src/OpenGold.Rules.Original/src/spells.cpp:706
+#: src/OpenGold.Rules.Original/src/effect_views.cpp:78 src/OpenGold.Rules.Original/src/spells.cpp:148
 msgid "Minor Globe of Invulnerability"
 msgstr "Minor Globe of Invulnerability"
 
@@ -10832,7 +10969,7 @@ msgstr "Minutes"
 msgid "Mirror"
 msgstr "Mirror"
 
-#: src/OpenGold.Rules.Original/src/effect_views.cpp:43 src/OpenGold.Rules.Original/src/spells.cpp:54 src/OpenGold.Rules.Original/src/spells.cpp:708 src/OpenGold.Rules.Srd5/src/effect_labels.h:113 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/effect_views.cpp:43 src/OpenGold.Rules.Original/src/spells.cpp:54 src/OpenGold.Rules.Srd5/src/effect_labels.h:113 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Mirror Image"
 msgstr "Mirror Image"
 
@@ -10844,6 +10981,10 @@ msgstr "Mirror Image ({count} duplicates)"
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/krynn_sheet_names.h:18
 msgid "Mishakal"
 msgstr "Mishakal"
+
+#: src/OpenGoldBox/spell_preparation.cpp:49
+msgid "Mishakal's clerics deal 2 additional damage."
+msgstr "Mishakal's clerics deal 2 additional damage."
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Mislaxa Talisman"
@@ -10948,7 +11089,7 @@ msgstr "Monk's Focus"
 msgid "Monster"
 msgstr "Monster"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:242 src/OpenGold.Rules.Original/src/spells.cpp:709
+#: src/OpenGold.Rules.Original/src/spells.cpp:242
 msgid "Monster Summoning"
 msgstr "Monster Summoning"
 
@@ -11074,7 +11215,7 @@ msgstr "Movement {distance}/turn"
 msgid "Moves as far as it can the way its charmer names, then saves again."
 msgstr "Moves as far as it can the way its charmer names, then saves again."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:667
+#: src/OpenGold.Rules.Original/src/spells.cpp:679
 msgid "Moves the caster to another position on the battlefield."
 msgstr "Moves the caster to another position on the battlefield."
 
@@ -11208,6 +11349,10 @@ msgstr "Nauseated"
 msgid "Navigation"
 msgstr "Navigation"
 
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:131
+msgid "Nearby allies take half Necrotic damage. An ally at 0 Hit Points recovers to 1."
+msgstr "Nearby allies take half Necrotic damage. An ally at 0 Hit Points recovers to 1."
+
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Necklace"
 msgstr "Necklace"
@@ -11252,7 +11397,7 @@ msgstr "Neutral; grants Charm Person."
 msgid "Neutral; improves a dwarf's attacks."
 msgstr "Neutral; improves a dwarf's attacks."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:115 src/OpenGold.Rules.Original/src/spells.cpp:221 src/OpenGold.Rules.Original/src/spells.cpp:710 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/spells.cpp:115 src/OpenGold.Rules.Original/src/spells.cpp:221 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Neutralize Poison"
 msgstr "Neutralize Poison"
 
@@ -11756,6 +11901,10 @@ msgstr "Old Town"
 msgid "On"
 msgstr "On"
 
+#: src/OpenGold.Rules.Original/src/spells.cpp:655
+msgid "On a failed save, disease takes hold after 1d6 × 10 minutes."
+msgstr "On a failed save, disease takes hold after 1d6 × 10 minutes."
+
 #: src/OpenGoldBox/training_control.h:91
 msgid "On a hit that deals damage, the target's Speed drops by 10 feet until your next turn."
 msgstr "On a hit that deals damage, the target's Speed drops by 10 feet until your next turn."
@@ -11972,7 +12121,7 @@ msgstr "OpenGoldBox"
 msgid "OpenGoldBox's"
 msgstr "OpenGoldBox's"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:699
+#: src/OpenGold.Rules.Original/src/spells.cpp:722
 msgid "Opens a locked door."
 msgstr "Opens a locked door."
 
@@ -12100,7 +12249,7 @@ msgstr "Other items"
 msgid "Other racial traits apply when the rules call for them."
 msgstr "Other racial traits apply when the rules call for them."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:231 src/OpenGold.Rules.Original/src/spells.cpp:711
+#: src/OpenGold.Rules.Original/src/spells.cpp:231
 msgid "Otto's Irresistible Dance"
 msgstr "Otto's Irresistible Dance"
 
@@ -12116,9 +12265,9 @@ msgstr "Out of reach on the Ethereal Plane until its next turn."
 msgid "Outlined (Faerie Fire)"
 msgstr "Outlined (Faerie Fire)"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:675
-msgid "Outlines creatures in light, making them easier to hit."
-msgstr "Outlines creatures in light, making them easier to hit."
+#: src/OpenGold.Rules.Original/src/spells.cpp:690
+msgid "Outlines creatures in light and worsens their Armor Class by 2."
+msgstr "Outlines creatures in light and worsens their Armor Class by 2."
 
 #: src/OpenGold.Rules.Srd5/src/effect_labels.h:346 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Overchannel"
@@ -12286,15 +12435,15 @@ msgstr "Paralyzed (Hold Person)"
 msgid "Paralyzed (Wand of Paralysis)"
 msgstr "Paralyzed (Wand of Paralysis)"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:692
-msgid "Paralyzes creatures that fail their save."
-msgstr "Paralyzes creatures that fail their save."
+#: src/OpenGold.Rules.Original/src/spells.cpp:712
+msgid "Paralyzes creatures on a failed save. Saves take −3 for one target and −1 for two."
+msgstr "Paralyzes creatures on a failed save. Saves take −3 for one target and −1 for two."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:691
-msgid "Paralyzes susceptible animals that fail their save."
-msgstr "Paralyzes susceptible animals that fail their save."
+#: src/OpenGold.Rules.Original/src/spells.cpp:709
+msgid "Paralyzes susceptible animals on a failed save. Saves take −4 for one target, −2 for two targets, and −1 for three targets."
+msgstr "Paralyzes susceptible animals on a failed save. Saves take −4 for one target, −2 for two targets, and −1 for three targets."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:693
+#: src/OpenGold.Rules.Original/src/spells.cpp:714
 msgid "Paralyzes susceptible humanoids that fail their save."
 msgstr "Paralyzes susceptible humanoids that fail their save."
 
@@ -12386,10 +12535,6 @@ msgstr "Peerless Skill"
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Peerless Skill: when your own ability check or attack roll fails, the Bardic Inspiration die is added when it could fix the roll, spending a use only if it does."
 msgstr "Peerless Skill: when your own ability check or attack roll fails, the Bardic Inspiration die is added when it could fix the roll, spending a use only if it does."
-
-#: src/OpenGold.Rules.Original/src/spells.cpp:661
-msgid "Penalizes attack rolls for affected enemies."
-msgstr "Penalizes attack rolls for affected enemies."
 
 #: src/OpenGold.Rules.Srd5/src/module.cpp:4988
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
@@ -12559,9 +12704,9 @@ msgstr "Pistol"
 msgid "Pit of Moander"
 msgstr "Pit of Moander"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:663
-msgid "Places a delayed explosion that deals fire damage in an area."
-msgstr "Places a delayed explosion that deals fire damage in an area."
+#: src/OpenGold.Rules.Original/src/spells.cpp:674
+msgid "Places a delayed blast that deals 1d6+1 fire damage per caster level."
+msgstr "Places a delayed blast that deals 1d6+1 fire damage per caster level."
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Planetary Survival"
@@ -12655,7 +12800,7 @@ msgstr "Poisoner's Kit"
 msgid "Poisoning hits"
 msgstr "Poisoning hits"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:712
+#: src/OpenGold.Rules.Original/src/spells.cpp:740
 msgid "Poisons the creature touched if it fails its save."
 msgstr "Poisons the creature touched if it fails its save."
 
@@ -12772,19 +12917,19 @@ msgstr "Potion of Speed"
 msgid "Pounce"
 msgstr "Pounce"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:899
+#: src/OpenGold.Rules.Original/src/spells.cpp:952
 msgid "Power Strike"
 msgstr "Power Strike"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:236 src/OpenGold.Rules.Original/src/spells.cpp:713
+#: src/OpenGold.Rules.Original/src/spells.cpp:236
 msgid "Power Word Blind"
 msgstr "Power Word Blind"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:239 src/OpenGold.Rules.Original/src/spells.cpp:714
+#: src/OpenGold.Rules.Original/src/spells.cpp:239
 msgid "Power Word Kill"
 msgstr "Power Word Kill"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:205 src/OpenGold.Rules.Original/src/spells.cpp:715 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/spells.cpp:205 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Power Word Stun"
 msgstr "Power Word Stun"
 
@@ -12853,6 +12998,10 @@ msgstr "Press Esc to return"
 #: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:66
 msgid "Press any key to continue"
 msgstr "Press any key to continue"
+
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:216
+msgid "Prevents fear and grants Temporary Hit Points equal to the spellcasting ability modifier each turn."
+msgstr "Prevents fear and grants Temporary Hit Points equal to the spellcasting ability modifier each turn."
 
 #: src/OpenGoldBox/godot/scenes/portrait_dialog.tscn:47
 msgid "Previous"
@@ -12942,7 +13091,7 @@ msgstr "Prone and Incapacitated (laughing)"
 msgid "Protected from evil in every fight: evil attackers have 2 less to hit it, and it saves 2 better against the spells and attacks of evil creatures."
 msgstr "Protected from evil in every fight: evil attackers have 2 less to hit it, and it saves 2 better against the spells and attacks of evil creatures."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:717 src/OpenGold.Rules.Original/src/spells.cpp:915
+#: src/OpenGold.Rules.Original/src/spells.cpp:968
 msgid "Protection From Evil 10' Radius"
 msgstr "Protection From Evil 10' Radius"
 
@@ -12982,7 +13131,7 @@ msgstr "Protection from Energy: Lightning"
 msgid "Protection from Energy: Thunder"
 msgstr "Protection from Energy: Thunder"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:1251 src/OpenGold.Rules.Original/src/effect_views.cpp:26 src/OpenGold.Rules.Original/src/effect_views.cpp:57 src/OpenGold.Rules.Original/src/spells.cpp:25 src/OpenGold.Rules.Original/src/spells.cpp:35 src/OpenGold.Rules.Original/src/spells.cpp:719
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:1251 src/OpenGold.Rules.Original/src/effect_views.cpp:26 src/OpenGold.Rules.Original/src/effect_views.cpp:57 src/OpenGold.Rules.Original/src/spells.cpp:25 src/OpenGold.Rules.Original/src/spells.cpp:35
 msgid "Protection from Evil"
 msgstr "Protection from Evil"
 
@@ -12994,23 +13143,23 @@ msgstr "Protection from Evil and Good"
 msgid "Protection from Evil and Good (Magic Initiate)"
 msgstr "Protection from Evil and Good (Magic Initiate)"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:118 src/OpenGold.Rules.Original/src/spells.cpp:720 src/OpenGold.Rules.Original/src/spells.cpp:76
+#: src/OpenGold.Rules.Original/src/spells.cpp:118 src/OpenGold.Rules.Original/src/spells.cpp:76
 msgid "Protection from Evil, 10' Radius"
 msgstr "Protection from Evil, 10' Radius"
 
-#: src/OpenGold.Rules.Original/src/effect_views.cpp:89 src/OpenGold.Rules.Original/src/spells.cpp:224 src/OpenGold.Rules.Original/src/spells.cpp:722
+#: src/OpenGold.Rules.Original/src/effect_views.cpp:89 src/OpenGold.Rules.Original/src/spells.cpp:224
 msgid "Protection from Fire"
 msgstr "Protection from Fire"
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:1255 src/OpenGold.Rules.Original/src/effect_views.cpp:27 src/OpenGold.Rules.Original/src/effect_views.cpp:58 src/OpenGold.Rules.Original/src/spells.cpp:26 src/OpenGold.Rules.Original/src/spells.cpp:37 src/OpenGold.Rules.Original/src/spells.cpp:723
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:1255 src/OpenGold.Rules.Original/src/effect_views.cpp:27 src/OpenGold.Rules.Original/src/effect_views.cpp:58 src/OpenGold.Rules.Original/src/spells.cpp:26 src/OpenGold.Rules.Original/src/spells.cpp:37
 msgid "Protection from Good"
 msgstr "Protection from Good"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:724 src/OpenGold.Rules.Original/src/spells.cpp:78
+#: src/OpenGold.Rules.Original/src/spells.cpp:78
 msgid "Protection from Good, 10' Radius"
 msgstr "Protection from Good, 10' Radius"
 
-#: src/OpenGold.Rules.Original/src/effect_views.cpp:53 src/OpenGold.Rules.Original/src/spells.cpp:726 src/OpenGold.Rules.Original/src/spells.cpp:80
+#: src/OpenGold.Rules.Original/src/effect_views.cpp:53 src/OpenGold.Rules.Original/src/spells.cpp:80
 msgid "Protection from Normal Missiles"
 msgstr "Protection from Normal Missiles"
 
@@ -13030,33 +13179,21 @@ msgstr "Protective aura"
 msgid "Protector"
 msgstr "Protector"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:670
+#: src/OpenGold.Rules.Original/src/spells.cpp:758
+msgid "Protects a Ranger from 12 fire damage per caster level. Other targets take half fire damage and gain +3 to saves against fire."
+msgstr "Protects a Ranger from 12 fire damage per caster level. Other targets take half fire damage and gain +3 to saves against fire."
+
+#: src/OpenGold.Rules.Original/src/spells.cpp:681
 msgid "Protects against evil creatures and can dismiss susceptible summoned creatures."
 msgstr "Protects against evil creatures and can dismiss susceptible summoned creatures."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:726
+#: src/OpenGold.Rules.Original/src/spells.cpp:766
 msgid "Protects an ally from ordinary missiles."
 msgstr "Protects an ally from ordinary missiles."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:718 src/OpenGold.Rules.Original/src/spells.cpp:721
-msgid "Protects nearby allies against attacks from evil creatures."
-msgstr "Protects nearby allies against attacks from evil creatures."
-
-#: src/OpenGold.Rules.Original/src/spells.cpp:725
-msgid "Protects nearby allies against attacks from good creatures."
-msgstr "Protects nearby allies against attacks from good creatures."
-
-#: src/OpenGold.Rules.Original/src/spells.cpp:705
+#: src/OpenGold.Rules.Original/src/spells.cpp:731
 msgid "Protects the target against spells that affect its mind."
 msgstr "Protects the target against spells that affect its mind."
-
-#: src/OpenGold.Rules.Original/src/spells.cpp:698
-msgid "Protects the target from a limited number of physical hits."
-msgstr "Protects the target from a limited number of physical hits."
-
-#: src/OpenGold.Rules.Original/src/spells.cpp:722
-msgid "Protects the target from fire damage."
-msgstr "Protects the target from fire damage."
 
 #: src/OpenGoldBox/rolf_tour_solar_map.cpp:40
 msgid "Psyche"
@@ -13107,9 +13244,9 @@ msgstr "Put away {item}"
 msgid "Put out the fire"
 msgstr "Put out the fire"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:741
-msgid "Puts susceptible creatures in the area to sleep."
-msgstr "Puts susceptible creatures in the area to sleep."
+#: src/OpenGold.Rules.Original/src/spells.cpp:785
+msgid "Puts creatures to sleep, nearest first, using a 4d4 pool that can affect allies. Level 0–1 costs 1, level 2 costs 2, level 3 costs 4, and level 4 costs 6. A level 5 monster costs 10. Other level 5 and higher creatures cost 20."
+msgstr "Puts creatures to sleep, nearest first, using a 4d4 pool that can affect allies. Level 0–1 costs 1, level 2 costs 2, level 3 costs 4, and level 4 costs 6. A level 5 monster costs 10. Other level 5 and higher creatures cost 20."
 
 #: src/OpenGoldBox/rolf_tour_view.cpp:351
 msgid "Pyramid"
@@ -13259,7 +13396,7 @@ msgstr "Raging"
 msgid "Raise"
 msgstr "Raise"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:129 src/OpenGold.Rules.Original/src/spells.cpp:727 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/spells.cpp:129 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Raise Dead"
 msgstr "Raise Dead"
 
@@ -13280,9 +13417,29 @@ msgstr "Raise Dead cannot bring this member back"
 msgid "Raised (Zombie)"
 msgstr "Raised (Zombie)"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:638
+#: src/OpenGold.Rules.Original/src/spells.cpp:800
+msgid "Raises Strength by 1d8 for warrior classes, 1d6 for clerics or thieves, and 1d4 otherwise. Only warriors can gain exceptional Strength."
+msgstr "Raises Strength by 1d8 for warrior classes, 1d6 for clerics or thieves, and 1d4 otherwise. Only warriors can gain exceptional Strength."
+
+#: src/OpenGold.Rules.Original/src/spells.cpp:687
+msgid "Raises Strength to 18, 18/01, 18/51, 18/76, 18/91, or 18/00 at caster levels 1–6."
+msgstr "Raises Strength to 18, 18/01, 18/51, 18/76, 18/91, or 18/00 at caster levels 1–6."
+
+#: src/OpenGold.Rules.Original/src/spells.cpp:642
 msgid "Raises a fallen creature as an undead ally."
 msgstr "Raises a fallen creature as an undead ally."
+
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:123
+msgid "Raises allies' current and maximum Hit Points by 5, plus 5 per slot level above 2."
+msgstr "Raises allies' current and maximum Hit Points by 5, plus 5 per slot level above 2."
+
+#: src/OpenGold.Rules.Original/src/spells.cpp:701
+msgid "Raises the caster's Charisma by 2d4."
+msgstr "Raises the caster's Charisma by 2d4."
+
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:135
+msgid "Raises the target's Armor Class to at least 17."
+msgstr "Raises the target's Armor Class to at least 17."
 
 #: src/OpenGoldBox/godot/scenes/ship_combat.tscn:241
 msgid "Ram"
@@ -13313,22 +13470,29 @@ msgstr "Range\n(sq.)"
 msgid "Range (squares)"
 msgstr "Range (squares)"
 
-#: src/OpenGoldBox/spell_preparation.cpp:83
+#: src/OpenGoldBox/spell_preparation.cpp:86
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Range in squares is ({base} + {extra} per caster level) ÷ {divisor}."
 msgstr "Range in squares is ({base} + {extra} per caster level) ÷ {divisor}."
 
-#: src/OpenGoldBox/spell_preparation.cpp:91
+#: src/OpenGoldBox/spell_preparation.cpp:93
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "Range is {count} square per caster level."
+msgid_plural "Range is {count} squares per caster level."
+msgstr[0] "Range is {count} square per caster level."
+msgstr[1] "Range is {count} squares per caster level."
+
+#: src/OpenGoldBox/spell_preparation.cpp:100
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Range {base} squares plus {extra} per caster level."
 msgstr "Range {base} squares plus {extra} per caster level."
 
-#: src/OpenGoldBox/spell_preparation.cpp:92
+#: src/OpenGoldBox/spell_preparation.cpp:101
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Range {base} squares."
 msgstr "Range {base} squares."
 
-#: src/OpenGold.Rules.Srd5/src/srd5.cpp:347 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:396 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Range {feet} ft."
 msgstr "Range {feet} ft."
@@ -13551,7 +13715,7 @@ msgstr "Rapier"
 msgid "Rapier follow-up (Advantage)"
 msgstr "Rapier follow-up (Advantage)"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:55 src/OpenGold.Rules.Original/src/spells.cpp:728 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/spells.cpp:55 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Ray of Enfeeblement"
 msgstr "Ray of Enfeeblement"
 
@@ -13588,11 +13752,15 @@ msgstr "Reaction when damaged: deal 1d8 Thunder damage to the attacker within 60
 msgid "Reaction when you take damage: reduce it by 1d12 + your Constitution modifier."
 msgstr "Reaction when you take damage: reduce it by 1d12 + your Constitution modifier."
 
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:287
+msgid "Reacts to an incoming hit with +5 Armor Class and blocks Magic Missile."
+msgstr "Reacts to an incoming hit with +5 Armor Class and blocks Magic Missile."
+
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Read Lips"
 msgstr "Read Lips"
 
-#: src/OpenGold.Rules.Original/src/effect_views.cpp:34 src/OpenGold.Rules.Original/src/spells.cpp:39 src/OpenGold.Rules.Original/src/spells.cpp:729 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/effect_views.cpp:34 src/OpenGold.Rules.Original/src/spells.cpp:39 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Read Magic"
 msgstr "Read Magic"
 
@@ -13706,25 +13874,21 @@ msgstr "Reduce subtracts {damage} damage."
 msgid "Reduced"
 msgstr "Reduced"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:688
-msgid "Reduces a creature's hit points to a small remainder."
-msgstr "Reduces a creature's hit points to a small remainder."
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:277
+msgid "Reduces damage of a chosen type by 1d4 once each turn."
+msgstr "Reduces damage of a chosen type by 1d4 once each turn."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:742
-msgid "Reduces affected creatures' movement and attacks."
-msgstr "Reduces affected creatures' movement and attacks."
+#: src/OpenGold.Rules.Original/src/spells.cpp:704
+msgid "Reduces the target to 1d4 Hit Points."
+msgstr "Reduces the target to 1d4 Hit Points."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:732
-msgid "Reduces damage from cold."
-msgstr "Reduces damage from cold."
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:270
+msgid "Reduces the target's Speed by 10 feet on a hit until the caster's next turn."
+msgstr "Reduces the target's Speed by 10 feet on a hit until the caster's next turn."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:733
-msgid "Reduces damage from fire."
-msgstr "Reduces damage from fire."
-
-#: src/OpenGold.Rules.Original/src/spells.cpp:728
-msgid "Reduces the target's strength."
-msgstr "Reduces the target's strength."
+#: src/OpenGold.Rules.Original/src/spells.cpp:768
+msgid "Reduces the target's attack damage by one quarter on a failed save."
+msgstr "Reduces the target's attack damage by one quarter on a failed save."
 
 #: src/OpenGoldBox/godot/scenes/asset_packs.tscn:68
 msgid "Refresh catalog"
@@ -13816,7 +13980,7 @@ msgstr "Remarkable Athlete"
 msgid "Remove"
 msgstr "Remove"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:151 src/OpenGold.Rules.Original/src/spells.cpp:66 src/OpenGold.Rules.Original/src/spells.cpp:731 src/OpenGold.Rules.Original/src/spells.cpp:920 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/spells.cpp:151 src/OpenGold.Rules.Original/src/spells.cpp:66 src/OpenGold.Rules.Original/src/spells.cpp:973 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Remove Curse"
 msgstr "Remove Curse"
 
@@ -13832,15 +13996,15 @@ msgstr "Removed"
 msgid "Removed DOS characters"
 msgstr "Removed DOS characters"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:731
+#: src/OpenGold.Rules.Original/src/spells.cpp:772
 msgid "Removes a curse or frees the target from cursed equipment."
 msgstr "Removes a curse or frees the target from cursed equipment."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:658
+#: src/OpenGold.Rules.Original/src/spells.cpp:666
 msgid "Removes disease from an ally."
 msgstr "Removes disease from an ally."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:710
+#: src/OpenGold.Rules.Original/src/spells.cpp:736
 msgid "Removes poison from an ally."
 msgstr "Removes poison from an ally."
 
@@ -13968,7 +14132,7 @@ msgstr "Repulsion Breath"
 msgid "Requirements met."
 msgstr "Requirements met."
 
-#: src/OpenGold.Rules.Srd5/src/srd5.cpp:376 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:435 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Requires Concentration."
 msgstr "Requires Concentration."
 
@@ -13989,11 +14153,11 @@ msgstr "Rerolls all six scores, hit points, age and starting money. Resets your 
 msgid "Resilient Sphere"
 msgstr "Resilient Sphere"
 
-#: src/OpenGold.Rules.Original/src/effect_views.cpp:28 src/OpenGold.Rules.Original/src/spells.cpp:27 src/OpenGold.Rules.Original/src/spells.cpp:732
+#: src/OpenGold.Rules.Original/src/effect_views.cpp:28 src/OpenGold.Rules.Original/src/spells.cpp:27
 msgid "Resist Cold"
 msgstr "Resist Cold"
 
-#: src/OpenGold.Rules.Original/src/effect_views.cpp:37 src/OpenGold.Rules.Original/src/effect_views.cpp:68 src/OpenGold.Rules.Original/src/effect_views.cpp:95 src/OpenGold.Rules.Original/src/spells.cpp:45 src/OpenGold.Rules.Original/src/spells.cpp:733
+#: src/OpenGold.Rules.Original/src/effect_views.cpp:37 src/OpenGold.Rules.Original/src/effect_views.cpp:68 src/OpenGold.Rules.Original/src/effect_views.cpp:95 src/OpenGold.Rules.Original/src/spells.cpp:45
 msgid "Resist Fire"
 msgstr "Resist Fire"
 
@@ -14240,40 +14404,52 @@ msgstr "Restore 2 points"
 msgid "Restore defaults"
 msgstr "Restore defaults"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:748
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:215
+msgid "Restores 70 Hit Points and removes certain ailments."
+msgstr "Restores 70 Hit Points and removes certain ailments."
+
+#: src/OpenGold.Rules.Original/src/spells.cpp:799
 msgid "Restores a petrified creature."
 msgstr "Restores a petrified creature."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:657
+#: src/OpenGold.Rules.Original/src/spells.cpp:665
 msgid "Restores a substantial number of an ally's hit points."
 msgstr "Restores a substantial number of an ally's hit points."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:660
+#: src/OpenGold.Rules.Original/src/spells.cpp:708
+msgid "Restores an ally to within 1d4 of full Hit Points and removes certain ailments."
+msgstr "Restores an ally to within 1d4 of full Hit Points and removes certain ailments."
+
+#: src/OpenGold.Rules.Original/src/spells.cpp:668
 msgid "Restores an ally's lost hit points."
 msgstr "Restores an ally's lost hit points."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:734
+#: src/OpenGold.Rules.Original/src/spells.cpp:775
 msgid "Restores levels lost to energy drain."
 msgstr "Restores levels lost to energy drain."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:690
-msgid "Restores most of an ally's health and removes certain ailments."
-msgstr "Restores most of an ally's health and removes certain ailments."
-
-#: src/OpenGold.Rules.Original/src/spells.cpp:656
+#: src/OpenGold.Rules.Original/src/spells.cpp:664
 msgid "Restores sight to a blinded ally."
 msgstr "Restores sight to a blinded ally."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:659
+#: src/OpenGold.Rules.Original/src/spells.cpp:667
 msgid "Restores some of an ally's lost hit points."
 msgstr "Restores some of an ally's lost hit points."
 
-#: src/OpenGold.Rules.Srd5/src/srd5.cpp:325 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/spells.cpp:637
+msgid "Restores the ally to within 1d4 of full Hit Points and removes certain ailments."
+msgstr "Restores the ally to within 1d4 of full Hit Points and removes certain ailments."
+
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:201
+msgid "Restores up to 10 Hit Points with 10 berries."
+msgstr "Restores up to 10 Hit Points with 10 berries."
+
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:354 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Restores {dice} hit points plus the spellcasting ability modifier."
 msgstr "Restores {dice} hit points plus the spellcasting ability modifier."
 
-#: src/OpenGold.Rules.Srd5/src/srd5.cpp:326 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:355 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Restores {dice} hit points."
 msgstr "Restores {dice} hit points."
@@ -14330,7 +14506,7 @@ msgstr "Restrained (Web)"
 msgid "Restrained until it escapes or the spell ends."
 msgstr "Restrained until it escapes or the spell ends."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:674
+#: src/OpenGold.Rules.Original/src/spells.cpp:689
 msgid "Restrains creatures in the affected area."
 msgstr "Restrains creatures in the affected area."
 
@@ -14391,15 +14567,27 @@ msgstr "Returned from death"
 msgid "Returning from death"
 msgstr "Returning from death"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:735
+#: src/OpenGold.Rules.Original/src/spells.cpp:776
 msgid "Returns a dead ally to life."
 msgstr "Returns a dead ally to life."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:727
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:280
+msgid "Returns a recently dead ally to life at 1 Hit Point."
+msgstr "Returns a recently dead ally to life at 1 Hit Point."
+
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:266
+msgid "Returns an eligible dead ally to life at 1 Hit Point."
+msgstr "Returns an eligible dead ally to life at 1 Hit Point."
+
+#: src/OpenGold.Rules.Original/src/spells.cpp:767
 msgid "Returns an eligible dead ally to life."
 msgstr "Returns an eligible dead ally to life."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:666
+#: src/OpenGold.Rules.Original/src/spells.cpp:694
+msgid "Returns twice the damage of an adjacent hit to its attacker. The hot shield grants +2 to saves against cold. The cold shield grants +2 to saves against fire."
+msgstr "Returns twice the damage of an adjacent hit to its attacker. The hot shield grants +2 to saves against cold. The cold shield grants +2 to saves against fire."
+
+#: src/OpenGold.Rules.Original/src/spells.cpp:678
 msgid "Reveals magical items or effects the caster examines."
 msgstr "Reveals magical items or effects the caster examines."
 
@@ -15225,6 +15413,10 @@ msgstr "Sell for {platinum} steel"
 msgid "Sell {item} for {price} platinum?"
 msgstr "Sell {item} for {price} platinum?"
 
+#: src/OpenGold.Rules.Original/src/spells.cpp:796
+msgid "Sends snakes to fight targets below 6 Hit Dice. Stronger foes crush them."
+msgstr "Sends snakes to fight targets below 6 Hit Dice. Stronger foes crush them."
+
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Sensor Operation"
 msgstr "Sensor Operation"
@@ -15236,6 +15428,14 @@ msgstr "Sensors"
 #: src/OpenGoldBox/godot/scenes/ship_combat.tscn:134
 msgid "Sensors destroyed"
 msgstr "Sensors destroyed"
+
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:235
+msgid "Sets an unarmored target's base Armor Class to 13 plus Dexterity."
+msgstr "Sets an unarmored target's base Armor Class to 13 plus Dexterity."
+
+#: src/OpenGold.Rules.Original/src/spells.cpp:777
+msgid "Sets the caster's Armor Class against frontal blows to 3 if that improves it. Gives +1 to saving throws and blocks Magic Missile."
+msgstr "Sets the caster's Armor Class against frontal blows to 3 if that improves it. Gives +1 to saving throws and blocks Magic Missile."
 
 #: src/OpenGoldBox/character_sheet_text.cpp:170
 msgid "Seventh level"
@@ -15289,11 +15489,11 @@ msgstr "Shield readied"
 msgid "Shields"
 msgstr "Shields"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:687
+#: src/OpenGold.Rules.Original/src/spells.cpp:703
 msgid "Shields the caster from lower-level spells."
 msgstr "Shields the caster from lower-level spells."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:707
+#: src/OpenGold.Rules.Original/src/spells.cpp:732
 msgid "Shields the caster from spells of third level or lower."
 msgstr "Shields the caster from spells of third level or lower."
 
@@ -15341,7 +15541,7 @@ msgstr "Ship combat. On: with no one at the helm, the ship dodges a ram by its o
 msgid "Ship picture by range"
 msgstr "Ship picture by range"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:41 src/OpenGold.Rules.Original/src/spells.cpp:737 src/OpenGold.Rules.Srd5/src/effect_labels.h:34 src/OpenGoldBox/combat_view.cpp:5140 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/spells.cpp:41 src/OpenGold.Rules.Srd5/src/effect_labels.h:34 src/OpenGoldBox/combat_view.cpp:5140 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Shocking Grasp"
 msgstr "Shocking Grasp"
 
@@ -15423,10 +15623,6 @@ msgstr "Showing unarmed with the saved body."
 msgid "Shrine of Bane"
 msgstr "Shrine of Bane"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:730
-msgid "Shrinks the target and weakens its combat attacks."
-msgstr "Shrinks the target and weakens its combat attacks."
-
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Sickle"
 msgstr "Sickle"
@@ -15439,11 +15635,11 @@ msgstr "Signet Ring"
 msgid "Silence"
 msgstr "Silence"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:738 src/OpenGold.Rules.Original/src/spells.cpp:917
+#: src/OpenGold.Rules.Original/src/spells.cpp:970
 msgid "Silence 15' Radius"
 msgstr "Silence 15' Radius"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:46 src/OpenGold.Rules.Original/src/spells.cpp:739
+#: src/OpenGold.Rules.Original/src/spells.cpp:46
 msgid "Silence, 15' Radius"
 msgstr "Silence, 15' Radius"
 
@@ -15451,7 +15647,7 @@ msgstr "Silence, 15' Radius"
 msgid "Silenced"
 msgstr "Silenced"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:738 src/OpenGold.Rules.Original/src/spells.cpp:739
+#: src/OpenGold.Rules.Original/src/spells.cpp:781 src/OpenGold.Rules.Original/src/spells.cpp:782
 msgid "Silences the affected area and prevents spellcasting there."
 msgstr "Silences the affected area and prevents spellcasting there."
 
@@ -15572,7 +15768,7 @@ msgstr "Skip the offered reaction."
 msgid "Slashing"
 msgstr "Slashing"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:130 src/OpenGold.Rules.Original/src/spells.cpp:740
+#: src/OpenGold.Rules.Original/src/spells.cpp:130
 msgid "Slay Living"
 msgstr "Slay Living"
 
@@ -15635,7 +15831,7 @@ msgstr "Slow"
 msgid "Slow ({source}): Speed reduced by 10 feet."
 msgstr "Slow ({source}): Speed reduced by 10 feet."
 
-#: src/OpenGold.Rules.Original/src/effect_views.cpp:33 src/OpenGold.Rules.Original/src/effect_views.cpp:39 src/OpenGold.Rules.Original/src/spells.cpp:47 src/OpenGold.Rules.Original/src/spells.cpp:743
+#: src/OpenGold.Rules.Original/src/effect_views.cpp:33 src/OpenGold.Rules.Original/src/effect_views.cpp:39 src/OpenGold.Rules.Original/src/spells.cpp:47
 msgid "Slow Poison"
 msgstr "Slow Poison"
 
@@ -15683,7 +15879,7 @@ msgstr "Smite of Protection"
 msgid "Smoke"
 msgstr "Smoke"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:48 src/OpenGold.Rules.Original/src/spells.cpp:744 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/spells.cpp:48 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Snake Charm"
 msgstr "Snake Charm"
 
@@ -16096,7 +16292,7 @@ msgstr "Spell"
 msgid "Spell Choices"
 msgstr "Spell Choices"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:907
+#: src/OpenGold.Rules.Original/src/spells.cpp:960
 msgid "Spell Enhancing"
 msgstr "Spell Enhancing"
 
@@ -16184,6 +16380,10 @@ msgstr "Spend career points on career skills and general points on general skill
 msgid "Spend the training's career points on career skills and its general points on general skills. Points can be taken back until you leave the skills."
 msgstr "Spend the training's career points on career skills and its general points on general skills. Points can be taken back until you leave the skills."
 
+#: src/OpenGold.Rules.Original/src/spells.cpp:670
+msgid "Spends a pool of 4d20 × 2 to kill susceptible creatures in the area. Level 0 costs 1, level 1 costs 2, levels 2–3 cost 8, and levels 4–5 cost 16. Level 6 costs 16 at up to 51 maximum Hit Points, or 20 above that. Levels 7–8 cost 20 and higher levels cost 162."
+msgstr "Spends a pool of 4d20 × 2 to kill susceptible creatures in the area. Level 0 costs 1, level 1 costs 2, levels 2–3 cost 8, and levels 4–5 cost 16. Level 6 costs 16 at up to 51 maximum Hit Points, or 20 above that. Levels 7–8 cost 20 and higher levels cost 162."
+
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Spike Growth"
 msgstr "Spike Growth"
@@ -16197,7 +16397,7 @@ msgstr "Spirit Guardians"
 msgid "Spirit guardians flit around {name}."
 msgstr "Spirit guardians flit around {name}."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:4449 src/OpenGold.Rules.Original/src/effect_views.cpp:40 src/OpenGold.Rules.Original/src/rules_module.cpp:5524 src/OpenGold.Rules.Original/src/spells.cpp:49 src/OpenGold.Rules.Original/src/spells.cpp:745
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:4449 src/OpenGold.Rules.Original/src/effect_views.cpp:40 src/OpenGold.Rules.Original/src/rules_module.cpp:5524 src/OpenGold.Rules.Original/src/spells.cpp:49
 msgid "Spiritual Hammer"
 msgstr "Spiritual Hammer"
 
@@ -16371,11 +16571,11 @@ msgstr "Step of the Wind: Disengage and Dash, carrying an ally (1 Focus)"
 msgid "Step time"
 msgstr "Step time"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:121 src/OpenGold.Rules.Original/src/spells.cpp:746
+#: src/OpenGold.Rules.Original/src/spells.cpp:121
 msgid "Sticks to Snakes"
 msgstr "Sticks to Snakes"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:57 src/OpenGold.Rules.Original/src/spells.cpp:747 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/spells.cpp:57 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Stinking Cloud"
 msgstr "Stinking Cloud"
 
@@ -16383,7 +16583,7 @@ msgstr "Stinking Cloud"
 msgid "Stojanow Gate"
 msgstr "Stojanow Gate"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:900
+#: src/OpenGold.Rules.Original/src/spells.cpp:953
 msgid "Stone Gaze"
 msgstr "Stone Gaze"
 
@@ -16391,7 +16591,7 @@ msgstr "Stone Gaze"
 msgid "Stone of Good Luck"
 msgstr "Stone of Good Luck"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:195 src/OpenGold.Rules.Original/src/spells.cpp:748 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Original/src/spells.cpp:195 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Stone to Flesh"
 msgstr "Stone to Flesh"
 
@@ -16407,9 +16607,9 @@ msgstr "Stoneskin"
 msgid "Stopped"
 msgstr "Stopped"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:744
-msgid "Stops susceptible snakes from fighting."
-msgstr "Stops susceptible snakes from fighting."
+#: src/OpenGold.Rules.Original/src/spells.cpp:793
+msgid "Stops susceptible snakes up to a total equal to the caster's current Hit Points."
+msgstr "Stops susceptible snakes up to a total equal to the caster's current Hit Points."
 
 #: src/OpenGoldBox/creation_attributes.cpp:391
 msgid "Store"
@@ -16468,9 +16668,13 @@ msgstr "Stunned until it makes a Constitution save at the end of one of its turn
 msgid "Stunning Strike"
 msgstr "Stunning Strike"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:715
-msgid "Stuns a creature based on its remaining hit points."
-msgstr "Stuns a creature based on its remaining hit points."
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:254
+msgid "Stuns a target at 150 Hit Points or fewer. Otherwise, it prevents movement."
+msgstr "Stuns a target at 150 Hit Points or fewer. Otherwise, it prevents movement."
+
+#: src/OpenGold.Rules.Original/src/spells.cpp:745
+msgid "Stuns for 4d4 rounds at 30 Hit Points or fewer, 2d4 at 31–60, and 1d4 at 61–90."
+msgstr "Stuns for 4d4 rounds at 30 Hit Points or fewer, 2d4 at 31–60, and 1d4 at 61–90."
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Subclass"
@@ -16527,6 +16731,10 @@ msgstr "Summoned"
 #: src/OpenGold.Rules.Original/src/combat_session_impl.h:868
 msgid "Summoning terrain does not match the battlefield"
 msgstr "Summoning terrain does not match the battlefield"
+
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:190
+msgid "Summons a blade that deals 3d6 Fire damage plus the spellcasting ability modifier."
+msgstr "Summons a blade that deals 3d6 Fire damage plus the spellcasting ability modifier."
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Sunbeam"
@@ -16777,11 +16985,11 @@ msgstr "Targets a dead ally."
 msgid "Targets a dying ally."
 msgstr "Targets a dying ally."
 
-#: src/OpenGold.Rules.Srd5/src/srd5.cpp:349 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:398 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Targets a living creature."
 msgstr "Targets a living creature."
 
-#: src/OpenGold.Rules.Srd5/src/srd5.cpp:349 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:398 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Targets a wounded ally."
 msgstr "Targets a wounded ally."
 
@@ -16805,7 +17013,7 @@ msgstr "Targets an enemy."
 msgid "Targets the caster."
 msgstr "Targets the caster."
 
-#: src/OpenGoldBox/spell_preparation.cpp:73
+#: src/OpenGoldBox/spell_preparation.cpp:76
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Targets {count}"
 msgstr "Targets {count}"
@@ -16871,17 +17079,9 @@ msgstr "Temple of Tyr"
 msgid "Temples"
 msgstr "Temples"
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:743
+#: src/OpenGold.Rules.Original/src/spells.cpp:792
 msgid "Temporarily delays the effects of poison."
 msgstr "Temporarily delays the effects of poison."
-
-#: src/OpenGold.Rules.Original/src/spells.cpp:685
-msgid "Temporarily improves the caster's Charisma."
-msgstr "Temporarily improves the caster's Charisma."
-
-#: src/OpenGold.Rules.Original/src/spells.cpp:749
-msgid "Temporarily raises an ally's Strength."
-msgstr "Temporarily raises an ally's Strength."
 
 #: src/OpenGoldBox/godot/scenes/combat_demo.tscn:405
 msgid "Temporary HP"
@@ -18173,7 +18373,7 @@ msgstr "Torch attack"
 msgid "Total"
 msgstr "Total"
 
-#: src/OpenGoldBox/spell_preparation.cpp:78
+#: src/OpenGoldBox/spell_preparation.cpp:81
 msgid "Touch range."
 msgstr "Touch range."
 
@@ -18455,23 +18655,19 @@ msgstr "Turned to stone: Incapacitated and unable to move."
 msgid "Turning to stone: three failed Constitution saves petrify it."
 msgstr "Turning to stone: three failed Constitution saves petrify it."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:684
+#: src/OpenGold.Rules.Original/src/spells.cpp:700
 msgid "Turns a creature to stone if it fails its save."
 msgstr "Turns a creature to stone if it fails its save."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:651
+#: src/OpenGold.Rules.Original/src/spells.cpp:659
 msgid "Turns a susceptible humanoid against its side."
 msgstr "Turns a susceptible humanoid against its side."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:652
+#: src/OpenGold.Rules.Original/src/spells.cpp:660
 msgid "Turns a susceptible person or mammal against its side."
 msgstr "Turns a susceptible person or mammal against its side."
 
-#: src/OpenGold.Rules.Original/src/spells.cpp:702
-msgid "Turns multiple susceptible creatures against their side."
-msgstr "Turns multiple susceptible creatures against their side."
-
-#: src/OpenGold.Rules.Original/src/spells.cpp:650
+#: src/OpenGold.Rules.Original/src/spells.cpp:658
 msgid "Turns susceptible creatures against their side."
 msgstr "Turns susceptible creatures against their side."
 
@@ -18796,7 +18992,7 @@ msgstr "Up"
 msgid "Up and Down choose a row; Left and Right, or its buttons, lower or raise it. Enter keeps the changes; Escape leaves them."
 msgstr "Up and Down choose a row; Left and Right, or its buttons, lower or raise it. Enter keeps the changes; Escape leaves them."
 
-#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:143 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Up to three allies add 1d4 to attack rolls and saving throws for up to 1 minute."
 msgstr "Up to three allies add 1d4 to attack rolls and saving throws for up to 1 minute."
 
@@ -19605,6 +19801,10 @@ msgstr "With {requirement}."
 #: src/OpenGoldBox/godot/scenes/ship_combat.tscn:235
 msgid "Withdraw"
 msgstr "Withdraw"
+
+#: src/OpenGold.Rules.Original/src/spells.cpp:747
+msgid "Within 6 squares and in sight of the recipient, allies gain +1 to attack rolls and saving throws. Enemies take −1 to the same rolls."
+msgstr "Within 6 squares and in sight of the recipient, allies gain +1 to attack rolls and saving throws. Enemies take −1 to the same rolls."
 
 #: src/OpenGold.Rules.Srd5/src/effect_labels.h:89
 msgid "Without armor, its base Armor Class is 13 + its Dexterity modifier."
@@ -20489,12 +20689,12 @@ msgstr "{abilities} of {score} or more"
 msgid "{ability} +{bonus}"
 msgstr "{ability} +{bonus}"
 
-#: src/OpenGold.Rules.Srd5/src/srd5.cpp:371 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:430 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{ability} save halves damage."
 msgstr "{ability} save halves damage."
 
-#: src/OpenGold.Rules.Srd5/src/srd5.cpp:371 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:430 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{ability} saving throw."
 msgstr "{ability} saving throw."
@@ -20950,7 +21150,17 @@ msgstr "{dice} platinum"
 msgid "{dice} steel"
 msgstr "{dice} steel"
 
-#: src/OpenGold.Rules.Srd5/src/srd5.cpp:331 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:360
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "{dice} {damage} damage per dart."
+msgstr "{dice} {damage} damage per dart."
+
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:361
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "{dice} {damage} damage per ray."
+msgstr "{dice} {damage} damage per ray."
+
+#: src/OpenGold.Rules.Srd5/src/srd5.cpp:362 src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{dice} {damage} damage."
 msgstr "{dice} {damage} damage."

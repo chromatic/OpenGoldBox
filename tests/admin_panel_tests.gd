@@ -171,6 +171,9 @@ func original_haste(slot: int, cast_it: bool) -> void:
     var spells: OptionButton = cast_panel.get_node("%Action")
     var haste := options(spells).find_custom(func(label): return "Haste" in label)
     require(haste >= 0, "The original-rules character can cast a third-level spell in exploration")
+    var hover: StyleBoxFlat = spells.get_popup().get_theme_stylebox("panel", "TooltipPanel") as StyleBoxFlat
+    require(hover != null and is_equal_approx(hover.bg_color.a, 0.9),
+        "Exploration spell tooltips have a 90 percent opaque background")
     if cast_it:
         await select_option(spells, spells.get_item_text(haste))
         await press("CampaignTown/CastPanel/%Use")
@@ -224,6 +227,18 @@ func check_spells(panel: Window) -> void:
                 var has_above := range(choices.item_count).any(func(row):
                     return choices.get_item_text(row).begins_with("Prayer" if rules == "original" else "Spirit Guardians"))
                 require(prompt.visible and has_above, "The cleric has her own list in the Cast dialog")
+                if rules == "original":
+                    var prayer := range(choices.item_count).find_custom(func(row):
+                        return choices.get_item_text(row).begins_with("Prayer"))
+                    var description := choices.get_item_tooltip(prayer)
+                    require("+1" in description and "−1" in description
+                        and "attack rolls" in description and "saving throws" in description
+                        and "1 minute per caster level" in description and not "0 minutes" in description,
+                        "Prayer describes its signed attack and save modifiers and scaling: " + description)
+                var hover: StyleBoxFlat = choices.get_theme_stylebox("panel", "TooltipPanel") as StyleBoxFlat
+                require(hover != null and is_equal_approx(hover.bg_color.a, 0.9)
+                    and is_equal_approx(choices.get_theme_color("font_color", "TooltipLabel").a, 1.0),
+                    "Combat spell tooltips have a 90 percent opaque background and fully opaque text")
                 require(not range(choices.item_count).any(func(row): return choices.get_item_text(row).begins_with("Fireball")),
                     "Granting the cleric spells does not mix in wizard spells")
                 prompt.hide()

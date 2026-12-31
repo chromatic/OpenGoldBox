@@ -104,6 +104,23 @@ def extract():
         line = content.count("\n", 0, match.start()) + 1
         add(ast.literal_eval(match[1]), original_choices, line)
         add("".join(ast.literal_eval(part) for part in re.findall(LITERAL, match[2])), original_choices, line)
+    # Spell descriptions can span adjacent C++ literals. Extract the whole
+    # Original description and the SRD effect text that supplies numbers.
+    spell_tables = (
+        ("OpenGold.Rules.Original", "spells.cpp", " descriptions[]{"),
+        ("OpenGold.Rules.Srd5", "srd5.cpp", " effects[]{"),
+    )
+    for directory, name, declaration in spell_tables:
+        source = ROOT / "src" / directory / "src" / name
+        content = source.read_text(encoding="utf-8")
+        start = content.index(declaration) + len(declaration)
+        table = content[start:content.index("\n    };", start)]
+        for match in re.finditer(rf'\{{\s*{LITERAL},\s*((?:{LITERAL}\s*)+)\}}', table):
+            description = "".join(ast.literal_eval(part) for part in re.findall(LITERAL, match[1]))
+            numeric = re.search(r"\d|spellcasting ability modifier", description)
+            if directory == "OpenGold.Rules.Srd5" and not numeric:
+                continue
+            add(description, source, content.count("\n", 0, start + match.start()) + 1)
     # The original rules' messages, spells and refusals: their sentences, and
     # every spell name in the spell table.
     for name in ("combat_session.cpp", "combat_session_impl.h", "ground_combat.cpp", "ground_ai.cpp",
@@ -111,7 +128,13 @@ def extract():
                  "monster_ai.cpp", "rules_module.cpp", "history_entries.cpp", "spells.cpp"):
         source = ROOT / "src/OpenGold.Rules.Original/src" / name
         content = source.read_text(encoding="utf-8-sig")
+        descriptions = (0, 0)
+        if name == "spells.cpp":
+            start = content.index(" descriptions[]{")
+            descriptions = (start, content.index("\n    };", start))
         for match in re.finditer(LITERAL, content):
+            if descriptions[0] <= match.start() < descriptions[1]:
+                continue
             text = ast.literal_eval(match[0])
             if re.match(r"[A-Z{]", text) and " " in text and not text.startswith("OGORIGINAL"):
                 add(text, source, content.count("\n", 0, match.start()) + 1)

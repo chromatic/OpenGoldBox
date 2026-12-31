@@ -120,7 +120,8 @@ std::optional<std::pair<unsigned, std::vector<rules::Message>>> spell_reference(
     // heal. These spells need a description of their other result.
     static constexpr std::pair<std::string_view, std::string_view> effects[]{
         {"abjure_foes", "Frightens and impedes nearby enemies that fail their saves."},
-        {"aid", "Increases allies' current and maximum Hit Points."},
+        {"aid",
+         "Raises allies' current and maximum Hit Points by 5, plus 5 per slot level above 2."},
         {"animate_dead", "Raises an eligible corpse as an undead ally."},
         {"animate_objects", "Animates objects to move and attack under the caster's control."},
         {"animal_shapes", "Transforms willing allies into beasts."},
@@ -128,15 +129,15 @@ std::optional<std::pair<unsigned, std::vector<rules::Message>>> spell_reference(
          "Creates a moving barrier that keeps most living creatures away from the caster."},
         {"antimagic_field", "Suppresses spells and magical effects within the field."},
         {"aura_of_life",
-         "Protects nearby allies from Necrotic damage and helps them recover from 0 Hit Points."},
+         "Nearby allies take half Necrotic damage. An ally at 0 Hit Points recovers to 1."},
         {"bane", "Affected enemies subtract 1d4 from attack rolls and saving throws."},
         {"banishment", "Temporarily removes an enemy from the battlefield."},
         {"barkskin", "Raises the target's Armor Class to at least 17."},
         {"beacon_of_hope",
-         "Gives allies Advantage on Wisdom saves and improves the healing they receive."},
+         "Gives allies Advantage on Wisdom and Death Saves. Healing restores its maximum amount."},
         {"bestow_curse", "Applies a chosen curse to a creature that fails its save."},
         {"blindness", "Blinds the target if it fails its save."},
-        {"blink", "Can shift the caster off the battlefield between turns."},
+        {"blink", "At the end of each turn, the caster vanishes on a roll of 4–6 on 1d6."},
         {"blur",
          "Makes attack rolls against the caster less accurate when the attacker relies on sight."},
         {"bless",
@@ -173,7 +174,9 @@ std::optional<std::pair<unsigned, std::vector<rules::Message>>> spell_reference(
          "Makes nearby allies Invisible until the effect ends or they break it."},
         {"earthquake",
          "Shakes a large area, knocking creatures Prone and disrupting Concentration."},
-        {"enlarge_reduce", "Changes a creature's size, Strength checks and weapon damage."},
+        {"enlarge_reduce",
+         "Changes a creature's size. Enlarge adds 1d4 weapon damage and gives Advantage on "
+         "Strength checks and saves. Reduce subtracts 1d4 and gives Disadvantage."},
         {"enhance_ability", "Gives Advantage on checks using the chosen ability."},
         {"entangle", "Restrains creatures in an area of grasping plants."},
         {"expeditious_retreat", "Lets the caster Dash as a Bonus Action."},
@@ -181,10 +184,11 @@ std::optional<std::pair<unsigned, std::vector<rules::Message>>> spell_reference(
          "Lets the caster apply a chosen debilitating effect to a creature they can see."},
         {"faerie_fire",
          "Outlines affected creatures, exposing Invisible targets and granting Advantage on attacks against them."},
-        {"false_life", "Gives the caster Temporary Hit Points."},
+        {"false_life", "Grants 2d4+4 Temporary Hit Points, plus 5 per slot level above 1."},
         {"fear", "Frightens creatures in a cone and makes them flee."},
         {"find_traps", "Helps the party locate traps while exploring."},
-        {"flame_blade", "Summons a blade the caster can use to deal Fire damage."},
+        {"flame_blade",
+         "Summons a blade that deals 3d6 Fire damage plus the spellcasting ability modifier."},
         {"flesh_to_stone", "Progressively petrifies a creature that fails repeated saves."},
         {"fog_cloud", "Fills an area with fog that obscures vision."},
         {"forcecage", "Traps creatures in a cage or box of magical force."},
@@ -192,27 +196,33 @@ std::optional<std::pair<unsigned, std::vector<rules::Message>>> spell_reference(
         {"friends", "Temporarily helps the caster influence others."},
         {"giant_insect", "Summons a giant insect to fight for the caster."},
         {"globe_of_invulnerability",
-         "Blocks lower-level spells from affecting targets inside the globe."},
-        {"goodberry", "Creates berries that can restore Hit Points."},
+         "Blocks spells cast from outside its 10-foot area. The blocked spells must use slots "
+         "below the slot used to cast the globe."},
+        {"goodberry", "Restores up to 10 Hit Points with 10 berries."},
         {"grease", "Covers the ground in slippery grease that can knock creatures Prone."},
         {"greater_invisibility",
          "Makes a creature Invisible. Attacking or casting does not end it."},
         {"greater_restoration", "Removes a chosen severe condition or reduction from the target."},
         {"guardian_of_faith",
-         "Summons a guardian that deals Radiant damage to enemies that approach it."},
+         "Enemies within 10 feet take 20 Radiant damage, halved by a Dexterity save. "
+         "The guardian vanishes after dealing 60 damage."},
         {"guidance", "Adds 1d4 to an eligible ability check."},
         {"gust_of_wind",
          "Creates a line of strong wind that pushes creatures away from the caster."},
-        {"haste", "Speeds up an ally and gives them an extra limited action."},
+        {"haste",
+         "Doubles Speed, grants +2 Armor Class and Advantage on Dexterity saves, and gives "
+         "one extra limited action per turn. Its end leaves the target lethargic."},
         {"heal", "Restores 70 Hit Points and removes certain ailments."},
-        {"heroism", "Protects the target from fear and renews Temporary Hit Points each turn."},
-        {"hex",
-         "Adds Necrotic damage when the caster hits the cursed target and hinders a chosen ability."},
+        {"heroism", "Prevents fear and grants Temporary Hit Points equal to the spellcasting "
+                    "ability modifier each turn."},
+        {"hex", "Adds 1d6 Necrotic damage when the caster hits the cursed target. It has "
+                "Disadvantage on checks with the chosen ability."},
         {"hideous_laughter", "Makes the target fall Prone and Incapacitated with laughter."},
         {"hold_monster", "Paralyzes a creature that fails its save."},
         {"hold_person", "Paralyzes a Humanoid that fails its save."},
         {"holy_aura", "Helps allies resist effects and makes their attackers less accurate."},
-        {"hunters_mark", "Adds damage when the caster hits the marked target with a weapon."},
+        {"hunters_mark",
+         "Adds 1d6 Force damage to the caster's weapon hits against the marked target."},
         {"hypnotic_pattern",
          "Charms and Incapacitates creatures that see the pattern and fail the save."},
         {"identify", "Reveals a magical item's properties."},
@@ -226,11 +236,12 @@ std::optional<std::pair<unsigned, std::vector<rules::Message>>> spell_reference(
         {"magic_circle", "Wards the area against a chosen kind of supernatural creature."},
         {"magic_jar", "Lets the caster attempt to possess another creature."},
         {"magic_weapon",
-         "Temporarily gives a nonmagical weapon a bonus to attack and damage rolls."},
+         "Grants +1 to a nonmagical weapon's attack and damage rolls, +2 from slot level 3 "
+         "and +3 from slot level 6."},
         {"maze",
          "Removes the target from the battlefield until it escapes the maze or the spell ends."},
         {"mind_blank", "Protects the target from Psychic damage and mental influence."},
-        {"mirror_image", "Creates duplicates that can take attacks aimed at the caster."},
+        {"mirror_image", "Creates 3 duplicates that can take attacks aimed at the caster."},
         {"mislead", "Makes the caster Invisible and creates an illusory double."},
         {"misty_step", "Teleports the caster a short distance to an unoccupied square."},
         {"natures_sanctuary", "Protects allies in the area against attacks and certain damage."},
@@ -240,7 +251,8 @@ std::optional<std::pair<unsigned, std::vector<rules::Message>>> spell_reference(
         {"potion_of_giant_strength", "Temporarily increases the drinker's Strength."},
         {"potion_of_invisibility", "Makes the drinker Invisible."},
         {"potion_of_speed", "Gives the drinker the benefits of Haste."},
-        {"power_word_stun", "Stuns or slows the target based on its remaining Hit Points."},
+        {"power_word_stun",
+         "Stuns a target at 150 Hit Points or fewer. Otherwise, it prevents movement."},
         {"prayer_of_healing",
          "Restores Hit Points and grants the benefits of a Short Rest to eligible allies."},
         {"produce_flame",
@@ -260,7 +272,8 @@ std::optional<std::pair<unsigned, std::vector<rules::Message>>> spell_reference(
         {"remove_curse", "Ends a curse or frees an ally from cursed equipment."},
         {"repulsion_breath", "Pushes creatures away in a cone."},
         {"resilient_sphere",
-         "Encloses a creature in a sphere that blocks attacks and other effects."},
+         "Encloses a creature in a sphere that blocks attacks and other effects. The creature "
+         "can move the sphere at half Speed."},
         {"resistance", "Reduces damage of a chosen type by 1d4 once each turn."},
         {"resurrection", "Returns a dead ally to life and restores health."},
         {"reverse_gravity", "Pulls creatures upward within the affected area."},
@@ -280,7 +293,9 @@ std::optional<std::pair<unsigned, std::vector<rules::Message>>> spell_reference(
         {"simulacrum", "Creates a duplicate of a creature."},
         {"sleet_storm", "Obscures an area and creates icy ground that can knock creatures Prone."},
         {"sleep", "Makes susceptible creatures drowsy. A further failed save puts them to sleep."},
-        {"slow", "Restricts affected creatures' movement, actions, and defenses."},
+        {"slow",
+         "Halves Speed and applies −2 to Armor Class. Affected creatures lose reactions and "
+         "can take either an action or a Bonus Action."},
         {"snake_charm", "Prevents susceptible snakes from attacking."},
         {"spare_the_dying", "Stabilizes a dying ally."},
         {"stoneskin", "Gives the target Resistance to physical weapon damage."},
@@ -295,7 +310,8 @@ std::optional<std::pair<unsigned, std::vector<rules::Message>>> spell_reference(
         {"wall_of_force", "Creates an impassable barrier of magical force."},
         {"wall_of_stone", "Creates a stone barrier on the battlefield."},
         {"wand_of_paralysis", "Paralyzes a target that fails its save."},
-        {"warding_bond", "Improves an ally's defenses and shares their damage with the caster."},
+        {"warding_bond", "Gives the ally +1 to Armor Class and saves and Resistance to all damage. "
+                         "The caster takes the same damage as the ally."},
         {"web", "Fills an area with webs that restrain creatures that fail their saves."},
         {"word_of_recall", "Returns the party to the caster's prepared sanctuary."},
     };
@@ -314,7 +330,20 @@ std::optional<std::pair<unsigned, std::vector<rules::Message>>> spell_reference(
         }
         return result;
     };
-    if (spell->pattern == SpellPattern::heal && spell->dice.count)
+    if (spell->id == "regenerate")
+    {
+        notes.push_back(
+            {"After 1 minute, restores {dice} Hit Points. Restores 1 more at the start of each turn.",
+             {{"dice", dice_text(spell->dice)}}});
+    }
+    else if (spell->id == "heroes_feast")
+    {
+        notes.push_back({"Increases current and maximum Hit Points by {dice}.",
+                         {{"dice", dice_text(spell->dice)}}});
+    }
+    else if (spell->dice.count &&
+             (spell->pattern == SpellPattern::heal || spell->id == "mass_cure_wounds" ||
+              spell->id == "prayer_of_healing"))
     {
         auto dice = spell->dice;
         if (spell->add_casting_modifier)
@@ -328,7 +357,9 @@ std::optional<std::pair<unsigned, std::vector<rules::Message>>> spell_reference(
     }
     else if (spell->dice.count)
     {
-        notes.push_back({"{dice} {damage} damage.",
+        notes.push_back({spell->id == "magic_missile"   ? "{dice} {damage} damage per dart."
+                         : spell->id == "scorching_ray" ? "{dice} {damage} damage per ray."
+                                                        : "{dice} {damage} damage.",
                          {{"dice", dice_text(spell->dice)},
                           {"damage", std::string(damage_name(spell->damage)), true}}});
     }
@@ -338,9 +369,27 @@ std::optional<std::pair<unsigned, std::vector<rules::Message>>> spell_reference(
                          {{"dice", dice_text(spell->second_dice)},
                           {"damage", std::string(damage_name(spell->second_damage)), true}}});
     }
+    if (!spell->level && spell->dice.count && spell->id != "dragons_breath_exhale")
+    {
+        notes.push_back(
+            {spell->id == "eldritch_blast"
+                 ? "Adds one beam at character levels {first}, {second}, and {third}."
+                 : "Damage dice double at character level {first}, triple at {second}, and quadruple at {third}.",
+             {{"first", "5"}, {"second", "11"}, {"third", "17"}}});
+    }
     if (spell->radius)
     {
         notes.push_back({"Area radius {feet} ft.", {{"feet", std::to_string(spell->radius)}}});
+    }
+    else if (spell->cone)
+    {
+        notes.push_back({"Cone length {feet} ft.", {{"feet", std::to_string(spell->cone)}}});
+    }
+    else if (spell->line)
+    {
+        notes.push_back({"Line {length} ft. long and {width} ft. wide.",
+                         {{"length", std::to_string(spell->line)},
+                          {"width", spell->narrow_line ? "5" : "10"}}});
     }
     if (spell->range)
     {
@@ -362,6 +411,16 @@ std::optional<std::pair<unsigned, std::vector<rules::Message>>> spell_reference(
         notes.push_back(
             {"Adds {dice} per slot level above the spell's level.", {{"dice", dice_text(extra)}}});
     }
+    if (spell->upcast.extra_instances)
+    {
+        notes.push_back(
+            {spell->id == "magic_missile"
+                 ? "Adds {count} to the number of darts per slot level above the spell's level."
+             : spell->id == "scorching_ray"
+                 ? "Adds {count} to the number of rays per slot level above the spell's level."
+                 : "Adds {count} to the number of targets per slot level above the spell's level.",
+             {{"count", std::to_string(spell->upcast.extra_instances)}}});
+    }
     if (spell->pattern == SpellPattern::save_damage ||
         spell->pattern == SpellPattern::save_condition)
     {
@@ -378,6 +437,11 @@ std::optional<std::pair<unsigned, std::vector<rules::Message>>> spell_reference(
     if (spell->id == "magic_missile")
     {
         notes.push_back({"Creates {count} darts at the spell's base level.",
+                         {{"count", std::to_string(spell->instances)}}});
+    }
+    else if (spell->id == "scorching_ray")
+    {
+        notes.push_back({"Creates {count} rays at the spell's base level.",
                          {{"count", std::to_string(spell->instances)}}});
     }
     return std::pair{spell->level, std::move(notes)};

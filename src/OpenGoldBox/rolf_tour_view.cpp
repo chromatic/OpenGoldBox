@@ -2655,8 +2655,8 @@ void RolfTourView::refresh_cast()
         action->add_item(label);
         const int row = action->get_item_count() - 1;
         action->set_item_metadata(row, presentation::gs(id));
-        action->get_popup()->set_item_tooltip(
-            row, presentation::camp_cast_description(member.character.sheet(), id));
+        action->call("set_spell_tooltip", row,
+                     presentation::camp_cast_description(member.character.sheet(), id));
         cast_options_.push_back({id, whole_party});
     };
     if (scroll_item_)

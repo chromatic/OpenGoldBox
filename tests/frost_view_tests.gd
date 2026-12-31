@@ -59,8 +59,10 @@ func run_checks() -> void:
                 str(range(choices.item_count).map(func(i): return choices.get_item_text(i))))
         if locale == "en":
             var description := choices.get_item_tooltip(chosen)
-            require("Cold damage" in description and "speed" in description.to_lower(),
-                    "The SRD wizard's Cast list describes damage and slower movement: " + description)
+            require("1d8 Cold damage" in description and "10 feet" in description
+                and "character level 5" in description and "triple at 11" in description
+                and "quadruple at 17" in description,
+                "The SRD wizard's Cast list describes the dice, cantrip scaling, and Speed penalty: " + description)
         await key(KEY_ESCAPE)
         require(not modal.visible and not cast.disabled, "Escape closes the spell list without spending the action")
         current_scene.get_node("%Cast").pressed.emit()

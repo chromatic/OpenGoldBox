@@ -1,7 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scenes/combat_choices.gd" id="1"]
 [ext_resource type="Script" path="res://scenes/wrapped_tooltip.gd" id="2"]
+[ext_resource type="Theme" path="res://themes/tooltip_surface.tres" id="3_tooltip"]
 
 [node name="CombatChoices" type="Window"]
 size = Vector2i(510, 360)
@@ -49,7 +50,9 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 allow_search = false
+theme = ExtResource("3_tooltip")
 script = ExtResource("2")
+measure_full_window = true
 
 [node name="Buttons" type="HBoxContainer" parent="Margin/Rows"]
 layout_mode = 2
