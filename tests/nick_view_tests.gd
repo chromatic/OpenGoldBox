@@ -1,12 +1,10 @@
 extends SceneTree
 var fixtures := ""
 var captures := ""
-var demo := false
 var path := ""
 var original: Variant = null
 func _init() -> void:
     for arg in OS.get_cmdline_user_args():
-        if arg == "--nick-demo": demo = true
         if arg.begins_with("--nick-fixtures="): fixtures = arg.trim_prefix("--nick-fixtures=")
         if arg.begins_with("--nick-captures="): captures = arg.trim_prefix("--nick-captures=")
     call_deferred("run_checks")
@@ -41,14 +39,8 @@ func expect_native(name: String) -> void:
         var output := FileAccess.open("user://mastery-ui-actual.save", FileAccess.WRITE); output.store_buffer(actual); output.close()
     require(actual == expected, "UI/native state match: " + name)
 func click_target() -> void:
-    var point: Vector2
-    if demo:
-        var weapons: OptionButton = current_scene.get_node("Weapons" if demo else "%Weapons")
-        var tile := (weapons.position.y - 16 - 116) / 8.0
-        point = Vector2(24,116) + Vector2(2.5,1.5) * tile
-    else:
-        var canvas: Control = current_scene.get_node("BattlefieldScroll/Canvas")
-        point = canvas.get_global_transform_with_canvas() * (Vector2(2.5,1.5) * canvas.get_combined_minimum_size().x / 12.0)
+    var canvas: Control = current_scene.get_node("BattlefieldScroll/Canvas")
+    var point := canvas.get_global_transform_with_canvas() * (Vector2(2.5,1.5) * canvas.get_combined_minimum_size().x / 12.0)
     for down in [true,false]:
         var e := InputEventMouseButton.new(); e.button_index = MOUSE_BUTTON_LEFT; e.position = point; e.global_position = point; e.pressed = down; root.push_input(e,true)
     await settle()
@@ -58,31 +50,28 @@ func capture(name: String) -> void:
     require(root.get_texture().get_image().save_png(captures.path_join(name + ".png")) == OK, "Capture Mastery controls")
 func run_checks() -> void:
     await settle()
-    path = ProjectSettings.globalize_path("res://../../user-data/combat.save" if demo else "user://checks/combat.save")
+    path = ProjectSettings.globalize_path("user://checks/combat.save")
     original = FileAccess.get_file_as_bytes(path) if FileAccess.file_exists(path) else null
     DirAccess.make_dir_recursive_absolute(path.get_base_dir()); root.gui_embed_subwindows = true
-    for locale in (["en"] if demo else ["en","es"]):
+    for locale in ["en","es"]:
         TranslationServer.set_locale(locale)
         change_scene_to_file("res://scenes/combat_demo.tscn"); await settle(); current_scene.set_process(false)
         for size in [Vector2i(1120,800),Vector2i(1920,1080)]:
             root.size = size; await settle(); await load_fixture("before")
-            var nick: Button = current_scene.get_node("Nick" if demo else "%Nick")
+            var nick: Button = current_scene.get_node("%Nick")
             var dialog: Window = current_scene.get_node("NickAttack")
             var choices: OptionButton = current_scene.get_node("NickAttack/Choices")
             var target: Button = current_scene.get_node("NickAttack/Target")
             require(nick.is_visible_in_tree() and nick.disabled, "Nick visible but disabled before Attack")
             require(nick.size.x >= 174 and nick.size.y >= 36, "Approved Nick button size")
-            require(nick.position == current_scene.get_node("Decline" if demo else "%Decline").position, "Nick reuses the ordinary-turn reaction slot")
-            require(not current_scene.get_node("Decline" if demo else "%Decline").visible, "Nick never overlaps a visible Decline control")
+            require(nick.position == current_scene.get_node("%Decline").position, "Nick reuses the ordinary-turn reaction slot")
+            require(not current_scene.get_node("%Decline").visible, "Nick never overlaps a visible Decline control")
             root.gui_release_focus()
-            if demo:
-                current_scene.get_node("Melee").grab_focus(); await key(KEY_SPACE); current_scene.get_node("Melee").release_focus()
-            else:
-                var selected_name: String = TranslationServer.translate("Melee attack")
-                for cycle in range(16):
-                    if current_scene.get_node("Prompt").text.contains(selected_name): break
-                    await key(KEY_A)
-                require(current_scene.get_node("Prompt").text.contains(selected_name), "A selects qualifying Attack")
+            var selected_name: String = TranslationServer.translate("Melee attack")
+            for cycle in range(16):
+                if current_scene.get_node("Prompt").text.contains(selected_name): break
+                await key(KEY_A)
+            require(current_scene.get_node("Prompt").text.contains(selected_name), "A selects qualifying Attack")
             await click_target(); expect_native("qualified")
             require(not nick.disabled, "Qualifying Attack enables Nick")
             var before := checkpoint(); nick.grab_focus(); await key(KEY_SPACE)
@@ -98,7 +87,7 @@ func run_checks() -> void:
             await key(KEY_ESCAPE); require(checkpoint() == before, "Escape cancels targeting without expenditure")
             nick.pressed.emit(); await settle(); target.pressed.emit(); await settle()
             await key(KEY_RIGHT); await key(KEY_LEFT); await key(KEY_SPACE); expect_native("after")
-            require(nick.visible and nick.disabled and current_scene.get_node("UseCunningAction" if demo else "%UseCunningAction").disabled, "Shared Nick/Light allowance is consumed")
+            require(nick.visible and nick.disabled and current_scene.get_node("%UseCunningAction").disabled, "Shared Nick/Light allowance is consumed")
             await load_fixture("qualified"); nick.pressed.emit(); await settle()
             for i in range(choices.item_count):
                 if str(choices.get_item_metadata(i)) == "nick_throw#2": choices.select(i); choices.item_selected.emit(i)

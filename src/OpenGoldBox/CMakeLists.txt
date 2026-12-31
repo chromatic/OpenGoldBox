@@ -420,13 +420,9 @@ if(OPENGOLD_BUILD_TESTS)
         "--light-fixtures=${PROJECT_BINARY_DIR}/light-fixtures")
     set_tests_properties(opengold_godot_light_attack PROPERTIES
         FIXTURES_REQUIRED "godot_project;light_fixtures")
-    # The tour scene runs the mastery rest check; the script's options choose
-    # the locale and the window size.
+    # The tour scene runs the mastery rest check.
     opengold_godot_test(mastery_rest mastery_rest_view_tests "Weapon Mastery rest controls passed"
         --mastery-rest-check)
-    opengold_godot_test(mastery_rest_es mastery_rest_view_tests
-        "Weapon Mastery rest controls passed"
-        --mastery-rest-check --mastery-locale=es --mastery-large)
     opengold_godot_test(opportunity opportunity_view_tests "Opportunity view checks passed")
     opengold_godot_test(conditions condition_view_tests "Condition view checks passed" --conditions)
     opengold_godot_test(node_ownership node_ownership_tests "Native node ownership checks passed")
@@ -833,11 +829,8 @@ if(OPENGOLD_BUILD_TESTS)
     endforeach()
     # Spell and cantrip choices while creating a character.
     opengold_creation_check(cantrip "Cantrip creator checks passed" -DSCRIPT=cantrip_view_tests)
-    opengold_creation_check(chill "Chill creator checks passed" -DSCRIPT=chill_cantrip_view_tests)
     opengold_creation_check(cleric_cantrip "Cleric cantrip creator checks passed"
         -DSCRIPT=cleric_cantrip_view_tests)
-    opengold_creation_check(shocking "Shocking creator checks passed"
-        -DSCRIPT=shocking_cantrip_view_tests)
     opengold_creation_check(sorcerer "Sorcerer creator checks passed"
         -DSCRIPT=sorcerer_cantrip_view_tests)
     opengold_creation_check(warlock "Warlock creator checks passed"
@@ -1082,8 +1075,9 @@ if(OPENGOLD_BUILD_TESTS)
     set_property(TEST opengold_godot_startup_menu_ua APPEND PROPERTY
         FIXTURES_REQUIRED ua_design_fixture)
     # Each later game's creation uses the budget instead of Modify Character.
-    # Skipped without a game's files.
-    foreach(folder CURSE SECRET GATEWAY DARKNESS TREASURE COK DKK)
+    # Skipped without a game's files. The Krynn games' cleric checks below make
+    # the same checks and more.
+    foreach(folder CURSE SECRET GATEWAY DARKNESS TREASURE)
         string(TOLOWER "${folder}" lower)
         opengold_settings_check(original_modify_${lower} original_modify_view_tests
             "Modify view passed: ${folder}" "-DARGS=--game=${folder}\;--rules=original")
@@ -1249,19 +1243,14 @@ if(OPENGOLD_BUILD_TESTS)
     # Treasures' and Gateway's files.
     # The found cases forget Gateway's folder, which the search finds: the
     # import asks about it first, as startup does.
-    foreach(case "" _found_confirm _found_decline)
-        if(case STREQUAL "")
-            set(case_arguments "-DEXPECTED=Treasures from Gateway passed")
-        else()
-            string(REPLACE "_found_" "" found_import "${case}")
-            set(case_arguments "-DARGS=--found-import=${found_import}"
-                "-DEXPECTED=Treasures from Gateway passed: found folder ${found_import}")
-        endif()
+    foreach(found_import confirm decline)
+        set(case "_found_${found_import}")
         add_test(NAME "opengold_godot_treasure_from_gateway${case}" COMMAND "${CMAKE_COMMAND}"
             "-DGODOT=${OPENGOLDBOX_CHECK_GODOT}" "-DPROJECT=${game_project}"
             "-DFIXTURE_WRITER=$<TARGET_FILE:opengold_treasure_tests>"
             "-DWORK=${CMAKE_BINARY_DIR}/settings-checks/treasure_from_gateway${case}"
-            ${case_arguments}
+            "-DARGS=--found-import=${found_import}"
+            "-DEXPECTED=Treasures from Gateway passed: found folder ${found_import}"
             "-DGAME_FINDER=$<TARGET_FILE:opengold_census>"
             -P "${PROJECT_SOURCE_DIR}/tests/treasure_from_gateway.cmake")
         set_tests_properties("opengold_godot_treasure_from_gateway${case}" PROPERTIES

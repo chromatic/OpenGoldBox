@@ -1,12 +1,10 @@
 extends SceneTree
 var fixtures := ""
 var captures := ""
-var demo := false
 var path := ""
 var original: Variant = null
 func _init() -> void:
     for arg in OS.get_cmdline_user_args():
-        if arg == "--medicine-demo": demo = true
         if arg.begins_with("--medicine-fixtures="): fixtures = arg.trim_prefix("--medicine-fixtures=")
         if arg.begins_with("--medicine-capture="): captures = arg.trim_prefix("--medicine-capture=")
     call_deferred("run_checks")
@@ -21,7 +19,7 @@ func require(ok: bool, message: String) -> void:
         cleanup(); push_error(message); quit(1); assert(ok, message)
 # The log panel's height: its header (prompt and turn) and the log below.
 func panel_height() -> float:
-    return current_scene.get_node("LogStack/Log" if demo else "%Log").get_global_rect().end.y - current_scene.get_node("LogStack/LogHeader" if demo else "%LogHeader").global_position.y
+    return current_scene.get_node("%Log").get_global_rect().end.y - current_scene.get_node("%LogHeader").global_position.y
 func settle() -> void:
     for frame in range(4): await process_frame
 func key(window: Window, code: Key) -> void:
@@ -41,14 +39,14 @@ func capture(name: String, window: Window) -> void:
     await RenderingServer.frame_post_draw
     require(window.get_texture().get_image().save_png(captures.path_join(name + ".png")) == OK, "Rendered check captured")
 func run_checks() -> void:
-    path = ProjectSettings.globalize_path("res://../../user-data/combat.save" if demo else "user://checks/combat.save")
+    path = ProjectSettings.globalize_path("user://checks/combat.save")
     original = FileAccess.get_file_as_bytes(path) if FileAccess.file_exists(path) else null
     DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-    for locale in (["en"] if demo else ["en", "es"]):
+    for locale in ["en", "es"]:
         TranslationServer.set_locale(locale)
         change_scene_to_file("res://scenes/combat_demo.tscn"); await settle()
         current_scene.set_process(false)
-        var button: Button = current_scene.get_node("Stabilize" if demo else "%Stabilize")
+        var button: Button = current_scene.get_node("%Stabilize")
         var mind: Window = current_scene.get_node("TacticalMind")
         for size in [Vector2i(1120, 800), Vector2i(1920, 1080)]:
             root.size = size; await settle(); await load_fixture("available")
@@ -59,19 +57,14 @@ func run_checks() -> void:
             button.grab_focus(); await key(root, KEY_SPACE); await key(root, KEY_ESCAPE)
             require(not button.disabled, "Escape cancels targeting without spending Action")
             button.grab_focus(); await key(root, KEY_SPACE)
-            var point: Vector2
-            if demo:
-                var tile := minf((root.size.x - 358.0 - 72.0) / 8.0, (root.size.y - 324.0) / 8.0)
-                point = Vector2(24, 116) + Vector2(2.5, 1.5) * tile
-            else:
-                var canvas: Control = current_scene.get_node("BattlefieldScroll/Canvas")
-                point = canvas.get_global_transform_with_canvas() * (Vector2(2.5, 1.5) * (canvas.get_combined_minimum_size().x / 8.0))
+            var canvas: Control = current_scene.get_node("BattlefieldScroll/Canvas")
+            var point := canvas.get_global_transform_with_canvas() * (Vector2(2.5, 1.5) * (canvas.get_combined_minimum_size().x / 8.0))
             for down in [true, false]:
                 var event := InputEventMouseButton.new()
                 event.button_index = MOUSE_BUTTON_LEFT; event.position = point; event.global_position = point; event.pressed = down
                 root.push_input(event, true)
             await settle()
-            require(mind.visible and button.disabled and current_scene.get_node("End" if demo else "%End").disabled, "Actual failed check opens exclusive choice after spending Action")
+            require(mind.visible and button.disabled and current_scene.get_node("%End").disabled, "Actual failed check opens exclusive choice after spending Action")
             var text: Label = mind.get_node("Text")
             require("10" in text.text and ("Second Wind" if locale == "en" else "Segundo aliento") in text.text, "Choice shows DC, modifier and resource")
             require(mind.get_node("Use").text == ("Use Tactical Mind" if locale == "en" else "Usar Mente táctica"), "Translated choice button")
@@ -81,14 +74,13 @@ func run_checks() -> void:
             await load_fixture("pending")
             require(mind.visible, "Pending native checkpoint restores visible decision")
             mind.get_node("Use").grab_focus(); await key(mind, KEY_ENTER)
-            require(not mind.visible and not current_scene.get_node("End" if demo else "%End").disabled, "Keyboard use resolves decision and restores command access")
+            require(not mind.visible and not current_scene.get_node("%End").disabled, "Keyboard use resolves decision and restores command access")
             require(not current_scene.get_node("Save").visible and not current_scene.get_node("Load").visible, "No player combat saving")
             await load_fixture("available")
             button.grab_focus(); await key(root, KEY_SPACE)
             require("Patient" in current_scene.get_node("Prompt").text, "Keyboard targeting names the selected legal creature")
-            if not demo:
-                require(current_scene.get_node("%LogHeader").text.begins_with(current_scene.get_node("Prompt").text)
-                    and not current_scene.has_node("%Footer"), "Keyboard target and instructions head the log once")
+            require(current_scene.get_node("%LogHeader").text.begins_with(current_scene.get_node("Prompt").text)
+                and not current_scene.has_node("%Footer"), "Keyboard target and instructions head the log once")
             await key(root, KEY_RIGHT); await key(root, KEY_LEFT)
             await capture("keyboard-" + locale + "-" + str(size.x), root)
             await key(root, KEY_SPACE)
@@ -96,7 +88,7 @@ func run_checks() -> void:
             mind.get_node("Skip").grab_focus(); await key(mind, KEY_ENTER)
             await load_fixture("combined")
             require(button.visible, "Stabilize remains visible beside Cunning Action")
-            var names := ["Stabilize"] if demo else ["%CunningActionLabel", "%CunningAction", "%UseCunningAction", "%Stabilize"]
+            var names := ["%CunningActionLabel", "%CunningAction", "%UseCunningAction", "%Stabilize"]
             for index in range(1, names.size()):
                 var previous: Control = current_scene.get_node(names[index - 1])
                 var next: Control = current_scene.get_node(names[index])

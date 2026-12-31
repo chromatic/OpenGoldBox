@@ -527,60 +527,18 @@ if(OPENGOLD_BUILD_TESTS)
         FIXTURES_SETUP countdown_training SKIP_REGULAR_EXPRESSION "files are not here")
     set_tests_properties(opengold_countdown_walk PROPERTIES TIMEOUT 1800)
     # A separate earned player: no map placements or assumed combat results.
+    # Each stage plays every one before it, so only the last at each difficulty
+    # is registered, and solar, whose arrival no later stage plays. The others
+    # stay as arguments, to stop a run early.
     add_executable(opengold_countdown_earned_tests tests/countdown_earned_tests.cpp)
     target_link_libraries(opengold_countdown_earned_tests PRIVATE opengold_core
         opengold_rules_original)
-    add_test(NAME opengold_countdown_earned_opening COMMAND opengold_countdown_earned_tests)
     add_test(NAME opengold_countdown_camp_service COMMAND opengold_countdown_earned_tests
         --camp-service)
-    add_test(NAME opengold_countdown_earned_chicagorg COMMAND opengold_countdown_earned_tests
-        --chicagorg)
-    add_test(NAME opengold_countdown_earned_upper_ship COMMAND opengold_countdown_earned_tests
-        --derelict)
-    add_test(NAME opengold_countdown_earned_surgery COMMAND opengold_countdown_earned_tests
-        --scot)
-    add_test(NAME opengold_countdown_earned_argon COMMAND opengold_countdown_earned_tests
-        --argon)
-    add_test(NAME opengold_countdown_earned_ship COMMAND opengold_countdown_earned_tests
-        --ship-earned)
     add_test(NAME opengold_countdown_earned_solar COMMAND opengold_countdown_earned_tests
         --solar-arrival)
-    add_test(NAME opengold_countdown_earned_asteroid_entry COMMAND opengold_countdown_earned_tests
-        --asteroid-entry)
     add_test(NAME opengold_countdown_earned_asteroid_lower COMMAND opengold_countdown_earned_tests
         --asteroid-lower)
-    add_test(NAME opengold_countdown_earned_talon_clinic COMMAND opengold_countdown_earned_tests
-        --talon-clinic)
-    add_test(NAME opengold_countdown_earned_talon_escape COMMAND opengold_countdown_earned_tests
-        --talon-escape)
-    add_test(NAME opengold_countdown_earned_mars_entry COMMAND opengold_countdown_earned_tests
-        --mars-entry)
-    add_test(NAME opengold_countdown_earned_mars_village COMMAND opengold_countdown_earned_tests
-        --mars-village)
-    add_test(NAME opengold_countdown_earned_mars_defense COMMAND opengold_countdown_earned_tests
-        --mars-defense)
-    add_test(NAME opengold_countdown_earned_mars_camp COMMAND opengold_countdown_earned_tests
-        --mars-camp)
-    add_test(NAME opengold_countdown_earned_mars_base COMMAND opengold_countdown_earned_tests
-        --mars-base)
-    add_test(NAME opengold_countdown_earned_mars_blue_card COMMAND opengold_countdown_earned_tests
-        --mars-blue-card)
-    add_test(NAME opengold_countdown_earned_mars_departure COMMAND opengold_countdown_earned_tests
-        --mars-departure)
-    add_test(NAME opengold_countdown_earned_mars_return COMMAND opengold_countdown_earned_tests
-        --mars-return)
-    add_test(NAME opengold_countdown_earned_venus_village COMMAND opengold_countdown_earned_tests
-        --venus-village)
-    add_test(NAME opengold_countdown_earned_venus_outskirts COMMAND opengold_countdown_earned_tests
-        --venus-outskirts)
-    add_test(NAME opengold_countdown_earned_venus_departure COMMAND opengold_countdown_earned_tests
-        --venus-departure)
-    add_test(NAME opengold_countdown_earned_mercury_core COMMAND opengold_countdown_earned_tests
-        --mercury-core)
-    add_test(NAME opengold_countdown_earned_sun_king COMMAND opengold_countdown_earned_tests
-        --sun-king)
-    add_test(NAME opengold_countdown_earned_finale_power COMMAND opengold_countdown_earned_tests
-        --finale-power)
     add_test(NAME opengold_countdown_earned_ending COMMAND opengold_countdown_earned_tests
         --earned-ending)
     add_test(NAME opengold_countdown_ending_protocol COMMAND opengold_countdown_earned_tests
@@ -592,22 +550,9 @@ if(OPENGOLD_BUILD_TESTS)
     set_tests_properties(opengold_countdown_earned_ending PROPERTIES TIMEOUT 600
         FIXTURES_SETUP countdown_earned_winners
         ENVIRONMENT "OPENGOLD_COUNTDOWN_EARNED_SAVES=${CMAKE_CURRENT_BINARY_DIR}/countdown-earned-")
-    set_tests_properties(opengold_countdown_earned_opening opengold_countdown_camp_service
-        opengold_countdown_earned_chicagorg
-        opengold_countdown_earned_upper_ship opengold_countdown_earned_surgery
-        opengold_countdown_earned_argon opengold_countdown_earned_ship
-        opengold_countdown_earned_solar opengold_countdown_earned_asteroid_entry
+    set_tests_properties(opengold_countdown_camp_service
+        opengold_countdown_earned_solar
         opengold_countdown_earned_asteroid_lower
-        opengold_countdown_earned_talon_clinic opengold_countdown_earned_talon_escape
-        opengold_countdown_earned_mars_entry opengold_countdown_earned_mars_village
-        opengold_countdown_earned_mars_defense opengold_countdown_earned_mars_camp
-        opengold_countdown_earned_mars_base opengold_countdown_earned_mars_blue_card
-        opengold_countdown_earned_mars_departure opengold_countdown_earned_mars_return
-        opengold_countdown_earned_venus_village opengold_countdown_earned_venus_outskirts
-        opengold_countdown_earned_venus_departure
-        opengold_countdown_earned_mercury_core
-        opengold_countdown_earned_sun_king
-        opengold_countdown_earned_finale_power
         opengold_countdown_earned_ending
         opengold_countdown_ending_protocol
         PROPERTIES SKIP_RETURN_CODE 77)
@@ -628,8 +573,6 @@ if(OPENGOLD_BUILD_TESTS)
         FIXTURES_SETUP matrix_wilderness
         SKIP_REGULAR_EXPRESSION "Matrix Cubed's files are not here"
         ENVIRONMENT "OPENGOLD_MATRIX_WILDERNESS_SAVE=${PROJECT_BINARY_DIR}/matrix-wilderness.ogs")
-    add_test(NAME opengold_matrix_cubed_earned_opening
-        COMMAND opengold_matrix_campaign_tests --earned-opening)
     add_test(NAME opengold_matrix_cubed_earned_caloris_preparation
         COMMAND opengold_matrix_campaign_tests --earned-caloris-preparation)
     add_test(NAME opengold_matrix_cubed_earned_ending
@@ -739,10 +682,7 @@ if(OPENGOLD_BUILD_TESTS)
     add_test(NAME opengold_curse_route COMMAND opengold_gold_box_games_tests --curse-route)
     # About 1,600 s on Windows, past CTest's default 1,500 s.
     set_tests_properties(opengold_curse_route PROPERTIES TIMEOUT 3600)
-    # Earned sewer rewards and training, reached with real sewer movement.
-    add_test(NAME opengold_curse_sewers COMMAND opengold_gold_box_games_tests --curse-sewers)
-    set_tests_properties(opengold_curse_sewers PROPERTIES TIMEOUT 300
-        SKIP_REGULAR_EXPRESSION "files are not here")
+    # Earned sewer rewards, training and the bonds, reached with real movement.
     add_test(NAME opengold_curse_first_bond COMMAND opengold_gold_box_games_tests --curse-first-bond)
     set_tests_properties(opengold_curse_first_bond PROPERTIES TIMEOUT 600
         SKIP_REGULAR_EXPRESSION "files are not here")
@@ -766,21 +706,6 @@ if(OPENGOLD_BUILD_TESTS)
         SKIP_REGULAR_EXPRESSION "files are not here")
     # Secret of the Silver Blades' story the same way (plan phase 4, step 4).
     add_test(NAME opengold_secret_route COMMAND opengold_gold_box_games_tests --secret-route)
-    add_test(NAME opengold_secret_earned_opening COMMAND opengold_gold_box_games_tests --secret-earned-opening)
-    set_tests_properties(opengold_secret_earned_opening PROPERTIES TIMEOUT 900
-        SKIP_REGULAR_EXPRESSION "files are not here")
-    add_test(NAME opengold_secret_earned_well COMMAND opengold_gold_box_games_tests --secret-earned-well)
-    set_tests_properties(opengold_secret_earned_well PROPERTIES TIMEOUT 900
-        SKIP_REGULAR_EXPRESSION "files are not here")
-    add_test(NAME opengold_secret_earned_eldamar COMMAND opengold_gold_box_games_tests --secret-earned-eldamar)
-    set_tests_properties(opengold_secret_earned_eldamar PROPERTIES TIMEOUT 900
-        SKIP_REGULAR_EXPRESSION "files are not here")
-    add_test(NAME opengold_secret_earned_headquarters COMMAND opengold_gold_box_games_tests --secret-earned-headquarters)
-    set_tests_properties(opengold_secret_earned_headquarters PROPERTIES TIMEOUT 1800
-        SKIP_REGULAR_EXPRESSION "files are not here")
-    add_test(NAME opengold_secret_earned_first_staff COMMAND opengold_gold_box_games_tests --secret-earned-first-staff)
-    set_tests_properties(opengold_secret_earned_first_staff PROPERTIES TIMEOUT 1800
-        SKIP_REGULAR_EXPRESSION "files are not here")
     add_test(NAME opengold_secret_earned_staff COMMAND opengold_gold_box_games_tests --secret-earned-staff)
     set_tests_properties(opengold_secret_earned_staff PROPERTIES TIMEOUT 1800
         SKIP_REGULAR_EXPRESSION "files are not here")
@@ -1670,7 +1595,7 @@ if(OPENGOLD_BUILD_TESTS)
     get_property(opengold_tests DIRECTORY PROPERTY TESTS)
     foreach(test IN LISTS opengold_tests)
         if(test MATCHES "_(walk|route)$" OR test MATCHES "_earned_" OR
-                test MATCHES "^opengold_curse_(sewers|first_bond|hap|second_bond|third_bond|moander_recovery|fourth_bond)$")
+                test MATCHES "^opengold_curse_(first_bond|hap|second_bond|third_bond|moander_recovery|fourth_bond)$")
             set_property(TEST ${test} APPEND PROPERTY LABELS playthrough)
         endif()
     endforeach()

@@ -567,7 +567,7 @@ represents sourced suppression alongside existing blindness/Ray of Frost effects
 No player combat saving controls were added.
 
 Evidence: [native](../tests/shocking_grasp_tests.cpp),
-[creator](../tests/shocking_cantrip_view_tests.gd),
+[creator](../tests/sorcerer_cantrip_view_tests.gd),
 [combat controls](../tests/shocking_view_tests.gd). Checks cover ordinary attained
 Wizard levels 1–4, independent damage/RNG/Intelligence values, typed defenses,
 critical/miss outcomes, actual metal armor, previously spent Reactions,

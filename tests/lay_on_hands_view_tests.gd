@@ -1,10 +1,8 @@
 extends "save_fixture.gd"
-var captures := ""
 var fixtures := ""
 var save_path := ""
 func _initialize() -> void:
     for arg in OS.get_cmdline_user_args():
-        if arg.begins_with("--lay-capture="): captures = arg.trim_prefix("--lay-capture=")
         if arg.begins_with("--lay-fixtures="): fixtures = arg.trim_prefix("--lay-fixtures=")
     call_deferred("run_checks")
 func settle() -> void:
@@ -15,12 +13,6 @@ func load_fixture(which: String) -> void:
     var file := FileAccess.open(save_path, FileAccess.WRITE)
     file.store_buffer(bytes); file.close()
     current_scene.get_node("Load").pressed.emit()
-    await settle()
-func key(code: Key) -> void:
-    for down in [true, false]:
-        var event := InputEventKey.new()
-        event.keycode = code; event.pressed = down
-        root.push_input(event)
     await settle()
 func click_cell(cell: Vector2) -> void:
     var canvas: Control = current_scene.get_node("BattlefieldScroll/Canvas")

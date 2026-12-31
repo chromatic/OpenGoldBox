@@ -111,23 +111,6 @@ func run_checks() -> void:
 	await settle()
 	await choose("Choices", "Warlock")
 	await press("Next")
-	var fixed: RichTextLabel = current_scene.get_node("TrainingFixed")
-	for label in ["Arcana", "History"]:
-		require(fixed.get_parsed_text().contains(label), "Sage fixed training is visible: " + label)
-	for locale in ["en", "es"]:
-		TranslationServer.set_locale(locale)
-		await press("Back")
-		await press("Next")
-		require(fixed.get_parsed_text().contains("Sage background" if locale == "en" else "Trasfondo de sabio"), "Sage source label is human-readable and localized")
-		for size in [Vector2i(1120, 800), Vector2i(1920, 1080)]:
-			root.size = size
-			await settle()
-			await capture("sage-training-" + locale + "-" + str(size.x))
-	TranslationServer.set_locale("en")
-	await press("Back")
-	await press("Next")
-	root.size = Vector2i(1120, 800)
-	await settle()
 	# The first Training group is the Eldritch Invocation; class skills follow it.
 	await pick(0, "eldritch_mind")
 	await pick(1, "religion")

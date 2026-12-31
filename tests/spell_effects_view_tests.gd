@@ -26,13 +26,6 @@ func _initialize() -> void:
 func settle(frames := 4) -> void:
     for frame in range(frames): await process_frame
 
-func key(code: Key) -> void:
-    for down in [true, false]:
-        var event := InputEventKey.new()
-        event.keycode = code; event.pressed = down
-        root.push_input(event)
-    await settle()
-
 func click_enemy(combat: Control) -> void:
     var visuals: Dictionary = combat.battlefield_visuals()
     var size: float = combat.get_node("CombatLayout").base_tile * visuals["zoom"]

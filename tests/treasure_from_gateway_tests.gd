@@ -181,10 +181,7 @@ func run_checks() -> void:
 	# After the OpenGoldBox saves, the dialog offers the characters removed
 	# from Gateway's own DOS party (earlier_game_dialog.cpp).
 	require(rows(saves) == [SAVE_NAME, "Removed DOS characters"], "The dialog lists the Gateway save: " + str(rows(saves)))
-	if found_import.is_empty():
-		await pick(saves, 0)
-	else:
-		await choose_save_from_found_folder(screen, dialog, saves)
+	await choose_save_from_found_folder(screen, dialog, saves)
 	var members: ItemList = dialog.get_node("Margin/Rows/Lists/MemberColumn/Members")
 	var shown := rows(members)
 	require(shown.size() == 1 and shown[0].begins_with("Veteran / Fighter / Level "),
@@ -209,7 +206,6 @@ func run_checks() -> void:
 	require(items.size() == 1 and items[0].to_lower().contains("axe"), "The fighter brings its battle axe: " + str(items))
 	# 1,234 platinum are worth 6,170 gold; Treasures' own 200 would be 1,000.
 	require(sheet.contains("Party funds 6,170 gp"), "The save's 6,170 GP comes along:\n" + sheet)
-	if not found_import.is_empty():
-		print("Treasures from Gateway passed: found folder ", found_import)
+	print("Treasures from Gateway passed: found folder ", found_import)
 	print("Treasures from Gateway passed: the save's character, brought in with its axe and its money.")
 	quit(0)

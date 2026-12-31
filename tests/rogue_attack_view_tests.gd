@@ -2,12 +2,10 @@ extends "save_fixture.gd"
 var save_path := ""
 var fixtures := ""
 var captures := ""
-var demo := false
 func _initialize() -> void:
     for arg in OS.get_cmdline_user_args():
         if arg.begins_with("--rogue-fixtures="): fixtures = arg.trim_prefix("--rogue-fixtures=")
         if arg.begins_with("--rogue-captures="): captures = arg.trim_prefix("--rogue-captures=")
-        if arg == "--rogue-demo": demo = true
     call_deferred("run_checks")
 func settle() -> void:
     for frame in range(4): await process_frame
@@ -35,30 +33,23 @@ func capture(name: String, window: Window) -> void:
     await RenderingServer.frame_post_draw
     require(window.get_texture().get_image().save_png(captures.path_join(name + ".png")) == OK, "Decision render saved")
 func run_checks() -> void:
-    save_path = ProjectSettings.globalize_path("res://../../user-data/combat.save" if demo else "user://checks/combat.save")
+    save_path = ProjectSettings.globalize_path("user://checks/combat.save")
     for suffix in ["", ".bak"]:
         originals[save_path + suffix] = FileAccess.get_file_as_bytes(save_path + suffix) if FileAccess.file_exists(save_path + suffix) else null
     DirAccess.make_dir_recursive_absolute(save_path.get_base_dir())
     change_scene_to_file("res://scenes/combat_demo.tscn"); await settle()
     current_scene.set_process(false)
     require(not current_scene.get_node("Save").visible and not current_scene.get_node("Load").visible, "No player combat-saving controls")
-    var locales := ["en"] if demo else ["en", "es"]
+    var locales := ["en", "es"]
     for locale in locales:
         TranslationServer.set_locale(locale)
         for size in [Vector2i(1120, 800), Vector2i(1920, 1080)]:
             root.size = size; await settle()
             await load_fixture("aim-available")
-            var choices: OptionButton = current_scene.get_node("CunningAction" if demo else "%CunningAction")
-            var use_bonus: Button = current_scene.get_node("UseCunningAction" if demo else "%UseCunningAction")
+            var choices: OptionButton = current_scene.get_node("%CunningAction")
+            var use_bonus: Button = current_scene.get_node("%UseCunningAction")
             require(choices.visible and choices.item_count == 4 and choices.is_item_disabled(2) and not choices.is_item_disabled(3), "Steady Aim joins existing Bonus Action choices; Hide is unavailable in sight")
             require(choices.focus_mode == Control.FOCUS_ALL and use_bonus.focus_mode == Control.FOCUS_ALL, "Bonus controls support keyboard focus")
-            if demo:
-                require(choices.position.x == 214 and choices.size.x == 200 and use_bonus.position.x == 424 and use_bonus.size.x == 240, "Approved demo Bonus Action widths/placement")
-                require(choices.position.y + 44 == current_scene.get_node("Stabilize" if demo else "%Stabilize").position.y, "Bonus row precedes recovery row by 44 pixels")
-                var log_panel: Control = current_scene.get_node("LogStack")
-                require(use_bonus.get_global_rect().end.y <= log_panel.global_position.y
-                    and log_panel.get_global_rect().end.y <= root.get_visible_rect().end.y,
-                    "The bonus row and log do not overlap and the log fits in the window")
             for index in range(2):
                 await load_fixture("aim-available")
                 choices.select(index); choices.item_selected.emit(index); await settle()

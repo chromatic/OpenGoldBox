@@ -1,10 +1,8 @@
 extends "save_fixture.gd"
-var legacy := false
 var fixtures := ""
 var save_path := ""
 func _initialize() -> void:
     for arg in OS.get_cmdline_user_args():
-        if arg == "--legacy": legacy = true
         if arg.begins_with("--component-fixtures="): fixtures = arg.trim_prefix("--component-fixtures=")
     call_deferred("run_checks")
 func settle() -> void:
@@ -23,7 +21,7 @@ func key(code: Key) -> void:
         root.push_input(event)
     await settle()
 func run_checks() -> void:
-    save_path = ProjectSettings.globalize_path("res://../../user-data/combat.save" if legacy else "user://checks/combat.save")
+    save_path = ProjectSettings.globalize_path("user://checks/combat.save")
     for suffix in ["", ".bak"]:
         originals[save_path + suffix] = FileAccess.get_file_as_bytes(save_path + suffix) if FileAccess.file_exists(save_path + suffix) else null
     DirAccess.make_dir_recursive_absolute(save_path.get_base_dir())
@@ -36,14 +34,13 @@ func run_checks() -> void:
     for caster in ["cleric", "wizard"]:
         for shield in [true, false]:
             await load_fixture(caster + ("-shield" if shield else "-free"))
-            var spells := [("FireBolt" if legacy else "%ActionChoices/Spells/CastCantrip"), "MagicMissile", "ScorchingRay"] if caster == "wizard" else ["CureWounds"]
+            var spells := ["%ActionChoices/Spells/CastCantrip", "MagicMissile", "ScorchingRay"] if caster == "wizard" else ["CureWounds"]
             for button in spells:
                 require(not combat.get_node(button).disabled, "Full hands never disable casting: " + button)
-            if not legacy:
-                require(not combat.get_node("Blindness").disabled, "Blindness remains available")
+            require(not combat.get_node("Blindness").disabled, "Blindness remains available")
             if caster == "cleric":
                 require(not combat.get_node("HealingWord").disabled, "Healing Word remains available")
-            if not legacy and shield and caster == "cleric":
+            if shield and caster == "cleric":
                 var prompts := ""
                 for i in range(16):
                     await key(KEY_A)
@@ -56,11 +53,10 @@ func run_checks() -> void:
             combat.get_node("Save").pressed.emit()
             require(FileAccess.get_file_as_string(save_path) == before, "Internal checkpoint keeps eligibility and resources unchanged")
     await load_fixture("cleric-shield")
-    if not legacy:
-        require(combat.selected_character_id() == 1, "Caster is selected")
-        combat.get_node("HealingWord").pressed.emit()
-        await key(KEY_SPACE)
-        require(combat.get_node("HealingWord").disabled and not combat.get_node("%ActionChoices/Dash").disabled, "Keyboard casts Healing Word using Bonus Action and retains Action")
+    require(combat.selected_character_id() == 1, "Caster is selected")
+    combat.get_node("HealingWord").pressed.emit()
+    await key(KEY_SPACE)
+    require(combat.get_node("HealingWord").disabled and not combat.get_node("%ActionChoices/Dash").disabled, "Keyboard casts Healing Word using Bonus Action and retains Action")
     restore_files()
-    print("Spell component view checks passed: legacy spell controls and internal continuation" if legacy else "Spell component view checks passed: full hands cast, keyboard action cycle and internal continuation")
+    print("Spell component view checks passed: full hands cast, keyboard action cycle and internal continuation")
     quit(0)

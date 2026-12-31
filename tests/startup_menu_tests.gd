@@ -284,6 +284,27 @@ func run_checks() -> void:
 		await settle()
 		require(false, "Exit to desktop did not quit")
 		return
+	if secret_case:
+		await check_secret(menu)
+		return
+	if gateway_case:
+		await check_gateway()
+		return
+	if darkness_case:
+		await check_darkness()
+		return
+	if treasure_case:
+		await check_treasure()
+		return
+	if ua_case:
+		await check_ua()
+		return
+	if buck_rogers_case:
+		await check_buck_rogers()
+		return
+	if dark_queen_case:
+		await check_dark_queen()
+		return
 	# Options opens alone over the title, and closing it brings the menu back.
 	menu.get_node("Buttons/Options").pressed.emit()
 	await settle()
@@ -308,27 +329,6 @@ func run_checks() -> void:
 	options.get_node("Options/Close").pressed.emit()
 	await settle()
 	require(menu.visible and current_scene.get_node_or_null("Options") == null, "Closing Options returns to the menu")
-	if secret_case:
-		await check_secret(menu)
-		return
-	if gateway_case:
-		await check_gateway()
-		return
-	if darkness_case:
-		await check_darkness()
-		return
-	if treasure_case:
-		await check_treasure()
-		return
-	if ua_case:
-		await check_ua()
-		return
-	if buck_rogers_case:
-		await check_buck_rogers()
-		return
-	if dark_queen_case:
-		await check_dark_queen()
-		return
 	# Pool of Radiance's title is its new one, which a key passes; Options from
 	# its menu returns to its menu, and closing the question too.
 	await pick("POOLRAD")

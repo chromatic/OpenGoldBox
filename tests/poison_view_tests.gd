@@ -1,12 +1,10 @@
 extends "save_fixture.gd"
 var captures := ""
-var legacy := false
 var fixtures := ""
 var save_path := ""
 func _initialize() -> void:
     for arg in OS.get_cmdline_user_args():
         if arg.begins_with("--poison-capture="): captures = arg.trim_prefix("--poison-capture=")
-        if arg == "--legacy": legacy = true
         if arg.begins_with("--poison-fixtures="): fixtures = arg.trim_prefix("--poison-fixtures=")
     call_deferred("run_checks")
 func settle() -> void:

@@ -1,13 +1,11 @@
 extends SceneTree
 var fixtures := ""
 var captures := ""
-var demo := false
 var creator := false
 var path := ""
 var original: Variant = null
 func _init() -> void:
     for arg in OS.get_cmdline_user_args():
-        if arg == "--champion-demo": demo = true
         if arg == "--champion-creator": creator = true
         if arg.begins_with("--champion-fixtures="): fixtures = arg.trim_prefix("--champion-fixtures=")
         if arg.begins_with("--champion-capture="): captures = arg.trim_prefix("--champion-capture=")
@@ -42,10 +40,10 @@ func capture(name: String, window: Window) -> void:
     require(window.get_texture().get_image().save_png(captures.path_join(name + ".png")) == OK, "Champion render captured")
 func run_checks() -> void:
     if not creator:
-        path = ProjectSettings.globalize_path("res://../../user-data/combat.save" if demo else "user://checks/combat.save")
+        path = ProjectSettings.globalize_path("user://checks/combat.save")
         original = FileAccess.get_file_as_bytes(path) if FileAccess.file_exists(path) else null
         DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-    for locale in (["en"] if demo else ["en", "es"]):
+    for locale in ["en", "es"]:
         TranslationServer.set_locale(locale)
         if creator:
             change_scene_to_file("res://scenes/character_creation.tscn"); await settle(); await settle()
@@ -61,12 +59,12 @@ func run_checks() -> void:
             continue
         change_scene_to_file("res://scenes/combat_demo.tscn"); await settle()
         current_scene.set_process(false)
-        var finish: Button = current_scene.get_node("End" if demo else "%End")
+        var finish: Button = current_scene.get_node("%End")
         for size in [Vector2i(1120, 800), Vector2i(1920, 1080)]:
             root.size = size; await settle(); await load_fixture()
             require(finish.visible and not finish.disabled and finish.text == ("Finish free move" if locale == "en" else "Terminar mov. libre"), "Existing End control offers Finish free move")
             require(finish.tooltip_text.get_slice("\n", 0) == tr("Key: {binding}").format({"binding": "Esc"}), "Finish free move advertises Escape")
-            require(current_scene.get_node("ActionChoices/Dash" if demo else "%ActionChoices/Dash").disabled, "Other actions wait")
+            require(current_scene.get_node("%ActionChoices/Dash").disabled, "Other actions wait")
             require(not current_scene.get_node("Save").visible and not current_scene.get_node("Load").visible, "No combat saving controls")
             await capture("movement-" + locale + "-" + str(size.x), root)
             await key(root, KEY_LEFT)
@@ -76,13 +74,8 @@ func run_checks() -> void:
             require(finish.text == tr("End turn") and not finish.disabled, "Escape completes free move without ending turn")
             require(finish.get_meta("key_hint") == "Enter", "The End turn shortcut is restored after a free move")
             await load_fixture()
-            var point: Vector2
-            if demo:
-                var tile := minf((root.size.x - 358.0 - 72.0) / 8.0, (root.size.y - 324.0) / 8.0)
-                point = Vector2(24, 116) + Vector2(1.5, 2.5) * tile
-            else:
-                var canvas: Control = current_scene.get_node("BattlefieldScroll/Canvas")
-                point = canvas.get_global_transform_with_canvas() * (Vector2(1.5, 2.5) * (canvas.get_combined_minimum_size().x / 8.0))
+            var canvas: Control = current_scene.get_node("BattlefieldScroll/Canvas")
+            var point := canvas.get_global_transform_with_canvas() * (Vector2(1.5, 2.5) * (canvas.get_combined_minimum_size().x / 8.0))
             for down in [true, false]:
                 var event := InputEventMouseButton.new()
                 event.button_index = MOUSE_BUTTON_LEFT; event.position = point; event.global_position = point; event.pressed = down

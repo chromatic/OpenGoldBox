@@ -33,7 +33,6 @@ var shots := 0
 var seen := {}
 var area_names := {}
 var fights := 0
-var fight_rounds := 0
 var spell_lines := {}
 var problems := 0
 var hunts := 0
@@ -90,17 +89,11 @@ func key(code: Key, shift := false) -> void:
         root.push_input(event)
     await settle()
 
-func node(path: String) -> Node:
-    return current_scene.get_node_or_null(path)
-
 func has_town() -> bool:
     return current_scene.has_node("CampaignTown")
 
 func town() -> Control:
     return current_scene.get_node("CampaignTown")
-
-func in_combat() -> bool:
-    return current_scene.has_node("CampaignCombat") and current_scene.get_node("CampaignCombat").is_visible_in_tree()
 
 func combat() -> Control:
     return current_scene.get_node("CampaignCombat")
@@ -427,9 +420,6 @@ func note_screen() -> void:
     if not shown.is_empty() and not seen.has("shot" + word):
         seen["shot" + word] = true
         await capture(word)
-
-func rest_dialog() -> Window:
-    return town().get_node("RestDialog")
 
 func window_shown(name: String) -> Window:
     var w: Window = town().get_node_or_null(name)

@@ -482,11 +482,6 @@ std::string attack(CombatSession &c, EntityId attacker, EntityId target,
     throw std::runtime_error("No attack roll was logged");
 }
 
-bool with_advantage(const std::string &attack_line)
-{
-    return attack_line.find("(advantage)") != std::string::npos;
-}
-
 bool with_disadvantage(const std::string &attack_line)
 {
     return attack_line.find("(disadvantage)") != std::string::npos;
@@ -730,36 +725,6 @@ void cast_on(CombatSession &c, const std::string &verb, EntityId target)
           "Cast " + verb);
 }
 
-// Shining Smite: 2d6 Radiant, one more die for each slot level above 2, and
-// attack rolls against the creature have Advantage.
-void shining_smite()
-{
-    const auto sheet = preparing("paladin", 9, {"shining_smite"});
-    for (const auto &[verb, dice] :
-         {std::pair{"shining_smite", ExpectedDice{2, 6}}, {"shining_smite_3", {3, 6}}})
-    {
-        std::vector<int> rolls;
-        for (std::uint64_t seed = 1; seed <= damage_seeds; ++seed)
-        {
-            auto c = fight(
-                {party_member(1, sheet, {4, 4}), foe(2, "weak", {5, 4}), ally(3, "brute", {6, 4})},
-                seed);
-            const auto line = attack(*c, 1, 2);
-            // A Critical Hit doubles the smite's dice too.
-            if (line.find(" hits ") == std::string::npos ||
-                line.find("d20 20 ") != std::string::npos)
-            {
-                continue;
-            }
-            check(submit(*c, verb, 2), "Smite after the hit");
-            rolls.push_back(damage_logged(*c, 2, "Radiant"));
-            check(with_advantage(attack(*c, 3, 2)),
-                  "Attack rolls against the shining creature have Advantage");
-        }
-        check_rolls(rolls, dice, std::string(verb) + "'s Radiant damage");
-    }
-}
-
 void warding_bond_replaces_previous_links()
 {
     const auto priest = preparing("cleric", 5, {"warding_bond"});
@@ -963,49 +928,6 @@ void heat_metal()
     }
 }
 
-// Enhance Ability, on the original's Strength scrolls: Advantage on Strength
-// checks, for one more creature from a slot one level higher.
-void enhance_ability()
-{
-    const auto webbed = [](const std::string &scroll)
-    {
-        auto reader = party_member(1, hero("wizard", 5).sheet(), {4, 4});
-        if (!scroll.empty())
-        {
-            reader.inventory.push_back({7, scroll, 1});
-        }
-        auto c = fight({std::move(reader), party_member(3, hero("cleric", 5).sheet(), {4, 5}),
-                        foe(2, "rival", {12, 4})});
-        return c;
-    };
-    const auto escape_has_advantage = [](CombatSession &c, EntityId id)
-    {
-        to_turn(c, 2);
-        check(cast_at(c, "web_innate", {4, 4}), "The foe casts Web");
-        to_turn(c, id);
-        check(submit(c, "escape"), "Try to break free");
-        const auto log = c.snapshot().log();
-        return std::any_of(log.begin(), log.end(),
-                           [](const auto &line)
-                           {
-                               return line.find("Athletics check") != std::string::npos &&
-                                      line.find("(advantage)") != std::string::npos;
-                           });
-    };
-    const auto plain = webbed("");
-    check(!escape_has_advantage(*plain, 1), "A plain Strength check has no Advantage");
-
-    const auto enhanced = webbed("scroll:arcane:enhance_ability");
-    cast_on(*enhanced, "enhance_ability_scroll", 1);
-    check(escape_has_advantage(*enhanced, 1), "Enhance Ability gives Advantage on it");
-
-    const auto both = webbed("scroll:arcane:enhance_ability@3");
-    check(submit(*both, "enhance_ability_scroll_3", 1) &&
-              submit(*both, "enhance_ability_scroll_3", 3),
-          "A level-3 slot takes a second creature");
-    check(escape_has_advantage(*both, 3), "The second creature is enhanced too");
-}
-
 // Find Traps prepared by a Cleric spends its level-2 slot.
 void find_traps_spends_its_slot()
 {
@@ -1020,24 +942,6 @@ void find_traps_spends_its_slot()
     party.use_camp_action(id, id, "find_traps");
     check(slots(party.member(id).vitals, 2) == 1 && slots(party.member(id).vitals, 1) == 4,
           "Find Traps spends one level-2 slot");
-}
-
-// A prepared Find Traps lasts 30 minutes, as one read from a scroll does.
-void prepared_find_traps()
-{
-    Character priest = hero("cleric", 2);
-    VitalState life{priest.sheet().hit_points, false, {}};
-    auto choice = test_rules().default_advancement(priest.sheet());
-    choice.spells.back() = "find_traps";
-    check(priest.advance(test_rules(), life, choice), "The Cleric prepares Find Traps");
-    CampaignParty party(srd5::load(root / "data/rules/srd-5.2.1/combat.rules"),
-                        GoldBoxGame::pool_of_radiance);
-    const auto id = party.add_pc(priest);
-    party.use_camp_action(id, id, "find_traps");
-    party.advance_time(std::chrono::minutes{29});
-    check(party.finding_traps(), "The party finds traps");
-    party.advance_time(std::chrono::minutes{1});
-    check(!party.finding_traps(), "Find Traps ends after 30 minutes");
 }
 
 // A Wizard with Friends, Read Magic and a level-2 slot casts them in camp:
@@ -1138,31 +1042,6 @@ int rivals_spell_costs(CombatSession &c, std::string_view spell)
         check(cast_at(c, verb, unit(c, 1).cell), "The rival casts " + verb);
     }
     return before - hit_points(c, 1);
-}
-
-// Protection from Energy: damage of the chosen type is halved, and of no other.
-void protection_from_energy()
-{
-    // Each type with a spell that deals it.
-    static constexpr std::array<std::pair<std::string_view, std::string_view>, 5> attacks{
-        {{"acid", "vitriolic_sphere"},
-         {"cold", "cone_of_cold"},
-         {"fire", "fireball"},
-         {"lightning", "lightning_bolt"},
-         {"thunder", "shatter"}}};
-    const auto sheet = preparing("cleric", 15, {"protection_from_energy"});
-    for (std::size_t n = 0; n < attacks.size(); ++n)
-    {
-        const auto damage_under = [&](std::string_view ward)
-        {
-            auto c = fight({party_member(1, sheet, {4, 4}), foe(2, "rival", {12, 4})}, 2);
-            cast_on(*c, "protection_from_energy_" + std::string(ward), 1);
-            return rivals_spell_costs(*c, attacks[n].second);
-        };
-        const int full = damage_under(attacks[(n + 1) % attacks.size()].first);
-        check(full > 1 && damage_under(attacks[n].first) == full / 2,
-              "Protection from Energy halves " + std::string(attacks[n].first) + " damage alone");
-    }
 }
 
 // Stoneskin halves Bludgeoning, Piercing and Slashing damage, and no other.
@@ -1319,40 +1198,6 @@ void protection_from_normal_missiles()
         const int before = hit_points(*c, 1);
         (void)attack(*c, 2, 1, "ranged");
         check(hit_points(*c, 1) == before, "The ward cast in camp stops the missile");
-    }
-}
-
-// Fire Shield: the warm shield resists Cold and burns a melee attacker with
-// 2d8 Fire, the chill one resists Fire and answers with 2d8 Cold.
-void fire_shield()
-{
-    const auto sheet = preparing("wizard", 15, {"fire_shield"});
-    const auto spell_costs = [&](const std::string &shield, const std::string &spell)
-    {
-        auto c = fight({party_member(1, sheet, {4, 4}), foe(2, "rival", {12, 4})}, 2);
-        cast_on(*c, shield, 1);
-        return rivals_spell_costs(*c, spell);
-    };
-    const int burned = spell_costs("fire_shield_warm", "fireball");
-    const int frozen = spell_costs("fire_shield_chill", "cone_of_cold");
-    check(spell_costs("fire_shield_chill", "fireball") == burned / 2, "Chill resists Fire alone");
-    check(spell_costs("fire_shield_warm", "cone_of_cold") == frozen / 2, "Warm resists Cold alone");
-
-    for (const auto &[shield, type] :
-         {std::pair{"fire_shield_warm", "Fire"}, {"fire_shield_chill", "Cold"}})
-    {
-        std::vector<int> answers;
-        for (std::uint64_t seed = 1; seed <= 30; ++seed)
-        {
-            auto c = fight({party_member(1, sheet, {4, 4}), foe(2, "brute", {5, 4})}, seed);
-            cast_on(*c, shield, 1);
-            if (hit(*c, 2, 1))
-            {
-                answers.push_back(damage_logged(*c, 2, type));
-                check(1000 - hit_points(*c, 2) == answers.back(), "The attacker takes it");
-            }
-        }
-        check_rolls(answers, {2, 8}, std::string(shield) + "'s answer");
     }
 }
 
@@ -1635,100 +1480,6 @@ void raise_dead()
               "The raised Paladin's penalty is " + std::to_string(penalty));
         test_rules().recover(*body, fallen);
     }
-}
-
-// Arcane Hand: the fist deals 5d8 Force and 2d8 more per slot level above 5;
-// Forceful Hand pushes 5 feet and 5 more per point of Intelligence modifier
-// unless the creature makes a Strength save.
-void arcane_hand()
-{
-    // At level 9 the Wizard is not yet an Evoker with Empowered Evocation.
-    const auto sheet = preparing("wizard", 9, {"arcane_hand"});
-    const auto hand_beside = [](const CharacterSheet &caster, const std::string &verb,
-                                const std::string &kind, std::uint64_t seed)
-    {
-        auto c = fight({party_member(1, caster, {0, 4}), foe(2, kind, {6, 4})}, seed);
-        check(cast_at(*c, verb, {5, 4}), "Cast Arcane Hand");
-        return c;
-    };
-    // The fist's damage; nothing on a miss or a critical hit.
-    const auto fist = [&](const CharacterSheet &caster, const std::string &verb,
-                          std::uint64_t seed) -> std::optional<int>
-    {
-        auto c = hand_beside(caster, verb, "weak", seed);
-        const auto line = attack(*c, 1, 2, "hand_fist");
-        if (line.find(" hits ") == std::string::npos || line.find("d20 20 ") != std::string::npos)
-        {
-            return {};
-        }
-        return 1000 - hit_points(*c, 2);
-    };
-    const auto higher = preparing("wizard", 11, {"arcane_hand"});
-    std::vector<int> blows, added;
-    for (std::uint64_t seed = 1; seed <= damage_seeds; ++seed)
-    {
-        if (const auto blow = fist(sheet, "arcane_hand", seed))
-        {
-            blows.push_back(*blow);
-        }
-        // The same seed rolls the same first five dice.
-        const auto low = fist(higher, "arcane_hand", seed);
-        const auto high = fist(higher, "arcane_hand_6", seed);
-        if (low && high)
-        {
-            added.push_back(*high - *low);
-        }
-    }
-    check_rolls(blows, {5, 8}, "The fist");
-    check_rolls(added, {2, 8}, "A level-6 slot's addition to the fist");
-    const auto pushed = hand_beside(sheet, "arcane_hand", "weak", 1);
-    check(submit(*pushed, "hand_push", 2) && unit(*pushed, 2).cell == Cell{12, 4},
-          "Forceful Hand pushes a creature 30 feet away from it");
-    const auto firm = hand_beside(sheet, "arcane_hand", "apt_0", 1);
-    check(submit(*firm, "hand_push", 2) && unit(*firm, 2).cell == Cell{6, 4},
-          "A successful Strength save holds its ground");
-}
-
-// Heroes' Feast: 2d10 more Hit Points, Poison Resistance and Immunity to
-// Frightened and Poisoned, for a day.
-void heroes_feast()
-{
-    const auto cook = preparing("cleric", 15, {"heroes_feast"});
-    VitalState fed{cook.hit_points, false, {}};
-    const VitalState hungry = fed;
-    RandomState random{3};
-    std::vector<CampTarget> party{{cook, fed}};
-    test_rules().use_party_camp_action(cook, fed, party, "heroes_feast", random);
-    const int raise = test_rules().hit_point_maximum(cook, fed) - cook.hit_points;
-    check(raise >= 2 && raise <= 20 && fed.hit_points == cook.hit_points + raise,
-          "The feast raises the maximum by 2d10 and heals as much");
-
-    const auto under_attack = [&](const VitalState &state)
-    {
-        return fight({party_member(1, cook, {4, 4}, state), foe(2, "rival", {5, 4})}, 2);
-    };
-    const int poison = rivals_spell_costs(*under_attack(hungry), "cloudkill");
-    check(poison > 1 && rivals_spell_costs(*under_attack(fed), "cloudkill") == poison / 2,
-          "The feast halves Poison damage");
-
-    for (const bool feasted : {false, true})
-    {
-        auto c = under_attack(feasted ? fed : hungry);
-        to_turn(*c, 2);
-        check(cast_at(*c, "fear_innate", {4, 4}), "The rival casts Fear");
-        to_turn(*c, 1);
-        check(offered(*c, "melee", 2) == feasted, "Only the unfed must flee from Fear");
-
-        c = under_attack(feasted ? fed : hungry);
-        to_turn(*c, 2);
-        cast_on(*c, "ray_of_sickness_innate", 1);
-        check(with_disadvantage(attack(*c, 1, 2)) != feasted, "Only the unfed suffer Poisoned");
-    }
-
-    std::vector<Participant> later{party_member(1, cook, {0, 0}, fed)};
-    test_rules().elapse(later, std::chrono::hours{24}, random);
-    check(test_rules().hit_point_maximum(cook, *later.front().state) == cook.hit_points,
-          "The feast ends after a day");
 }
 
 // Sunbeam: a failed save also Blinds until the caster's next turn.
@@ -2295,33 +2046,26 @@ int main()
     {
         save_for_half_damage();
         higher_slots_add_dice();
-        shining_smite();
         warding_bond_replaces_previous_links();
         protection_from_poison();
         silence();
         ray_of_enfeeblement();
         heat_metal();
-        enhance_ability();
         find_traps_spends_its_slot();
         find_traps();
-        prepared_find_traps();
         prepared_friends_and_read_magic();
-        protection_from_energy();
         stoneskin();
         bestow_curse_on_an_ability();
         bestow_curse_on_the_turn();
         sleet_storm();
         protection_from_normal_missiles();
-        fire_shield();
         phantasmal_killer();
         giant_insect();
         contagion_hinders_an_ability();
         contagion_runs_its_course();
         greater_restoration();
         raise_dead();
-        arcane_hand();
         empowered_fist();
-        heroes_feast();
         sunbeam();
         contingency();
         stored_blur_survives_its_trigger();

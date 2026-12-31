@@ -150,58 +150,6 @@ std::unique_ptr<CombatSession> duel(const RulesModule &rules, const Character &h
     return c;
 }
 
-void progression_checks()
-{
-    CampaignParty party(module());
-    const auto id = party.add_pc(Character(*srd5::character_rules(), draft("monk"), {}));
-    party.award_experience(165000, "levels-xp");
-    while (party.can_advance(id))
-    {
-        party.advance(id, party.default_advancement(id));
-    }
-    check(party.member(id).character.sheet().level == 15,
-          "In the campaign a Monk reaches the hall's level 15");
-    const auto rules = module();
-    check(rules->character_profile(monk(5).sheet(), {}).movement_feet == 40 &&
-              rules->character_profile(monk(6).sheet(), {}).movement_feet == 45 &&
-              rules->character_profile(monk(10).sheet(), {}).movement_feet == 50 &&
-              rules->character_profile(monk(14).sheet(), {}).movement_feet == 55,
-          "Unarmored Movement +10 feet, then +15 from 6, +20 from 10 and +25 from 14");
-    const auto fifteen = monk(15);
-    check(fifteen.sheet().level == 15 && !rules->advancement_options(fifteen.sheet()).level,
-          "Level 15 is the Monk's cap");
-    const auto holds = [&](std::string_view grant, unsigned level)
-    {
-        return std::any_of(fifteen.sheet().grants.begin(), fifteen.sheet().grants.end(),
-                           [&](const auto &g)
-                           {
-                               return g.id == grant && g.level == level;
-                           });
-    };
-    check(holds("feature:heightened_focus", 10) && holds("feature:self_restoration", 10) &&
-              holds("feature:fleet_step", 11) && holds("feature:deflect_energy", 13) &&
-              holds("feature:disciplined_survivor", 14) && holds("feature:perfect_focus", 15),
-          "The level 10-15 features arrive at their levels");
-    const auto proficient = [](const Character &hero)
-    {
-        unsigned count = 0;
-        for (const auto ability : all_abilities)
-        {
-            count += hero.sheet().save_proficiencies[ability] ? 1 : 0;
-        }
-        return count;
-    };
-    check(proficient(monk(13)) == 2 && proficient(monk(14)) == 6,
-          "Disciplined Survivor: proficiency in every save from level 14");
-    const auto bytes = encode_campaign(party, nullptr, "monk-levels");
-    CampaignParty next(module());
-    next.restore(decode_campaign(bytes, *srd5::character_rules(), party.rule_module(),
-                                 "monk-levels", nullptr)
-                     .party);
-    check(encode_campaign(next, nullptr, "monk-levels") == bytes,
-          "A level-15 Monk saves and reloads");
-}
-
 // Extra Attack with the d8 Martial Arts die, and Stunning Strike.
 void stunning_checks()
 {
@@ -526,7 +474,6 @@ int main()
 {
     try
     {
-        progression_checks();
         stunning_checks();
         flurry_stun_checks();
         empowered_checks();

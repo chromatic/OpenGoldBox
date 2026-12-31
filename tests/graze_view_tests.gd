@@ -1,27 +1,25 @@
 extends "nick_view_tests.gd"
 func run_checks() -> void:
     await settle()
-    path = ProjectSettings.globalize_path("res://../../user-data/combat.save" if demo else "user://checks/combat.save")
+    path = ProjectSettings.globalize_path("user://checks/combat.save")
     original = FileAccess.get_file_as_bytes(path) if FileAccess.file_exists(path) else null
     DirAccess.make_dir_recursive_absolute(path.get_base_dir()); root.gui_embed_subwindows = true
-    for locale in (["en"] if demo else ["en","es"]):
+    for locale in ["en","es"]:
         TranslationServer.set_locale(locale)
         change_scene_to_file("res://scenes/combat_demo.tscn"); await settle(); current_scene.set_process(false)
         for size in [Vector2i(1120,800),Vector2i(1920,1080)]:
             root.size = size; await settle(); await load_fixture("before")
-            if demo: current_scene.get_node("Melee").pressed.emit()
-            else:
-                root.gui_release_focus()
-                var label: String = TranslationServer.translate("Melee attack")
-                for cycle in range(16):
-                    if current_scene.get_node("Prompt").text.contains(label): break
-                    await key(KEY_A)
-                require(current_scene.get_node("Prompt").text.contains(label), "A selects melee Attack")
+            root.gui_release_focus()
+            var label: String = TranslationServer.translate("Melee attack")
+            for cycle in range(16):
+                if current_scene.get_node("Prompt").text.contains(label): break
+                await key(KEY_A)
+            require(current_scene.get_node("Prompt").text.contains(label), "A selects melee Attack")
             await settle(); await click_target()
             var dialog: Window = current_scene.get_node("OptionalEffect")
             require(dialog.visible, "Actual weapon miss opens optional Graze")
             require(dialog.get_node("Use").has_focus(), "Use receives keyboard focus")
-            require(current_scene.get_node("End" if demo else "%End").disabled, "Original Action is spent and other actions wait")
+            require(current_scene.get_node("%End").disabled, "Original Action is spent and other actions wait")
             await capture("graze-" + locale + "-" + str(size.x)); expect_native("pending")
             var escape := InputEventKey.new(); escape.keycode = KEY_ESCAPE; escape.pressed = true
             dialog.window_input.emit(escape); await settle()

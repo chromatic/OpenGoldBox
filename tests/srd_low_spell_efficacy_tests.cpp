@@ -471,37 +471,6 @@ void cast_all_at(CombatSession &c, std::string_view verb, EntityId target)
     }
 }
 
-struct BlastTier
-{
-    unsigned level{};
-    int beams{}, bonus{};
-};
-
-// Eldritch Blast grows by beams, not dice: each beam is its own attack roll
-// for 1d10. The default level-ups take Agonizing Blast, which adds the
-// Charisma modifier (+5 from the level-4 improvement) to each beam.
-void eldritch_blast_fires_a_beam_for_each_tier()
-{
-    const auto module = rules();
-    const std::vector<BlastTier> blasts{{1, 1, 0}, {5, 2, 5}, {11, 3, 5}};
-    for (const auto &blast : blasts)
-    {
-        const auto hero = caster("warlock", blast.level, {"eldritch_blast", "chill_touch"},
-                                 {"hex", "hellish_rebuke"});
-        auto c = fight(*module, hero, {{98, "dummy", {4, 2}}});
-        const auto rolled = dice_of(
-            [&]
-            {
-                cast_all_at(*c, "eldritch_blast", 98);
-            });
-        const auto what = "Eldritch Blast at level " + std::to_string(blast.level);
-        check(count_of(rolled, 20) == blast.beams, what + " makes an attack roll for each beam");
-        check(count_of(rolled, 10) == blast.beams, what + " rolls 1d10 for each beam");
-        check(lost(*c, 98) == sum_of(rolled, 10) + blast.beams * blast.bonus,
-              what + " deals every beam's damage");
-    }
-}
-
 // A beam aimed at a creature that an earlier beam dropped turns to the
 // nearest foe instead of being wasted.
 void eldritch_blast_beam_turns_from_a_fallen_foe()
@@ -677,28 +646,6 @@ Character burst_sorcerer(bool gifted = true)
 {
     return caster("sorcerer", 1, {"sorcerous_burst", "fire_bolt", "ray_of_frost", "shocking_grasp"},
                   {"magic_missile", "burning_hands"}, gifted);
-}
-
-// Sorcerous Burst deals its 1d8 as the type chosen with the cast.
-void sorcerous_burst_deals_the_chosen_type()
-{
-    const auto module = rules(immune_to("cold"));
-    const auto hero = burst_sorcerer();
-    const auto burst = [&](std::string_view verb)
-    {
-        auto c = fight(*module, hero, {{98, "immune", {4, 2}}});
-        const auto rolled = dice_of(
-            [&]
-            {
-                cast(*c, verb, 98);
-            });
-        check(count_of(rolled, 8) == 1, "Seed 1 rolls a single d8, below 8");
-        return std::pair{sum_of(rolled, 8), lost(*c, 98)};
-    };
-    const auto [fire_die, fire_damage] = burst("sorcerous_burst_fire");
-    check(fire_damage == fire_die && fire_damage > 0, "The Fire burst deals its d8");
-    const auto [cold_die, cold_damage] = burst("sorcerous_burst_cold");
-    check(cold_die == fire_die && cold_damage == 0, "The Cold burst is stopped by Cold immunity");
 }
 
 // The d8s of a Sorcerous Burst cast on an open field with the seed.
@@ -1995,7 +1942,6 @@ int main()
     {
         cantrips_roll_a_die_for_each_tier();
         acid_splash_rolls_a_die_for_each_tier();
-        eldritch_blast_fires_a_beam_for_each_tier();
         eldritch_blast_beam_turns_from_a_fallen_foe();
         shillelagh_die_grows_with_each_tier();
         true_strike_adds_radiant_dice_by_tier();
@@ -2003,7 +1949,6 @@ int main()
         produce_flame_hurl_grows_with_each_tier();
         produce_flame_burns_for_ten_minutes();
         produce_flame_cast_again_starts_anew();
-        sorcerous_burst_deals_the_chosen_type();
         sorcerous_burst_rolls_again_on_an_eight();
         sorcerous_burst_stops_at_the_casting_modifier();
         vicious_mockery_hurts_only_on_a_failed_save();

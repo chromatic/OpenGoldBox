@@ -1,10 +1,8 @@
 extends "save_fixture.gd"
-var captures := ""
 var fixtures := ""
 var save_path := ""
 func _initialize() -> void:
     for arg in OS.get_cmdline_user_args():
-        if arg.begins_with("--ensnare-capture="): captures = arg.trim_prefix("--ensnare-capture=")
         if arg.begins_with("--ensnare-fixtures="): fixtures = arg.trim_prefix("--ensnare-fixtures=")
     call_deferred("run_checks")
 func settle() -> void:
@@ -15,21 +13,6 @@ func load_fixture(which: String) -> void:
     var file := FileAccess.open(save_path, FileAccess.WRITE)
     file.store_buffer(bytes); file.close()
     current_scene.get_node("Load").pressed.emit()
-    await settle()
-func key(code: Key) -> void:
-    for down in [true, false]:
-        var event := InputEventKey.new()
-        event.keycode = code; event.pressed = down
-        root.push_input(event)
-    await settle()
-func click_cell(cell: Vector2) -> void:
-    var canvas: Control = current_scene.get_node("BattlefieldScroll/Canvas")
-    var tile := canvas.get_combined_minimum_size().x / 12.0
-    var position := canvas.get_global_transform_with_canvas() * ((cell + Vector2(0.5, 0.5)) * tile)
-    for down in [true, false]:
-        var event := InputEventMouseButton.new()
-        event.button_index = MOUSE_BUTTON_LEFT; event.pressed = down; event.position = position
-        root.push_input(event, true)
     await settle()
 func run_checks() -> void:
     save_path = ProjectSettings.globalize_path("user://checks/combat.save")

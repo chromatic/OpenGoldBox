@@ -214,14 +214,6 @@ func groups(container_path: String) -> Array:
 func heading_name(group: Dictionary) -> String:
 	return heading_pattern.sub(group["title"].text, "").strip_edges()
 
-func pressed_set(container_path: String) -> Array:
-	var names := []
-	for group in groups(container_path):
-		for box in group["boxes"]:
-			if box.button_pressed: names.append(heading_name(group) + "/" + box.name)
-	names.sort()
-	return names
-
 # The ticked choices of the choice pages, with the names the player reads.
 func ticked() -> Array:
 	var result := []

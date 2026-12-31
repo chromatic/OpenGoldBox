@@ -49,15 +49,6 @@ func press(node: Node, path: String) -> void:
 	button.pressed.emit()
 	await settle()
 
-func key(code: Key) -> void:
-	for down in [true, false]:
-		var event := InputEventKey.new()
-		event.keycode = code
-		event.pressed = down
-		Input.parse_input_event(event)
-		await process_frame
-	await settle()
-
 func choose(text: String) -> void:
 	var list: ItemList = current_scene.get_node("Choices")
 	for i in range(list.item_count):

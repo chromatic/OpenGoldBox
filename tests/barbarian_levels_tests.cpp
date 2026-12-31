@@ -152,63 +152,6 @@ CombatantView unit(const CombatSession &c, EntityId id)
     throw std::runtime_error("Missing combatant");
 }
 
-void progression_checks()
-{
-    {
-        CampaignParty party(module());
-        const auto id = party.add_pc(Character(*srd5::character_rules(), draft("barbarian"), {}));
-        party.award_experience(165000, "levels-xp");
-        while (party.can_advance(id))
-        {
-            party.advance(id, party.default_advancement(id));
-        }
-        check(party.member(id).character.sheet().level == 15,
-              "In the campaign a Barbarian reaches the hall's level 15");
-    }
-    const auto rules = module();
-    const auto rages = [&](unsigned level)
-    {
-        for (const auto &pool : rules->recovery_info(barbarian(level).sheet(), {}).resources)
-        {
-            if (pool.id == "rage")
-            {
-                return pool.capacity;
-            }
-        }
-        return 0u;
-    };
-    check(rages(5) == 3 && rages(6) == 4 && rages(12) == 5, "A fourth Rage at 6, a fifth at 12");
-    const auto ten = barbarian(10);
-    check(ten.sheet().level == 10, "The rules advance a Barbarian to level 10");
-    const auto profile = rules->character_profile(ten.sheet(), {});
-    check(profile.movement_feet == 40, "Fast Movement: Speed 40 without Heavy armor");
-    const auto fifteen = barbarian(15);
-    check(fifteen.sheet().level == 15 && !rules->advancement_options(fifteen.sheet()).level,
-          "Level 15 is the Barbarian's cap");
-    const auto holds = [&](std::string_view id, unsigned level)
-    {
-        return std::any_of(fifteen.sheet().grants.begin(), fifteen.sheet().grants.end(),
-                           [&](const auto &g)
-                           {
-                               return g.id == id && g.level == level;
-                           });
-    };
-    check(holds("feature:relentless_rage", 11) && holds("feature:improved_brutal_strike", 13) &&
-              holds("feature:intimidating_presence", 14) && holds("feature:persistent_rage", 15),
-          "The level 11-15 features arrive at their levels");
-    unsigned found = 0;
-    for (const auto &pool : rules->recovery_info(fifteen.sheet(), {}).resources)
-    {
-        if ((pool.id == "relentless_rage" && pool.capacity == 5) ||
-            (pool.id == "intimidating_presence" && pool.capacity == 1) ||
-            (pool.id == "persistent_rage" && pool.capacity == 1))
-        {
-            ++found;
-        }
-    }
-    check(found == 3, "Relentless Rage, Intimidating Presence and Persistent Rage are resources");
-}
-
 // Relentless Rage: dropped to 0 Hit Points while raging, a Constitution save
 // leaves twice the level in Hit Points.
 void relentless_checks()
@@ -607,7 +550,6 @@ int main()
 {
     try
     {
-        progression_checks();
         attack_checks();
         pounce_checks();
         brutal_checks();

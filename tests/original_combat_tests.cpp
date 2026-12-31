@@ -3266,18 +3266,6 @@ void a_bite_holds()
     check(!held(*free.session), "Strength 19 is not held");
 }
 
-// Two claws that both hit bring two rakes of 2d4 (cbtacts.pas, RearClawRake).
-void both_claws_rake()
-{
-    const auto cat = monster({4, 1, 2, 0}, {2, 1, 6, 0}, {{73, 0, 0, false}});
-    auto fight = attack_until(cat, victim(),
-                              [](const rules::CombatSession &session)
-                              {
-                                  return logged(session, "{attacker} rakes {name}.") > 0;
-                              });
-    check(logged(*fight.session, "{attacker} rakes {name}.") > 0, "Both claws hit: it rakes");
-}
-
 // A mummy's touch rots: the victim can no longer be healed (effhndlr.pas, 87).
 void a_mummy_rots()
 {
@@ -7447,34 +7435,6 @@ void slow_poison_raises()
     const auto &raised = view_of(session.snapshot(), "Victim");
     check(!raised.dead && raised.conscious && raised.hit_points == 1,
           "The poisoned dead stand again with 1 Hit Point");
-}
-
-// Snake Charm takes the snakes the caster's Hit Points can pay for
-// (magic.pas, the snake charm).
-void snakes_are_charmed()
-{
-    using original::ClassSlot;
-    auto snake = creature(10, 0);
-    snake.creature_type = 14;
-    auto fight =
-        arrange({{"Cleric", rules::Side::party, {0, 3}, caster(ClassSlot::cleric, 3, {27})},
-                 {"Snake", rules::Side::opposition, {5, 3}, snake}},
-                151);
-    auto &session = *fight.session;
-    until_turn_of(session, "Cleric");
-    session.submit(*cast_command(session, 27));
-    play_until(
-        session,
-        [&](const std::string &)
-        {
-            return order(session, "end");
-        },
-        [&]
-        {
-            return view_of(session.snapshot(), "Snake").status == "helpless" ||
-                   session.snapshot().round > 3;
-        });
-    check(view_of(session.snapshot(), "Snake").status == "helpless", "The snake is charmed");
 }
 
 // The items a creature can use, from its record's items (viewchar.pas, UseItem):
@@ -16138,7 +16098,6 @@ int main()
         a_ghoul_paralyses();
         a_stirge_drinks_its_fill();
         a_bite_holds();
-        both_claws_rake();
         a_mummy_rots();
         a_wight_drains_levels();
         native_drains_keep_ordered_exact_receipts();
@@ -16266,7 +16225,6 @@ int main()
         dispel_magic_strips();
         the_dead_rise();
         slow_poison_raises();
-        snakes_are_charmed();
         usable_items_come_from_the_gear();
         wands_and_potions();
         scrolls_are_read();

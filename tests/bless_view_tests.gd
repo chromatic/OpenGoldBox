@@ -1,10 +1,8 @@
 extends "save_fixture.gd"
-var captures := ""
 var fixtures := ""
 var save_path := ""
 func _initialize() -> void:
     for arg in OS.get_cmdline_user_args():
-        if arg.begins_with("--bless-capture="): captures = arg.trim_prefix("--bless-capture=")
         if arg.begins_with("--bless-fixtures="): fixtures = arg.trim_prefix("--bless-fixtures=")
     call_deferred("run_checks")
 func settle() -> void:
