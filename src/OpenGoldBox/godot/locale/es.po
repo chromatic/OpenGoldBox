@@ -79,11 +79,11 @@ msgstr " o "
 msgid "\"Welcome to our temple.\""
 msgstr "\"Bienvenidos a nuestro templo.\""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:84
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:89
 msgid "%d enabled · %d disabled"
 msgstr "%d activos · %d desactivados"
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:310
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:323
 msgid "%d of %d in use"
 msgstr "%d de %d en uso"
 
@@ -1489,7 +1489,7 @@ msgstr "El alineamiento no tiene ningún otro efecto en este juego."
 msgid "Alignments"
 msgstr "Alineamientos"
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:55 src/OpenGoldBox/shop_filter.h:10
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:60 src/OpenGoldBox/shop_filter.h:10
 msgid "All"
 msgstr "Todo"
 
@@ -1505,7 +1505,7 @@ msgstr "Todos los objetos"
 msgid "All Weapons"
 msgstr "Todas las armas"
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:311
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:324
 msgid "All artwork is hidden by higher priority packs."
 msgstr "Las ilustraciones de paquetes con mayor prioridad sustituyen a todas las de este paquete."
 
@@ -2110,7 +2110,7 @@ msgstr "Intervalo de guardado automático"
 msgid "Autosave when changing maps"
 msgstr "Guardar al cambiar de mapa"
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:221 src/OpenGoldBox/godot/scenes/asset_packs.gd:55
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:232 src/OpenGoldBox/godot/scenes/asset_packs.gd:60
 msgid "Available"
 msgstr "Disponibles"
 
@@ -3109,7 +3109,7 @@ msgstr "Esta CD no se puede alcanzar con un d20"
 msgid "Cannot read the bundled game-file checksum manifest."
 msgstr "No se puede leer la lista de comprobación de archivos del juego."
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:115
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:120
 msgid "Cannot read the saved load order."
 msgstr "No se puede leer el orden de carga guardado."
 
@@ -3139,11 +3139,11 @@ msgstr "No se puede guardar la captura de pantalla: {path}"
 msgid "Cannot save settings. Check that settings.cfg in the game's user data folder can be written and is valid."
 msgstr "No se puede guardar la configuración. Comprueba que el archivo settings.cfg de la carpeta de datos de usuario sea válido y que tengas permiso para modificarlo."
 
-#: src/OpenGoldBox/godot/scenes/asset_jobs.gd:338 src/OpenGoldBox/godot/scenes/asset_packs.gd:447 src/OpenGoldBox/godot/scenes/asset_packs.gd:487 src/OpenGoldBox/godot/scenes/asset_packs.gd:507
+#: src/OpenGoldBox/godot/scenes/asset_jobs.gd:338 src/OpenGoldBox/godot/scenes/asset_packs.gd:460 src/OpenGoldBox/godot/scenes/asset_packs.gd:500 src/OpenGoldBox/godot/scenes/asset_packs.gd:520
 msgid "Cannot save the load order."
 msgstr "No se puede guardar el orden de carga."
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:542
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:555
 msgid "Cannot save the offline catalog."
 msgstr "No se puede guardar el catálogo local."
 
@@ -3706,7 +3706,7 @@ msgstr "Elige un personaje para traer al grupo."
 msgid "Choose a class. The list shows the classes open to your race."
 msgstr "Elige una clase. La lista muestra las clases abiertas a tu raza."
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:500
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:513
 msgid "Choose a compatible folder containing asset-pack.json and artwork."
 msgstr "Elige una carpeta compatible con asset-pack.json e imágenes."
 
@@ -4257,7 +4257,7 @@ msgstr "Cerrar"
 msgid "Close inventory"
 msgstr "Cerrar inventario"
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:300
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:313
 msgid "Close-ups"
 msgstr "Primeros planos"
 
@@ -4674,7 +4674,7 @@ msgstr "No se pudieron guardar las unidades."
 msgid "Could not start character creation."
 msgstr "No se pudo iniciar la creación del personaje."
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:537
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:550
 msgid "Could not verify the online catalog. Local packs still work."
 msgstr "No se pudo verificar el catálogo en línea. Los paquetes locales siguen funcionando."
 
@@ -5386,7 +5386,7 @@ msgstr "Dificultad"
 msgid "Dimension Door"
 msgstr "Puerta dimensional"
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:244
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:255
 msgid "Disable"
 msgstr "Desactivar"
 
@@ -5394,7 +5394,7 @@ msgstr "Desactivar"
 msgid "Disable Quick mode"
 msgstr "Desactivar modo rápido"
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:232 src/OpenGoldBox/godot/scenes/asset_packs.gd:363 src/OpenGoldBox/godot/scenes/asset_packs.gd:55
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:245 src/OpenGoldBox/godot/scenes/asset_packs.gd:376 src/OpenGoldBox/godot/scenes/asset_packs.gd:60
 msgid "Disabled"
 msgstr "Desactivados"
 
@@ -5703,7 +5703,7 @@ msgstr "Error de descarga. Inténtalo de nuevo."
 msgid "Download interrupted. Retrying…"
 msgstr "Descarga interrumpida. Reintentando…"
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:328
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:341
 msgid "Download size"
 msgstr "Tamaño de descarga"
 
@@ -5735,7 +5735,7 @@ msgstr "Arrastra un personaje hacia arriba o hacia abajo para cambiar el orden d
 msgid "Drag a roll to an attribute, or choose a roll and then the attribute."
 msgstr "Arrastra una tirada hasta una característica, o elige una tirada y luego la característica."
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:195
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:200
 msgid "Drag enabled packs to reorder them. When packs replace the same asset, the higher pack takes precedence."
 msgstr "Arrastra los paquetes activos para reordenarlos. Si varios sustituyen el mismo recurso, tiene prioridad el que está más arriba."
 
@@ -6260,7 +6260,7 @@ msgstr "En ruta"
 msgid "En route."
 msgstr "En ruta."
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:244
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:255
 msgid "Enable"
 msgstr "Activar"
 
@@ -6268,7 +6268,7 @@ msgstr "Activar"
 msgid "Enable Paladins in Pool of Radiance"
 msgstr "Habilitar paladines en Pool of Radiance"
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:232 src/OpenGoldBox/godot/scenes/asset_packs.gd:55
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:245 src/OpenGoldBox/godot/scenes/asset_packs.gd:60
 msgid "Enabled"
 msgstr "Activos"
 
@@ -7277,7 +7277,7 @@ msgstr "Nube de niebla"
 msgid "Fog Cloud (Magic Initiate)"
 msgstr "Nube de niebla (Iniciado en la magia)"
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:234
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:247
 msgid "Folder missing or incompatible"
 msgstr "Carpeta ausente o incompatible"
 
@@ -8904,7 +8904,7 @@ msgstr "En forma de {value}."
 msgid "In this design, difficulty follows Design difficulty on the Unlimited Adventures tab."
 msgstr "En este diseño, la dificultad sigue el ajuste Dificultad del diseño de la pestaña Unlimited Adventures."
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:362
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:375
 msgid "In use"
 msgstr "En uso"
 
@@ -9041,15 +9041,15 @@ msgstr "Examina tu grupo y su equipo."
 msgid "Inspired"
 msgstr "Inspirado"
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:251
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:264
 msgid "Install"
 msgstr "Instalar"
 
-#: src/OpenGoldBox/godot/scenes/asset_jobs.gd:343 src/OpenGoldBox/godot/scenes/asset_packs.gd:518
+#: src/OpenGoldBox/godot/scenes/asset_jobs.gd:343 src/OpenGoldBox/godot/scenes/asset_packs.gd:531
 msgid "Installed"
 msgstr "Instalado"
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:331
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:344
 msgid "Installed size"
 msgstr "Tamaño instalado"
 
@@ -9057,7 +9057,7 @@ msgstr "Tamaño instalado"
 msgid "Installed. Finish the fight or event to use it."
 msgstr "Instalado. Termina el combate o el evento para usarlo."
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:85
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:90
 msgid "Installing…"
 msgstr "Instalando…"
 
@@ -10221,7 +10221,7 @@ msgstr "Equipo {number} cargado."
 msgid "Loadout"
 msgstr "Equipo guardado"
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:241
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:254
 msgid "Local"
 msgstr "Local"
 
@@ -11155,7 +11155,7 @@ msgstr "Convocar monstruos"
 msgid "Monster abilities"
 msgstr "Habilidades de los monstruos"
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:299
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:312
 msgid "Monster poses"
 msgstr "Poses de monstruos"
 
@@ -11735,7 +11735,7 @@ msgstr "Nadie del grupo necesita {spell}."
 msgid "No original-rules record for "
 msgstr "No hay registro de las reglas originales para "
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:189
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:194
 msgid "No packs match this status."
 msgstr "No hay paquetes con este estado."
 
@@ -11891,7 +11891,7 @@ msgstr "Percibir"
 msgid "Novice"
 msgstr "Novato"
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:117
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:122
 msgid "OPENGOLD_NEW_ART_DIR overrides these choices."
 msgstr "OPENGOLD_NEW_ART_DIR tiene prioridad sobre estos ajustes."
 
@@ -12375,7 +12375,7 @@ msgstr "Sobrecanalizar: un conjuro de mago que hace daño, lanzado con un espaci
 msgid "Overland"
 msgstr "Campo abierto"
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:363
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:376
 msgid "Overridden"
 msgstr "Reemplazado"
 
@@ -12930,7 +12930,7 @@ msgstr "Género del retrato"
 msgid "Portrait race"
 msgstr "Raza del retrato"
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:298
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:311
 msgid "Portraits"
 msgstr "Retratos"
 
@@ -13121,7 +13121,7 @@ msgstr "Competente"
 msgid "Programming"
 msgstr "Programación"
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:299
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:312
 msgid "Projectiles"
 msgstr "Proyectiles"
 
@@ -13936,7 +13936,7 @@ msgstr "Si acierta, reduce la Velocidad del objetivo en 10 pies hasta el siguien
 msgid "Reduces the target's attack damage by one quarter on a failed save."
 msgstr "Reduce en una cuarta parte el daño de los ataques del objetivo si falla su salvación."
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:527
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:540
 msgid "Refreshing catalog…"
 msgstr "Actualizando catálogo…"
 
@@ -14018,7 +14018,7 @@ msgstr "Recargas"
 msgid "Remarkable Athlete"
 msgstr "Atleta excepcional"
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:247
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:258
 msgid "Remove"
 msgstr "Quitar"
 
@@ -14030,7 +14030,7 @@ msgstr "Quitar maldición"
 msgid "Remove the items from the bundle first."
 msgstr "Primero separa los objetos del lote."
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:484
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:497
 msgid "Removed"
 msgstr "Quitado"
 
@@ -18906,15 +18906,15 @@ msgstr "Las elecciones de trucos sin completar quedan pendientes. Habrá más op
 msgid "Unidentified Magic"
 msgstr "Magia sin identificar"
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:247 src/OpenGoldBox/godot/scenes/asset_packs.tscn:205
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:258 src/OpenGoldBox/godot/scenes/asset_packs.tscn:205
 msgid "Uninstall"
 msgstr "Desinstalar"
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:473
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:486
 msgid "Uninstall %s? Its files will be deleted."
 msgstr "¿Desinstalar %s? Se eliminarán sus archivos."
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:484
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:497
 msgid "Uninstalled"
 msgstr "Desinstalado"
 
@@ -19046,7 +19046,7 @@ msgstr "Arriba y Abajo eligen una fila; Izquierda y Derecha, o sus botones, la b
 msgid "Up to three allies add 1d4 to attack rolls and saving throws for up to 1 minute."
 msgstr "Hasta tres aliados suman 1d4 a las tiradas de ataque y de salvación durante un máximo de 1 minuto."
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:243
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:260
 msgid "Update"
 msgstr "Actualizar"
 
@@ -19469,7 +19469,7 @@ msgstr "Muro de espinas (diagonal ascendente)"
 msgid "Wall of Thorns (vertical)"
 msgstr "Muro de espinas (vertical)"
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:298 src/OpenGoldBox/godot/scenes/asset_packs.gd:338
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:311 src/OpenGoldBox/godot/scenes/asset_packs.gd:351
 msgid "Walls"
 msgstr "Muros"
 
