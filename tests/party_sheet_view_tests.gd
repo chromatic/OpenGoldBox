@@ -298,20 +298,19 @@ func run_checks() -> void:
 	require(pool.visible and pool.get_node("Sheet").visible, "Character Pool opens the pool, with the character sheet under these rules")
 	pool.get_node("Close").pressed.emit(); await settle()
 
-	# Narrower windows and larger text stack the page, which then scrolls.
-	await resize(1600, 1000)
-	await check_stacked("1600 x 1000")
-	abilities = section("Abilities"); saves = section("SavingThrows")
-	require(absf(abilities.global_position.y - saves.global_position.y) <= 1, "At 1600 x 1000 the sheet keeps its pairs")
+	# Resizing preserves the page at standard text. Enlarging the text stacks it.
 	await resize(1120, 800)
-	await check_stacked("1120 x 800")
-	require(section("SavingThrows").global_position.y >= section("Abilities").get_global_rect().end.y, "At 1120 x 800 the sections stack")
-	await resize(1120, 800, 200)
-	await check_stacked("1120 x 800 at 200%")
+	check_shown("Laptop window")
+	require(not page().host_scrolls and page().sheet_text() == sheet,
+		"The laptop window keeps the reference layout and values")
+	await resize(1920, 1080, 200)
+	await check_stacked("200% text")
 	var large: String = page().sheet_text()
-	require(large.contains("Target AC 10 9 8 7 6 5 4 3 2 1 0\n") and large.count("Roll to hit") == 2, "At 200% the attack chart splits:\n" + large)
+	require(large.contains("Target AC 10 9 8 7 6 5 4 3 2 1 0 -1 -2 -3 -4 -5 -6 -7 -8 -9 -10")
+		and large.count("Roll to hit") == 1, "The attack chart fits at 200% text:\n" + large)
 	await resize(1920, 1080)
-	require(not page().host_scrolls and page().sheet_text() == sheet, "Back at 1920 x 1080 the sheet scrolls itself again and reads the same")
+	require(not page().host_scrolls and page().sheet_text() == sheet,
+		"At 100% text the sheet scrolls itself again and reads the same")
 
 	# Reading the sheets changed nothing.
 	require(rows(roster) == order and INVENTORY.read(current_scene) == carried, "The party is as it was loaded")

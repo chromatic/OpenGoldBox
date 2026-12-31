@@ -10,7 +10,11 @@ func _box(fill: Color, border: Color, width: int = 0) -> StyleBoxFlat:
     style.border_color = border
     style.set_border_width_all(width if width else get_theme_constant("swatch_border_width", "OpenGoldMetrics"))
     style.set_corner_radius_all(get_theme_constant("swatch_corner_radius", "OpenGoldMetrics"))
-    style.set_content_margin_all(get_theme_constant("swatch_padding", "OpenGoldMetrics"))
+    var padding := get_theme_constant("swatch_padding", "OpenGoldMetrics")
+    var vertical := get_theme_constant("swatch_vertical_padding", "OpenGoldMetrics")
+    style.set_content_margin_all(padding)
+    style.content_margin_top = vertical
+    style.content_margin_bottom = vertical
     return style
 
 

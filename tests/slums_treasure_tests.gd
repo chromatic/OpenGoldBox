@@ -221,9 +221,11 @@ func edge_pixels(cell: Vector2i, direction: Vector2, end_fraction := 0.28) -> Ar
     var along := Vector2(-direction.y, direction.x) * (step - inset * 2.0)
     RenderingServer.force_draw(false)
     var image := root.get_texture().get_image()
+    # This image captures the canvas itself, inside the window's letterbox.
+    var image_scale := Vector2(image.get_size()) / root.get_visible_rect().size
     var pixels: Array[Color] = []
     for fraction: float in [-end_fraction, 0.0, end_fraction]:
-        var at := root.get_final_transform() * (middle + along * fraction)
+        var at := (middle + along * fraction) * image_scale
         pixels.append(image.get_pixelv(Vector2i(at)))
     return pixels
 

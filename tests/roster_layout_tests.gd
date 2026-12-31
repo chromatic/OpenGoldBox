@@ -1,6 +1,6 @@
 extends "save_fixture.gd"
 
-# The party roster at the smallest and the design window: the sheet keeps room to
+# The party roster on the reference canvas: the sheet keeps room to
 # read beside the portrait, the visible controls fit, and the old standalone
 # combat previews are absent. Uses the real character pool.
 func _initialize() -> void:
@@ -13,9 +13,8 @@ func settle() -> void:
 func rect(creation: Control, name: String) -> Rect2:
     return (creation.get_node("PartyPanel/" + name) as Control).get_global_rect()
 
-func check_layout(creation: Control, size: Vector2i) -> void:
-    root.size = size
-    await settle()
+func check_layout(creation: Control) -> void:
+    var size := Vector2i(root.get_visible_rect().size)
     var sheet := rect(creation, "Sheet")
     require(sheet.size.x >= 400, "The sheet is %d px wide at %s" % [sheet.size.x, size])
     var portrait := rect(creation, "Portrait")
@@ -30,29 +29,28 @@ func check_layout(creation: Control, size: Vector2i) -> void:
 
 func check_file_actions(creation: Control) -> void:
     var display := root.get_node("DisplayLayout")
-    for size in [Vector2i(1120, 800), Vector2i(1600, 1000), Vector2i(1920, 1080)]:
-        root.size = size
-        for scale in [100, 200]:
-            display.set_text_size(scale)
-            await settle()
-            var expected := creation.get_node("PartyPanel/Save").get_theme_font_size("font_size") as int
-            for child: Button in creation.get_node("PartyPanel").find_children("*", "Button"):
-                if not child.is_visible_in_tree():
-                    continue
-                require(child.get_theme_font_size("font_size") == expected,
-                    "%s uses the roster action font at %s and %d%%" % [child.name, size, scale])
-            var preceding := Rect2()
-            for path in ["Save", "Load", "Pool"]:
-                var button := creation.get_node("PartyPanel/" + path) as Button
-                var style := button.get_theme_stylebox("normal")
-                var font := button.get_theme_font("font")
-                var line := font.get_height(button.get_theme_font_size("font_size"))
-                var bounds := button.get_global_rect()
-                require(bounds.size.y >= maxf(44.0, line + style.get_minimum_size().y),
-                    "%s leaves room for the full label at %s and %d%%" % [path, size, scale])
-                require(root.get_visible_rect().encloses(bounds) and not preceding.intersects(bounds),
-                    "%s stays inside the header at %s and %d%%" % [path, size, scale])
-                preceding = bounds
+    var size := Vector2i(root.get_visible_rect().size)
+    for scale in [100, 200]:
+        display.set_text_size(scale)
+        await settle()
+        var expected := creation.get_node("PartyPanel/Save").get_theme_font_size("font_size") as int
+        for child: Button in creation.get_node("PartyPanel").find_children("*", "Button"):
+            if not child.is_visible_in_tree():
+                continue
+            require(child.get_theme_font_size("font_size") == expected,
+                "%s uses the roster action font at %s and %d%%" % [child.name, size, scale])
+        var preceding := Rect2()
+        for path in ["Save", "Load", "Pool"]:
+            var button := creation.get_node("PartyPanel/" + path) as Button
+            var style := button.get_theme_stylebox("normal")
+            var font := button.get_theme_font("font")
+            var line := font.get_height(button.get_theme_font_size("font_size"))
+            var bounds := button.get_global_rect()
+            require(bounds.size.y >= maxf(44.0, line + style.get_minimum_size().y),
+                "%s leaves room for the full label at %s and %d%%" % [path, size, scale])
+            require(root.get_visible_rect().encloses(bounds) and not preceding.intersects(bounds),
+                "%s stays inside the header at %s and %d%%" % [path, size, scale])
+            preceding = bounds
     display.set_text_size(100)
     await settle()
 
@@ -126,7 +124,7 @@ func check_roster_alignment(creation: Control) -> void:
     for name in ["Title", "ActionRow1/Create", "Status"]:
         require(absf(rect(creation, name).position.x - bounds.position.x) <= 1.0,
             "%s aligns with the left edge of the cards: %s versus %s" % [name, rect(creation, name), bounds])
-    if root.size.x > 1600 and root.get_node("DisplayLayout").percent == 100:
+    if root.get_node("DisplayLayout").percent == 100:
         var sheet: Control = creation.get_node("PartyPanel/CharacterSheet")
         var gutter := rect(creation, "CharacterSheet" if sheet.visible else "Sheet").position.x - bounds.end.x
         require(gutter >= 8 and gutter <= 16, "The cards occupy the width up to the detail gutter")
@@ -151,7 +149,6 @@ func check_hireling_overflow(creation: Control) -> void:
     DirAccess.make_dir_recursive_absolute(save.get_base_dir())
     require(DirAccess.copy_absolute(fixture, save) == OK, "The roster overflow save includes two hirelings")
     await load_fixture_slot(SLOT)
-    root.size = Vector2i(1120, 800)
     root.get_node("DisplayLayout").set_text_size(200)
     await settle()
     check_roster_alignment(creation)
@@ -212,8 +209,9 @@ func run_checks() -> void:
             "The roster omits the standalone preview control " + obsolete)
     require(creation.has_node("ReadyLabel") and creation.has_node("ActionLabel"),
         "The creation wizard retains its combat preview captions")
-    for size in [Vector2i(1120, 800), Vector2i(1920, 1080)]:
-        await check_layout(creation, size)
+    root.size = Vector2i(1920, 1080)
+    await settle()
+    check_layout(creation)
     await check_file_actions(creation)
     await check_toolbar(creation)
     check_roster_alignment(creation)

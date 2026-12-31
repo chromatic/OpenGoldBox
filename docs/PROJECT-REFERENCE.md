@@ -4415,21 +4415,17 @@ The technical design assumes a modern mouse-first desktop UI with keyboard suppo
 <a id="docs-tech-display-baseline"></a>
 #### Display baseline
 
-The game application in `src/OpenGoldBox/godot` uses **1920 x 1080 pixels
-(Full HD, 16:9)** as its reference viewport and default requested window client
-size. These dimensions exclude the operating system's title bar and borders.
-The existing resizable game screens retain their 1120 x 800 minimum client size;
-window managers may constrain the initial window to the available desktop area.
-Fullscreen is available through Godot's `--fullscreen` launch option and uses
-the display's fullscreen dimensions. The 1920 x 1080 baseline is a design target,
-not a requirement to change the monitor's display mode.
+The game has one **1920 × 1080 (Full HD, 16:9)** logical canvas and requests
+that default client size on launch. The window remains resizable and can be
+smaller than the canvas. Godot fits the canvas to the window uniformly and
+centers it. Other aspect ratios leave letterbox or pillarbox space. Use
+`--fullscreen` to fit the display without changing its mode.
 
-Godot scales the UI canvas from the reference viewport. Noncombat screens
-preserve the proportions of the artwork and controls. The tactical map uses
-1490/1920 of the combat window width and 765/1080 of its height. At the same
-map zoom and display density, a larger viewport shows more map cells. Text
-size, active commands and the number of party members do not set the camera
-zoom. Command rows and the party list scroll when they need more space.
+The tactical map reserves 1490/1920 of the reference width and up to
+765/1080 of its height. Its zoom changes the logical tile size independently
+of the window size and screen density. More physical pixels make the same
+area larger. Turn commands and enlarged text can take vertical space, and
+the view scrolls when the map exceeds the battlefield.
 
 Players choose **Text size** at first launch or in **Options → Interface**.
 The setting ranges from 100% through 200% in steps of 25, takes effect at
@@ -4437,16 +4433,11 @@ once, and is stored under `interface/text_size` in application settings.
 The display theme measures text at the selected size. Menus, action rows and
 long forms wrap or scroll to fit it.
 
-In a window smaller than 1920 x 1080, `scenes/display_layout.gd` keeps every
-text size at its reference pixels on screen instead of shrinking it with the
-canvas, and draws no text under 16 px. In such a window it also draws text
-with a multichannel signed distance field copy of the default font, because
-the default rendering opens gaps inside words when the canvas is scaled down
-(commit `912beb5d3`); bold text keeps the default rendering. Check a layout
-at 1120 x 800, 1600 x 1000 and 1920 x 1080, with 100% and 200% text. The
-[UI style guide's text sizes](UI-STYLE-GUIDE.md#82-text-sizes) and
-[review at playing size](UI-STYLE-GUIDE.md#13-review-at-playing-size) give
-the sizes and the full rules.
+Text sizes are measured in logical pixels and scale with the entire canvas.
+The same distance-field font is used at every window size. The 100% to 200%
+text setting applies before window scale, so it can improve readability
+without changing the pointer mapping. At larger text sizes a layout may wrap,
+stack, or scroll to fit the larger text.
 
 The two startup screens share one static texture,
 `art/OpenGoldBoxSplashBackground.png`. It is loaded once; advancing the sequence

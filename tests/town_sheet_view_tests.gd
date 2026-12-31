@@ -6,9 +6,9 @@ const SAVE_COMPLETION := preload("save_completion.gd")
 # the exploration screen as a player opens it: opengold_character_sheet_tests
 # writes a party led by the issue's illustrated Pool of Radiance character,
 # and a fresh game loads it. The sheet shows the issue's numbers, pairs its
-# sections while wide and stacks them at 1120 x 800, splits the attack chart
-# and turns the weapon rows into blocks at 200% text, heads a bow's range in
-# squares, and scrolls by keyboard. Inventory opens from the footer for
+# sections on the reference canvas, keeps every attack and weapon value
+# readable at 200% text, heads a bow's range in squares, and scrolls by
+# keyboard. Inventory opens from the footer for
 # the current member. Equipment changes in that dialog update the record.
 # The portrait opens the portraits, the record can make a leader, and
 # Escape or Close returns to the member's row.
@@ -181,23 +181,23 @@ func beside(left: Control, right: Control) -> bool:
 
 # The sheet fills the view: no title bar, its panels on the page inside the
 # mock-ups' margins, and the actions below the sheet. Lengths are in
-# pixels on screen.
-func check_page(label: String, side: float, close_size: Vector2) -> void:
-	var on_screen: float = root.get_final_transform().get_scale().x
-	var view := Vector2(root.size)
+# logical pixels.
+func check_page(label: String, close_size: Vector2) -> void:
+	var view := root.get_visible_rect().size
+	var side := 64.0
 	require(dialog().borderless and dialog().position == Vector2i.ZERO
-		and (Vector2(dialog().size) * on_screen - view).abs() <= Vector2(2, 2),
+		and (Vector2(dialog().size) - view).abs() <= Vector2(2, 2),
 		label + ": the sheet fills the view without a title bar: %s at %s" % [dialog().size, dialog().position])
 	var sheet := page().get_rect()
-	require(absf(sheet.position.x * on_screen - side) <= 1.5 and absf(sheet.position.y * on_screen - 22) <= 1.5
-		and absf(view.x - sheet.end.x * on_screen - (side - 4)) <= 1.5,
+	require(absf(sheet.position.x - side) <= 1.5 and absf(sheet.position.y - 22) <= 1.5
+		and absf(view.x - sheet.end.x - (side - 4)) <= 1.5,
 		label + ": the sheet keeps the mock-ups' margins: %s" % [sheet])
 	var close_button: Button = dialog().get_node("Close")
 	var close_rect := close_button.get_rect()
-	require((close_rect.size * on_screen - close_size).abs() <= Vector2(2, 2)
-		and absf(view.y - close_rect.end.y * on_screen - 14) <= 1.5
-		and absf((close_rect.end.x - section("Combat").get_global_rect().end.x) * on_screen - 2) <= 2.5
-		and absf((close_rect.position.y - sheet.end.y) * on_screen - 14) <= 1.5,
+	require((close_rect.size - close_size).abs() <= Vector2(2, 2)
+		and absf(view.y - close_rect.end.y - 14) <= 1.5
+		and absf((close_rect.end.x - section("Combat").get_global_rect().end.x) - 2) <= 2.5
+		and absf((close_rect.position.y - sheet.end.y) - 14) <= 1.5,
 		label + ": Close is placed and sized as in the mock-ups: %s" % [close_rect])
 	var leader: Button = dialog().get_node("MakeLeader")
 	var inventory: Button = dialog().get_node("Inventory")
@@ -263,8 +263,8 @@ func check_frame(label: String) -> void:
 		require(text.get_global_rect().end.x <= scroll.get_global_rect().end.x + 1, label + ": a label runs past the sheet: " + text.text)
 		require(text.autowrap_mode == TextServer.AUTOWRAP_OFF or text.autowrap_mode == TextServer.AUTOWRAP_WORD,
 			label + ": a number could split: " + text.text)
-		require(text.get_theme_font_size("font_size") * root.get_final_transform().get_scale().x >= 15.5,
-			label + ": text is drawn under 16 pixels: " + text.text)
+		require(text.get_theme_font_size("font_size") >= 16,
+			label + ": text is under 16 logical pixels: " + text.text)
 	var choice: Control = page().find_child("AutoEquip", true, false)
 	require(choice == null or choice.get_global_rect().end.x <= scroll.get_global_rect().end.x + 1,
 		label + ": the strategy runs past the sheet")
@@ -302,14 +302,15 @@ func check_wide(label: String) -> void:
 	require(page().sheet_text().count("Target AC") == 1, label + ": the attack chart is whole")
 	check_frame(label)
 
-# A purse of every coin is too long for one line at 200% text in the
-# smallest window: it wraps in its column, and the numbers at a glance stay
-# in the window beside their labels (#862).
+# A long multi-currency balance wraps in its column at 200% text. The numbers
+# at a glance stay beside their labels (#862).
 func check_long_money(label: String) -> void:
 	var data: Dictionary = page()._data.duplicate(true)
 	for entry in data.glance:
 		if entry[0] == "Party funds":
-			entry[1] = "7,992 steel, 10,681 platinum, 20,000 bronze, 60,000 copper, Gems 106, Jewelry 18"
+			entry[1] = "2,147,483,647 steel, 2,147,483,647 platinum, 2,147,483,647 gold, " + \
+				"2,147,483,647 electrum, 2,147,483,647 silver, 2,147,483,647 bronze, " + \
+				"2,147,483,647 copper, Gems 106, Jewelry 18"
 	page().present(data); await settle()
 	var scroll: ScrollContainer = page().get_node("%Scroll")
 	var identity := section("Identity")
@@ -586,20 +587,19 @@ func in_view(words: String) -> bool:
 func check_opening_matrix() -> void:
 	for language in ["en", "es", "fr"]:
 		TranslationServer.set_locale(language)
-		for dimensions in [Vector2i(1920, 1080), Vector2i(1600, 1000), Vector2i(1120, 800)]:
-			for percent in [100, 125, 150, 175, 200]:
-				await resize(dimensions.x, dimensions.y, percent)
-				await open(0)
-				var context := "%s %s at %d%%" % [language, dimensions, percent]
-				var scroll: ScrollContainer = page().get_node("%Scroll")
-				require(scroll.scroll_vertical == 0 and in_view("Mira Nightfall")
-					and in_view(TranslationServer.translate("Elf")), context + ": name and race start in view")
-				require(shows_label(TranslationServer.translate("Strength")), context + ": translated scores")
-				require(root.get_node("DisplayLayout").percent == percent, context + ": requested text size")
-				check_frame(context)
-				# Reopening must reset a real previous reading position.
-				scroll.scroll_vertical = 200
-				await close()
+		for percent in [100, 125, 150, 175, 200]:
+			await resize(1920, 1080, percent)
+			await open(0)
+			var context := "%s at %d%%" % [language, percent]
+			var scroll: ScrollContainer = page().get_node("%Scroll")
+			require(scroll.scroll_vertical == 0 and in_view("Mira Nightfall")
+				and in_view(TranslationServer.translate("Elf")), context + ": name and race start in view")
+			require(shows_label(TranslationServer.translate("Strength")), context + ": translated scores")
+			require(root.get_node("DisplayLayout").percent == percent, context + ": requested text size")
+			check_frame(context)
+			# Reopening must reset a real previous reading position.
+			scroll.scroll_vertical = 200
+			await close()
 	TranslationServer.set_locale("en")
 
 # Exercise the shared sheet's input contract with sparse presentation data.
@@ -663,12 +663,22 @@ func check_pointer_scroll() -> void:
 	await tap(KEY_HOME)
 
 func check_text_reflow() -> void:
+	await resize(1120, 800, 150)
 	var scroll: ScrollContainer = page().get_node("%Scroll")
-	scroll.scroll_vertical = roundi(section("Combat").global_position.y - body().global_position.y)
+	scroll.scroll_vertical = int(section("Combat").position.y) - 8
 	await settle()
-	for percent in [125, 150, 175, 200, 100]:
+	require(in_view("Combat"), "Start with the Combat heading visible")
+	for percent in [175, 200, 150]:
 		await resize(1120, 800, percent)
-		require(scroll.scroll_vertical > 0 and in_view("Combat"), "Text size %d keeps Combat in view" % percent)
+		require(scroll.scroll_vertical > 0 and in_view("Combat"),
+			"Text size %d keeps Combat in view: scroll %d, section %s in %s" %
+			[percent, scroll.scroll_vertical, section("Combat").get_global_rect(), scroll.get_global_rect()])
+	var bar := scroll.get_v_scroll_bar()
+	scroll.scroll_vertical = ceili(bar.max_value - bar.page)
+	for percent in [100, 200, 100]:
+		await resize(1120, 800, percent)
+		require(is_equal_approx(bar.value, bar.max_value - bar.page),
+			"Text size %d keeps the last part of the sheet in view" % percent)
 	scroll.scroll_vertical = 0
 	await settle()
 
@@ -741,7 +751,7 @@ func run_checks() -> void:
 	await check_sparse_sheet()
 	await check_pointer_scroll()
 	check_wide("1920 x 1080")
-	check_page("1920 x 1080", 64, Vector2(136, 48))
+	check_page("1920 x 1080", Vector2(136, 48))
 	check_inventory_place("1920 x 1080")
 	require(focused() == dialog().get_node("Close"), "The sheet opens with the keyboard on Close")
 	await check_spell_preparation()
@@ -782,7 +792,8 @@ func run_checks() -> void:
 	for other in ["Mira", "Thief skills", "Magic-user spells", "Magic Missile", "per class", "Long sword Carried"]:
 		require(not second.contains(other), "Nothing of the first member stays on the second's sheet: " + other + "\n" + second)
 	require(section("Group0") == null, "A fighter's sheet has no thief skills or spells section")
-	require(shows_label("Range (squares)"), "The bow's range is headed in squares")
+	require(shows_label("Range (squares)") or shows_label("Range\n(sq.)"),
+		"The bow's range is headed in squares")
 	check_frame("Second member")
 	await open_inventory()
 	require(item_status("Shield") == "Equipped" and item_status("Long sword") == "Equipped"
@@ -790,61 +801,34 @@ func run_checks() -> void:
 		and item_status("Long bow") == "Not equipped" and items().item_count == 5,
 		"The second member has their own inventory")
 	await close_inventory()
-	# At 1120 x 800 the weapons stay a table, the range's heading on two lines.
-	await resize(1120, 800)
-	require(shows_label("Range\n(sq.)"), "At 1120 x 800 the bow's range is headed in squares in the table")
-	check_frame("Second member at 1120 x 800")
-	await resize(1920, 1080)
 	await close()
 
-	# 1600 x 1000 keeps the pairs; the section being read stays in view when
-	# the window changes.
+	# Changing physical size keeps the logical layout and reading position.
 	await open(0)
 	var scroll: ScrollContainer = page().get_node("%Scroll")
 	var reading := section("Abilities").get_parent() as Control
 	scroll.scroll_vertical = int(reading.position.y)
 	await settle()
 	await resize(1600, 1000)
-	check_wide("1600 x 1000")
-	check_page("1600 x 1000", 36, Vector2(136, 48))
-	check_inventory_place("1600 x 1000")
+	check_wide("Scaled window")
 	reading = section("Abilities").get_parent() as Control
 	var bar := scroll.get_v_scroll_bar()
 	require(absf(reading.global_position.y - scroll.global_position.y) <= 2 or bar.value >= bar.max_value - bar.page - 1,
 		"The section being read stays at the top after a resize: %d" % (reading.global_position.y - scroll.global_position.y))
 	check_numbers(page().sheet_text())
 
-	# 1120 x 800 stacks the sections, advancement under the identity.
-	await resize(1120, 800)
-	check_town_card_health()
-	require(section("SavingThrows").global_position.y >= section("Abilities").get_global_rect().end.y, "At 1120 x 800 the sections stack")
-	require(section("Group1").global_position.y >= section("Group0").get_global_rect().end.y, "At 1120 x 800 the spells follow the thief skills")
-	var identity := section("Identity")
-	for text: Label in identity.find_children("*", "Label", true, false):
-		if text.text == "Advancement":
-			require(text.global_position.y >= (identity.find_child("Portrait", true, false) as Control).get_global_rect().end.y,
-				"At 1120 x 800 advancement is under the identity")
-	require(page().sheet_text().count("Target AC") == 1 and page().sheet_text().contains("Short sword Readied 1 +2 +2 15 1d6 + 2 1d8 + 2"),
-		"At 1120 x 800 and 100% the chart and the weapon table are whole")
-	check_frame("1120 x 800")
-	check_page("1120 x 800", 22, Vector2(136, 48))
-	check_inventory_place("1120 x 800")
-	check_numbers(page().sheet_text())
+	await resize(1920, 1080)
 
 	await check_text_reflow()
-	# At 200% the chart splits where the Armor Class turns negative and each
-	# weapon is a labelled block; nothing is lost.
+	# The enlarged text keeps every chart column and equipment value.
 	await resize(1120, 800, 200)
 	check_town_card_health()
 	var large: String = page().sheet_text()
-	require(large.contains("Target AC 10 9 8 7 6 5 4 3 2 1 0\n") and large.contains("Target AC -1 -2 -3 -4 -5 -6 -7 -8 -9 -10")
-		and large.count("Roll to hit") == 2, "At 200% the attack chart splits into 10..0 and -1..-10, its labels repeated:\n" + large)
-	var blocks := 0
-	for text: Label in section("Combat").find_children("*", "Label", true, false):
-		if text.text == "Attacks / round": blocks += 1
-	require(blocks == 3, "At 200%% each weapon is a block of labelled values: %d" % blocks)
+	require(large.contains("Target AC 10 9 8 7 6 5 4 3 2 1 0 -1 -2 -3 -4 -5 -6 -7 -8 -9 -10")
+		and large.count("Roll to hit") == 1, "At 200% the attack chart fits the reference canvas:\n" + large)
+	check_numbers(large)
 	check_frame("1120 x 800 at 200%")
-	check_page("1120 x 800 at 200%", 22, Vector2(268, 88))
+	check_page("1120 x 800 at 200%", Vector2(268, 88))
 	check_inventory_place("1120 x 800 at 200%")
 	await check_keys()
 	await open_inventory()
@@ -875,8 +859,9 @@ func run_checks() -> void:
 		await close()
 		# The second member's bow adds the range, in squares.
 		await open(1)
-		require(shows_label("Distancia (casillas)" if language == "es" else "Distance (cases)"),
-			"The range is in squares in " + language)
+		var full := TranslationServer.translate("Range (squares)")
+		var compact := TranslationServer.translate("Range\n(sq.)")
+		require(shows_label(full) or shows_label(compact), "The range is in squares in " + language)
 		check_frame("Second member at 1120 x 800 at 200% in " + language)
 		await close()
 	TranslationServer.set_locale("en")

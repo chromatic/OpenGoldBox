@@ -84,19 +84,17 @@ func page_title() -> String:
 func canvas_page() -> Rect2:
 	return current_scene.get_node("CreationCanvas")._page()
 
-# The stacked page (used at 1600 wide and narrower) places this art in its own
-# row, inside the page's panel, where the canvas draws it.
+# Keep preview art inside the logical wizard page.
 func require_placed_in_page(bounds: String) -> void:
 	var control: Control = current_scene.get_node(bounds)
-	require(control.visible and control.has_meta("scrollable_form_field") and canvas_page().encloses(control.get_rect()),
-		"The stacked page places " + bounds + " inside its panel: " + str(control.get_rect()) + " in " + str(canvas_page()))
+	require(control.visible and canvas_page().encloses(control.get_rect()),
+		"The wizard places " + bounds + " inside its panel: " + str(control.get_rect()) + " in " + str(canvas_page()))
 
-# At 1120 wide the page stacks its rows. Its panel encloses the title and
-# instruction. The original D&D games show no portrait beside the races.
-func check_stacked_panel() -> void:
+# The original D&D games show no portrait beside the races.
+func check_race_panel() -> void:
 	for text in ["PageTitle", "Instructions"]:
 		require(canvas_page().encloses(current_scene.get_node(text).get_rect()),
-			"The stacked page's panel encloses its " + text)
+			"The race page encloses its " + text)
 	require(not current_scene.get_node("RacePortraitBounds").visible, "No race portrait under the original rules")
 
 # The character's identity stays in the visible progress column.
@@ -108,35 +106,26 @@ func check_identity(character_name: String, identity: String) -> void:
 	require(steps.get_global_rect().end.x < title.get_global_rect().position.x,
 		"Wizard progress stays to the left of the form")
 
-# At 1120 wide the title stays as much bigger than the instruction as at
-# 1920 x 1080 (25 and 16 px), and the instruction is not under 16 px.
-func check_stacked_text_sizes() -> void:
-	var title_size: int = current_scene.get_node("PageTitle").get_theme_font_size("font_size")
-	var instruction_size: int = current_scene.get_node("Instructions").get_theme_font_size("font_size")
-	var scale := root.get_final_transform().get_scale().x
-	require(absf(float(title_size) / instruction_size - 25.0 / 16.0) < 0.05 and instruction_size * scale >= 15.5,
-		"Text keeps its ratios at 1120 wide: title %d, instruction %d at scale %.3f" % [title_size, instruction_size, scale])
-
-# Below 1920 x 1080 text, rich text included, draws with a distance-field copy
-# of the default font, so the scaled-down canvas opens no gaps inside words;
-# at 1920 x 1080 it keeps the default font. The theme's bold text always keeps
-# the default font, as emboldened distance fields show holes.
-func check_distance_field_text() -> void:
+# Font metrics belong to the logical canvas, including at fractional window scales.
+func check_font_scaling() -> void:
 	var title: Control = current_scene.get_node("PageTitle")
 	var description: Control = current_scene.get_node("Description")
+	var logical_sizes := [title.get_theme_font_size("font_size"),
+		current_scene.get_node("Instructions").get_theme_font_size("font_size")]
+	require(logical_sizes == [25, 16], "Title and instructions use their reference sizes: " + str(logical_sizes))
 	var bold := title.get_theme_font("font", "CreationStepsTitle") as FontVariation
-	for font: Font in [title.get_theme_font("font"), description.get_theme_font("bold_font")]:
-		require(font is FontFile and (font as FontFile).multichannel_signed_distance_field,
-			"Text draws as distance fields at 1120 wide: " + str(font))
-	require(bold.base_font == null, "Bold text keeps the default font at 1120 wide")
-	# Without the symbol fallback, each arrow asks the system for a font.
-	require((title.get_theme_font("font") as FontFile).get_fallbacks() == ThemeDB.fallback_font.get_fallbacks()
+	var font := title.get_theme_font("font") as FontFile
+	require(font.multichannel_signed_distance_field and bold.base_font == null,
+		"The scalable font keeps the theme's bold styling")
+	require(font.get_fallbacks() == ThemeDB.fallback_font.get_fallbacks()
 		and not ThemeDB.fallback_font.get_fallbacks().is_empty(), "Distance field text keeps the symbol fallback")
-	root.size = Vector2i(1920, 1080)
-	await settle()
-	require(title.get_theme_font("font") == ThemeDB.fallback_font and description.get_theme_font("bold_font") == ThemeDB.fallback_font
-		and not ThemeDB.fallback_font.multichannel_signed_distance_field, "Text keeps the default font at 1920 x 1080")
 	root.size = Vector2i(1120, 800)
+	await settle()
+	require(title.get_theme_font("font") == font and description.get_theme_font("bold_font") == font
+		and logical_sizes == [title.get_theme_font_size("font_size"),
+			current_scene.get_node("Instructions").get_theme_font_size("font_size")],
+		"The logical type scale stays the same at the smaller window size")
+	root.size = Vector2i(1920, 1080)
 	await settle()
 
 # The character sheet (issue 862): the sections in their order, each ability
@@ -231,7 +220,8 @@ func check_character_sheet(page: Control) -> void:
 			# A name or a note wraps between its words; nothing splits inside a number.
 			require(label.autowrap_mode == TextServer.AUTOWRAP_OFF or label.autowrap_mode == TextServer.AUTOWRAP_WORD,
 				"A number could split: " + label.text)
-	require(page.sheet_text().count("Target AC") == 2, "At 200% the attack chart splits in two with its labels repeated:\n" + page.sheet_text())
+	require(page.sheet_text().contains("Target AC 10 9 8 7 6 5 4 3 2 1 0 -1 -2 -3 -4 -5 -6 -7 -8 -9 -10"),
+		"At 200% the complete attack chart fits the reference canvas:\n" + page.sheet_text())
 	require(scroll.vertical_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED and not bar.visible
 		and scroll.size.y >= body.get_combined_minimum_size().y,
 		"The stacked sheet shows every row instead of scrolling in a box: %d of %d" % [scroll.size.y, body.get_combined_minimum_size().y])
@@ -283,13 +273,16 @@ func check_alignment_step() -> void:
 	await press("Back")
 	await choose("Fighter/Thief")
 	await press("Next")
-	# Stacked, the list is still as tall as its rows and the text follows it.
-	root.size = Vector2i(1120, 800)
+	# At enlarged text, the list is still as tall as its rows and the text follows it.
+	var display := root.get_node("DisplayLayout")
+	display.set_text_size(200)
 	await settle()
 	await settle()
 	require(not list.get_v_scroll_bar().visible and text.position.y >= list.position.y + list.size.y,
 		"Stacked, the text follows a list that does not scroll")
 	require(text.size.y + 1 >= text.get_content_height(), "Stacked, the page scrolls, not the text")
+	display.set_text_size(100)
+	await settle()
 
 
 func tap(key: Key) -> void:
@@ -323,14 +316,8 @@ func check_sidebar_buttons(forward: String) -> void:
 
 func check_status_visible() -> void:
 	var status: Label = current_scene.get_node("Status")
-	require(not status.text.is_empty() and status.horizontal_alignment == HORIZONTAL_ALIGNMENT_LEFT,
-		"The stacked status starts its row")
-	root.size = Vector2i(1920, 1080)
-	await settle()
-	require(not status.text.is_empty() and status.get_rect().end.x <= root.size.x,
-		"The status remains readable in the wide layout")
-	root.size = Vector2i(1120, 800)
-	await settle()
+	require(not status.text.is_empty() and status.get_rect().end.x <= root.get_visible_rect().end.x,
+		"The status stays within the logical page")
 
 
 func check_name_tooltip(next: Button) -> void:
@@ -703,8 +690,6 @@ func check_race_facts() -> void:
 	require(description.text.contains("[color=#" + description.get_theme_color("score_positive", "OpenGoldPalette").to_html(false) + "]+1[/color]")
 		and description.text.contains("[color=#" + description.get_theme_color("score_negative", "OpenGoldPalette").to_html(false) + "]-1[/color]"),
 		"A bonus and a penalty take the theme's two score colors")
-	require(description.size.y >= description.get_content_height() and not description.get_v_scroll_bar().visible,
-		"Stacked, the race's text shows every line: %s of %s" % [description.size.y, description.get_content_height()])
 	var body_size := description.get_theme_font_size("normal_font_size")
 	root.get_node("DisplayLayout").set_text_size(200)
 	await settle()
@@ -816,9 +801,8 @@ func run_checks() -> void:
 	require(steps.find("2. Class") >= 0 and steps.find("3. Alignment") >= 0 and steps.find("4. Attributes") >= 0 and steps.find("Training") < 0, "The original's pages in its order: " + steps)
 	var choices: ItemList = current_scene.get_node("Choices")
 	require(choices.item_count == 6 and item("Half-Elf") >= 0, "The original's six races")
-	check_stacked_panel()
-	check_stacked_text_sizes()
-	await check_distance_field_text()
+	check_race_panel()
+	await check_font_scaling()
 	check_sidebar_buttons("Next")
 	var name: LineEdit = current_scene.get_node("Name")
 	await type_name(name)

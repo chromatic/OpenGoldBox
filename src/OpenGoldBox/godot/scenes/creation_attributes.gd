@@ -563,15 +563,9 @@ func _detail(headers: Array, values: Array, note := "") -> void:
         _label(_line(_strip(lines, DETAIL_HEIGHT)), note, NOTE, LEFT, 1)
 
 
-# The tables stack only when the player's text size makes them too wide to
-# sit side by side: at the window's own scale the body text would pass 30 px.
-# Smaller windows keep reference text sizes on screen, which alone must not
-# stack the tables, so this measures from the unscaled reference size.
+# Larger text can need both tables to use the full column width.
 func _enlarged_text() -> bool:
-    var ratios := Vector2(get_tree().root.size) / DisplayLayout.REFERENCE
-    var scale_factor := maxf(1120.0 / DisplayLayout.REFERENCE.x, minf(ratios.x, ratios.y))
-    var base := maxf(18.0, DisplayLayout.MIN_TEXT / scale_factor)
-    return base * DisplayLayout.percent / 100.0 > 30.0
+    return get_theme_font_size("font_size", LEVEL) > 30
 
 
 func _reflow() -> void:

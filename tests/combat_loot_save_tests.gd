@@ -175,7 +175,7 @@ func check_loot_layout(loot: Tree) -> void:
     loot.call("select_row", 0)
     await settle()
     var first := loot.get_item_area_rect(loot.get_root().get_first_child(), 0)
-    await check_loot_pairs(loot, 3)
+    await check_loot_pairs(loot, 4)
     require(first.end.y <= loot.size.y,
         "At 200%% text the grid makes enough room to show a full item row: %s within %s" % [first, loot.size])
     for name in ["%LootItems", "%LootEligibleOnly", "%TakeAll", "%LeaveShop", "%Continue", "%LootLog"]:
@@ -206,12 +206,14 @@ func require_checkbox_indicator(checkbox: CheckBox) -> void:
     var size := checkbox.get_theme_icon(icon_name).get_size()
     var inset := checkbox.get_theme_stylebox(state).get_margin(SIDE_LEFT)
     var origin := checkbox.get_global_transform_with_canvas() * Vector2(inset, (checkbox.size.y - size.y) * 0.5)
-    var rect := root.get_final_transform() * Rect2(origin, size)
-    var control_rect := root.get_final_transform() * checkbox.get_global_rect()
-    require(control_rect.encloses(rect) and checkbox.size.x >= checkbox.get_combined_minimum_size().x
+    var logical := Rect2(origin, size)
+    require(checkbox.get_global_rect().encloses(logical) and checkbox.size.x >= checkbox.get_combined_minimum_size().x
         and checkbox.size.y >= checkbox.get_combined_minimum_size().y,
         "The loot footer allocates the checkbox indicator and label at %s" % root.size)
-    var icon := root.get_texture().get_image().get_region(Rect2i(rect.position.round(), rect.size.round()))
+    # The capture contains canvas pixels, excluding any letterbox in the window.
+    var image := root.get_texture().get_image()
+    var scale := Vector2(image.get_size()) / root.get_visible_rect().size
+    var icon := image.get_region(Rect2i((logical.position * scale).round(), (logical.size * scale).round()))
     var ink := checkbox.get_theme_color(
         &"font_disabled_color" if checkbox.disabled else &"font_color", &"Button")
     var edges := [0, 0, 0, 0]

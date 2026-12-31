@@ -70,8 +70,7 @@ func load_party() -> void:
 
 
 func check_cards(context: String) -> void:
-    # The smallest window's card is too narrow for both words.
-    require(status(1) == "Downed, Blinded" or (root.size.x == 1120 and status(1) == "Downed, …"),
+    require(status(1) == "Downed, Blinded" or status(1) == "Downed, …",
         context + ": downed comes first: " + status(1))
     require(status(2) == "Dead", context + ": the dead member: " + status(2))
     require(status(3).is_empty(), context + ": nothing at work leaves the line blank: " + status(3))
@@ -123,15 +122,15 @@ func cell(words: String) -> Label:
 
 # Mira's six effects under the summary, in groups that fit the page, three at
 # most (#1259).
-func check_effects(context: String, most_groups: int) -> void:
+func check_effects(context: String) -> void:
     await open_sheet(0)
     require(told_effects() == PackedStringArray(["Bless 6 minutes left", "Invisible", "Protection from Evil 30 minutes left",
-            "Mirror Image 1 round left", "Resist Fire 2 hours left", "Blinded"]) or most_groups < 3,
+            "Mirror Image 1 round left", "Resist Fire 2 hours left", "Blinded"]),
         "%s: the effects and their time left: %s" % [context, told_effects()])
     require(told_effects().size() == MIRA.size(), context + ": every effect shows once")
     var section := effects_section()
     var tables := section.find_children("*", "GridContainer", true, false)
-    require(tables.size() >= 1 and tables.size() <= most_groups, "%s: groups side by side: %d" % [context, tables.size()])
+    require(tables.size() >= 1 and tables.size() <= 3, "%s: groups side by side: %d" % [context, tables.size()])
     require(section.get_global_rect().position.y >= sheet().find_child("Identity", true, false).get_global_rect().end.y,
         context + ": the effects are under the summary")
     for label: Label in section.find_children("*", "Label", true, false):
@@ -188,11 +187,10 @@ func check_roster(context: String) -> void:
 func check_party_screen() -> void:
     await press("Party")
     require(roster().is_visible_in_tree(), "The party screen opens")
-    for dimensions: Vector2i in [Vector2i(1920, 1080), Vector2i(1600, 1000), Vector2i(1120, 800)]:
-        await resize(dimensions.x, dimensions.y)
-        await check_roster(str(dimensions.x))
-    await resize(1120, 800, 200)
-    await check_roster("1120_200")
+    await resize(1920, 1080)
+    await check_roster("100")
+    await resize(1920, 1080, 200)
+    await check_roster("200")
     await resize(1920, 1080)
     var at := roster().get_item_rect(2).get_center()
     for pressed in [true, false]:
@@ -213,17 +211,15 @@ func check_party_screen() -> void:
 
 func run_checks() -> void:
     await load_party()
-    for dimensions: Vector2i in [Vector2i(1920, 1080), Vector2i(1600, 1000), Vector2i(1120, 800)]:
-        await resize(dimensions.x, dimensions.y)
-        check_cards(str(dimensions))
-        await shoot("cards_%d" % dimensions.x)
     await resize(1920, 1080)
-    await check_effects("1920", 3)
+    check_cards("100")
+    await shoot("cards_100")
+    await check_effects("100")
     await check_readiness()
-    await resize(1120, 800)
-    await check_effects("1120", 3)
-    await resize(1120, 800, 200)
-    await check_effects("1120_200", 2)
+    await resize(1920, 1080, 200)
+    check_cards("200")
+    await shoot("cards_200")
+    await check_effects("200")
     await resize(1920, 1080)
     await check_party_screen()
     restore_files()

@@ -54,7 +54,7 @@ func dice_value(index: int) -> String:
 # locations. The localized forward action can wrap or use a second row.
 func check_frame(alignment: Dictionary) -> void:
 	var form := node("LargeTextForm")
-	require(not form.handles_layout(), "The dice page stacks its rows at 1920 x 1080")
+	require(not form.handles_layout(), "The dice page uses its regular rows at standard text")
 	for path in ["StepList", "PageTitle", "Instructions", "Back", "Next"]:
 		require((node(path) as Control).is_visible_in_tree(), "The dice page hides " + path)
 	for path in ["StepList", "PageTitle", "Instructions"]:
@@ -73,10 +73,11 @@ func check_frame(alignment: Dictionary) -> void:
 		require(not rect("Ability%d" % i).intersects(rect("DiceHint")), "The dice hint covers a row")
 		if i < 5:
 			require(not rect("BonusScore%d" % i).intersects(rect("Ability%d" % (i + 1))), "A bonus covers the next row")
-	# Like every other step, it stacks in a narrow window and with large text.
-	root.size = Vector2i(1600, 1000)
+	# Window changes keep the logical layout. Large text reflows the controls.
+	root.size = Vector2i(1120, 800)
 	await settle()
-	require(form.handles_layout(), "The dice page does not stack at 1600 wide")
+	require(not form.handles_layout() and rect("PageBounds") == page,
+		"The dice page keeps its reference frame in a laptop window")
 	root.size = Vector2i(1920, 1080)
 	root.get_node("DisplayLayout").set_text_size(200)
 	await settle()
@@ -199,11 +200,10 @@ func require_readable_choices(container: String, context: String) -> void:
 	require(shown > 0, "No choices to check: " + context)
 
 func require_readable_choices_at_every_size(container: String, context: String) -> void:
-	for setting in [[Vector2i(1920, 1080), 100], [Vector2i(1600, 1000), 100], [Vector2i(1120, 800), 100], [Vector2i(1120, 800), 200]]:
-		root.size = setting[0]
-		root.get_node("DisplayLayout").set_text_size(setting[1])
+	for percent in [100, 200]:
+		root.get_node("DisplayLayout").set_text_size(percent)
 		await settle()
-		require_readable_choices(container, "%s %dx%d %d%%" % [context, setting[0].x, setting[0].y, setting[1]])
+		require_readable_choices(container, "%s at %d%% text" % [context, percent])
 	root.get_node("DisplayLayout").set_text_size(100)
 	root.size = Vector2i(1920, 1080)
 	await settle()

@@ -62,19 +62,20 @@ var host_scrolls := false: set = set_host_scrolls
 
 var _data := {}
 var _action_pose := false
-# Spacing in reference pixels grows with the canvas, as the text does, so
-# it keeps its size on screen in a small window.
+# Spacing is measured in logical pixels on the reference canvas.
 var _unit := 1.0
 var _font_size := 18
 var _available := 0.0
 var _queued := false
 var _built_for := Vector3.ZERO
+var _reading_before_text_resize := {}
 
 
 func _ready() -> void:
     resized.connect(_queue_rebuild)
-    get_tree().root.size_changed.connect(_queue_rebuild, CONNECT_DEFERRED)
-    get_node("/root/DisplayLayout").text_size_changed.connect(func(_percent): _queue_rebuild())
+    var display := get_node("/root/DisplayLayout")
+    display.text_size_changing.connect(_remember_reading_position)
+    display.text_size_changed.connect(func(_percent): _queue_rebuild())
     %Scroll.get_v_scroll_bar().visibility_changed.connect(_reserve_bar)
     %Strip.draw.connect(func(): %Strip.draw_rect(Rect2(Vector2.ZERO, %Strip.size), _palette("panel")))
     _reserve_bar()
@@ -143,20 +144,39 @@ func _queue_rebuild() -> void:
     _rebuild_in_place.call_deferred()
 
 
+func _remember_reading_position() -> void:
+    if is_visible_in_tree() and not host_scrolls:
+        _reading_before_text_resize = _reading_position()
+
+
+func _reading_position() -> Dictionary:
+    var reading := _section_in_view()
+    if not reading.is_empty():
+        var bar: VScrollBar = %Scroll.get_v_scroll_bar()
+        reading.at_bottom = bar.visible and bar.value >= bar.max_value - bar.page - 1
+    return reading
+
+
 # A new width or text size lays the sheet out again and keeps the section
 # the player was reading in view.
 func _rebuild_in_place() -> void:
     _queued = false
+    var remembered := _reading_before_text_resize
+    _reading_before_text_resize = {}
     if not is_visible_in_tree():
         return
     var layout := Vector3(size.x, get_theme_font_size("font_size", BODY), 1.0 if host_scrolls else 0.0)
     if layout == _built_for:
         return
-    var reading := _section_in_view()
+    var reading := remembered if not remembered.is_empty() else _reading_position()
     _rebuild()
     if reading.is_empty() or host_scrolls:
         return
     await get_tree().process_frame
+    if reading.at_bottom:
+        var bar: VScrollBar = %Scroll.get_v_scroll_bar()
+        %Scroll.scroll_vertical = ceili(bar.max_value - bar.page)
+        return
     # A section is in a pair's row while the sheet is wide and on its own
     # when stacked.
     var section: Control = null

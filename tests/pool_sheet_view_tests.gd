@@ -187,21 +187,21 @@ func run_checks() -> void:
 	scroll.scroll_vertical = 0
 	await settle()
 
-	# The other sizes; at 200% in the small window the list goes above the sheet.
-	await resize(1600, 1000)
-	check_frame("1600 x 1000")
+	# The laptop window keeps the reference layout. Large text can stack it.
 	await resize(1120, 800)
-	check_frame("1120 x 800")
+	check_frame("Laptop window")
 	require((pool().get_node("Sheet") as Control).position.x >= (pool().get_node("List") as Control).get_rect().end.x,
-		"At 1120 x 800 the sheet is still beside the list")
-	await resize(1120, 800, 200)
-	check_frame("1120 x 800 at 200%")
+		"The scaled sheet is still beside the list")
+	await resize(1920, 1080, 200)
+	check_frame("200% text")
 	require((pool().get_node("Sheet") as Control).position.y >= (pool().get_node("List") as Control).get_rect().end.y,
-		"At 1120 x 800 and 200% the list is above the sheet")
+		"At 200% text the list is above the sheet")
 	var large: String = page().sheet_text()
-	require(large.begins_with(character_name + "\n") and large.count("Roll to hit") == 2, "At 200% the attack chart splits and nothing is lost:\n" + large)
+	require(large.begins_with(character_name + "\n")
+		and large.contains("Target AC 10 9 8 7 6 5 4 3 2 1 0 -1 -2 -3 -4 -5 -6 -7 -8 -9 -10"),
+		"The attack chart fits at 200% text:\n" + large)
 	await resize(1920, 1080)
-	require(page().sheet_text() == sheet, "Back at 1920 x 1080 the sheet reads as it did")
+	require(page().sheet_text() == sheet, "At standard text the sheet reads as it did")
 
 	# Add to party and Close work as before; Close and Escape return the
 	# keyboard to Character Pool.

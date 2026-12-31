@@ -22,6 +22,15 @@ func mouse_button(position: Vector2, button: MouseButton, pressed: bool, shift :
     event.shift_pressed = shift
     root.push_input(event, true)
 
+# Window input uses physical coordinates. Godot maps them back to the fixed viewport.
+func window_button(logical: Vector2, button: MouseButton, pressed: bool) -> void:
+    var event := InputEventMouseButton.new()
+    event.position = root.get_final_transform() * logical
+    event.global_position = event.position
+    event.button_index = button
+    event.pressed = pressed
+    root.push_input(event, false)
+
 func movement_key(code: Key, shift := false) -> void:
     var event := InputEventKey.new()
     event.keycode = code
@@ -60,23 +69,46 @@ func run_checks() -> void:
         "The combat dialogue has space to read several rolls and actions")
     require(combat.get_node("%Log").global_position.y > scroll.position.y + scroll.size.y,
         "Combat log occupies the space below the battlefield")
-    var previous_columns := 0.0
-    for dimensions in [Vector2i(1120, 800), Vector2i(1920, 1080), Vector2i(2560, 1440),
-            Vector2i(3440, 1440), Vector2i(3840, 2160)]:
+    var reference := scroll.get_rect()
+    var reference_tile: float = combat.cell_pixels()
+    for dimensions in [Vector2i(1920, 1080), Vector2i(1120, 800), Vector2i(2160, 900)]:
         root.size = dimensions
         await settle()
-        require(is_equal_approx(scroll.size.x / combat.size.x, 1490.0 / 1920) and
-            scroll.size.y <= combat.size.y * 765.0 / 1080 + 1 and
-            scroll.size.y >= combat.cell_pixels() * 2,
-            "Battlefield keeps its reference width and useful height at %s" % dimensions)
-        var visible_columns: float = scroll.size.x / combat.cell_pixels()
-        require(visible_columns > previous_columns, "Wider window shows additional terrain")
-        previous_columns = visible_columns
-        var commands: Control = combat.get_node("CommandScroll")
-        require(scroll.get_rect().end.y <= commands.position.y and
-            commands.get_rect().end.y <= combat.get_node("LogStack").position.y,
-            "Map, command controls, and scrolling log have separate regions")
-    root.size = Vector2i(1120, 800)
+        require(combat.get_viewport_rect().size == Vector2(1920, 1080) and
+            scroll.get_rect().is_equal_approx(reference) and is_equal_approx(combat.cell_pixels(), reference_tile),
+            "Window %s keeps the reference battlefield and zoom" % dimensions)
+        var transform := root.get_final_transform()
+        var scale := minf(float(dimensions.x) / 1920, float(dimensions.y) / 1080)
+        require(transform.get_scale().distance_to(Vector2(scale, scale)) < 0.01,
+            "Window %s scales the canvas proportionally" % dimensions)
+        var display_bounds := transform * Rect2(0, 0, 1920, 1080)
+        require(display_bounds.get_center().distance_to(Vector2(dimensions) / 2.0) <= 1.5,
+            "Window %s centers the canvas in its letterbox" % dimensions)
+        for name in ["ZoomIn100", "ZoomOut100"]:
+            var control: Button = combat.get_node("%" + name)
+            for down in [true, false]:
+                window_button(control.get_global_rect().get_center(), MOUSE_BUTTON_LEFT, down)
+            await settle()
+            var expected := "200%" if name == "ZoomIn100" else "100%"
+            require(combat.get_node("%ZoomLevel").text == expected,
+                "A physical click at %s hits %s" % [dimensions, name])
+            if name == "ZoomIn100":
+                scroll.scroll_horizontal = 120
+                scroll.scroll_vertical = 120
+                await settle()
+                var center := scroll.get_global_rect().get_center()
+                var offset := Vector2(40, 30)
+                window_button(center, MOUSE_BUTTON_MIDDLE, true)
+                var drag := InputEventMouseMotion.new()
+                drag.position = transform * (center + offset)
+                drag.global_position = drag.position
+                drag.relative = transform.basis_xform(offset)
+                drag.button_mask = MOUSE_BUTTON_MASK_MIDDLE
+                root.push_input(drag, false)
+                window_button(center + offset, MOUSE_BUTTON_MIDDLE, false)
+                require(scroll.scroll_horizontal == 80 and scroll.scroll_vertical == 90,
+                    "A physical drag at %s pans both logical axes" % dimensions)
+    root.size = Vector2i(1920, 1080)
     await settle()
     var map_rect := scroll.get_rect()
     var tile_before: float = combat.cell_pixels()
@@ -95,7 +127,7 @@ func run_checks() -> void:
     require(not combat.has_node("Title") and not combat.has_node("Subtitle"),
         "Combat header and instruction text are removed from the shared scene")
     require(combat.get_node("%ZoomLevel").text == "100%", "Zoom readout shows the initial level")
-    var base_tile := (1490.0 / 12.0) * maxf(1, DisplayServer.screen_get_scale(root.current_screen)) / root.get_stretch_transform().get_scale().x
+    var base_tile := 1490.0 / 12.0
     require(canvas.custom_minimum_size.is_equal_approx(Vector2(12, 9) * base_tile),
         "Battlefield uses configured 100% zoom")
     require(scroll.clip_contents, "Magnified battlefield must be clipped")
@@ -210,7 +242,7 @@ func run_checks() -> void:
     await settle()
     root.size = Vector2i(1120, 800)
     await settle()
-    base_tile = (1490.0 / 12.0) * maxf(1, DisplayServer.screen_get_scale(root.current_screen)) / root.get_stretch_transform().get_scale().x
+    base_tile = 1490.0 / 12.0
     require(canvas.custom_minimum_size.is_equal_approx(Vector2(12, 9) * base_tile),
         "Resize preserves configured magnification")
     combat.get_node("%ZoomIn10").pressed.emit()
@@ -249,9 +281,9 @@ func run_checks() -> void:
     scroll.scroll_vertical = int(target.y - scroll.size.y / 2)
     await settle()
     var target_point := canvas.get_global_transform_with_canvas() * target
-    mouse_button(target_point, MOUSE_BUTTON_LEFT, true)
-    mouse_button(target_point, MOUSE_BUTTON_LEFT, false)
-    require(combat.attack_pose_active(attacker), "Ranged input actually performs the attack")
+    window_button(target_point, MOUSE_BUTTON_LEFT, true)
+    window_button(target_point, MOUSE_BUTTON_LEFT, false)
+    require(combat.attack_pose_active(attacker), "A physical click in the scaled window attacks the intended square")
     require(combat.get_node("Ranged").disabled, "Attack spends the action in the real scene")
     require(not combat.get_node("%End").disabled,
         "Player retains an explicit End Turn command after attacking")
@@ -296,7 +328,7 @@ func run_checks() -> void:
     await settle()
     var alternate_scroll: ScrollContainer = current_scene.get_node("BattlefieldScroll")
     var alternate_canvas: Control = alternate_scroll.get_node("Canvas")
-    base_tile = (1490.0 / 12.0) * maxf(1, DisplayServer.screen_get_scale(root.current_screen)) / root.get_stretch_transform().get_scale().x
+    base_tile = 1490.0 / 12.0
     require(alternate_canvas.custom_minimum_size.is_equal_approx(Vector2(12, 9) * base_tile * 3),
         "Combat uses 300% for an older settings file without a zoom")
     movement_key(KEY_D)

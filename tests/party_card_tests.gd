@@ -289,13 +289,12 @@ func check_input(sidebar: ScrollContainer) -> bool:
 func check_status_size(card: Button) -> bool:
     var status: Label = card.get_node("Status")
     var font := status.get_theme_font("font")
-    var scale := root.size.x / 1920.0
     var actual := status.get_theme_font_size("font_size")
-    var larger := roundi(16 * 2 / scale)
+    var larger := 16 * 2
     var fits := func(size: int) -> bool:
         return ["Downed", "Unconscious"].all(func(label: String) -> bool:
             return font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= status.size.x)
-    return require(actual == roundi(15 * 2 / scale) and fits.call(actual) and not fits.call(larger),
+    return require(actual == 15 * 2 and fits.call(actual) and not fits.call(larger),
         "15 is the largest whole reference size that fits both status labels")
 
 func run_checks() -> void:

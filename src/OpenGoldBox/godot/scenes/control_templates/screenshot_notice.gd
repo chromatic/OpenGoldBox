@@ -5,7 +5,7 @@ extends PanelContainer
 func _process(_delta: float) -> void:
     if not visible:
         return
-    var viewport_size := get_tree().root.size
+    var viewport_size := Vector2i(get_viewport_rect().size)
     var margin := get_theme_constant("screenshot_notice_margin", "OpenGoldMetrics")
     var max_width := get_theme_constant("screenshot_notice_max_width", "OpenGoldMetrics")
     var minimum := Vector2(maxi(1, mini(max_width, viewport_size.x - 2 * margin)), 0)

@@ -52,7 +52,8 @@ func check_frame(combat: Control, zoom: int, frame_both: bool) -> void:
     require(actual.distance_to(expected) <= 1.5,
             "Fresh campaign combat opens at %s, expected %s" % [actual, expected])
     require(Rect2(actual, page).grow(1.5).encloses(formation),
-            "Every tile of the chosen formation is visible at the configured zoom")
+            "Every tile of the chosen formation is visible at zoom %d: %s within %s" %
+                [zoom, formation, Rect2(actual, page)])
     if not frame_both:
         require(not Rect2(Vector2.ZERO, page).encloses(party),
                 "The party would be clipped at the default scroll position")
@@ -66,7 +67,7 @@ func run_checks() -> void:
     originals[path] = FileAccess.get_file_as_bytes(path) if FileAccess.file_exists(path) else null
     DirAccess.make_dir_recursive_absolute(path.get_base_dir())
     require(DirAccess.copy_absolute(fixture, path) == OK, "Install the isolated campaign save")
-    for zoom in [60, 450]:
+    for zoom in [60, 710]:
         var combat := await start_at_zoom(zoom)
         check_frame(combat, zoom, zoom == 60)
     restore_files()

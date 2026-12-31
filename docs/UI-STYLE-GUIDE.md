@@ -415,7 +415,14 @@ These do not follow the rule above. Leave them until the owner decides otherwise
 
 **Never shrink text or rows to make content fit.** Small text is hard to read for players with poor eyesight. When content is taller than its area, let the area scroll.
 
-**Text grows with the window.** The game lays out every screen at 1920 × 1080 and scales the whole canvas, text included, to the window ([`project.godot`](../src/OpenGoldBox/godot/project.godot): stretch mode `canvas_items`, aspect `expand`). Measured on the Attributes title: 19 px tall at 1920 × 1080, 25 px at 2560 × 1440 and 38 px at 3840 × 2160. In a smaller window, [`display_layout.gd`](../src/OpenGoldBox/godot/scenes/display_layout.gd) keeps every size at its reference pixels on screen, so the sizes keep the ratios in the table above and a title stays bigger than its instruction: at 1600 × 1000 and 1120 × 800 the title is still 25 px and the instruction 16 px. No text is drawn under 16 px in any window, so a size under 16 at the reference, such as the 14 px aside, shows at 16. In a window smaller than 1920 × 1080 it also draws text with a multichannel signed distance field copy of the default font, because the default rendering opens gaps inside words when the canvas is scaled down; bold text, and every text at 1920 × 1080 and larger, keeps the default rendering. The player's text size setting multiplies every size. So set sizes once, at the reference, and never per resolution.
+**Use the reference canvas.** Every game screen and its dialogs share a
+1920 × 1080 logical canvas. Godot scales it uniformly to fit the window and
+centers it with unused space on the sides or above and below as needed.
+Set type sizes in logical pixels once. A smaller window scales the text with
+the rest of the screen. The player's **Text size** setting enlarges text
+independently and can make content wrap or scroll. Use the same distance-field
+font at every scale so letter spacing and line breaks stay consistent.
+[Project display baseline](PROJECT-REFERENCE.md#docs-tech-display-baseline).
 
 ## 9. Color scheme and consistency
 
@@ -476,7 +483,7 @@ For example, in a desktop editor, try switching records with unsaved changes. Tr
 
 Use the [project review procedure](#14-opengoldbox-review). Compare the same save or fixture, ruleset, selection and content before and after. Record the player task, observed problem, proposed change and what would count as a regression.
 
-- **Fit.** Inspect 1920 × 1080, 1600 × 1000 and 1120 × 800. Check 100% and 200% text and the intermediate 25-point steps where wrapping changes. Test English, Spanish and French. Distinguish supplied game text from interface strings when checking translation.
+- **Fit.** Inspect the 1920 × 1080 logical canvas. Check scaled pointer and keyboard input at 1120 × 800 and on a wide window. Check 100% and 200% text and the intermediate 25-point steps where wrapping changes. Test English, Spanish and French. Distinguish supplied game text from interface strings when checking translation.
 - **Extremes.** Start with the densest legal state and widest values. Check long names, empty and full lists, and sparse states separately. Reflow groups first, then scroll the region that grows. Protect the active choice and exit.
 - **Transitions.** Repeat a command, switch selection, hit a limit, cancel and return. Check pointer and keyboard paths separately. Watch for moving targets, hidden focus and stale details.
 - **Comprehension.** Ask a reviewer to identify the actor, target, cost and expected result from the screen alone. Record any plausible wrong reading. If the explanation supplies a fact missing from the screen, revise the screen.
@@ -486,7 +493,7 @@ A static illustration can establish proximity and hierarchy. Verify input, scrol
 
 1. **Identify the ruleset and the task.** Check the relevant campaign, [Original rules](CAMPAIGN-GUIDE.md#docs-original-rules), [training services](RECOVERY-GUIDE.md#docs-training-hall) and actual handlers. A New Phlan SRD skill lesson, Original class advancement and Buck Rogers career advancement are different decisions. Keep leader, selected character, acting character and transaction recipient distinct.
 2. **Compare equivalent states.** Record revision, save or fixture, rules, party, art, event, selection, client size, language, text scaling and input path. Match these across versions. A test scene may use a different surrounding layout. A generated concept can convey appearance but cannot prove text fit or input behavior.
-3. **Stress the layout.** Follow the [display baseline](PROJECT-REFERENCE.md#docs-tech-display-baseline) and [localization guidance](PROJECT-REFERENCE.md#docs-localization). Inspect 1920 × 1080, 1600 × 1000 and 1120 × 800, including 200% text at the smallest size. Check English, Spanish and French, intermediate wrap points, empty and full lists, long names and the largest relevant party. For a developer tool use its own supported sizes and data.
+3. **Stress the layout.** Follow the [display baseline](PROJECT-REFERENCE.md#docs-tech-display-baseline) and [localization guidance](PROJECT-REFERENCE.md#docs-localization). Inspect the reference canvas at 100% and 200% text, then check scaled input at laptop and wide window sizes. Check English, Spanish and French, intermediate wrap points, empty and full lists, long names and the largest relevant party. For a developer tool use its own supported sizes and data.
 4. **Check the interaction.** Trace entry focus, selection, commitment, cancellation and return with each supported device. Verify enabled, disabled, hovered, pressed, selected and keyboard focus states. Inspect actual renders. A test that emits a button signal can bypass an unreachable control. See [Godot checks](../.agents/skills/opengoldbox-ui/references/godot.md) and the [theme guide](PROJECT-REFERENCE.md#docs-ui_godot_themes).
 5. **Compare colors across screens.** Follow the [color consistency review](#9-color-scheme-and-consistency) and record any intentional differences.
 

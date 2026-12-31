@@ -4,18 +4,12 @@ extends Node
 # (character_sheet.tscn, issue 862), which fills the view: the sheet's panels
 # on the page's background inside the margins of the issue's mock-ups, and
 # the member actions and Close under it, in line with the panels' edges.
-# Every length is in pixels on screen, as the mock-ups give them, so it is
-# the same in each window; Close grows with the player's text size. The
+# Lengths are in logical pixels. Close grows with the player's text size. The
 # SRD's and Buck Rogers's text sheets keep the scene's margins and spacing:
 # their controls stand in a row under the text, wrapping into more rows
 # when large text makes them wider than the dialog.
 const TOP := 22.0
-# The room at each side: SIDE_NARROW up to a window NARROW wide, growing to
-# SIDE_WIDE at WIDE; a wider window centres a page PAGE_WIDTH wide.
-const NARROW := 1120.0
-const WIDE := 1600.0
-const SIDE_NARROW := 22.0
-const SIDE_WIDE := 36.0
+const SIDE := 36.0
 const PAGE_WIDTH := 1796.0
 # The page ends this much nearer the window's right edge than its left: the
 # scroll bar stands in the difference.
@@ -52,7 +46,6 @@ func _ready() -> void:
             control.minimum_size_changed.connect(_queue)
     window.size_changed.connect(_queue)
     get_node("/root/DisplayLayout").text_size_changed.connect(func(_percent): _queue())
-    get_tree().root.size_changed.connect(_queue, CONNECT_DEFERRED)
 
 
 # Called when a sheet is shown: `active` for the character sheet.
@@ -70,37 +63,32 @@ func arrange(active: bool) -> void:
         _arrange_text_footer(window)
         return
     var percent: float = get_node("/root/DisplayLayout").percent / 100.0
-    # A pixel on screen in the window's units: the canvas is drawn smaller in
-    # a window under the reference size, where text keeps its size on screen;
-    # in a larger one the page grows with the canvas.
-    var unit := maxf(1.0, 1.0 / get_tree().root.get_final_transform().get_scale().x)
-    var width := window.size.x / unit
-    var side := clampf(remap(width, NARROW, WIDE, SIDE_NARROW, SIDE_WIDE), SIDE_NARROW, SIDE_WIDE)
-    var page := minf(width - 2 * side + BAR_INSET, PAGE_WIDTH)
+    var width := float(window.size.x)
+    var page := minf(width - 2 * SIDE + BAR_INSET, PAGE_WIDTH)
     var left := (width - page + BAR_INSET) / 2
     var right := left + page
     var sheet: Control = window.get_node("Sheet")
     var close: Button = window.get_node("Close")
-    var close_size := (CLOSE_SIZE + CLOSE_GROWTH * (percent - 1.0)) * unit
+    var close_size := (CLOSE_SIZE + CLOSE_GROWTH * (percent - 1.0))
     close_size = close_size.max(close.get_combined_minimum_size())
-    var bottom := window.size.y - CLOSE_GAP * unit
-    close.position = Vector2((right - CLOSE_INSET) * unit - close_size.x, bottom - close_size.y)
+    var bottom := window.size.y - CLOSE_GAP
+    close.position = Vector2(right - CLOSE_INSET - close_size.x, bottom - close_size.y)
     close.size = close_size
     var leader: Button = window.get_node("MakeLeader")
     if leader.visible:
-        var leader_width := maxf(_footer_size(leader).x, CLOSE_SIZE.x * unit)
-        leader.position = Vector2(left * unit, close.position.y)
+        var leader_width := maxf(_footer_size(leader).x, CLOSE_SIZE.x)
+        leader.position = Vector2(left, close.position.y)
         leader.size = Vector2(leader_width, close_size.y)
     var edge := close.position.x
     for key in ["Inventory", "Spells"]:
         var action: Button = window.get_node(key)
         if action.visible:
-            var action_width := maxf(_footer_size(action).x, CLOSE_SIZE.x * unit)
-            edge -= CLOSE_GAP * unit + action_width
+            var action_width := maxf(_footer_size(action).x, CLOSE_SIZE.x)
+            edge -= CLOSE_GAP + action_width
             action.position = Vector2(edge, close.position.y)
             action.size = Vector2(action_width, close_size.y)
-    sheet.position = Vector2(left * unit, TOP * unit)
-    sheet.size = Vector2(page * unit, close.position.y - CLOSE_GAP * unit - TOP * unit)
+    sheet.position = Vector2(left, TOP)
+    sheet.size = Vector2(page, close.position.y - CLOSE_GAP - TOP)
 
 
 # Places the text sheet's controls at their authored sizes, or wider when

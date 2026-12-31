@@ -84,13 +84,12 @@ func _ready() -> void:
     get_viewport().gui_focus_changed.connect(_follow_focus)
     var display := get_node("/root/DisplayLayout")
     display.text_size_changed.connect(func(_value: int) -> void: _queue())
-    get_tree().root.size_changed.connect(_queue)
     _queue()
 
 
 func handles_layout() -> bool:
-    return _scroll != null and (always_reflow or (reflow_when_visible and reflow_when_visible.visible)
-        or get_node("/root/DisplayLayout").percent > 100 or get_tree().root.size.x <= 1600)
+    return is_inside_tree() and _scroll != null and (always_reflow or (reflow_when_visible and reflow_when_visible.visible)
+        or get_node("/root/DisplayLayout").percent > 100)
 
 
 # Scrolls the stacked page back to its first row.

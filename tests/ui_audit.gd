@@ -2,22 +2,21 @@ extends SceneTree
 
 const EXPLORATION_INPUT = preload("exploration_test_input.gd")
 
-# Audits the game's screens for broken layout (tests/ui_audit_checks.gd) at
-# three window sizes in English, Spanish and French, plus Spanish at 200% text in
-# the smallest window (and the Slums town, story and fight in French there).
+# Audits the reference canvas in English, Spanish and French, plus Spanish
+# at 200% text (and the Slums town, story and fight in French at 200%).
 # It fails on any finding. Screens covered include the startup screen and the
 # combat screen in the play-test fights; with the original files
 # (OPENGOLD_GAME_DIR), character creation and the party; with
 # Slums saves (--slums-fixtures or OPENGOLD_SLUMS_FIXTURES, written by
 # opengold_expedition_tests), the town, a story choice and a campaign fight.
 # --part=es audits one part alone, as each of the suite's checks does: a
-# locale at the three sizes ("en", "es", "fr") or "large-text", the 200% pass.
+# locale ("en", "es", "fr") or "large-text", the 200% pass.
 # --audit-out=DIR also writes each screen's control tree as JSON there;
 # --capture=DIR, run in a window (not --headless), saves a screenshot of each
 # screen for tools/ui_snapshots.py to compare.
 #   godot --headless --path src/OpenGoldBox/godot --script $PWD/tests/ui_audit.gd -- \
 #       --playtest-fixtures=build/playtest-fixtures [--slums-fixtures=DIR] [--part=es] [--audit-out=DIR]
-const SIZES := [Vector2i(1120, 800), Vector2i(1600, 1000), Vector2i(1920, 1080)]
+const REFERENCE := Vector2i(1920, 1080)
 const LOCALES := ["en", "es", "fr"]
 const LARGE_TEXT := "large-text"
 
@@ -436,10 +435,11 @@ func keyboard_game_picker() -> void:
     var back: Button = picker.get_node("Buttons/Back")
     var bar: VScrollBar = picker.get_node("LargeTextForm/FormScrollBar")
     var visible_area := Rect2(Vector2.ZERO, Vector2(picker.size))
-    if root.size != Vector2i(1120, 800) or root.get_node("DisplayLayout").percent != 200 or TranslationServer.get_locale() != "es":
-        findings.append("Game picker did not retain the Spanish 1120x800 200% configuration"); return
-    if not picker.visible or not bar.visible or visible_area.encloses(back.get_global_rect()):
-        findings.append("Large-text game picker must open with Back below the visible page"); return
+    if root.get_visible_rect().size != Vector2(REFERENCE) or root.get_node("DisplayLayout").percent != 200 or TranslationServer.get_locale() != "es":
+        findings.append("Game picker did not retain the Spanish 200% configuration"); return
+    if not picker.visible:
+        findings.append("Large-text game picker did not open"); return
+    var back_was_hidden := not visible_area.encloses(back.get_global_rect())
     var games: Control = picker.get_node("Buttons/Games")
     if back.position.y - games.get_rect().end.y < 24 or back.theme_type_variation != &"PickerBack":
         findings.append("Game picker Back needs its own spacing and style"); return
@@ -453,7 +453,7 @@ func keyboard_game_picker() -> void:
         if picker.gui_get_focus_owner() != button or not visible_area.encloses(button.get_global_rect()):
             findings.append("Tab did not show and focus game picker button " + str(button.name)); return
         if button != back: await send_key(picker, KEY_TAB)
-    if bar.value <= 0:
+    if back_was_hidden and bar.value <= 0:
         findings.append("Tab did not scroll to Back"); return
     await audit("keyboard-game-picker", picker)
     await send_key(picker, KEY_ENTER)
@@ -475,7 +475,7 @@ func large_spanish_text() -> void:
     var display := root.get_node("DisplayLayout")
     var previous_percent: int = display.percent
     locale = "es"
-    root.size = Vector2i(1120, 800)
+    root.size = REFERENCE
     if config.save(settings) != OK or not display.set_text_size(200):
         findings.append("Could not configure Spanish at 200% text")
     else:
@@ -494,7 +494,6 @@ func large_spanish_text() -> void:
             config.set_value("game", "difficulty", "easy")
             if config.save(settings) == OK:
                 locale = "en"
-                root.size = Vector2i(1920, 1080)
                 await campaign(true)
             else:
                 findings.append("Could not configure the six-second approach to the condition check")
@@ -511,12 +510,11 @@ func run() -> void:
     if not capture.is_empty(): DirAccess.make_dir_recursive_absolute(capture)
     if not part.is_empty() and part != LARGE_TEXT and not LOCALES.has(part):
         findings.append("--part names no part of the audit: " + part)
+    root.size = REFERENCE
     for language in LOCALES:
         if not part.is_empty() and part != language: continue
         locale = language
-        for size in SIZES:
-            root.size = size
-            await screens()
+        await screens()
     if part.is_empty() or part == LARGE_TEXT: await large_spanish_text()
     if original == null:
         if FileAccess.file_exists(save_path): DirAccess.remove_absolute(save_path)

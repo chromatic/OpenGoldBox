@@ -37,12 +37,6 @@ func _ready() -> void:
     _view().resized.connect(fit_decision_area, CONNECT_DEFERRED)
     battlefield.resized.connect(_resize, CONNECT_DEFERRED)
     fit_decision_area.call_deferred()
-    get_window().size_changed.connect(_resize, CONNECT_DEFERRED)
-    get_window().dpi_changed.connect(_resize, CONNECT_DEFERRED)
-    _view().add_to_group("tactical_maps")
-    _view().visibility_changed.connect(get_node("/root/DisplayLayout").update_aspect)
-    tree_exited.connect(get_node("/root/DisplayLayout").update_aspect, CONNECT_DEFERRED)
-    get_node("/root/DisplayLayout").update_aspect()
 
 
 func _watch_choice(child: Node) -> void:
@@ -108,9 +102,7 @@ func apply_layout(board: Vector2i, zoom: float) -> void:
     var scroll := _scroll()
     var previous_tile := base_tile * _zoom
     var reference: Rect2 = scroll.get_meta("layout_reference")
-    var physical_scale := _view().get_viewport().get_stretch_transform().get_scale().x
-    var density := maxf(1, DisplayServer.screen_get_scale(get_window().current_screen))
-    base_tile = maxf(reference.size.x / board.x, reference.size.y / board.y) * density / physical_scale
+    base_tile = maxf(reference.size.x / board.x, reference.size.y / board.y)
     var tile := base_tile * zoom
     var canvas: Control = scroll.get_node("Canvas")
     canvas.custom_minimum_size = Vector2(board) * tile

@@ -640,6 +640,7 @@ OpenGoldMetrics/constants/portrait_thumbnail_gap = 6
 OpenGoldMetrics/constants/swatch_focus_border_width = 2
 OpenGoldMetrics/constants/swatch_corner_radius = 4
 OpenGoldMetrics/constants/swatch_padding = 8
+OpenGoldMetrics/constants/swatch_vertical_padding = 5
 OpenGoldMetrics/constants/swatch_red_luma = 299
 OpenGoldMetrics/constants/swatch_green_luma = 587
 OpenGoldMetrics/constants/swatch_blue_luma = 114

@@ -70,14 +70,12 @@ func _ready() -> void:
     %Cancel.pressed.connect(jobs.cancel)
     jobs.ended.connect(_job_ended)
     resized.connect(_layout)
-    get_window().size_changed.connect(_layout)
     theme_changed.connect(_layout, CONNECT_DEFERRED)
 
 
 func _layout() -> void:
     if is_visible_in_tree():
-        var compact := get_window().size.x <= 1200
-        %Body.vertical = compact or get_theme_default_font_size() >= 32
+        %Body.vertical = get_theme_default_font_size() >= 32
         %Pictures.custom_minimum_size.y = 250 if %Body.vertical else 340
 
 

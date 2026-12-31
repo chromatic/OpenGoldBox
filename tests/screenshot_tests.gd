@@ -74,7 +74,7 @@ func run_checks() -> void:
     current_scene = scene
     var background := ColorRect.new()
     background.color = Color(0.1, 0.2, 0.3)
-    background.size = root.size
+    background.size = root.get_visible_rect().size
     scene.add_child(background)
     var dialog := Window.new()
     dialog.name = "CaptureDialog"
@@ -102,17 +102,14 @@ func run_checks() -> void:
     require(notice.visible and notice.mouse_filter == Control.MOUSE_FILTER_IGNORE,
         "Capture confirmation is visible and does not intercept clicks")
     await settle()
-    require(notice.position.x >= 0 and notice.position.y >= 0 and
-        notice.position.x + notice.size.x <= root.size.x and notice.position.y + notice.size.y <= root.size.y,
-        "Confirmation stays inside the viewport: position=%s size=%s viewport=%s" % [notice.position, notice.size, root.size])
-    require(is_equal_approx(notice.position.x, 20.0) and is_equal_approx(notice.size.x, 600.0)
-        and is_equal_approx(notice.get_rect().end.y, 460.0),
-        "Notice keeps its established 640-pixel layout")
+    var frame := notice.get_rect()
+    var canvas := root.get_visible_rect()
+    require(canvas.encloses(frame) and is_equal_approx(frame.position.x, 20.0)
+        and is_equal_approx(frame.size.x, 800.0) and is_equal_approx(frame.end.y, 1060.0),
+        "The confirmation stays within the reference canvas: %s in %s" % [frame, canvas])
     root.size = Vector2i(1920, 1080)
     await settle()
-    require(is_equal_approx(notice.position.x, 20.0) and is_equal_approx(notice.size.x, 800.0)
-        and is_equal_approx(notice.get_rect().end.y, 1060.0),
-        "Notice keeps its established large-window width and bottom inset")
+    require(notice.get_rect().is_equal_approx(frame), "Changing the window keeps the logical notice layout")
     root.size = Vector2i(640, 480)
     await settle()
     if graphical:
