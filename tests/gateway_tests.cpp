@@ -754,7 +754,7 @@ void shops_appraise_gems_and_jewelry()
     check(carries(party, party.selected(), "Jewelry") &&
               opengold::coins(party.state().wealth, opengold::Coin::jewelry) == 0,
           "The buyer keeps the jewelry as an item");
-    choose("Back");
+    choose("Close");
     check(session.snapshot().phase == TourPhase::shopping && !session.shop_stock().empty(),
           "Back returns to the shop");
 }
@@ -796,7 +796,7 @@ void temples_appraise_gems()
           "The temple buys the gem");
     check(session.snapshot().dialogue.find("no gems or jewelry") != std::string::npos,
           "None are left: " + session.snapshot().dialogue);
-    choose("Back");
+    choose("Close");
     choose("Leave");
 }
 

@@ -1033,6 +1033,12 @@ void RolfTourView::loot_filter_selected(std::int64_t index)
 
 void RolfTourView::choice_window_input(const Ref<InputEvent> &event)
 {
+    if (dax() && dax()->appraisal_close_choice() && presentation::escape_pressed(event))
+    {
+        required_node<Window>(*this, "%ChoiceModal").set_input_as_handled();
+        leave_temple();
+        return;
+    }
     const Ref<InputEventKey> key = event;
     if (key.is_valid() && key->is_pressed() && !key->is_echo() && key->get_keycode() == Key::KEY_J)
     {
@@ -1363,7 +1369,12 @@ void RolfTourView::leave_temple()
 {
     if (auto *town = dax())
     {
-        if (const auto leave = town->temple_leave_choice())
+        auto leave = town->appraisal_close_choice();
+        if (!leave)
+        {
+            leave = town->temple_leave_choice();
+        }
+        if (leave)
         {
             town->choose(town->snapshot().continue_ticket, *leave);
             refresh();
@@ -4159,7 +4170,12 @@ void RolfTourView::refresh()
     const bool matching_loot = loot_available && dax_session().treasure_entry_count(loot_filter_);
     const bool in_shop = loaded && s.phase == TourPhase::shopping;
     const bool answer = loaded && s.phase == TourPhase::awaiting_input;
-    const auto temple_leave = dax() ? dax()->temple_leave_choice() : std::nullopt;
+    const auto appraisal_close = dax() ? dax()->appraisal_close_choice() : std::nullopt;
+    const auto service_exit = appraisal_close ? appraisal_close
+                              : dax()         ? dax()->temple_leave_choice()
+                                              : std::nullopt;
+    required_node<Button>(*this, "%LeaveTemple")
+        .set_text(i18n::text(appraisal_close ? N_("Close") : N_("Leave")));
     const bool multiple = waiting && s.choices.size() > 1;
     const bool reading = waiting || answer || fight_waits_on_picture_;
     const String district = place_name(application_settings(*this).chosen_game(), session_.get());
@@ -4281,10 +4297,10 @@ void RolfTourView::refresh()
     continue_button.set_disabled(fight_waits_on_picture_ || approach_in_progress() ||
                                  (!waiting && !in_shop && !treasure && !answer) ||
                                  (treasure && (!matching_loot || loot_search_)) ||
-                                 temple_leave == std::size_t{0});
+                                 service_exit == std::size_t{0});
     continue_button.set_text(i18n::text(treasure                   ? N_("Take")
                                         : in_shop                  ? N_("Buy")
-                                        : multiple || temple_leave ? N_("Choose")
+                                        : multiple || service_exit ? N_("Choose")
                                         : answer                   ? N_("Submit")
                                                                    : N_("Continue")));
     continue_button.set_meta("key_hint", s.phase == TourPhase::shopping ? "B" : "Enter");
@@ -4367,7 +4383,7 @@ void RolfTourView::refresh()
                         : s.number_input ? 6
                                          : 40);
     auto *choices = &required_node<ItemList>(*this, "%Choices");
-    choices->set_visible(in_shop || multiple || (temple_leave && *temple_leave > 0));
+    choices->set_visible(in_shop || multiple || (service_exit && *service_exit > 0));
     fit_choice_columns();
     if (treasure &&
         (displayed_ticket_ != s.continue_ticket || displayed_loot_leader_ != campaign_->leader()))
@@ -4464,7 +4480,7 @@ void RolfTourView::refresh()
         {
             for (std::size_t row = 0; row < s.host_choices.size(); ++row)
             {
-                if (temple_leave != row)
+                if (service_exit != row)
                 {
                     choices->add_item(i18n::render(s.host_choices[row]));
                 }
@@ -4552,7 +4568,7 @@ void RolfTourView::refresh()
     dialogue_box.call("show_mode",
                       in_shop                                ? "shopping"
                       : treasure                             ? "treasure"
-                      : temple_leave                         ? "temple"
+                      : service_exit                         ? "temple"
                       : multiple && !fight_waits_on_picture_ ? "multiple"
                       : answer                               ? "answer"
                                                              : "normal",

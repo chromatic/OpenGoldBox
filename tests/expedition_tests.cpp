@@ -11659,6 +11659,18 @@ void installed_first_expedition(const std::filesystem::path &executable,
         auto shopper = create_party(directory);
         check(walk_to_door(shopper.town, shopper.party, 8, 10, "jeweler"),
               "The party reaches the jeweler's door");
+        const auto &slots = shopper.party->state().slots;
+        shopper.party->add_coins(Coin::gems, 2);
+        shopper.party->add_coins(Coin::jewelry, 1);
+        shopper.party->take_item(slots[0],
+                                 test::TourAccess::valuable(shopper.town, Coin::jewelry, 0));
+        shopper.party->take_item(slots[1],
+                                 test::TourAccess::valuable(shopper.town, Coin::jewelry, 150));
+        for (unsigned gem = 0; gem < 8; ++gem)
+        {
+            shopper.party->take_item(slots[gem % 2],
+                                     test::TourAccess::valuable(shopper.town, Coin::gems, 0));
+        }
         write_campaign_file(fixture, encode_campaign(*shopper.party, &shopper.town, assets));
         written_fixtures.insert("OPENGOLD_SHOP_FIXTURE");
     }

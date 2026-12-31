@@ -6,6 +6,7 @@
 #include "opengold/pool_radiance.h"
 #include "opengold/town_service_host.h"
 
+#include <algorithm>
 #include <stdexcept>
 #include <string>
 
@@ -106,8 +107,8 @@ constexpr std::size_t most_carried_items = 16;
 
 void AppraisalService::open(TownServiceHost &host)
 {
+    close();
     open_ = true;
-    appraised_.reset();
     show(host, {});
 }
 
@@ -117,6 +118,42 @@ void AppraisalService::show(TownServiceHost &host, std::vector<Message> notice)
     auto dialogue = std::move(notice);
     choices_.clear();
     std::vector<Message> labels;
+    if (batch_)
+    {
+        const bool steel =
+            party.coin_rates().price_coin == static_cast<std::size_t>(Coin::platinum);
+        unsigned total = 0;
+        for (const auto &result : *batch_)
+        {
+            const auto &holder = party.member(result.held.owner);
+            const auto &item = holder.item_sources.at(result.held.item);
+            dialogue.push_back(
+                {steel ? "{owner}: {item} — {value} steel" : "{owner}: {item} — {value} gp",
+                 {{"owner", holder.character.sheet().name},
+                  {"item", item.label()},
+                  {"value", std::to_string(result.price)}}});
+            total += result.price;
+        }
+        dialogue.push_back({steel ? "Total value: {value} steel." : "Total value: {value} gp.",
+                            {{"value", std::to_string(total)}}});
+        const auto gems = coins(party.state().wealth, Coin::gems);
+        const auto jewelry = coins(party.state().wealth, Coin::jewelry);
+        if (gems || jewelry)
+        {
+            dialogue.push_back(
+                {"Skipped for lack of pack space: {gems} gems and {jewelry} pieces of jewelry.",
+                 {{"gems", std::to_string(gems)}, {"jewelry", std::to_string(jewelry)}}});
+        }
+        if (const auto proceeds = jewelry_proceeds())
+        {
+            labels.push_back(
+                {steel ? "Sell All Jewelry for {value} steel" : "Sell All Jewelry for {value} gp",
+                 {{"value", std::to_string(proceeds)}}});
+            choices_.push_back({Action::sell_all_jewelry});
+        }
+        show_menu(host, std::move(dialogue), std::move(labels));
+        return;
+    }
     if (appraised_)
     {
         const auto value = std::to_string(appraised_->price);
@@ -136,7 +173,7 @@ void AppraisalService::show(TownServiceHost &host, std::vector<Message> notice)
             labels.push_back({"Keep", {}});
             choices_.push_back({Action::keep});
         }
-        host.show_host_menu(std::move(dialogue), std::move(labels));
+        show_menu(host, std::move(dialogue), std::move(labels));
         return;
     }
     const auto gems = coins(party.state().wealth, Coin::gems);
@@ -181,9 +218,91 @@ void AppraisalService::show(TownServiceHost &host, std::vector<Message> notice)
     {
         dialogue.push_back({"The party has no gems or jewelry.", {}});
     }
-    labels.push_back({"Back", {}});
-    choices_.push_back({Action::back});
+    else
+    {
+        labels.insert(labels.begin(), {"Appraise All", {}});
+        choices_.insert(choices_.begin(), {Action::appraise_all});
+    }
+    show_menu(host, std::move(dialogue), std::move(labels));
+}
+
+void AppraisalService::show_menu(TownServiceHost &host, std::vector<Message> dialogue,
+                                 std::vector<Message> labels)
+{
+    labels.push_back({"Close", {}});
+    choices_.push_back({Action::close});
     host.show_host_menu(std::move(dialogue), std::move(labels));
+}
+
+void AppraisalService::appraise_all(TownServiceHost &host)
+{
+    auto &party = *host.campaign();
+    const auto keeper = [&]() -> MemberId
+    {
+        if (can_keep(party, party.selected()))
+        {
+            return party.selected();
+        }
+        const auto &members = party.state().slots;
+        const auto next = std::ranges::find_if(members,
+                                               [&](MemberId member)
+                                               {
+                                                   return can_keep(party, member);
+                                               });
+        return next == members.end() ? 0 : *next;
+    };
+    for (const auto kind : {Coin::gems, Coin::jewelry})
+    {
+        while (coins(party.state().wealth, kind) > 0)
+        {
+            const auto owner = keeper();
+            if (!owner)
+            {
+                break;
+            }
+            const auto value = party.appraise_gem(kind, host.game(), true);
+            party.take_item(owner, make_valuable(host, kind, value));
+            (void)party.appraise_gem(kind, host.game());
+        }
+    }
+    batch_.emplace();
+    for (const auto owner : party.state().slots)
+    {
+        if (!owner)
+        {
+            continue;
+        }
+        const auto &member = party.member(owner);
+        const auto inventory = member.character.inventory().items();
+        const std::vector<InventoryItem> items(inventory.begin(), inventory.end());
+        for (const auto &item : items)
+        {
+            const auto source = member.item_sources.find(item.id);
+            if (source == member.item_sources.end())
+            {
+                continue;
+            }
+            if (const auto kind = valuable_kind(host.game(), source->second))
+            {
+                batch_->push_back({.kind = *kind,
+                                   .price = party.appraise_valuable(owner, item.id),
+                                   .held = {owner, item.id}});
+            }
+        }
+    }
+}
+
+unsigned AppraisalService::jewelry_proceeds() const
+{
+    unsigned total = 0;
+    for (const auto &result : *batch_)
+    {
+        if (result.kind == Coin::jewelry)
+        {
+            total += result.price;
+        }
+    }
+    return total;
 }
 
 bool AppraisalService::choose(TownServiceHost &host, std::size_t choice)
@@ -206,7 +325,7 @@ bool AppraisalService::choose(TownServiceHost &host, std::size_t choice)
     case Action::jewelry:
     {
         const auto kind = selected.action == Action::gem ? Coin::gems : Coin::jewelry;
-        const auto value = party.appraise_gem(kind, host.game());
+        const auto value = party.appraise_gem(kind, host.game(), true);
         appraised_ = Appraised{
             .kind = kind, .price = sale_price(value, party, host.game()), .legacy_value = value};
         host.log_player("has " + std::string(kind == Coin::gems ? "a gem" : "a piece of jewelry") +
@@ -225,6 +344,7 @@ bool AppraisalService::choose(TownServiceHost &host, std::size_t choice)
         else
         {
             party.add_coins(coin, value);
+            (void)party.appraise_gem(appraised_->kind, host.game());
         }
         appraised_.reset();
         show(host, {{coin == Coin::platinum ? "Sold for {value} steel." : "Sold for {value} gp.",
@@ -238,12 +358,42 @@ bool AppraisalService::choose(TownServiceHost &host, std::size_t choice)
         {
             party.take_item(keeper,
                             make_valuable(host, appraised_->kind, appraised_->legacy_value));
+            (void)party.appraise_gem(appraised_->kind, host.game());
         }
         appraised_.reset();
         show(host, {{"{name} keeps it.", {{"name", party.member(keeper).character.sheet().name}}}});
         return true;
     }
-    case Action::back:
+    case Action::appraise_all:
+        appraise_all(host);
+        show(host, {});
+        return true;
+    case Action::sell_all_jewelry:
+    {
+        const auto coin = static_cast<Coin>(party.coin_rates().price_coin);
+        const auto total = jewelry_proceeds();
+        if (total > purse_limit - coins(party.state().wealth, coin))
+        {
+            show(host, {{"The party purse cannot hold more coins", {}}});
+            return true;
+        }
+        for (const auto &result : *batch_)
+        {
+            if (result.kind == Coin::jewelry)
+            {
+                party.sell_for(result.held.owner, result.held.item, coin, result.price);
+            }
+        }
+        std::erase_if(*batch_,
+                      [](const Appraised &result)
+                      {
+                          return result.kind == Coin::jewelry;
+                      });
+        show(host, {{coin == Coin::platinum ? "Sold for {value} steel." : "Sold for {value} gp.",
+                     {{"value", std::to_string(total)}}}});
+        return true;
+    }
+    case Action::close:
         close();
         return false;
     }

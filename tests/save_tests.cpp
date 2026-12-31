@@ -476,6 +476,35 @@ void read_old_town(std::string_view version)
           "Older saves start with both equipment slots empty: " + name);
 }
 
+void legacy_appraisal_quotes_roundtrip()
+{
+    const auto path = std::filesystem::path(OPENGOLD_SOURCE_DIR) / "tests/fixtures/v72-town.ogs";
+    auto town = prototype();
+    const auto rules = module();
+    auto loaded = decode_campaign(read_campaign_file(path), *srd5::character_rules(), *rules,
+                                  "fixture-v1", &town);
+    check(coins(loaded.party.wealth, Coin::gems) == 2 &&
+              coins(loaded.party.wealth, Coin::jewelry) == 1 &&
+              loaded.party.pooled_appraisal_quotes == std::array<unsigned, 2>{},
+          "A version 72 save retains its legacy pooled valuables without creating a quote");
+    CampaignParty party(module(), GoldBoxGame::pool_of_radiance);
+    party.restore(std::move(loaded.party));
+    const auto value = party.appraise_gem(Coin::gems, GoldBoxGame::pool_of_radiance, true);
+    const auto bytes = encode_campaign(party, nullptr, "fixture-v1");
+    auto resumed = decode_campaign(bytes, *srd5::character_rules(), *rules, "fixture-v1", nullptr);
+    const auto random_state = resumed.party.random_state;
+    party.restore(std::move(resumed.party));
+    check(value > 0 &&
+              party.appraise_gem(Coin::gems, GoldBoxGame::pool_of_radiance, true) == value &&
+              party.state().random_state == random_state &&
+              coins(party.state().wealth, Coin::gems) == 2,
+          "The pending appraisal survives the save without consuming the gem or any extra dice");
+    check(party.appraise_gem(Coin::gems, GoldBoxGame::pool_of_radiance) == value &&
+              coins(party.state().wealth, Coin::gems) == 1 &&
+              party.state().pooled_appraisal_quotes[0] == 0,
+          "Taking or selling the recorded gem consumes just its stored quote");
+}
+
 void exit_only_save_roundtrip()
 {
     auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
@@ -1226,6 +1255,7 @@ int main()
         read_old_town("70");
         read_old_town("71");
         exit_only_save_roundtrip();
+        legacy_appraisal_quotes_roundtrip();
         dialogue_roundtrip();
         planned_spell_preparation_roundtrips();
         legacy_converted_equipment_retains_usable_items();

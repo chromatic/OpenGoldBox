@@ -120,6 +120,74 @@ func check_admin_purchase(stock: ItemList) -> void:
     require(after < credited, "The ordinary shop buys the selected item with shared gold")
 
 
+func appraisal_action(label_start: String) -> String:
+    var choices: ItemList = town().get_node("%Choices")
+    for row in range(choices.item_count):
+        var label_text := choices.get_item_text(row)
+        if label_text.begins_with(label_start):
+            choices.select(row)
+            choices.item_selected.emit(row)
+            await press("CampaignTown/%Continue")
+            return label_text
+    require(false, "Appraisal offers " + label_start)
+    return ""
+
+
+func check_appraisal() -> void:
+    var modal: Window = town().get_node("%ChoiceModal")
+    var close: Button = town().get_node("%LeaveTemple")
+    var choices: ItemList = town().get_node("%Choices")
+    var passage: RichTextLabel = town().get_node("%ChoicePassage")
+    var amount := RegEx.create_from_string(r"([0-9][0-9,]*)")
+    var gold := int(amount.search(label("MapGold")).get_string(1).replace(",", ""))
+    await press("CampaignTown/%Appraise")
+    require(modal.visible and close.is_visible_in_tree() and close.text == "Close" and
+        close.get_parent() != choices and close.get_global_rect().position.y >= choices.get_global_rect().end.y,
+        "The appraisal selection has a visible fixed Close button below its scrollable list")
+    require(choices.item_count > 9 and range(choices.item_count).all(
+        func(row): return choices.get_item_text(row) not in ["Back", "Close"]),
+        "The long list contains no navigation row")
+    INPUT.tap(root, KEY_ESCAPE)
+    await settle()
+    require(not modal.visible and town().get_node("%Appraise").visible, "Escape returns to the jeweler")
+
+    await press("CampaignTown/%Appraise")
+    await appraisal_action("Appraise a gem")
+    var quote := passage.get_parsed_text()
+    require(quote.contains("valued at") and close.is_visible_in_tree(), "The single result displays a value and Close")
+    await press("CampaignTown/%LeaveTemple")
+    require(not modal.visible, "Close exits the single appraisal result")
+    await press("CampaignTown/%Appraise")
+    await appraisal_action("Appraise a gem")
+    require(passage.get_parsed_text() == quote, "Closing retains the appraisal of the pooled gem")
+    INPUT.tap(root, KEY_ESCAPE)
+    await settle()
+    require(not modal.visible, "Escape exits the single appraisal result")
+
+    await press("CampaignTown/%Appraise")
+    await appraisal_action("Appraise All")
+    var results := passage.get_parsed_text()
+    require(close.is_visible_in_tree() and results.contains("Total value:") and
+        results.contains("150 gp") and results.count(" gp") >= 14,
+        "The results show each item, the prior appraisal, and the combined total")
+    require(int(amount.search(label("MapGold")).get_string(1).replace(",", "")) == gold,
+        "Appraise All does not change gold")
+    INPUT.tap(root, KEY_ESCAPE)
+    await settle()
+    require(not modal.visible, "Escape exits Appraise All results")
+    await press("CampaignTown/%Appraise")
+    await appraisal_action("Appraise All")
+    require(passage.get_parsed_text() == results, "A second appraisal preserves every value")
+    var sale := await appraisal_action("Sell All Jewelry")
+    var proceeds := int(amount.search(sale).get_string(1).replace(",", ""))
+    var remaining := passage.get_parsed_text()
+    require(int(amount.search(label("MapGold")).get_string(1).replace(",", "")) == gold + proceeds and
+        not remaining.contains("Jewelry") and remaining.contains("Gem") and
+        choices.item_count == 0, "The sale pays the quoted jewelry total once and leaves all gems")
+    await press("CampaignTown/%LeaveTemple")
+    require(not modal.visible and town().get_node("%LeaveShop").visible, "Close returns from results to the jeweler")
+
+
 func run_checks() -> void:
     require(not fixture.is_empty(), "--shop-fixture required")
     var path := slot_path(SLOT)
@@ -151,6 +219,8 @@ func run_checks() -> void:
             await settle()
             require(stock.get_item_tooltip(i).split("\n")[-1].contains(marker),
                 "Jewelry's tooltip ends with the translated buyer warning")
+        if locale == "en":
+            await check_appraisal()
     restore_files()
     print("Shop disclosure checks passed")
     quit(0)

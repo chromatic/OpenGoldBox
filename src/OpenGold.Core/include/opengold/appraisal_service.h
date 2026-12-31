@@ -46,11 +46,18 @@ class AppraisalService
         return open_;
     }
 
+    [[nodiscard]] std::optional<std::size_t> close_choice() const noexcept
+    {
+        return appraising() && !choices_.empty() ? std::optional{choices_.size() - 1}
+                                                 : std::nullopt;
+    }
+
     // Forgets the menu, as a new run of the tour or a loaded save does.
     void close() noexcept
     {
         open_ = false;
         appraised_.reset();
+        batch_.reset();
         choices_.clear();
     }
 
@@ -67,7 +74,9 @@ class AppraisalService
         carried,
         sell,
         keep,
-        back
+        appraise_all,
+        sell_all_jewelry,
+        close
     };
 
     struct Choice
@@ -86,8 +95,13 @@ class AppraisalService
 
     bool open_{};
     std::optional<Appraised> appraised_;
+    std::optional<std::vector<Appraised>> batch_;
     std::vector<Choice> choices_;
     void show(TownServiceHost &host, std::vector<rules::Message> notice);
+    void show_menu(TownServiceHost &host, std::vector<rules::Message> dialogue,
+                   std::vector<rules::Message> labels);
+    void appraise_all(TownServiceHost &host);
+    [[nodiscard]] unsigned jewelry_proceeds() const;
 };
 } // namespace opengold::por
 #endif

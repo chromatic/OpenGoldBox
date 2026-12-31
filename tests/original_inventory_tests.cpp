@@ -1007,7 +1007,7 @@ void appraisal(GoldBoxGame game, const std::filesystem::path &fixture_folder)
                       site.appraise_at_shop(site.snapshot().continue_ticket),
                   std::string(game_title(game)) +
                       " opens the appraisal counter: " + site.snapshot().dialogue);
-            choose(site, "Back");
+            choose(site, "Close");
             check(party->state().wealth[5] == 1 && party->state().wealth[6] == 1 &&
                       site.appraise_at_shop(site.snapshot().continue_ticket),
                   "Backing out leaves the purse intact");
@@ -1064,7 +1064,8 @@ void appraisal(GoldBoxGame game, const std::filesystem::path &fixture_folder)
               std::string(game_title(game)) + " keeps the appraised native jewelry: " + kept.name);
         const auto kept_choice = member.character.sheet().name + ": " + kept.name;
         check(party->state().wealth[6] == 0 &&
-                  site.snapshot().choices == std::vector<std::string>{kept_choice, "Back"},
+                  site.snapshot().choices ==
+                      std::vector<std::string>{"Appraise All", kept_choice, "Close"},
               "The appraisal menu lists the piece now held by its owner");
         const auto data = encode_campaign(*party, nullptr, "appraisal", game);
         party->restore(
@@ -1089,7 +1090,7 @@ void appraisal(GoldBoxGame game, const std::filesystem::path &fixture_folder)
             check(party->unappraised_valuable(other, personal.id) &&
                       party->sale_offer(other, personal.id, {}) == 0,
                   "A character-held unappraised piece has no cash offer");
-            choose(site, "Back");
+            choose(site, "Close");
             check(site.appraise_at_shop(site.snapshot().continue_ticket),
                   "The shop shows jewelry from both packs");
             const auto before = party->state().wealth[3];
@@ -1109,7 +1110,7 @@ void appraisal(GoldBoxGame game, const std::filesystem::path &fixture_folder)
             check(result.amount == price && party->state().wealth[3] == before + price &&
                       !party->member(other).character.inventory().find(personal.id),
                   "The ordinary shop sale removes one piece and pays the full appraisal once");
-            choose(site, "Back");
+            choose(site, "Close");
             check(site.appraise_at_shop(site.snapshot().continue_ticket) &&
                       std::ranges::count(site.snapshot().choices, option) == 0 &&
                       party->state().wealth[3] == before + price,
@@ -1117,7 +1118,7 @@ void appraisal(GoldBoxGame game, const std::filesystem::path &fixture_folder)
         }
         if (!temple)
         {
-            choose(site, "Back");
+            choose(site, "Close");
             const auto gemstone = party->member(buyer).item_sources.at(kept.id);
             const auto after_jewel = party->checkpoint();
             auto ballast = gemstone;
@@ -1135,11 +1136,11 @@ void appraisal(GoldBoxGame game, const std::filesystem::path &fixture_folder)
             check(site.appraise_at_shop(site.snapshot().continue_ticket),
                   "The laden party asks for an appraisal");
             choose(site, "Appraise a gem");
-            check(site.snapshot().choices.size() == 1 &&
+            check(site.snapshot().choices.size() == 2 &&
                       site.snapshot().choices.front().starts_with("Sell for "),
                   "A laden member can only sell");
             choose(site, site.snapshot().choices.front());
-            choose(site, "Back");
+            choose(site, "Close");
             party->restore(after_jewel);
             while (party->member(buyer).character.inventory().items().size() < 16)
             {
@@ -1149,11 +1150,20 @@ void appraisal(GoldBoxGame game, const std::filesystem::path &fixture_folder)
             check(site.appraise_at_shop(site.snapshot().continue_ticket),
                   "Reopen the shop's appraisal");
             choose(site, "Appraise a gem");
-            check(site.snapshot().choices.size() == 1 &&
+            check(site.snapshot().choices.size() == 2 &&
                       site.snapshot().choices.front().starts_with("Sell for "),
-                  "A full pack can only sell");
-            choose(site, site.snapshot().choices.front());
-            choose(site, "Back");
+                  "A full pack offers Sell and Close");
+            const auto prior_quote = site.snapshot().choices.front();
+            const auto before_exit = party->state().wealth;
+            choose(site, "Close");
+            check(party->state().wealth == before_exit &&
+                      site.appraise_at_shop(site.snapshot().continue_ticket),
+                  "Closing with a full pack retains the gem and makes no sale");
+            choose(site, "Appraise a gem");
+            check(site.snapshot().choices.front() == prior_quote,
+                  "The full pack's gem retains its quote after reopening");
+            choose(site, prior_quote);
+            choose(site, "Close");
         }
     }
     std::cout << game_title(game) << " appraisal passed.\n";

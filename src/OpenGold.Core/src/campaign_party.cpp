@@ -3814,8 +3814,24 @@ void CampaignParty::distribute_champions_wealth(PartyState &state)
     }
 }
 
+namespace
+{
+void clear_empty_pool_quotes(PartyState &state)
+{
+    if (coins(state.wealth, Coin::gems) == 0)
+    {
+        state.pooled_appraisal_quotes[0] = 0;
+    }
+    if (coins(state.wealth, Coin::jewelry) == 0)
+    {
+        state.pooled_appraisal_quotes[1] = 0;
+    }
+}
+} // namespace
+
 void CampaignParty::reconcile_wealth(PartyState &state) const
 {
+    clear_empty_pool_quotes(state);
     if (uses_personal_wealth())
     {
         distribute_champions_wealth(state);
@@ -3843,6 +3859,7 @@ void CampaignParty::set_personal_wealth(MemberId owner, const Purse &amount)
     }
     held = amount;
     state_.wealth = pooled;
+    clear_empty_pool_quotes(state_);
 }
 
 void CampaignParty::set_wealth(Purse wealth)
@@ -3931,7 +3948,7 @@ unsigned roll_appraisal(Coin kind, GoldBoxGame game, RandomState &random_state)
 }
 } // namespace
 
-unsigned CampaignParty::appraise_gem(Coin kind, GoldBoxGame game)
+unsigned CampaignParty::appraise_gem(Coin kind, GoldBoxGame game, bool quote_only)
 {
     if (kind != Coin::gems && kind != Coin::jewelry)
     {
@@ -3944,9 +3961,19 @@ unsigned CampaignParty::appraise_gem(Coin kind, GoldBoxGame game)
         throw std::runtime_error(kind == Coin::gems ? "The party has no gems"
                                                     : "The party has no jewelry");
     }
+    auto &quote = state_.pooled_appraisal_quotes[kind == Coin::gems ? 0 : 1];
+    if (!quote)
+    {
+        quote = roll_appraisal(kind, game, state_.random_state);
+    }
+    if (quote_only)
+    {
+        return quote;
+    }
+    const auto value = std::exchange(quote, 0U);
     --held;
     reconcile_wealth(state_);
-    return roll_appraisal(kind, game, state_.random_state);
+    return value;
 }
 
 bool CampaignParty::unappraised_valuable(MemberId owner, std::uint64_t item) const

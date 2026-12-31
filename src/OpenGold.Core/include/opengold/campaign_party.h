@@ -245,6 +245,8 @@ struct PartyState
     PartySlot selected_slot{};
     MemberId leader{}; // Speaks for the party and buys in shops; 0 means the first member.
     Purse wealth{};    // Pooled for player purchases, including in Champions.
+    // The current quote for one legacy pooled gem or jewel, pending Keep or Sell.
+    std::array<unsigned, 2> pooled_appraisal_quotes{};
     // The steel a Champions saved game's bank held when its characters came
     // into Death Knights, 100 for each lot in its 4C33h, which Death Knights'
     // vault starts with (saveload.pas, LoadVault); 0 once the vault has it.
@@ -700,8 +702,9 @@ class CampaignParty
     void set_personal_wealth(MemberId owner, const Purse &amount);
     // Assign pooled money from older Champions saves in party order.
     static void distribute_champions_wealth(PartyState &state);
-    // Consume one unappraised gem or jewel and roll its value in the game's appraisal currency.
-    [[nodiscard]] unsigned appraise_gem(Coin kind, GoldBoxGame game);
+    // Quote a pooled gem or jewel in the game's appraisal currency. Keep the quote
+    // with the pooled item until a confirmed Keep or Sell consumes it.
+    [[nodiscard]] unsigned appraise_gem(Coin kind, GoldBoxGame game, bool quote_only = false);
     [[nodiscard]] unsigned appraise_valuable(MemberId owner, std::uint64_t item);
     [[nodiscard]] bool unappraised_valuable(MemberId owner, std::uint64_t item) const;
     // Each living member gains `amount`, or only `only` when it is given (a

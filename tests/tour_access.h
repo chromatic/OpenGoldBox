@@ -22,6 +22,11 @@ namespace opengold::test
 // game, or reseeds the script's dice. The party must be idle between events.
 struct TourAccess
 {
+    static por::Equipment valuable(const por::RolfTourSession &town, Coin kind, unsigned value)
+    {
+        return por::make_valuable(town, kind, value);
+    }
+
     static void show_encounter_picture(por::RolfTourSession &town, Image picture)
     {
         town.picture_ = std::move(picture);

@@ -222,6 +222,11 @@ class RolfTourSession final : private TourHost
     // returns when the party is done.
     bool appraise_at_shop(std::uint64_t ticket);
 
+    [[nodiscard]] std::optional<std::size_t> appraisal_close_choice() const noexcept
+    {
+        return appraisal_service_.close_choice();
+    }
+
     [[nodiscard]] std::optional<std::size_t> temple_leave_choice() const noexcept
     {
         if (appraisal_service_.appraising())

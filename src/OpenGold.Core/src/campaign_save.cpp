@@ -38,6 +38,10 @@ std::optional<unsigned> readable_version(std::string_view header)
     {
         return save_version;
     }
+    if (header == "72")
+    {
+        return 72;
+    }
     if (header == "71")
     {
         return 71;
@@ -819,6 +823,24 @@ template <bool Reading> struct SaveCodec
             {
                 stream << "E ";
             }
+        }
+        bool quoted = v.pooled_appraisal_quotes[0] || v.pooled_appraisal_quotes[1];
+        if constexpr (reading)
+        {
+            stream >> std::ws;
+            quoted = source_version >= 73 && stream.peek() == 'Q';
+        }
+        if (part("tag Q (quoted pooled valuables)", quoted))
+        {
+            if constexpr (reading)
+            {
+                stream.get();
+            }
+            else if (!describing)
+            {
+                stream << "Q ";
+            }
+            field(v.pooled_appraisal_quotes);
         }
         std::map<MemberId, unsigned> rest_offsets;
         if constexpr (!reading)
