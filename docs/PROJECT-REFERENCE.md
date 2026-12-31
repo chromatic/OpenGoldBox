@@ -1976,8 +1976,7 @@ The importer also updates the SRD identity reported in the campaign guide.
 Original rules are the default; Pool of Radiance additionally offers SRD 5.2.1.
 Current mechanics and adaptations are described in [the campaign guide](CAMPAIGN-GUIDE.md),
 [the character guide](FEATS-GUIDE.md) and [approved SRD decisions](SRD-CONTENT-REFERENCE.md#docs-srd-decisions).
-The [earlier deviations register](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DEVIATIONS.md)
-retains the original decisions and their dates; new editor changes are recorded here.
+See [Pool of Radiance Deviations](POOL-OF-RADIANCE-DEVIATIONS.md) for the campaign's documented departures from DOS.
 
 <a id="docs-documentation-history"></a>
 ### Documentation consolidation records

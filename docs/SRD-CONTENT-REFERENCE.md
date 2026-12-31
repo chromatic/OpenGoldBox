@@ -3556,7 +3556,7 @@ it:
 - **Aura of Protection** in the combat log: each save line names the aura's
   share of the bonus ("+ 5 (Aura of Protection +3)").
 - **Revivify** reaches 10 feet, the adjacent square and one more (the
-  original's squares are 10 feet, see [DEVIATIONS](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DEVIATIONS.md#rules-and-combat)),
+  original's squares are 10 feet, see [DEVIATIONS](POOL-OF-RADIANCE-DEVIATIONS.md#combat-and-equipment)),
   in place of the SRD's touch. It is cast in a fight, or in camp right after
   one while the death is less than a minute old.
 - **Magic Circle**: one A-cycle entry per creature type, aimed at a square,
@@ -4884,7 +4884,7 @@ weight and Strength, not by a count of items (the 16-item limit is gone):
 - **Weights** are the SRD's for weapons, armor, shields and adventuring gear;
   an item the SRD gives no weight, such as a magic item, weighs what its
   original record says, ten coins to the pound. Coins weigh nothing (the
-  2026-10-22 decision in [DEVIATIONS](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DEVIATIONS.md#money)).
+  2026-10-22 decision in [DEVIATIONS](POOL-OF-RADIANCE-DEVIATIONS.md#exploration-party-and-money)).
 
 <a id="docs-srd-decisions-equip-1-2026-11-05-auto-equip-better-gear"></a>
 ### EQUIP-1 (2026-11-05): auto-equip better gear

@@ -154,7 +154,7 @@ Design the comparison for **five** affected skills, then check one and zero. In 
 
 **Color a modifier by what it does to the character.** In character creation, show every ability modifier or effect in `score_positive` when it helps the character and in `score_negative` when it hurts. This covers a score's points, a bonus or penalty a score gives and a skill adjustment. Judge by the game effect, not the arithmetic sign. Armor Class is better lower in the Original rules, so Armor Class −1 is a bonus and shows in `score_positive`. In a comparison of outcomes, color a value better than the current one `score_positive` and a worse one `score_negative`, and leave the current row plain. Always show the + or − sign so color is never the only cue. Show 0, and a value equal to the current one, in plain text.
 
-Check the [adjustment table](../src/OpenGold.Rules.Original/src/original_rules.cpp), [skill order](../src/OpenGold.Rules.Original/include/opengold/original_rules.h) and [documented correction at 16](CAMPAIGN-GUIDE.md#docs-original-rules-bugs-in-the-original). Isolate one input when checking causation. Omit age and starting gold from the attribute comparison. Grouping them with bonuses suggests a relationship the scores do not establish.
+Check the [adjustment table](../src/OpenGold.Rules.Original/src/original_rules.cpp), [skill order](../src/OpenGold.Rules.Original/include/opengold/original_rules.h) and [documented correction at 16](POOL-OF-RADIANCE-DEVIATIONS.md#corrections-to-dos-behavior). Isolate one input when checking causation. Omit age and starting gold from the attribute comparison. Grouping them with bonuses suggests a relationship the scores do not establish.
 
 ## 7. Layout patterns
 

@@ -46,6 +46,7 @@ folder. See [first-run configuration](docs/CAMPAIGN-GUIDE.md#docs-configuration)
 ## Documentation
 
 - [Campaign guide](docs/CAMPAIGN-GUIDE.md): games, setup, controls, exploration, party flow and saves.
+- [Pool of Radiance Deviations](docs/POOL-OF-RADIANCE-DEVIATIONS.md) records differences from the DOS campaign.
 - [Feats and characters](docs/FEATS-GUIDE.md): classes, advancement, equipment and combat features.
 - [Project reference](docs/PROJECT-REFERENCE.md): architecture, building, tools and contributor workflow.
 - [Cross-platform guide](docs/CROSS-PLATFORM-GUIDE.md): what breaks Windows when code is written on macOS or Linux, and how to avoid it.

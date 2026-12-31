@@ -488,8 +488,9 @@ counts and item prices are taken from those records, not copied from the guide.
 
 ### Ammunition in Original Rules
 
-OpenGoldBox deliberately departs from the original ammunition rules across
-its fantasy campaigns. Bows, crossbows, and slings fire ordinary shots without
+For the DOS comparison, see
+[Pool of Radiance Deviations](POOL-OF-RADIANCE-DEVIATIONS.md#combat-and-spells).
+Bows, crossbows, and slings fire ordinary shots without
 requiring ammunition in inventory. Ordinary ammunition is absent from shops
 and rewards and is removed when loading or importing old saves. Enchanted
 ammunition still appears where the campaign provides it. A launcher uses its
@@ -514,7 +515,7 @@ character. `ECL3.DAX` record 0, as listed by
   scratch cell and writes the result back to `[6BC3]`.
 
 The party owns all its money in one purse ([#232](https://github.com/stdarg/OpenGoldBox/issues/232),
-a [deviation](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DEVIATIONS.md#money) from the original's purse per character).
+[Pool of Radiance comparison](POOL-OF-RADIANCE-DEVIATIONS.md#exploration-party-and-money)).
 Every member a script reads shows the party purse, and every payment comes from
 it.
 
@@ -1364,9 +1365,8 @@ closes and is saved for the next launch.
 ### Paladins in Pool of Radiance
 
 `[pool_of_radiance] enable_paladins` controls **Enable Paladins in Pool of
-Radiance** under Original Rules. It defaults to `on`. This is an OpenGoldBox
-departure from the 1988 game. Choosing `off` removes the class from new
-character creation. Paladins already in a save can still play and train.
+Radiance** under Original Rules. It defaults to `on`. Choosing `off` removes
+the class from new character creation. Paladins already in a save can still play and train.
 
 The [First Edition Player’s Handbook](https://drduick.com/D%26D/books/ADnD_Players_Handbook.pdf#page=25)
 defines the class. A Paladin is a lawful-good human with minimum Strength 12,
@@ -1469,7 +1469,7 @@ named by its folder (`buck-rogers-countdown-to-doomsday`,
 Original shops, Gateway's money, Darkness's gazes and Secret's mines, only while a Buck
 Rogers game is the game, and sets that game's. Each default is the Rule
 Book's or OpenGoldBox's, and the other value plays the original's way
-([Deviations from the original game](PROJECT-REFERENCE.md#docs-deviations)):
+([Buck Rogers reference](PROJECT-REFERENCE.md#docs-games-countdown)):
 
 - `[command_every_round]`, COMMAND every round: `off`, the default, also
   used for any value but `on`, offers a crew member COMMAND only while the
@@ -1511,7 +1511,7 @@ solar map reads them as it draws and as the rocket flies:
 movement, shown under the original rules (a Buck Rogers game always): `on`,
 the default, also used for any value but `off`, moves the game's fights as
 its original does ([The original rules](CAMPAIGN-GUIDE.md#docs-original-rules), Movement); `off`
-plays OpenGoldBox's earlier movement ([Deviations from the original game](PROJECT-REFERENCE.md#docs-deviations)). A
+plays OpenGoldBox's earlier movement ([Pool of Radiance comparison](POOL-OF-RADIANCE-DEVIATIONS.md#combat-and-spells)). A
 fight takes it as it starts (`rules::RulesModule::move_as_the_original`).
 
 `[ring_spells]`, by game folder, is the Options screen's Ring of Wizardry's
@@ -1520,7 +1520,7 @@ Rogers game: `on`, the default, also used for any value but `off`, forgets
 the memorized magic-user spells past the slots a Ring of Wizardry leaves as
 it comes off, as the original does ([The original rules](CAMPAIGN-GUIDE.md#docs-original-rules),
 Readied items' powers); `off` keeps them memorized, uncast until the ring is
-readied again ([Deviations from the original game](PROJECT-REFERENCE.md#docs-deviations)). The game takes it as a game
+readied again. The game reads it when a campaign
 starts or loads and whenever the Options screen closes
 (`rules::RulesModule::forget_spells_past_worn_slots`).
 
@@ -1540,7 +1540,7 @@ game: `on`, the default, also used for any value but `off`, opens *Curse*'s
 training hall for every class, a change of class included, at its usual fee
 once Tyranthraxus falls and the closing story is read, as the original's
 win does; the game is won and the winning party saved as the party leaves
-it. `off` wins and saves at once ([Deviations from the original game](PROJECT-REFERENCE.md#docs-deviations)). The game
+it. `off` wins and saves at once. The game
 takes it as a game starts or loads and as the Options screen closes.
 
 ### Exploration dialogue
@@ -2624,7 +2624,7 @@ original does, from *Pool of Radiance*'s combat units (`combat.pas`,
   leaves it some movement, except in *Pool* (`combatai.pas`, AiCanStep), and
   a single half-move left as the move menu closes is lost (`combat.pas`).
   This is **Original movement** under **Options → Gameplay** (`[original_movement]`,
-  per game, on by default; [Deviations from the original game](PROJECT-REFERENCE.md#docs-deviations)): off, a fight
+  per game, on by default): off, a fight
   moves as OpenGoldBox did before, every walkable square one step, no corner
   passed, a large creature paying for its dearest square, the computer
   spending its last half-moves and a last half-move kept. The fight boards
@@ -3040,7 +3040,7 @@ gear.
      count the first ring alone); as it comes off,
      the memorized magic-user spells of each level past the slots it leaves,
      in memorized order, are forgotten (`ToggleItemEffect`; the
-     `[ring_spells]` option keeps them, DEVIATIONS.md); Gloves of
+     `[ring_spells]` option keeps them); Gloves of
      Thievery (8Bh) pick pockets at level 5 and open locks at level 7 at
      least, 5 better past them, and from level 7 every skill 5 better (the
      original's left-over sum), and Gauntlets of Dexterity make a thief
@@ -3398,8 +3398,7 @@ gear.
    attack on an enemy in its weapon's reach; steps by the original's six
    approach patterns, changing pattern, dropping the lock and stopping when
    stuck, where a monster or NPC that has not fought this turn takes the
-   shortest way to an enemy instead (a departure,
-   [Deviations from the original game](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DEVIATIONS.md#the-original-rules)); a lone magic-user that is not fleeing never walks; with nothing
+   shortest way to an enemy instead ([Pool of Radiance comparison](POOL-OF-RADIANCE-DEVIATIONS.md#combat-and-spells)); a lone magic-user that is not fleeing never walks; with nothing
    to do it guards (or ends, with a missile weapon). A fleeing creature runs
    first and tries to get away at the edge. The monsters' specials fire as
    it starts to move and attack: the petrifying gaze (stoned; a mirror turns
@@ -3526,43 +3525,23 @@ gear.
       scales the NPC's part by AD&D's loyalty base taken from 100: 130% at
       Charisma 3, 105% at 8, 100% from 9 to 13, 95% at 14, 85% at 15, 80% at
       16, 70% at 17, 60% at 18 and 50% from 19. An NPC's sheet shows the
-      part it takes. In the originals only *Pool of Radiance*'s and
-      *Gateway*'s NPCs take a share, by their records alone (postcbt.pas,
-      `NpcTreasureShare`), and what they take is gone
-      ([Changes from the originals](#docs-original-rules-changes)).
-    - **Gifts to NPCs** (an option, off by default). *Pool of Radiance*'s
-      manual says "You can give NPCs treasure, which may help their morale",
-      but no original's code does it: an NPC's morale is what its record or
-      the script's ADD NPC gave it. With the Options screen's Gifts to NPCs
-      on, each item traded to an NPC raises its morale a point for every
-      100 gold pieces the item is worth, up to 100, and an item traded away
+      part it takes. [Pool of Radiance comparison](POOL-OF-RADIANCE-DEVIATIONS.md#exploration-party-and-money).
+    - **Gifts to NPCs** (an option, off by default). With **Gifts to NPCs** on, each
+      item traded to an NPC raises its morale a point for every 100 gold pieces the item is worth, up to 100, and an item traded away
       from it lowers its morale by as much, so passing an item back and forth
       gains nothing. Higher morale makes an NPC less likely to flee or
       surrender. A gift can lift *Pool of Radiance*'s mad man above the
       morale of 0 that makes him flee or surrender in every fight
-      ([Changes from the originals](#docs-original-rules-changes)).
+      ([Pool of Radiance comparison](POOL-OF-RADIANCE-DEVIATIONS.md#exploration-party-and-money)).
 
 
 <a id="docs-original-rules-party-area-spells"></a>
 ### Party area spells
 
-In *Pool of Radiance* under Original Rules, Lightning Bolt can strike
-creatures along the entire visible path, starting in the first square
-beyond the caster. A creature is struck once per pass and can be hit again
-when a wall reflects the bolt. Each strike keeps its normal saving throw
-and damage. This intentionally differs from DOS *Pool of Radiance*, where
-the caster-to-aim segment is visual and damage begins at the aim square.
-The selected square still sets the direction and the original travel budget
-beyond it still applies. See [#1395](https://github.com/stdarg/OpenGoldBox/issues/1395).
-
-*The user's decision, 2026-11-21.* A computer-run member of the party, a
-member on Quick (its spells with Quick magic on, its magic items either way)
-or a companion the computer plays on the party's side, weighs what an area
-spell or item would likely do to its own side against what it would likely
-do to the enemies, and aims it where that is best. Monsters and the creatures
-against the party keep the original's AI (`combatai.pas`, DecideCastSpell;
-`Session::ai_decides`): a monster's Lightning Bolt still runs on into its
-own. This is a departure from the original ([Deviations from the original game](PROJECT-REFERENCE.md#docs-deviations)).
+Computer-controlled characters on the party's side weigh the likely effects
+of an area spell on both sides. See
+[Pool of Radiance Deviations](POOL-OF-RADIANCE-DEVIATIONS.md#combat-and-spells)
+for the DOS comparison and Lightning Bolt behavior.
 
 **The spells weighed** are those that take whoever stands in their area:
 Sleep, Stinking Cloud, Dispel Magic, Fireball, Lightning Bolt, Slow, a
@@ -3611,7 +3590,7 @@ it reaches (`rules::CombatSession::area_outlook`):
   sleeps it is a gain; for an enemy, the other way round. Each creature in
   the area is tried once, as the rules play Dispel Magic in every game (the
   original, *Secret* included, tried its first target again and again:
-  [Bugs](CAMPAIGN-GUIDE.md#docs-original-rules-bugs-in-the-original)).
+  [Pool of Radiance corrections](POOL-OF-RADIANCE-DEVIATIONS.md#corrections-to-dos-behavior)).
 
 The caster counts as a member of the party when it stands in its own area,
 and a member already down lying in the area counts as slain.
@@ -3812,16 +3791,17 @@ scales Hit Points takes only the table's to-hit and Armor Class.
 
 
 <a id="docs-original-rules-bugs-in-the-original"></a>
-### Bugs in the original
+### Bugs in the original games
 
-| Bug | Direction |
-|---|---|
+See [Pool of Radiance corrections](POOL-OF-RADIANCE-DEVIATIONS.md#corrections-to-dos-behavior) for that campaign.
+
+| Bug or implementation note | Direction |
+| --- | --- |
 | When both sides roll surprise, the SURPRISE command sets 3, both, and then writes 2 over it, so only the monsters are surprised (`eclvm.pas`, `EclSurprise`), though a fight reads one bit a side | Both sides are surprised (the user, 2026-12-23) |
 | *Curse:* a *Pool of Radiance* character brought across looks for its items in `NAME.SWG`, a file *Pool of Radiance* never writes (it keeps them in `NAME.ITM`), so it arrives with none (`saveload.pas`, `LoadChar`) | Its items come across, as they were readied (2026-11-30) |
 | *Curse* and *Gateway:* a creature a Fire Shield kills while it attacks goes on striking with its other attack form (`RollAttacks` stops only the form it struck with) | It strikes no more (2026-11-30) |
 | *Curse*, *Gateway* and *Champions:* Gloves of Thievery's 5 makes a skill a racial penalty lowers more likely to fall to none (`RecalcThiefSkills` tests the penalty against the chance less the 5) | A skill falls to none only where the penalty is more than the chance and the 5 (2026-11-30) |
 | *Pools of Darkness:* the Palace of Gothmenes' wandering selector clears its random index instead of its used-group mask after all eight groups have appeared (ECL1:65, 8B72h), then loops forever rejecting every group | Clear the used-group mask (A9h), starting another cycle; guarded operand override, original files unchanged (2026-11-16) |
-| Creation never applies racial ability adjustments: a leftover variable makes every character human (`chargen.pas`, the ability roll) | Fixed (the user, 2026-11-11) |
 | *Curse* and *Unlimited Adventures:* a character with a ranger level above 8 learns a magic-user spell at every training, its ranger level risen or not (`chargen.pas`, `TrainingMenu`; `train.c`, `train_hero`) | Only when its ranger level rises (the user, 2026-11-14), as in *Death Knights* |
 | *Unlimited Adventures:* Protection from Evil's -2 to an evil attacker (monster effects 8 and 45) is set before the attack roll, which overwrites it (`fxcombat.c`) | The fight's own effects 8 and 45 apply it |
 | *Unlimited Adventures:* a displacing monster (effect 89) turns aside one attack a fight, its effect readied only as the fight starts | Once a round, as the fight's effect 89 |
@@ -3836,7 +3816,7 @@ scales Hit Points takes only the table's to-hit and Armor Class.
 | *Gateway:* the wish Krevish saved for Ascore (PROGRAM 12h) has the dead up at full Hit Points and in the next fight, but leaves their status dead, so the camp still refuses their spells (`eclvm.pas`, `HealPartyForProgram`) | They are alive again (2026-12-22) |
 | *Unlimited Adventures:* a wrong password says "wrong, try agin." (`evcmds.c`, the password event) | Spelt "Wrong, try again." |
 | *Unlimited Adventures:* an NPC refused by a full party still has its Hit Points set, on whichever member was current (`evcmds.c`, the NPC event) | A full party changes no one |
-| Every Gold Box game but *Unlimited Adventures:* an ADD NPC refused by a party of eight still gives the NPC's morale and NPC flag to whichever member is current, and in *Pool of Radiance* its hostility too (`eclvm.pas` `EclAddNpc` in *Pool of Radiance*, *Curse*, *Secret*, *Pools*, *Champions*, *Death Knights*, *Gateway*, *Treasures*, *Countdown* and *Matrix Cubed*; `eclcmds.c` `cmd_add_npc` in *Dark Queen*) | A full party changes no one (#898, #909, #910) |
+| Outside *Pool of Radiance* and *Unlimited Adventures*, a refused ADD NPC still gives its morale and NPC flag to the current member (`eclvm.pas`, `EclAddNpc`; *Dark Queen*'s `eclcmds.c`, `cmd_add_npc`). | A full party changes no one (#909, #910). |
 | *Unlimited Adventures:* a ghast's stench (effect 137) gives its -2 to attacks (148) to the ghast itself, though it names each enemy that fails its save as affected (`effects.c`, `fx_adjacent_save_aura`) | Each enemy that fails its save takes it |
 | *Unlimited Adventures:* a gorgon spends one of its four breaths (203) at every turn of its AI, whether it breathes or not (`effects.c`, `fx_gorgon_breath`) | Only a breath spends one, as the kit's dragons' do |
 | *Unlimited Adventures:* a mummy's and an efreeti's fire by the die (168, 219) count the dice of whatever was rolled last, so a breath, which rolls none, is weighed by an earlier roll's (`effects.c`, `damage_dice_count`) | A spell's own dice; damage with none is weighed by none |
@@ -3845,42 +3825,13 @@ scales Hit Points takes only the table's to-hit and Armor Class.
 | *Unlimited Adventures:* a giant-slaying sword (effect 75) adds its 1 to hit to the attack roll after the roll is judged, so it never helps (`fxcombat.c`, `fx_damage_vs_immunity1`) | Its quarry is struck 1 better |
 | *Unlimited Adventures:* a mummy's rot (effect 170) spares one that holds the kit's effect 50, a hot Fire Shield, the number Pool of Radiance's rot has there (`effects.c`, `fx_disease_touch`) | Only one rotting already is spared |
 | *Unlimited Adventures:* a monster readies its items one after another without counting what it has readied: its hands stay at the record's, and a second ring, arrows and quarrels never take their places, so it may ready two two-handed weapons and a shield, or any number of rings (`saveload.c`, `mon_load`) | Each readied item takes its hands and its place |
-| Age gives no young adult the +1 Constitution of AD&D's table, which every older age group keeps (`chargen.pas`, the ability roll). The other changes match AD&D's table added up | The Aging setting: As the original keeps it, AD&D adds it (the user, 2026-11-12) |
-| The thief skill table's Dexterity adjustments break their own order at Dexterity 10 (pick pockets −19, between −15 at 9 and −5 at 11) and 16 (open locks −5, between 0 at 15 and +10 at 17) (`gdconsts.pas`, `dexAdj`) | Corrected to −10 and +5 (the user, 2026-11-12) |
-| A thief's chance is kept in a byte, so a Dexterity penalty above it wraps around: a level 1 thief of Dexterity 9 moves silently 251% of the time (`classcal.pas`, the thief skills) | Stops at 0 |
-| A hit's damage is added up in a byte, so dice plus a negative modifier below zero wrap around to more than 250 damage (`cbtacts.pas`, `CalcWeaponDamage`) | Counts as 0 damage (the user, 2026-11-12) |
-| A missile weapon of range 3 or less counts every target as beyond two range bands, so its target's Armor Class is 5 better even next to the shooter (`cbtacts.pas`, `ApplyRangePenalty`) | No distance penalty within a weapon's range (the user, 2026-11-12) |
-| Bandage saves the first dying party member anywhere on the field (`combat.pas`, `BandageDying`) | The one who bandages must stand next to the dying member (the user, 2026-11-12) |
-| A saving throw is added up in a byte, so a total below 0 (a low roll with penalties) wraps around and saves (`fxengine.pas`, `RollSavingThrow`) | A total below 0 fails |
-| A drider's paralysing touch passes a save penalty of 2 that the paralysis ignores, so it is no harder to save against than a thri-kreen's (`effhndlr.pas`, `EffDriderPara`) | The penalty of 2 counts |
-| Displacement is readied only as the fight starts, so it turns aside one attack a fight, where its notes say one a round (`effhndlr.pas`, `EffDisplaced`) | One a round |
-| Evading a missile or boulder takes the hit from the primary attacks' count whatever attack it was, a byte that wraps below 0 (`effhndlr.pas`, the missile evasion) | From the count of the attack evaded |
-| A free attack's check that an attacker sees the invisible reads the creature leaving instead (`cbtacts.pas`, `AttacksOfOpportunity`) | The attacker's own sight |
 | Sleep in the later journals excludes 5-HD creatures and limits 4-HD targets to one. Death Knights lists at most nine 1-HD creatures. Pool's manual gives the weakest targets priority. | All ten AD&D games roll 4d4 points. Each 4-HD target costs 6 and each 5-HD monster costs 10. Other 5-HD targets cost 20. Dark Queen also charges 20 for 0 HD. The DOS target list orders visible icons by distance and direction. An affordable ally can consume points. An animated or sleeping target consumes none. See `SpellSleep`, `SortTargets`, and the C equivalents `spell_sleep` and `steps_sort`. |
 | Original scrolls used from inventory | Each game's native slot or item type and spell table determine the available noncombat entries. Readying, identification, Read Magic, the reader's classes and thief failure use the DOS inventory path. Reading spends the last matching spell on the scroll. A scroll casts at level six, or nine under Treasures' Magically Empowered effect. Secret stops at the first ineligible spell on each scroll. Dark Queen and UA skip that spell and continue. |
 | Scroll identification and Scribe | Pool, Curse and Gateway check the entire hidden-name byte. The other titles check its low three bits, preserving Krynn robe orders. Pools of Darkness, Treasures, Dark Queen and Unlimited Adventures exclude cleric scrolls from Scribe. Eligible readers may still cast from them. Dark Queen applies the cleric check to deity gifts. |
 | Item names and slots | Pool and Curse print even plain items from their name parts, such as Leather Armor (`charhlp.pas`, `PrintItemString`). Pools of Darkness and Dark Queen put the Halberd in the gauntlets slot in their item data. The Class page and readying honor that slot. |
 | Linked scrolls in Secret, Dark Queen and Unlimited Adventures | Inventory Use lists the linked scrolls in order, including duplicate spells. Reading a spell spends its last matching entry on the first scroll that contains it. When one child remains, its record takes over the bundle's row. Secret and UA can Join up to ten scrolls per bundle. UA also checks a 120-scroll party limit. Scribe marks the first matching spell in the carried scrolls for the next rest. Dark Queen checks the bundle’s robe-order flags. See Secret `viewchar.pas` and `magic.pas`, and the C games’ `charview.c`, `spellcst.c` and `spellfx.c`. |
 | Magic Missile throws level div 2 missiles, none at level 1, where the manual promises one at levels 1 and 2 (`magic.pas`, the missile) | Follow Pool’s DOS result, including zero missiles at level 1. The nine later AD&D titles award the first missile at level 1. |
-| Protection from Evil or Good takes 2 from an evil or good attacker's roll before that roll is made, which overwrites it (`effhndlr.pas`, `EffProtEvil`) | The 2 counts |
-| A dwarf's or gnome's defense against giants judges the defender's own target instead of the attacker, and reads eight names from its list of five (`effhndlr.pas`, `EffDwarfGiantDefense`) | The attacker, among the five giants |
-| Mirror Image takes only a spell aimed at its caster, never a blow, where the manual says the images take attacks (`effhndlr.pas`, `EffMirrorImage`) | The images take blows too |
-| Dispel Magic works on the first creature in its area, once for each creature there (`magic.pas`, the dispel) | Each creature in the area once |
-| Giving up an item's aim in a fight still spends its charge or scroll spell (`viewchar.pas`, `UseItem`) | The turn ends, nothing is spent |
-| A monster's AI skips any locked target on the party's side when it looks for an enemy in reach, so monsters never strike their lock first (`combatai.pas`, `AiMoveAttack`) | The lock counts on either side |
-| The AI strikes an enemy next to it that it may not single out, invisible, blinking or dusted (`combatai.pas`, `AiMoveAttack`) | Only one it may single out |
-| When nothing is in reach and no enemy can be found, the AI ends its turn twice, the second time wiping its guard (`combatai.pas`, `AiMoveAttack`) | It guards |
-| The AI's 20-pass limit lets the 21st pass run on (`combatai.pas`, `AiMoveAttack`) | 20 passes |
-| A combat-only ally without a morale of its own gets the encounter's morale unhalved, so it fails every check from 52 up and flees or surrenders at once (`combatst.pas`, `InitCreatureCombatData`) | The encounter's morale |
-| The charming gaze's reach is an unset value (`effhndlr.pas`, `EffCharmGaze`) | What the gazer sees |
-| A dragon with no enemy in reach of its breath breathes on itself and spends the breath (`magic.pas`, `EffBreatheLightning`) | It holds its breath |
-| The ankheg's acid is not marked as acid (`effhndlr.pas`, `EffSpitAcid`) | Acid |
-| A level drain divides by the victim's class levels, so a creature without any (a monster) divides by zero (`effhndlr.pas`, the level drain) | It loses its highest level's share |
-| A level drain keeps the drained class's level as the victim's highest level, so a fighter 5 / thief 6 drained in fighter counts as level 4 (`effhndlr.pas`, the level drain) | The highest of its classes |
-| Each hit of a holding bite's own bite starts another hold, stacking holds on the biter and immobility on the victim, which can outlast the fight (`effhndlr.pas`, `EffBiteHold`) | One hold at a time |
-| Strength 19 and above has no row in the open-doors table, so a member that strong never forces an ordinary door (`explore.pas`, `BashDoor`) | It forces one as 18/00 does, 5 in 6 |
-| *Pool of Radiance:* Kovel Mansion's lock is picked against the member's pick-pockets chance (ECL3:14 9F91h reads record byte A5h) | Its open-locks chance (2026-11-30) |
-| *Pool of Radiance:* Valjevo Castle's trap door stones the member who looks down when its d20 is at or above its petrification save, so the better the save, the likelier the stoning (ECL5:7 9C5Dh) | Stoned on a failed save, the d20 below it; the roll is read one higher and compared the other way round, the files unchanged (2026-11-30) |
+| *Secret:* Dispel Magic also retries its first area target. | Each creature in the area once. |
 | *Curse* to *Treasures:* past a class's Hit Dice, training's fixed Hit Points (3 a fighter or paladin, 2 a cleric, ranger or thief, 1 a magic-user) replace the other classes' rolls instead of adding to them (`ovr018`, `sub_509E0`; *Secret*'s `RollFirstLevelHp`, the later games' `AdjustLevelHitPoints`) | Added to them |
 | *Curse*, *Secret*, *Pools of Darkness*, *Gateway*, *Treasures* and *Unlimited Adventures:* the paladin's saving throws, otherwise 2 better than a fighter's, are 1 better than that against petrification at levels 5 and 6 (9, not 10) and 1 worse against paralysis, poison and death at level 8 (9, not 8) (`ovr026`, `SaveThrowValues`) | 2 better throughout |
 | *Champions:* after its class loop, the check for an earlier class reuses the loop's last class, the knight, and reads the knight's level 0, a row the table lacks; it gets the row before it, the thief's at level 12 (11, 10, 10, 14, 11), so a knight saves by the better of that and the fighter's row, which helps it to level 8 (`classcal.pas`, `RecalcSaves`) | A knight saves as a fighter, as in *Death Knights* and *Dark Queen* (the user, 2026-12-19) |
@@ -3894,11 +3845,9 @@ scales Hit Points takes only the table's to-hit and Armor Class.
 | *Secret:* a paladin with no cleric or magic-user levels casts its spells at level 6 whatever its own, as its check for a caster leaves the paladin out where *Curse*'s has it (`charhlp.pas`, `GetCasterLevel`) | At its paladin level, as *Secret* reckons a paladin's spells otherwise |
 | *Secret:* the spells a magic-user learns while trained at creation include, at level 6, Cure Light Wounds, a cleric's spell (`chargen.pas`, TrainingMenu) | Left out |
 | *Gateway:* Neutralize Poison at the temple stands up any member at 0 Hit Points or dead, poisoned or not, once the player pays for it anyway (`temple.pas`, `NeutralizePoison`) | Only one that is poisoned |
-| Scribing marks the first byte equal to the spell's number on any item the character carries, readable or not: when a wand or potion comes first, its byte (charges or power) is changed and the scroll's spell is never scribed (`camp.pas`, `CampScribeMenu`) | Only a spell on a scroll the character can read |
-| Haste marks the creature it has aged with bit 0x10 of its strength, which is the caster's level, so a caster of level 16 to 31 sets it already and its Haste never ages anyone (`effhndlr.pas`, `EffHasted`) | It ages them as any Haste does (the user, 2026-11-14) |
-| Enlarge cast above level 6 in *Pool of Radiance*, or above 11 in *Curse*, gives whatever Strength the last Enlarge left, as no table row sets it (`magic.pas`, `SpellEnlarge`) | The most the table gives |
-| *Pool of Radiance:* Strength cast on a creature of no class it names, and in *Curse*, *Secret* and *Champions* on a paladin, ranger or knight, adds a die never rolled (`magic.pas`, `SpellStrength`) | A d4, and a fighter type's d8 (see [the Strength spell](#strength-spell-fighter-types)) |
-| *Pool of Radiance*, *Unlimited Adventures*, *Dark Queen:* Dispel Magic cannot take mummy rot away, only bring its next month on, and tries what it renewed again, so one casting could run it to its victim's end (`magic.pas`, `SpellDispelMagic`; `effhndlr.pas`, `EffMummyRot`) | One casting brings on one month at most |
+| Enlarge cast above level 11 in *Curse* gives whatever Strength the last Enlarge left, as no table row sets it (`magic.pas`, `SpellEnlarge`) | The most the table gives |
+| *Curse*, *Secret* and *Champions:* Strength cast on a paladin, ranger or knight adds an unrolled die (`magic.pas`, `SpellStrength`). | A fighter type receives a d8. |
+| *Unlimited Adventures* and *Dark Queen:* Dispel Magic cannot take mummy rot away, only bring its next month on, and tries what it renewed again, so one casting could run it to its victim's end (`magic.pas`, `SpellDispelMagic`; `effhndlr.pas`, `EffMummyRot`) | One casting brings on one month at most |
 | *Curse:* Entangle's hold lasts as long as the spell table's row past its end says, an unset value (`magic.pas`, `SpellEntangle`, its duration taken for spell 136) | Entangle's own 10 rounds |
 | *Secret:* two trapped-chest rooms of mine level 2 test their chest's flag with an AND that writes back into the flag cell (ECL2:49 8869h on 4C72h, 88B1h on 4C73h), clearing the cell's other flags, so the level's loot and staff piece can be taken again | The test writes the scratch cell 7F79h, as the script's other tests do (the user, 2026-12-01) |
 | *Secret:* the Delayed Blast Fireball asks for its delay at the keyboard whoever casts it, the computer's creatures too (`magic.pas`, `SpellDelayedBlastFireball`) | The computer bursts it at once |
@@ -3947,39 +3896,34 @@ scales Hit Points takes only the table's to-hit and Armor Class.
 | *Treasures:* the jumping boots take their wearer off the field when aimed at a square nothing can stand on (`viewchar.pas`, UseJumpItem; `cbtmap.pas`, IsValidCreatureLoc) | It cannot go there, and stays |
 | *Treasures:* the camp tells the romance's lovers at bands 4 and 3 with the scene of 3 and 3 (LUCK 112, a kiss), where every other pair of bands is told alike either way round and 3 and 4 is 113 (`romance.pas`, UpdateRelationship) | 4 and 3 is told as 3 and 4 (113) |
 | *Gateway:* a giant squid's constricting hold (effect 156) has its squeeze, two blows of 1d2, but the fight never calls it, so the squid only holds (`effhndlr.pas`, condition 14; `cbtacts.pas`, `AttackConstrict`) | It squeezes with them, as the owlbear's hug does |
-| Modify lowers a score below its class's minimum to its race's minimum, which may be lower still: a fighter's Strength of 9 lowered becomes 3 (`chargen.pas`, `ModifyCharacterMenu`) | It stops at the higher of the two, as from *Curse* on |
-| Modify's change of Wisdom awards a cleric's bonus slots of the second and third levels again at each step, with no ceiling (`chargen.pas`, `ModifyCharacterMenu`) | The slots are worked out from Wisdom, so a change of it changes them once |
 | *Curse*, *Gateway* and *Secret:* past a class's Hit Dice, Modify's highest Hit Points take its fixed amount in place of the other classes' (`chargen.pas`, `HpMaximum`) | Added to them, as for training |
 | *Curse* to *Treasures:* Keep adds up the Constitution's share of the Hit Points in a byte, so a Constitution below 7 wraps it round and the Hit Points rolled come out wrong (`chargen.pas`, `ModifyCharacterMenu`) | Counted with its sign |
 | *Unlimited Adventures:* Modify takes off every item the character has readied and never readies them again (`modify.c`, `modify_hero`) | The items stay readied |
-| Modify's Add on the Hit Points sets them to their highest, which lowers Hit Points creation left above it (the kit's knight), and Subtract likewise raises those below the lowest; a change of Constitution only pulls them back the one way (`chargen.pas`, `ModifyCharacterMenu`; `modify.c`) | A raise never lowers them and a lowering never raises them |
 | *Pools of Darkness:* the finale's recovery loop starts at the count in cell C4h left by Xoham's beholders (3 or 4), skipping the first members (ECL1:75 0x95BF) | The final combat reply resets the counter for the recognized recovery loop, restoring every member without changing the original files (2026-11-17) |
 | *Curse:* the Cave of the Beholder spends the Find Traps its SPELL found by clearing 7C00h plus the spell's place, in the record's name, where the Shrine of Bane clears 7C20h plus it, its spells (ECL4:34 0x87EF, ECL4:33 0x8E60): the spell stays memorized and the caster's name is cut short | The clearing spends the spell; the name is kept (2026-11-30) |
 | *Curse* and *Secret:* ROB lowers its chance for good at the first item heavier than 24 coins (50 less, 90 above 255), so every item after it goes at the lowered chance too (`eclmenu.pas`, `RobItems`) | Each item's chance is lowered by its own weight (the user, 2026-11-30) |
-| *Pool of Radiance* and *Gateway:* the NPCs' share of a won fight's coins is kept in a byte, so where a share of a coin would be over 255 they take only its remainder after 256 (`postcbt.pas`, NpcTreasureShare) | The whole share (2026-11-30) |
-| *Pool of Radiance:* the spell ban (`antimagic`, which the lizard men's keep sets) takes Cast from the player's menus and Use from the items, but the computer's choice of spell never looks at it, so monsters and members on Quick still cast (`combatai.pas`, SelectSpellToCast) | No one casts while it holds, as *Pools of Darkness*' computer already obeys its own (2026-11-30) |
-| *Pool of Radiance:* Sokal Keep's camp is safe only once more than four patrols are beaten (ECL4:21 0x9A29), though patrols stop coming on foot at four (0x9D99), so until a fifth meets the party in camp every rest may be broken | Safe at four (2026-11-30) |
-| *Pool of Radiance:* Norris's loot is offered by a cell (0x4A0F, set as he falls at ECL8:29 0x9F09) that every new script clears, so a party that leaves Kuto's Well before stepping into his hideout's treasure room never finds it | Offered while he is beaten and it is untaken (2026-11-30) |
-| *Pool of Radiance:* the western wilderness's roaming roll 15 (ECL6:25 0xAB70) goes to the buccaneers' base's arrival (0x9D87) instead of the buccaneer group (0xAD76), which nothing reaches, so no buccaneers roam there | Roll 15 meets the buccaneer group (2026-11-30) |
-| *Pool of Radiance:* the lizard men's keep counts the giant lizards left from the pools' treasure flags (0x4A5E) instead of those killed (0x4A5F; ECL8:16 0x99AD), so the groups come at full size until ten have died | Counted from those killed (2026-11-30) |
-| *Pool of Radiance:* Stojanow Gate's alarm sets its end hour from scratch memory (0x9800) instead of the hour (ECL2:9 0x9C0C), so it most often never ends by time, or ends at once | It ends an hour after it rang (2026-11-30) |
+| *Gateway:* the NPCs' share of a won fight's coins is kept in a byte, so where a share of a coin would be over 255 they take only its remainder after 256 (`postcbt.pas`, NpcTreasureShare) | The whole share (2026-11-30) |
 
 <a id="docs-original-rules-changes"></a>
-### Changes from the originals
+### Changes in the other original games
 
 Where the owner chose a rule over what the originals do. The bugs above are
 fixes of mistakes; these change what the originals meant.
+See [Pool of Radiance Deviations](POOL-OF-RADIANCE-DEVIATIONS.md) for that campaign.
 
 | The originals | OpenGoldBox |
 |---|---|
 | Every manual promises dwarves and halflings (kender in Krynn) resistance to poison, but only *Pool of Radiance*'s code gives it on the roll. *Curse*, *Gateway* and the Krynn games add Constitution's 1 to 5 to the number to roll (`classcal.pas`, `RecalcSaves`; `herostat.c`, `recalc_saves`, once for each class in *Dark Queen*), which makes the save worse; the Krynn games' roll bonus cancels it. *Secret*, *Pools of Darkness*, *Treasures* and *Unlimited Adventures* give no bonus at all | In every AD&D game a dwarf or halfling adds Constitution's 1 to 5 to its roll against paralysis, poison and death (the owner, 2026-12-20) |
 | Every original after *Pool of Radiance* adds 1 to 4 to anyone's number to roll against paralysis, poison and death for Constitution 19 to 25, and as much as a dwarf's for a readied Girdle of the Dwarves (item power 6) (`RecalcSaves`; `recalc_saves`); both make the save worse | Both add to the roll instead: 1 at Constitution 19 and 20, 2 at 21 and 22, 3 at 23 and 24 and 4 at 25, and the girdle gives its wearer a dwarf's bonus (the owner, 2026-12-20). *Pool of Radiance* has neither |
-| Readied armor sets movement 9 or 6 even for a creature slower than that, and armor with a plus adds 3, so *Pool of Radiance*'s kobold leaders of 6 move 9 in their armor (`charhlp.pas`, `ArmorMoveAdjust`; `hero.c`, `armor_move`) | Armor never makes a creature faster than its own movement; characters, NPCs and monsters are slowed alike (the owner, 2026-12-20; [Encumbrance](#docs-original-rules-encumbrance)) |
-| Only *Pool of Radiance*'s and *Gateway*'s NPCs take a share of a won fight's coins, by their records' share counts (`postcbt.pas`, `NpcTreasureShare`); the others take none | Every AD&D game's NPCs take a share, one where the record gives none, and the leader's Charisma scales it from 130% to 50% (the owner, 2026-12-20; *The computer commands NPCs*, above). The *Buck Rogers* games are unchanged |
 | The computer's fighters single out an enemy nothing can hurt, such as *Dark Queen*'s five-headed dragon's body once its heads are dead; each blow puts off the 15 quiet rounds that end the fight, so a fight where an NPC no knight leads faces it never ends (`cbaction.c`, `combat_attack`; `combat.c`, `round_end`) | The computer passes over an enemy nothing can hurt, so the fight ends (the owner, 2026-12-20). A player may still strike it |
-| An item given to an NPC never changes its morale, though *Pool of Radiance*'s manual says treasure "may help their morale" | An option, Gifts to NPCs, off by default: on, an item traded to an NPC raises its morale a point for each 100 gold pieces it is worth, up to 100, and one traded away lowers it as much (the owner, 2026-12-20; *Gifts to NPCs*, above) |
 
 [Source and dated verification record](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/ORIGINAL-RULES.md).
+
+| Shared rule in the other games | OpenGoldBox |
+| --- | --- |
+| Readied armor sometimes increases a slow creature's movement. | Armor can only slow the wearer. [Encumbrance](#docs-original-rules-encumbrance). |
+| Outside Pool of Radiance, only Gateway's NPCs take a share of coins from won fights. | Under Original Rules in the fantasy games, NPCs take a share scaled by the leader's Charisma. |
+| Trading gifts to NPCs leaves their morale unchanged. | The **Gifts to NPCs** option enables morale adjustments in the fantasy campaigns. |
 
 <a id="docs-quests"></a>
 ## Original quests
@@ -4298,8 +4242,7 @@ characters and its permanent NPCs, the living NPCs in the party, marked
 characters, as before. Each comes across as that game takes one in
 (`opengold::bring_into_sequel`, [Games, support and data locations](CAMPAIGN-GUIDE.md#docs-games)); an NPC joins after every
 member, in one of the two NPC positions when it can
-([Deviations from the original game](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DEVIATIONS.md#party-and-parley),
-Winning NPCs).
+([Pool of Radiance Deviations](POOL-OF-RADIANCE-DEVIATIONS.md#interface-art-and-saves)).
 
 `opengold_winner_bank_tests` checks the capture and every link of the
 chains, each bank reloading and saving again byte for byte. In the running

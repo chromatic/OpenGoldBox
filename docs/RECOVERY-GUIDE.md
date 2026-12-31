@@ -158,9 +158,8 @@ field offsets (`Area2.cs`, `0x5a4`/`0x5a6`) are not PoR addresses. `6DD2` and
 `6DD3` are matched to the two fields by role: the pre-camp entry sets them, and
 New Phlan's `1/100` profile interrupts after exactly one step.
 
-OpenGoldBox differs from that routine in two deliberate ways. The count is
-saved rather than reset on load, so saving and reloading cannot reroll a camp.
-The d100 uses the saved script random state rather than the DOS generator.
+See [Pool of Radiance Deviations](POOL-OF-RADIANCE-DEVIATIONS.md#exploration-party-and-money)
+for how the interruption counter and rolls behave after a reload.
 
 The original inn's **PROGRAM 9** request follows its own pre-camp subroutine and
 payment dialogue. A safe, eligible request completes a long rest; when no one
@@ -1505,7 +1504,7 @@ The halls teach skills and Expertise only unless that decision changes.
 #### Paying
 
 Every fee is paid from the party's coins, any of them with change, like the
-shops', the temples' and the inns' prices ([party gold](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DEVIATIONS.md#money),
+shops', the temples' and the inns' prices ([party gold](POOL-OF-RADIANCE-DEVIATIONS.md#exploration-party-and-money),
 [coin payments](CAMPAIGN-GUIDE.md#phlan-coin-payments)). A purchase is all or nothing: a
 refused session or lesson charges nothing and changes nothing.
 
@@ -1570,26 +1569,11 @@ writes numbers: "1,000 gp" in English, "1.000 po" in Spanish.
   of 29 trainings found a flat 1,000 gp at every level, training offered once
   experience reached the next threshold, and experience clamped to just below
   the following threshold afterwards.
-- **Level limits.** The manual gives Phlan's highest levels: fighter 8, thief
-  9, cleric and magic-user 6. OpenGoldBox trains every class to level 15,
-  the game's cap, instead ([LEVELS-2](SRD-CONTENT-REFERENCE.md#docs-srd-decisions-levels-2-2026-10-15-level-cap-15)).
 
 <a id="docs-training-hall-decisions-2026-10-13"></a>
 ### Decisions (2026-10-13)
 
-The user decided, departing from the original
-([Deviations from the original game](https://github.com/stdarg/OpenGoldBox/blob/f76394242c2bd60934dc5280acf12a42b0df4586/docs/DEVIATIONS.md#advancement-and-training)):
-
-1. Halls train the SRD classes by AD&D 2nd edition class group.
-2. Levels are gained anywhere; halls grant experience and teach skills.
-3. All gold belongs to the party
-   ([#232](https://github.com/stdarg/OpenGoldBox/issues/232), done).
-4. Experience is kept after training.
-5. The hall lists its services in the dialogue, like the temple.
-6. One session per level: half the experience to the next level, 1,000 gp at
-   level 1, doubling each level.
-7. One lesson per level: proficiency 250 gp, Expertise 500 gp, from the hall's
-   classes' lists (tools and languages wait on DM-1).
+See [Pool of Radiance training adaptations](POOL-OF-RADIANCE-DEVIATIONS.md#advancement-training-and-rest) for the approved changes.
 
 <a id="docs-training-hall-for-developers"></a>
 ### For developers
