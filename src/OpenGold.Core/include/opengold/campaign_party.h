@@ -250,6 +250,7 @@ struct PartyState
     // vault starts with (saveload.pas, LoadVault); 0 once the vault has it.
     std::uint32_t banked_steel{};
     bool quick_magic{}; // Members on Quick may cast spells.
+    bool exit_only_save{}; // Chosen once when starting this campaign.
     std::uint64_t time_minutes{};
     // The minute Detect Magic ends; until then item lists mark magic items.
     std::uint64_t detect_magic_until{};
@@ -379,6 +380,11 @@ class CampaignParty
     void set_appearance(MemberId id, por::CharacterAppearance appearance);
     void take_control();
     void set_quick_magic(bool on);
+
+    void set_exit_only_save(bool on) noexcept
+    {
+        state_.exit_only_save = on;
+    }
     // Whether a member forgets the memorized spells its readied gear no
     // longer gives slots for as the gear comes off (a Ring of Wizardry: the
     // game's option, on by default; rules::RulesModule).

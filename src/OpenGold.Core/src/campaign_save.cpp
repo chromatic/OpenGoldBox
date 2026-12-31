@@ -38,6 +38,10 @@ std::optional<unsigned> readable_version(std::string_view header)
     {
         return save_version;
     }
+    if (header == "71")
+    {
+        return 71;
+    }
     if (header == "70")
     {
         return 70;
@@ -800,6 +804,22 @@ template <bool Reading> struct SaveCodec
                v.time_minutes, v.detect_magic_until, v.friends_member, v.friends_bonus,
                v.friends_until, v.find_traps_until, v.random_state.value, v.claimed_rewards,
                v.banked_steel);
+        if constexpr (reading)
+        {
+            stream >> std::ws;
+            v.exit_only_save = source_version >= 72 && stream.peek() == 'E';
+        }
+        if (part("tag E (Exit Only Save)", v.exit_only_save))
+        {
+            if constexpr (reading)
+            {
+                stream.get();
+            }
+            else if (!describing)
+            {
+                stream << "E ";
+            }
+        }
         std::map<MemberId, unsigned> rest_offsets;
         if constexpr (!reading)
         {

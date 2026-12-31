@@ -219,18 +219,21 @@ func run_checks() -> void:
 	var rules: OptionButton = dialog.get_node("Rows/Rules")
 	if not require(dialog.visible and rules.item_count == 2 and rules.selected == 0 and not rules.is_item_disabled(1), "Pool defaults to Original and still offers SRD"): return
 	if not require(dialog.get_node("Rows/Aging").visible and dialog.get_node("Rows/Aging").selected == 0, "Under the original rules the question asks the aging, the original's first"): return
-	check_begin_position(dialog, "AgingNote")
+	check_begin_position(dialog)
 	await capture("pool-rules.png")
 	rules.select(1)
 	rules.item_selected.emit(1)
 	await settle()
 	if not require(not dialog.get_node("Rows/Aging").visible, "Choosing SRD hides Original aging options"): return
-	check_begin_position(dialog, "RulesNote")
+	check_begin_position(dialog)
+	var exit_only := dialog.get_node("Rows/ExitOnlySave") as CheckBox
+	exit_only.button_pressed = true
 	await escape_in(dialog)
 	if not require(game_menu.visible and not dialog.visible, "Escape goes back from the rules to the game's menu"): return
 	game_menu.get_node("Buttons/DefaultParty").pressed.emit()
 	await settle()
-	if not require(dialog.visible and rules.selected == 0 and dialog.get_node("Rows/Aging").visible, "Default party starts with Original after cancelling SRD"): return
+	if not require(dialog.visible and rules.selected == 0 and dialog.get_node("Rows/Aging").visible and not exit_only.button_pressed,
+		"Reopening setup resets the cancelled rules and save mode"): return
 	await escape_in(dialog)
 	game_menu.get_node("Buttons/NewParty").pressed.emit()
 	await settle()
@@ -244,11 +247,12 @@ func run_checks() -> void:
 	quit(0)
 
 
-func check_begin_position(dialog: Window, note: String) -> void:
+func check_begin_position(dialog: Window) -> void:
 	var begin: Button = dialog.get_node("Rows/Begin")
-	var last: Control = dialog.get_node("Rows/" + note)
+	var last := dialog.get_node("Rows/ExitOnlySave") as CheckBox
+	require(last.visible and not last.button_pressed, "The save mode fits below the rules and defaults unchecked")
 	var rows: VBoxContainer = dialog.get_node("Rows")
 	var between := begin.position.y - last.get_rect().end.y - rows.get_theme_constant("separation")
 	var below := rows.size.y - begin.get_rect().end.y
 	require(between >= 0 and below >= 0 and absf(between - below) <= 2,
-		"Begin is centered in the space below the last visible rule note")
+		"Begin is centered in the space below the save-mode choice")

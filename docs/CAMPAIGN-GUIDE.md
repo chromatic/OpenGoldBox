@@ -4337,6 +4337,11 @@ UA saves keep each paladin’s weekly cure timer and uses already spent. Charact
 older saves retain their remaining charges. When their timer next expires, the DOS
 allowance of one cure plus one per five paladin levels takes effect. Newly created UA
 paladins start with one cure.
+Version 72 stores the **Exit Only Save** choice made during new-game setup.
+In that mode, exiting to the desktop writes the Exit save. Loading and Quick
+Load remain available. Earlier campaign saves open with ordinary saving enabled.
+The former application-wide preference does not affect any loaded campaign.
+
 A later save writes the current format. Unknown versions are refused before
 reading their payload. New migrations must verify the checksum of the input
 and operate on the fields owned by the changed format.

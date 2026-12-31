@@ -162,10 +162,6 @@ void CharacterCreationView::setup_saves()
     dialog->connect_host(
         [this](const auto &p)
         {
-            if (settings::exit_only_save())
-            {
-                throw std::runtime_error(N_("Exit-Only Save is enabled."));
-            }
             save_campaign(p, CampaignSaveKind::manual);
         },
         [this](const auto &p)
@@ -201,7 +197,7 @@ void CharacterCreationView::setup_saves()
 
 void CharacterCreationView::open_saves(bool saving)
 {
-    if (saving && settings::exit_only_save())
+    if (saving && exit_only_save())
     {
         show_note(i18n::text(N_("Exit-Only Save is enabled.")));
         return;
@@ -262,7 +258,7 @@ void CharacterCreationView::refresh_exploration_save_buttons()
 
 String CharacterCreationView::quick_save_blocker() const
 {
-    if (settings::exit_only_save())
+    if (exit_only_save())
     {
         return i18n::text(N_("Exit-Only Save is enabled."));
     }
@@ -365,7 +361,7 @@ void RolfTourView::restore_dialogue_history(const CampaignDialogue &dialogue)
 
 void CharacterCreationView::save_before_exit()
 {
-    if (!settings::exit_only_save() || !campaign_ || !campaign_->selected())
+    if (!exit_only_save() || !campaign_ || !campaign_->selected())
     {
         return;
     }
@@ -380,7 +376,7 @@ void CharacterCreationView::save_before_exit()
 void CharacterCreationView::refresh_autosave_settings()
 {
     const auto current = settings::autosave_settings();
-    const bool blocked = settings::exit_only_save();
+    const bool blocked = exit_only_save();
     if (current != autosave_ || blocked != autosave_blocked_)
     {
         autosave_ = current;
@@ -440,6 +436,10 @@ void CharacterCreationView::save_campaign(const std::filesystem::path &path, Cam
         throw std::runtime_error("Load a saved game after defeat");
     }
     auto &app = lifecycle(*this);
+    if (kind != CampaignSaveKind::exit && exit_only_save())
+    {
+        throw std::runtime_error(N_("Exit-Only Save is enabled."));
+    }
     if (kind == CampaignSaveKind::manual && app.campaign_save_pending(path))
     {
         throw std::runtime_error(N_("Saving campaign..."));
@@ -674,6 +674,7 @@ void CharacterCreationView::load_campaign_bytes(const std::string &bytes,
                 std::chrono::high_resolution_clock::now().time_since_epoch().count()));
     }
     campaign_ = std::move(replacement);
+    refresh_autosave_settings();
     autosave_elapsed_ = 0;
     last_autosave_map_.reset();
     winner_capture_ = opengold::WinnerCapture(won_already);

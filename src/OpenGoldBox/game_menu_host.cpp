@@ -122,6 +122,11 @@ bool CharacterCreationView::can_save_campaign(bool require_member) const
            play.checkpoint && !campaign_defeated_ && !training_open_;
 }
 
+bool CharacterCreationView::exit_only_save() const noexcept
+{
+    return campaign_ && campaign_->state().exit_only_save;
+}
+
 bool CharacterCreationView::may_load() const
 {
     const auto play = play_state();
@@ -142,7 +147,8 @@ void CharacterCreationView::open_game_menu()
     menu.open({.save = can_save_campaign(),
                .load = may_load(),
                .main_menu = play.exploring && !play.fighting && play.idle,
-               .srd_rules = !campaign_ || game_rules_of(*campaign_).set == GameRules::Set::srd});
+               .srd_rules = !campaign_ || game_rules_of(*campaign_).set == GameRules::Set::srd,
+               .exit_only_save = exit_only_save()});
     // Nothing beneath moves or hears keys while the menu is open.
     paused_.clear();
     for (const char *name : {"CampaignTown", "CampaignCombat", "CampaignShipCombat"})

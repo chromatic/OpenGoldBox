@@ -4,11 +4,9 @@ const OPTIONS := "GameMenu/Options/Gameplay/Scroll/Page/Choices/"
 const AUTO_SLOT := "Autosave"
 
 
-func configure(map_changes: bool, timed: bool, restricted := false) -> void:
+func configure(map_changes: bool, timed: bool) -> void:
     await press("CampaignTown/%Menu")
     await press("GameMenu/Menu/Options")
-    var exit_only: CheckBox = current_scene.get_node(OPTIONS + "ExitOnlySave")
-    exit_only.button_pressed = false
     var maps: CheckBox = current_scene.get_node(OPTIONS + "MapAutosave")
     var time: CheckBox = current_scene.get_node(OPTIONS + "TimedAutosave")
     maps.button_pressed = map_changes
@@ -20,10 +18,6 @@ func configure(map_changes: bool, timed: bool, restricted := false) -> void:
             "Intervals include minutes and hours")
         interval.select(0)
         interval.item_selected.emit(0)
-    if restricted:
-        exit_only.button_pressed = true
-        require(maps.disabled and time.disabled and interval.disabled and
-            maps.button_pressed and time.button_pressed, "Exit-Only Save pauses both autosave options")
     await press("GameMenu/Options/Close")
     await press("GameMenu/Menu/Resume")
 
@@ -119,11 +113,6 @@ func run_checks() -> void:
     await read_autosave()
     require_at("Slums", "15, 4", "East")
 
-    await explore_fixture()
-    await configure(true, true, true)
-    await cross_to_slums()
-    await elapse_interval()
-    require(autosave_bytes() == after_timer, "Exit-Only Save blocks both triggers during play")
     await explore_fixture()
     await configure(true, true)
     await cross_to_slums()

@@ -491,6 +491,7 @@ class CharacterCreationView : public godot::Control
 
     [[nodiscard]] PlayState play_state() const;
     [[nodiscard]] bool can_save_campaign(bool require_member = true) const;
+    [[nodiscard]] bool exit_only_save() const noexcept;
     [[nodiscard]] bool may_load() const;
     void game_menu_closed();
     void refresh_autosave_settings();

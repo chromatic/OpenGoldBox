@@ -1048,6 +1048,7 @@ void StartupView::ask_rules()
     }
     // The dialog is reused. A cancelled selection must not carry into a new game.
     rules.select(original_only || new_game_rules.set == GameRules::Set::original ? 0 : 1);
+    required_node<Button>(*dialog, "Rows/ExitOnlySave").set_pressed_no_signal(false);
     show_rules_notes(0);
     dialog->popup_centered();
     required_node<Button>(*dialog, "Rows/Begin").grab_focus();
@@ -1087,6 +1088,7 @@ void StartupView::cancel_new_game()
 
 void StartupView::begin_game()
 {
+    bool exit_only_save = false;
     // The question's answer, when it was asked rather than answered by a flag.
     if (auto *dialog = Object::cast_to<Window>(get_node_or_null("RulesDialog"));
         dialog && dialog->is_visible())
@@ -1097,9 +1099,10 @@ void StartupView::begin_game()
             rules == 0 ? GameRules{GameRules::Set::original,
                                    aging_choices.at(static_cast<std::size_t>(aging)).first}
                        : GameRules{});
+        exit_only_save = required_node<Button>(*dialog, "Rows/ExitOnlySave").is_pressed();
         dialog->hide();
     }
-    start_game({new_game_kind_, {}});
+    start_game({new_game_kind_, {}, exit_only_save});
 }
 
 void StartupView::start_game(settings::GameStart start)

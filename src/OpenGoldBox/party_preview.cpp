@@ -755,6 +755,7 @@ void CharacterCreationView::refresh_party()
     auto *list = &required_node<ItemList>(*this, "PartyPanel/Roster");
     list->clear();
     const auto &state = campaign_->state();
+    required_node<Button>(*this, "PartyPanel/Save").set_disabled(state.exit_only_save);
     const auto rows = roster_rows();
     Array members;
     for (const auto index : rows)
@@ -2357,6 +2358,8 @@ void CharacterCreationView::begin_chosen_start()
                          argument.trim_prefix("--load-save=")))};
         }
     }
+    campaign_->set_exit_only_save(start.exit_only_save);
+    refresh_autosave_settings();
     switch (start.kind)
     {
     case settings::GameStart::Kind::new_party:

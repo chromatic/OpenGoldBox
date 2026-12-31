@@ -871,16 +871,6 @@ bool save_autosave_interval(int minutes)
     return save("save", "autosave_interval_minutes", String::num_int64(minutes));
 }
 
-bool exit_only_save()
-{
-    return read("save", "exit_only").to_lower() == "on";
-}
-
-bool save_exit_only_save(bool enabled)
-{
-    return save("save", "exit_only", enabled ? "on" : "off");
-}
-
 bool auto_equip()
 {
     return read("gear", "auto_equip").to_lower() != "off";

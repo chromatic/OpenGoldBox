@@ -467,12 +467,28 @@ void read_old_town(std::string_view version)
     check(loaded.town && loaded.town->can_leave() && loaded.party.roster.size() == 1 &&
               loaded.party.roster.front().character.sheet().name == "Save test fighter",
           "A frozen exploration save restores its party and idle script: " + name);
+    check(!loaded.party.exit_only_save, "A save predating version 72 allows ordinary saving");
     check(std::ranges::none_of(loaded.party.roster.front().equipment_sets,
                                [](const auto &set)
                                {
                                    return set.has_value();
                                }),
           "Older saves start with both equipment slots empty: " + name);
+}
+
+void exit_only_save_roundtrip()
+{
+    auto party = std::make_shared<CampaignParty>(module(), GoldBoxGame::pool_of_radiance);
+    party->add_pc(character("fighter"));
+    for (const bool restricted : {false, true})
+    {
+        party->set_exit_only_save(restricted);
+        const auto bytes = encode_campaign(*party, nullptr, "fixture-v1");
+        const auto loaded = decode_campaign(bytes, *srd5::character_rules(), party->rule_module(),
+                                            "fixture-v1", nullptr);
+        check(loaded.party.exit_only_save == restricted,
+              "The campaign retains its own Exit Only Save choice");
+    }
 }
 
 void dialogue_roundtrip()
@@ -1208,6 +1224,8 @@ int main()
         read_old_town("68");
         read_old_town("69");
         read_old_town("70");
+        read_old_town("71");
+        exit_only_save_roundtrip();
         dialogue_roundtrip();
         planned_spell_preparation_roundtrips();
         legacy_converted_equipment_retains_usable_items();

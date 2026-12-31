@@ -193,8 +193,6 @@ AutosaveSettings autosave_settings();
 bool save_map_autosave(bool enabled);
 bool save_timed_autosave(bool enabled);
 bool save_autosave_interval(int minutes);
-bool exit_only_save();
-bool save_exit_only_save(bool enabled);
 bool auto_equip();
 bool skip_unidentified_magic();
 bool save_auto_equip(bool on);
@@ -278,6 +276,7 @@ struct GameStart
     };
     Kind kind{Kind::new_party};
     std::filesystem::path save; // The save to load, for saved_game.
+    bool exit_only_save{};      // The new campaign chooses this in the setup dialog.
 };
 
 // Pool of Radiance's folder is checked file by file (validate_game_path);

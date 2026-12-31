@@ -308,8 +308,8 @@ metadata/button_key = "X"
 [node name="RulesDialog" type="Window" parent="."]
 title = "New game"
 initial_position = 1
-size = Vector2i(560, 470)
-min_size = Vector2i(560, 470)
+size = Vector2i(560, 536)
+min_size = Vector2i(560, 536)
 visible = false
 unresizable = true
 transient = true
@@ -369,6 +369,12 @@ metadata/button_key = "A"
 layout_mode = 2
 theme_type_variation = &"LabelText15"
 autowrap_mode = 3
+
+[node name="ExitOnlySave" type="CheckBox" parent="RulesDialog/Rows"]
+layout_mode = 2
+text = "Exit Only Save"
+tooltip_text = "Save this campaign when exiting to desktop."
+metadata/button_key = "X"
 
 [node name="Begin" type="Button" parent="RulesDialog/Rows"]
 custom_minimum_size = Vector2(0, 52)

@@ -145,6 +145,7 @@ void GameMenuView::respond_to_input(const Ref<InputEvent> &event)
 void GameMenuView::open(Allowed allowed)
 {
     may_save_ = allowed.save;
+    exit_only_save_ = allowed.exit_only_save;
     refresh_save_controls();
     required_node<Button>(*this, "Menu/Load").set_disabled(!allowed.load);
     required_node<Button>(*this, "Menu/QuickLoad").set_disabled(!allowed.load);
@@ -222,28 +223,17 @@ void GameMenuView::exit_to_desktop()
 
 void GameMenuView::refresh_save_controls()
 {
-    const bool disabled = !may_save_ || settings::exit_only_save();
+    const bool disabled = !may_save_ || exit_only_save_;
     for (const auto *button : {"Menu/Save", "Menu/QuickSave"})
     {
         required_node<Button>(*this, button).set_disabled(disabled);
     }
 }
 
-void GameMenuView::exit_only_save_toggled(bool enabled)
-{
-    if (!settings::save_exit_only_save(enabled))
-    {
-        required_node<Button>(*this, "Options/Gameplay/Scroll/Page/Choices/ExitOnlySave")
-            .set_pressed_no_signal(settings::exit_only_save());
-    }
-    refresh_save_controls();
-    refresh_autosave_options();
-}
-
 void GameMenuView::refresh_autosave_options()
 {
     const auto saved = settings::autosave_settings();
-    const bool restricted = settings::exit_only_save();
+    const bool restricted = exit_only_save_;
     auto &location =
         required_node<Button>(*this, "Options/Gameplay/Scroll/Page/Choices/MapAutosave");
     auto &timed =
@@ -308,8 +298,6 @@ void GameMenuView::open_options()
         }
         difficulty.select(static_cast<int>(settings::difficulty()));
     }
-    required_node<Button>(*this, "Options/Gameplay/Scroll/Page/Choices/ExitOnlySave")
-        .set_pressed_no_signal(settings::exit_only_save());
     refresh_autosave_options();
     // SpinBoxes, which the game's Godot class list leaves out: called by name.
     required_node<Control>(*this, "Options/Gameplay/Scroll/Page/Choices/Challenge")
@@ -560,8 +548,6 @@ void GameMenuView::show_section(std::int64_t section)
 
 void GameMenuView::build_options()
 {
-    required_node<Button>(*this, "Options/Gameplay/Scroll/Page/Choices/ExitOnlySave")
-        .connect("toggled", presentation::guarded(this, &GameMenuView::exit_only_save_toggled));
     required_node<Button>(*this, "Options/Gameplay/Scroll/Page/Choices/MapAutosave")
         .connect("toggled", presentation::guarded(this, &GameMenuView::map_autosave_toggled));
     required_node<Button>(*this, "Options/Gameplay/Scroll/Page/Choices/TimedAutosave")

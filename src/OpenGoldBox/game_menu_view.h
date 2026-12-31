@@ -23,6 +23,7 @@ class GameMenuView : public godot::Control
         // The game plays by the SRD rules, whose balance settings (the
         // encounter challenge and the monster abilities) the Options show.
         bool srd_rules{true};
+        bool exit_only_save{};
     };
 
     void _ready() override;
@@ -53,7 +54,7 @@ class GameMenuView : public godot::Control
     bool srd_rules_{true};
     bool may_save_{};
     void refresh_save_controls();
-    void exit_only_save_toggled(bool enabled);
+    bool exit_only_save_{};
     void map_autosave_toggled(bool enabled);
     void timed_autosave_toggled(bool enabled);
     void autosave_interval_selected(std::int64_t index);
