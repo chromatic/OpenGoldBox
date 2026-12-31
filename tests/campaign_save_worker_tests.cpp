@@ -9,9 +9,11 @@
 #include <exception>
 #include <filesystem>
 #include <iostream>
+#include <stdexcept>
 #include <string>
 #include <thread>
 #include <utility>
+#include <vector>
 
 namespace
 {
@@ -19,6 +21,7 @@ using opengold::test::check;
 using opengold::test::TemporaryDirectory;
 using presentation::CampaignSaveJob;
 using presentation::CampaignSaveKind;
+using presentation::CampaignSaveResult;
 using presentation::CampaignSaveWorker;
 
 constexpr std::uint64_t saving_view = 7;
@@ -120,6 +123,44 @@ void a_save_holds_its_previous_version_too()
     check(saves.completed().size() == 2, "Each save reports its result");
 }
 
+// The game shows each finished save's result. One that it fails to show must
+// not lose the others: a failed exit save among them is what stops the game
+// from quitting without a save.
+void a_failed_delivery_does_not_lose_the_saves_after_it()
+{
+    const TemporaryDirectory folder("opengold-save-worker");
+    const auto first = folder.path() / "first.ogs";
+    const auto second = folder.path() / "second.ogs";
+    CampaignSaveWorker saves;
+    saves.enqueue(save_of(first, CampaignSaveKind::quick, "first"));
+    saves.enqueue(save_of(second, CampaignSaveKind::exit, "second"));
+    check(reached(
+              [&]
+              {
+                  return !saves.pending(first) && !saves.pending(second);
+              }),
+          "The worker writes both saves");
+
+    std::vector<std::filesystem::path> delivered;
+    const bool failed = opengold::test::throws<std::runtime_error>(
+        [&]
+        {
+            saves.deliver_completed(
+                [&](const CampaignSaveResult &result)
+                {
+                    delivered.push_back(result.target.path);
+                    if (delivered.size() == 1)
+                    {
+                        throw std::runtime_error("The first delivery fails");
+                    }
+                });
+        });
+    const std::vector<std::filesystem::path> both{first, second};
+    check(delivered == both, "A delivery that fails does not lose the save after it");
+    check(failed, "The failure reaches the caller once every save is delivered");
+    check(!saves.busy(), "Delivering the results leaves the worker idle");
+}
+
 } // namespace
 
 int main()
@@ -128,6 +169,7 @@ int main()
     {
         a_save_keeps_the_worker_busy_until_its_result_is_collected();
         a_save_holds_its_previous_version_too();
+        a_failed_delivery_does_not_lose_the_saves_after_it();
         std::cout << "Campaign save worker tests passed\n";
         return 0;
     }

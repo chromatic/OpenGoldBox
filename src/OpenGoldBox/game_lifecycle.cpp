@@ -148,42 +148,47 @@ void GameLifecycle::hold_save_worker_for_check(bool hold)
 
 void GameLifecycle::_process(double)
 {
-    presentation::run_guarded(
-        *this,
-        [&]
+    presentation::run_guarded(*this,
+                              [&]
+                              {
+                                  saves_.deliver_completed(
+                                      [&](const presentation::CampaignSaveResult &result)
+                                      {
+                                          deliver_save_result(result);
+                                      });
+                                  finish_quit();
+                              });
+}
+
+void GameLifecycle::deliver_save_result(const presentation::CampaignSaveResult &result)
+{
+    if (result.error.empty())
+    {
+        opengold::log_diagnostic(opengold::LogPriority::notice, "save",
+                                 "saved " + opengold::path_text(result.target.path));
+    }
+    else
+    {
+        opengold::log_diagnostic(opengold::LogPriority::warning, "save", result.error);
+    }
+    const auto kind = result.target.kind;
+    const bool saving_to_exit = kind == presentation::CampaignSaveKind::exit;
+    const bool failed_save_while_exiting = exit_requested_ &&
+                                           kind != presentation::CampaignSaveKind::automatic &&
+                                           !result.error.empty();
+    if (saving_to_exit || failed_save_while_exiting)
+    {
+        if (!result.error.empty())
         {
-            for (const auto &result : saves_.completed())
-            {
-                if (result.error.empty())
-                {
-                    opengold::log_diagnostic(opengold::LogPriority::notice, "save",
-                                             "saved " + opengold::path_text(result.target.path));
-                }
-                else
-                {
-                    opengold::log_diagnostic(opengold::LogPriority::warning, "save", result.error);
-                }
-                const auto kind = result.target.kind;
-                const bool saving_to_exit = kind == presentation::CampaignSaveKind::exit;
-                const bool failed_save_while_exiting =
-                    exit_requested_ && kind != presentation::CampaignSaveKind::automatic &&
-                    !result.error.empty();
-                if (saving_to_exit || failed_save_while_exiting)
-                {
-                    if (!result.error.empty())
-                    {
-                        show_exit_save_error(result.error);
-                    }
-                }
-                else if (auto *campaign = Object::cast_to<CharacterCreationView>(
-                             get_tree()->get_current_scene());
-                         campaign && campaign->get_instance_id() == result.target.owner)
-                {
-                    campaign->campaign_save_finished(result);
-                }
-            }
-            finish_quit();
-        });
+            show_exit_save_error(result.error);
+        }
+    }
+    else if (auto *campaign =
+                 Object::cast_to<CharacterCreationView>(get_tree()->get_current_scene());
+             campaign && campaign->get_instance_id() == result.target.owner)
+    {
+        campaign->campaign_save_finished(result);
+    }
 }
 
 void GameLifecycle::start_lifecycle()

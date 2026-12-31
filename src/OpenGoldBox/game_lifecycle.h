@@ -56,6 +56,9 @@ class GameLifecycle : public godot::Node
     void shortcut(const godot::Ref<godot::InputEvent> &event, godot::Viewport &viewport);
     void request_quit();
     void finish_quit();
+    // Logs a finished save and shows its result: to the player who is exiting,
+    // or else to the campaign screen that asked for the save.
+    void deliver_save_result(const presentation::CampaignSaveResult &result);
     void show_exit_save_error(std::string_view failure);
     void hold_save_worker_for_check(bool hold);
 

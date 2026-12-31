@@ -4,6 +4,7 @@
 #include "opengold/campaign_save.h"
 #include <condition_variable>
 #include <deque>
+#include <functional>
 #include <mutex>
 #include <thread>
 
@@ -45,6 +46,10 @@ class CampaignSaveWorker
     ~CampaignSaveWorker();
     void enqueue(CampaignSaveJob job);
     [[nodiscard]] std::deque<CampaignSaveResult> completed();
+    // Hands each finished save to `deliver`, on the caller's thread. A delivery
+    // that throws does not lose the saves after it: every one is delivered,
+    // then the first failure is thrown again.
+    void deliver_completed(const std::function<void(const CampaignSaveResult &)> &deliver);
     // Whether a save that waits or is being written rewrites `path`: its own
     // file or that file's previous version.
     [[nodiscard]] bool pending(const std::filesystem::path &path) const;

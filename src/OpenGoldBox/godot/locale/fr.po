@@ -3137,7 +3137,7 @@ msgstr "Impossible de lire ce pack de ressources."
 msgid "Cannot regain Hit Points."
 msgstr "Ne peut pas récupérer de points de vie."
 
-#: src/OpenGoldBox/game_lifecycle.cpp:392
+#: src/OpenGoldBox/game_lifecycle.cpp:397
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Cannot save before exiting: {error}"
 msgstr "Impossible de sauvegarder avant de quitter : {error}"
@@ -6588,7 +6588,7 @@ msgstr "Quitter"
 msgid "Exit Only Save"
 msgstr "Sauvegarder à la sortie"
 
-#: src/OpenGoldBox/game_lifecycle.cpp:390 src/OpenGoldBox/save_slots.cpp:275
+#: src/OpenGoldBox/game_lifecycle.cpp:395 src/OpenGoldBox/save_slots.cpp:275
 msgid "Exit save"
 msgstr "Sauvegarde en quittant"
 

@@ -38,6 +38,32 @@ std::deque<CampaignSaveResult> CampaignSaveWorker::completed()
     return std::exchange(results_, {});
 }
 
+void CampaignSaveWorker::deliver_completed(
+    const std::function<void(const CampaignSaveResult &)> &deliver)
+{
+    std::exception_ptr first_failure;
+
+    for (const auto &result : completed())
+    {
+        try
+        {
+            deliver(result);
+        }
+        catch (...)
+        {
+            if (!first_failure)
+            {
+                first_failure = std::current_exception();
+            }
+        }
+    }
+
+    if (first_failure)
+    {
+        std::rethrow_exception(first_failure);
+    }
+}
+
 bool CampaignSaveWorker::pending(const std::filesystem::path &path) const
 {
     // A save rewrites the previous version of its file as well as the file.

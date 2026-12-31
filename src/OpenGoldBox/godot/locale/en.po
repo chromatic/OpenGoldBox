@@ -3137,7 +3137,7 @@ msgstr "Cannot read this asset pack."
 msgid "Cannot regain Hit Points."
 msgstr "Cannot regain Hit Points."
 
-#: src/OpenGoldBox/game_lifecycle.cpp:392
+#: src/OpenGoldBox/game_lifecycle.cpp:397
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Cannot save before exiting: {error}"
 msgstr "Cannot save before exiting: {error}"
@@ -6588,7 +6588,7 @@ msgstr "Exit"
 msgid "Exit Only Save"
 msgstr "Exit Only Save"
 
-#: src/OpenGoldBox/game_lifecycle.cpp:390 src/OpenGoldBox/save_slots.cpp:275
+#: src/OpenGoldBox/game_lifecycle.cpp:395 src/OpenGoldBox/save_slots.cpp:275
 msgid "Exit save"
 msgstr "Exit save"
 
