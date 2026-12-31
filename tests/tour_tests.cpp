@@ -228,6 +228,8 @@ void fog_visibility_tests()
     {
         cell.walls.fill(1);
     }
+    corridor.cells[7 * 16 + 8].walls[index(MapDirection::south)] = 0;
+    corridor.cells[6 * 16 + 8].walls[index(MapDirection::south)] = 0;
     corridor.cells[8 * 16 + 8].walls[0] = 0;
     corridor.cells[7 * 16 + 8].walls[0] = 0;
     auto view = render_exploration_view(corridor, art, 8, 8, MapDirection::north);
@@ -270,6 +272,25 @@ void fog_visibility_tests()
           "A transparent opening cannot be picked as the front wall");
     check(view.visible.count() == 3,
           "A transparent opening reveals the cells actually drawn through it");
+
+    GeoMap divided;
+    for (unsigned row = 6; row <= 8; ++row)
+    {
+        // Only the corridor-facing side is walled. The floor projection
+        // still extends beyond the silhouette of these side pieces.
+        divided.cells[row * 16 + 8].walls[index(MapDirection::west)] = 1;
+    }
+    const auto divided_view = render_exploration_view(divided, art, 8, 8, MapDirection::north);
+    check(!divided_view.visible.test(8 * 16 + 7) && !divided_view.visible.test(7 * 16 + 7) &&
+              !divided_view.visible.test(6 * 16 + 7) && divided_view.visible.test(6 * 16 + 8) &&
+              divided_view.visible.test(7 * 16 + 9),
+          "A continuous side wall hides the neighboring tiles, with open sightlines preserved");
+
+    GeoMap reverse_face;
+    reverse_face.cells[7 * 16 + 8].walls[index(MapDirection::south)] = 1;
+    const auto reverse_view = render_exploration_view(reverse_face, art, 8, 8, MapDirection::north);
+    check(!reverse_view.visible.test(7 * 16 + 8) && !reverse_view.visible.test(6 * 16 + 8),
+          "A wall stored only on the far tile blocks discovery through that edge");
 
     const auto open = render_exploration_view({}, {}, 8, 8, MapDirection::north);
     check(open.wall_hits[44 * 88 + 44].cell == -1,
@@ -937,6 +958,40 @@ void missing_area_map(const std::filesystem::path &installed)
           "A missing Slums map stops the load and names its file");
 }
 
+void kutos_well_visibility(const RolfTourSession &finished)
+{
+    auto town = finished.detached_copy();
+    constexpr unsigned script = 29, catacombs = 32;
+    constexpr unsigned x = 1, y = 3;
+    opengold::test::TourAccess::stand_in_script(town, script, catacombs,
+                                                {x, y, MapDirection::north});
+    opengold::test::TourAccess::mark_visited(town, catacombs, x, y);
+    const auto width = town.map().width;
+    const auto blocked = (y - 1) * width + x;
+    const auto open = y * width + x + 1;
+    check(!town.snapshot().seen.test(blocked) && !town.snapshot().seen.test(open),
+          "The neighboring catacomb tiles start unknown");
+    (void)town.observe_view();
+    const auto &state = town.snapshot();
+    check(state.seen.test(y * width + x) && state.seen.test(open) && !state.visited.test(open),
+          "Kuto's Well remembers the occupied tile and sees through the open side");
+
+    // These westward views used to discover the two blocked tiles. The
+    // resulting false discoveries remained on the map at (1, 3).
+    for (const unsigned west_view_x : {3u, 4u})
+    {
+        opengold::test::TourAccess::stand_in_script(town, script, catacombs,
+                                                    {west_view_x, 4, MapDirection::west});
+        opengold::test::TourAccess::mark_visited(town, catacombs, west_view_x, 4);
+        (void)town.observe_view();
+    }
+    opengold::test::TourAccess::stand_in_script(town, script, catacombs,
+                                                {x, y, MapDirection::north});
+    (void)town.observe_view();
+    check(!state.seen.test(blocked) && !state.seen.test(blocked + 1),
+          "Kuto's Well does not remember the two tiles beyond the north wall");
+}
+
 void installed(const std::filesystem::path &directory)
 {
     missing_area_map(directory);
@@ -978,6 +1033,7 @@ void installed(const std::filesystem::path &directory)
     std::cout << "Installed tour complete: " << prompts << " prompts, " << tour.snapshot().redraws
               << " redraws.\n";
     phlan_proclamation_notice(tour);
+    kutos_well_visibility(tour);
     installed_town(tour);
     phlan_launchers_need_no_ammunition(tour, directory);
 }

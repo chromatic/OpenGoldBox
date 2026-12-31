@@ -29,7 +29,8 @@ struct ExplorationView
 };
 
 // Visibility comes from the same clipped, occluded wall pixels and floor
-// projection as the image. The caller records it only when showing this view.
+// projection as the image, checked against the map edges along each sightline.
+// The caller records it only when showing this view.
 // `original` shows the original pieces of walls new art replaced (#274).
 [[nodiscard]] ExplorationView render_exploration_view(const GeoMap &map, const WallArtSet &art,
                                                       unsigned x, unsigned y, MapDirection facing,

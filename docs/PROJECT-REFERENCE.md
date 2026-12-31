@@ -4139,8 +4139,10 @@ Opaque foreground pixels replace the previous owner; transparent openings
 preserve the surface behind them. The featureless floor is assigned cells in
 the same far/middle/near projection bands, bounded to the renderer's two cells
 ahead. Sky and the horizon reveal no distant map cells; map edges do not wrap.
-This uses the artwork actually shown, including directional wall differences,
-rather than treating a traversable door as automatically transparent.
+A candidate pixel owner also needs a clear sightline across map edges. Both
+faces of an edge can block discovery, even if the painter leaves some distant
+pixels outside the foreground wall silhouette. Artwork openings and known
+passages can admit sight. Door interaction flags alone do not admit sight.
 
 `RolfTourSession::observe_view` merges that mask into persistent knowledge when
 the game composes its exploration image. Encounter pictures do not discover a

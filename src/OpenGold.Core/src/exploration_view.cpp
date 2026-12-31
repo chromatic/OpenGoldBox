@@ -129,6 +129,11 @@ ExplorationView render_exploration_view(const GeoMap &map, const WallArtSet &art
         const int cell = cell_at(depth, lateral);
         return cell < 0 ? WallSample{} : WallSample{map.cells[cell].walls[index(side)], cell};
     };
+    const auto piece_for = [&](std::size_t at, WallView perspective) -> const Image &
+    {
+        const auto pose = static_cast<unsigned>(perspective);
+        return original && has_original(at) ? art.originals[at][pose] : art.appearances[at][pose];
+    };
     const auto draw =
         [&](WallSample sample, MapDirection face, WallView perspective, int left, int top)
     {
@@ -142,8 +147,7 @@ ExplorationView render_exploration_view(const GeoMap &map, const WallArtSet &art
         }
         const auto at = sample.id - 1;
         const auto pose = static_cast<unsigned>(perspective);
-        const bool replaced = original && has_original(at);
-        const auto &piece = replaced ? art.originals[at][pose] : art.appearances[at][pose];
+        const auto &piece = piece_for(at, perspective);
         if (!consistent(piece))
         {
             throw std::runtime_error("Invalid wall image");
@@ -232,15 +236,125 @@ ExplorationView render_exploration_view(const GeoMap &map, const WallArtSet &art
     }
     draw(wall(0, 0, left_side), left_side, WallView::near_left, 0, 0);
     draw(wall(0, 0, right_side), right_side, WallView::near_right, 72, 0);
-    result.rgba = std::move(rgba);
-    view.visible.set(y * map.width + x);
-    for (const int cell : owners)
+    // A wall sprite only occludes the pixels it covers. Its silhouette can
+    // leave floor or distant wall pixels outside the projected edge, and a
+    // wall recorded only on the opposite face may not have been painted at
+    // all. Check map edges before those pixels can reveal their owner.
+    std::vector<std::optional<bool>> openings(art.appearances.size());
+    const auto blocks = [&](unsigned id)
     {
-        if (cell >= 0)
+        if (id == 0 || std::ranges::find(art.passages, id) != art.passages.end())
         {
-            view.visible.set(cell);
+            return false;
+        }
+        if (id > openings.size())
+        {
+            return true;
+        }
+        auto &opening = openings[id - 1];
+        if (!opening.has_value())
+        {
+            opening = false;
+            const auto &front = piece_for(id - 1, WallView::near_front);
+            if (consistent(front))
+            {
+                // A window or doorway has transparent pixels between opaque
+                // parts of its front face. Padding outside the wall does not.
+                for (unsigned row = 0; row < front.height && !*opening; ++row)
+                {
+                    bool opaque = false, gap = false;
+                    for (unsigned column = 0; column < front.width; ++column)
+                    {
+                        const auto alpha = front.rgba[(row * front.width + column) * 4 + 3];
+                        if (alpha != 0 && gap)
+                        {
+                            opening = true;
+                            break;
+                        }
+                        opaque = opaque || alpha != 0;
+                        gap = gap || (opaque && alpha == 0);
+                    }
+                }
+            }
+        }
+        return !*opening;
+    };
+    const auto clear_edge = [&](int depth, int lateral, int next_depth, int next_lateral)
+    {
+        const auto direction = next_depth != depth      ? facing
+                               : next_lateral < lateral ? left_side
+                                                        : right_side;
+        const int from = cell_at(depth, lateral), to = cell_at(next_depth, next_lateral);
+        return from >= 0 && to >= 0 && !blocks(map.cells[from].walls[index(direction)]) &&
+               !blocks(map.cells[to].walls[index(reversed(direction))]);
+    };
+    const auto clear_sightline = [&](int target_depth, int target_lateral)
+    {
+        // Walk the grid edges crossed by the ray from the party tile center
+        // to the candidate tile center. At a corner at least one of the two
+        // routes around the vertex must have both of its edges open.
+        const int lateral_steps = std::abs(target_lateral);
+        const int direction = target_lateral < 0 ? -1 : 1;
+        int depth = 0, lateral = 0;
+        while (depth != target_depth || lateral != target_lateral)
+        {
+            const int depth_crossing = (2 * depth + 1) * lateral_steps;
+            const int side_crossing = (2 * std::abs(lateral) + 1) * target_depth;
+            if (lateral == target_lateral ||
+                (depth != target_depth && depth_crossing < side_crossing))
+            {
+                if (!clear_edge(depth, lateral, depth + 1, lateral))
+                {
+                    return false;
+                }
+                ++depth;
+            }
+            else if (depth == target_depth || side_crossing < depth_crossing)
+            {
+                if (!clear_edge(depth, lateral, depth, lateral + direction))
+                {
+                    return false;
+                }
+                lateral += direction;
+            }
+            else
+            {
+                const int next = lateral + direction;
+                const bool via_front = clear_edge(depth, lateral, depth + 1, lateral) &&
+                                       clear_edge(depth + 1, lateral, depth + 1, next);
+                const bool via_side = clear_edge(depth, lateral, depth, next) &&
+                                      clear_edge(depth, next, depth + 1, next);
+                if (!via_front && !via_side)
+                {
+                    return false;
+                }
+                ++depth;
+                lateral = next;
+            }
+        }
+        return true;
+    };
+    MapKnowledge candidates;
+    for (const int owner : owners)
+    {
+        if (owner >= 0)
+        {
+            candidates.set(owner);
         }
     }
+    for (int depth = 0; depth <= 2; ++depth)
+    {
+        for (int lateral = -3; lateral <= 3; ++lateral)
+        {
+            const int cell = cell_at(depth, lateral);
+            if (cell >= 0 && candidates.test(cell) && clear_sightline(depth, lateral))
+            {
+                view.visible.set(cell);
+            }
+        }
+    }
+    result.rgba = std::move(rgba);
+    view.visible.set(y * map.width + x);
     return view;
 }
 
