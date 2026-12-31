@@ -104,7 +104,7 @@ func run_checks() -> void:
         require(await SAVE_COMPLETION.wait_for_write(self, slot, previous_save), "The campaign save completes")
         require(not current_scene.get_node("SaveSlots").visible, "Advanced Fighting Style saves through ordinary party flow")
         if not output.is_empty():
-            f = FileAccess.open(output, FileAccess.WRITE); f.store_buffer(FileAccess.get_file_as_bytes(slot)); f.close()
+            f = FileAccess.open(output + "-" + locale + ".ogs", FileAccess.WRITE); f.store_buffer(FileAccess.get_file_as_bytes(slot)); f.close()
         await load_fixture_slot(SLOT)
         require(not current_scene.get_node("PartyPanel/Roster/Member1/Advance").visible, "Reload retains level four and does not offer unimplemented level five")
     restore_files(); print("Fighting Style advancement UI checks passed"); quit(0)

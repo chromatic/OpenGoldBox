@@ -805,12 +805,16 @@ if(OPENGOLD_BUILD_TESTS)
     opengold_original_check(creation_goliath "Goliath game rendering checks passed"
         -DSCRIPT=goliath_render_tests -DGRAPHICAL=ON "-DGODOT_ARGS=--fixed-fps\;60")
     opengold_creation_check(hands "Equipment hand view checks passed"
-        -DSCRIPT=equipment_hand_view_tests "-DARGS=--hands-fixture=${PROJECT_BINARY_DIR}/hands-ui.ogs")
+        -DSCRIPT=equipment_hand_view_tests "-DARGS=--hands-fixture=${PROJECT_BINARY_DIR}/hands-ui.ogs"
+        -DOUTPUT_FLAG=--hands-output "-DVERIFIER=$<TARGET_FILE:opengold_training_tests>"
+        -DVERIFY_ARGS=--verify-hands-ui)
     set_tests_properties(opengold_godot_creation_hands PROPERTIES
         FIXTURES_REQUIRED "godot_project;hands_fixtures")
     foreach(klass cleric fighter paladin ranger rogue wizard)
         opengold_original_check(creation_asi_${klass} "ASI controls passed" -DSCRIPT=asi_view_tests
-            "-DARGS=--style-class=${klass}\;--style-fixture=${PROJECT_BINARY_DIR}/asi-${klass}-ui.ogs")
+            "-DARGS=--style-class=${klass}\;--style-fixture=${PROJECT_BINARY_DIR}/asi-${klass}-ui.ogs"
+            -DOUTPUT_FLAG=--style-output "-DVERIFIER=$<TARGET_FILE:opengold_advancement_tests>"
+            "-DVERIFY_ARGS=--verify-asi-ui\;${klass}")
         set_tests_properties(opengold_godot_creation_asi_${klass} PROPERTIES
             FIXTURES_REQUIRED "godot_project;asi_fixtures")
     endforeach()
@@ -851,10 +855,14 @@ if(OPENGOLD_BUILD_TESTS)
             FIXTURES_REQUIRED "godot_project;spell_choice_fixtures")
     endforeach()
     opengold_creation_check(scholar "Scholar view checks passed" -DSCRIPT=scholar_view_tests
-        "-DARGS=--scholar-fixture=${PROJECT_BINARY_DIR}/scholar-ui.ogs")
+        "-DARGS=--scholar-fixture=${PROJECT_BINARY_DIR}/scholar-ui.ogs"
+        -DOUTPUT_FLAG=--scholar-output "-DVERIFIER=$<TARGET_FILE:opengold_training_tests>"
+        -DVERIFY_ARGS=--verify-scholar)
     opengold_creation_check(rogue_advancement "Rogue advancement UI checks passed"
         -DSCRIPT=rogue_advancement_view_tests
-        "-DARGS=--rogue-fixture=${PROJECT_BINARY_DIR}/rogue-advancement-ui.ogs")
+        "-DARGS=--rogue-fixture=${PROJECT_BINARY_DIR}/rogue-advancement-ui.ogs"
+        -DOUTPUT_FLAG=--rogue-output "-DVERIFIER=$<TARGET_FILE:opengold_training_tests>"
+        -DVERIFY_ARGS=--verify-rogue-ui)
     foreach(name scholar rogue_advancement)
         set_tests_properties(opengold_godot_creation_${name} PROPERTIES
             FIXTURES_REQUIRED "godot_project;advancement_ui_fixtures")
@@ -868,13 +876,17 @@ if(OPENGOLD_BUILD_TESTS)
         set(fixture "${PROJECT_BINARY_DIR}/style-${klass}-ui.ogs")
         opengold_original_check(creation_style_${klass}
             "Fighting Style advancement UI checks passed" -DSCRIPT=style_advancement_view_tests
-            "-DARGS=--style-class=${klass}\;--style-fixture=${fixture}")
+            "-DARGS=--style-class=${klass}\;--style-fixture=${fixture}"
+            -DOUTPUT_FLAG=--style-output "-DVERIFIER=$<TARGET_FILE:opengold_training_tests>"
+            "-DVERIFY_ARGS=--verify-style-ui\;${klass}")
         set_tests_properties(opengold_godot_creation_style_${klass} PROPERTIES
             FIXTURES_REQUIRED "godot_project;advancement_ui_fixtures")
-        # The same route with a Light weapon in hand.
+        # The same route, choosing Two-Weapon Fighting.
         opengold_original_check(creation_style_light_${klass}
             "Fighting Style advancement UI checks passed" -DSCRIPT=style_advancement_view_tests
-            "-DARGS=--style-class=${klass}\;--style-fixture=${fixture}\;--style-light")
+            "-DARGS=--style-class=${klass}\;--style-fixture=${fixture}\;--style-light"
+            -DOUTPUT_FLAG=--style-output "-DVERIFIER=$<TARGET_FILE:opengold_training_tests>"
+            "-DVERIFY_ARGS=--verify-light-style-ui\;${klass}")
         set_tests_properties(opengold_godot_creation_style_light_${klass} PROPERTIES
             FIXTURES_REQUIRED "godot_project;advancement_ui_fixtures")
     endforeach()

@@ -76,7 +76,7 @@ func run_checks() -> void:
         require(await SAVE_COMPLETION.wait_for_write(self, slot, previous_save), "The campaign save completes")
         require(not current_scene.get_node("SaveSlots").visible, "Scholar choices save")
         if not output.is_empty():
-            file = FileAccess.open(output, FileAccess.WRITE); file.store_buffer(FileAccess.get_file_as_bytes(slot)); file.close()
+            file = FileAccess.open(output + "-" + locale + ".ogs", FileAccess.WRITE); file.store_buffer(FileAccess.get_file_as_bytes(slot)); file.close()
         await load_fixture_slot(SLOT)
         require(list.item_count == 1, "Reload preserves the Scholar party")
     restore_files()

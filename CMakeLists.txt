@@ -668,6 +668,10 @@ if(OPENGOLD_BUILD_TESTS)
         ENVIRONMENT "OPENGOLD_CHAMPIONS_WINNERS=${CMAKE_CURRENT_BINARY_DIR}/champions-earned-winners.ogs;OPENGOLD_WINNERS_SAVE=${CMAKE_CURRENT_BINARY_DIR}/death-knights-earned-winners.ogs")
     set_tests_properties(opengold_champions_walk PROPERTIES TIMEOUT 1800
         SKIP_REGULAR_EXPRESSION "files are not here")
+    # And every map of Dark Queen, in about 10 s.
+    add_test(NAME opengold_dark_queen_walk COMMAND opengold_gold_box_games_tests --dark-queen-walk)
+    set_tests_properties(opengold_dark_queen_walk PROPERTIES
+        SKIP_REGULAR_EXPRESSION "files are not here")
     # Dark Queen's earned campaign begins with the party Death Knights' earned
     # ending banked at its win and earns the Native ending on Easy, each lost
     # fight replayed with fresh dice as the other earned routes do. It banks

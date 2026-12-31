@@ -4887,7 +4887,7 @@ runtime check — the failure mode is silence, not an error.
 
 Before a push to main, run the game's suite with `tools/prepush_tests.py`. The
 playthrough tests carry the CTest label `playthrough`: the campaign routes, the
-walks of every map and the earned endings, about 65 native tests that take most
+walks of every map and the earned endings, about 40 native tests that take most
 of a full run's time. They depend only on the campaign and rules code and the
 game data, so the script leaves them out (`ctest --label-exclude playthrough`)
 when a change touches none of that, and runs every test otherwise. `--full`

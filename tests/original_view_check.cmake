@@ -5,6 +5,10 @@
 # CHECK_FLAG runs a check built into SCENE (the character-creation scene by
 # default); otherwise SCRIPT names a tests/*.gd check. KEEP_WORK reuses the user data another check
 # left in WORK, for a check that reads back what that one saved.
+#
+# VERIFIER compares the saves SCRIPT makes on screen, one a language, with the
+# same choices made natively: the script writes them where its OUTPUT_FLAG
+# argument says, and VERIFIER runs with VERIFY_ARGS and each save's path.
 include("${CMAKE_CURRENT_LIST_DIR}/find_games.cmake")
 if(NOT DEFINED game_folder_POOLRAD)
     message("Skipped: Pool of Radiance's files are not here")
@@ -41,6 +45,10 @@ if(DEFINED CHECK_FLAG)
         message(FATAL_ERROR "Godot check failed (${result}): ${CHECK_FLAG}")
     endif()
 else()
+    if(DEFINED VERIFIER)
+        # Above Easy a load brings new dice; the native choices keep the fixture's.
+        list(APPEND ARGS "${OUTPUT_FLAG}=${WORK}/saved" --fixed-seed)
+    endif()
     execute_process(
         COMMAND "${CMAKE_COMMAND}" "-DGODOT=${GODOT}" "-DPROJECT=${PROJECT}"
         "-DSCRIPT=${CMAKE_CURRENT_LIST_DIR}/${SCRIPT}.gd" "-DEXPECTED=${EXPECTED}"
@@ -50,5 +58,14 @@ else()
         RESULT_VARIABLE result)
     if(NOT result STREQUAL "0")
         message(FATAL_ERROR "Godot check failed: ${SCRIPT}")
+    endif()
+    if(DEFINED VERIFIER)
+        foreach(language en es)
+            execute_process(COMMAND "${VERIFIER}" ${VERIFY_ARGS} "${WORK}/saved-${language}.ogs"
+                RESULT_VARIABLE result)
+            if(NOT result STREQUAL "0")
+                message(FATAL_ERROR "The save made on screen (${language}) differs from the native one")
+            endif()
+        endforeach()
     endif()
 endif()
