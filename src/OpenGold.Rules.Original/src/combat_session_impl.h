@@ -1339,6 +1339,8 @@ class Session final : public rules::CombatSession
         return roll_dice(random_, count, sides);
     }
 
+    int roll_for_spell(const Fighter &caster, const Spell &known, int count, int sides, int bonus);
+
     // A spell's dice and its bonus.
     int roll_sum(const SpellDice &dice)
     {
@@ -1761,7 +1763,8 @@ class Session final : public rules::CombatSession
                                     const Fighter *caster = nullptr, int element = 0);
     [[nodiscard]] bool saves_with(const Fighter &f, int natural, Save save, int modifier,
                                   const Fighter *caster = nullptr, int element = 0,
-                                  bool spell_uses_spell_save = false) const;
+                                  bool spell_uses_spell_save = false,
+                                  int *rolled_bonus = nullptr) const;
     [[nodiscard]] double save_chance(const Fighter &f, Save save, int modifier,
                                      const Fighter *caster = nullptr, int element = 0,
                                      bool spell_uses_spell_save = false) const;

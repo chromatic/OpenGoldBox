@@ -37,7 +37,8 @@ struct SaveSurroundings
 // d20 and modifier saves, with the saver's own effects (fxengine.pas,
 // RollSavingThrow), in a fight or out of one.
 [[nodiscard]] bool makes_saving_throw(const Combatant &saver, GoldBoxGame game, int natural,
-                                      Save save, int modifier, const SaveSurroundings &around);
+                                      Save save, int modifier, const SaveSurroundings &around,
+                                      int *rolled_bonus = nullptr);
 // A saving throw's modifier with the saver's own effects added to what
 // others give (`modifier`), against harm of these elements (combatant.cpp, in
 // the original systems so the class facts reach it without the rules module).

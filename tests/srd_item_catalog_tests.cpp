@@ -355,7 +355,14 @@ Roll last_roll(const CombatSession &c, const std::string &start)
             Roll roll;
             std::string plus, versus, kind;
             in >> roll.natural >> plus;
-            check(bool(in >> roll.bonus >> versus >> kind >> roll.against), "Read " + *line);
+            check(bool(in >> roll.bonus >> versus), "Read " + *line);
+            if (versus == "=")
+            {
+                int total{};
+                check(bool(in >> total >> versus) && total == roll.natural + roll.bonus,
+                      "The log shows the correct total: " + *line);
+            }
+            check(versus == "vs" && bool(in >> kind >> roll.against), "Read " + *line);
             return roll;
         }
     }

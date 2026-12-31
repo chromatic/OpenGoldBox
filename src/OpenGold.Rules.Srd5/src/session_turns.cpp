@@ -880,33 +880,35 @@ void Session::log_save(const Actor &target, const detail::SaveResult &result)
     static constexpr std::array names{"Strength",     "Dexterity", "Constitution",
                                       "Intelligence", "Wisdom",    "Charisma"};
     static constexpr std::array messages{
-        "{name} Strength save: d20 {roll} + {bonus} vs DC {dc} ({result}).",
-        "{name} Dexterity save: d20 {roll} + {bonus} vs DC {dc} ({result}).",
-        "{name} Constitution save: d20 {roll} + {bonus} vs DC {dc} ({result}).",
-        "{name} Intelligence save: d20 {roll} + {bonus} vs DC {dc} ({result}).",
-        "{name} Wisdom save: d20 {roll} + {bonus} vs DC {dc} ({result}).",
-        "{name} Charisma save: d20 {roll} + {bonus} vs DC {dc} ({result})."};
+        "{name} Strength save: d20 {roll} + {bonus} = {total} vs DC {dc} ({result}).",
+        "{name} Dexterity save: d20 {roll} + {bonus} = {total} vs DC {dc} ({result}).",
+        "{name} Constitution save: d20 {roll} + {bonus} = {total} vs DC {dc} ({result}).",
+        "{name} Intelligence save: d20 {roll} + {bonus} = {total} vs DC {dc} ({result}).",
+        "{name} Wisdom save: d20 {roll} + {bonus} = {total} vs DC {dc} ({result}).",
+        "{name} Charisma save: d20 {roll} + {bonus} = {total} vs DC {dc} ({result})."};
     // The Aura of Protection's share of the bonus is named with the roll.
     static constexpr std::array aura_messages{
-        "{name} Strength save: d20 {roll} + {bonus} (Aura of Protection +{aura}) vs DC {dc} ({result}).",
-        "{name} Dexterity save: d20 {roll} + {bonus} (Aura of Protection +{aura}) vs DC {dc} ({result}).",
-        "{name} Constitution save: d20 {roll} + {bonus} (Aura of Protection +{aura}) vs DC {dc} ({result}).",
-        "{name} Intelligence save: d20 {roll} + {bonus} (Aura of Protection +{aura}) vs DC {dc} ({result}).",
-        "{name} Wisdom save: d20 {roll} + {bonus} (Aura of Protection +{aura}) vs DC {dc} ({result}).",
-        "{name} Charisma save: d20 {roll} + {bonus} (Aura of Protection +{aura}) vs DC {dc} ({result})."};
+        "{name} Strength save: d20 {roll} + {bonus} (Aura of Protection +{aura}) = {total} vs DC {dc} ({result}).",
+        "{name} Dexterity save: d20 {roll} + {bonus} (Aura of Protection +{aura}) = {total} vs DC {dc} ({result}).",
+        "{name} Constitution save: d20 {roll} + {bonus} (Aura of Protection +{aura}) = {total} vs DC {dc} ({result}).",
+        "{name} Intelligence save: d20 {roll} + {bonus} (Aura of Protection +{aura}) = {total} vs DC {dc} ({result}).",
+        "{name} Wisdom save: d20 {roll} + {bonus} (Aura of Protection +{aura}) = {total} vs DC {dc} ({result}).",
+        "{name} Charisma save: d20 {roll} + {bonus} (Aura of Protection +{aura}) = {total} vs DC {dc} ({result})."};
     const auto ability = static_cast<unsigned>(result.ability);
     const std::string outcome = result.success ? "success" : "failure";
+    const auto total = static_cast<std::int64_t>(result.natural) + result.bonus;
     const int aura = aura_of_protection(target);
     const std::string aura_note =
         aura ? " (Aura of Protection +" + std::to_string(aura) + ")" : std::string();
     log(target.source.name + " " + names[ability] + " save: d20 " + std::to_string(result.natural) +
-            " + " + std::to_string(result.bonus) + aura_note + " vs DC " +
-            std::to_string(result.dc) + " (" + outcome + ").",
+            " + " + std::to_string(result.bonus) + aura_note + " = " + std::to_string(total) +
+            " vs DC " + std::to_string(result.dc) + " (" + outcome + ").",
         {aura ? aura_messages[ability] : messages[ability],
          {{"name", target.source.name},
           {"roll", std::to_string(result.natural)},
           {"bonus", std::to_string(result.bonus)},
           {"aura", std::to_string(aura)},
+          {"total", std::to_string(total)},
           {"dc", std::to_string(result.dc)},
           {"result", outcome, true}}});
 }

@@ -691,7 +691,13 @@ void breath_weapon_checks()
                aim(Cell{7, 1}) && submit(*c, "area_cast");
     };
     check(breathe() && logged(*c, "Hero uses Breath Weapon.") &&
-              logged(*c, "Near Dexterity save: d20 ") && logged(*c, " vs DC 12 (") &&
+              std::ranges::any_of(c->snapshot().log(),
+                                  [](const std::string &line)
+                                  {
+                                      return line.starts_with("Near Dexterity save: d20 ") &&
+                                             line.find(" = ") != std::string::npos &&
+                                             line.find(" vs DC 12 (") != std::string::npos;
+                                  }) &&
               logged(*c, " Fire damage.") && !logged(*c, "Aside Dexterity save"),
           "The line burns the creature in it and misses the one beside it");
     check(!offered("breath_weapon_line") && !offered("melee"),

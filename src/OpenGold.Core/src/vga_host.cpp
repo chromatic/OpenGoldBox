@@ -369,8 +369,7 @@ void VgaHost::vga_damage(TourHost &tour, const EclRequest &request)
             harm.damage_bonus = result->damage_rolled;
         }
         tour.screen().dialogue +=
-            tour.hurt(result ? std::optional<HazardHit>{{id, *result}} : std::nullopt, harm.save_dc,
-                      harm.sides);
+            tour.hurt(result ? std::optional<HazardHit>{{id, *result}} : std::nullopt, harm.sides);
     };
     if (attack & whole_party)
     {
@@ -402,8 +401,7 @@ void VgaHost::vga_damage(TourHost &tour, const EclRequest &request)
         return;
     }
     save_against(static_cast<int>(value & 7));
-    tour.screen().dialogue +=
-        tour.hurt(tour.campaign()->hazard_attack(harm), harm.save_dc, harm.sides);
+    tour.screen().dialogue += tour.hurt(tour.campaign()->hazard_attack(harm), harm.sides);
 }
 
 ImageDecodeResult VgaHost::vga_sprite(const TourHost &tour, unsigned id, unsigned distance)

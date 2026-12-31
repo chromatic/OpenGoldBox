@@ -510,6 +510,8 @@ struct HazardAttackResult
     bool hit{}, critical{};
     // The saving throw's total, and whether it avoided the damage.
     int save_total{};
+    int save_natural{}; // Zero when this hazard required no saving throw.
+    int save_target{};
     bool saved{};
     // Each damage die as rolled and their sum with the bonus, before resistance.
     std::vector<int> damage_dice;

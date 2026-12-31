@@ -4393,10 +4393,12 @@ HazardAttackResult OriginalModule::hazard_attack(VitalState &state, const Charac
     if (attack.original_save >= 0 && attack.original_save < 5)
     {
         const int roll = roll_die(random_state, 20);
+        result.save_natural = roll;
         const auto game = game_of(sheet.identity);
         const int modifier = attack.original_save_modifier;
         const int prayer = own_prayer(c);
         const auto category = static_cast<Save>(attack.original_save);
+        result.save_target = c.saving_throws[static_cast<std::size_t>(category)];
         result.save_total = roll + c.save_bonus +
                             detail::saving_throw_modifier(c, category, modifier + prayer, 0, game);
         result.saved =

@@ -413,7 +413,7 @@ void aura_checks()
     check(bonus_of(*near) == bonus_of(*below) + charisma &&
               bonus_of(*edge) == bonus_of(*below) + charisma,
           "Allies within 10 feet add the Paladin's Charisma modifier");
-    check(near->find(" (Aura of Protection +" + std::to_string(charisma) + ") vs DC ") !=
+    check(near->find(" (Aura of Protection +" + std::to_string(charisma) + ") = ") !=
                   std::string::npos &&
               below->find("Aura of Protection") == std::string::npos,
           "The save line names the aura's share");

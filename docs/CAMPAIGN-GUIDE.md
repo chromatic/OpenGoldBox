@@ -858,6 +858,12 @@ first-room victory and required route encounters are the acceptance target.
 <a id="rules"></a>
 ## Combat module and encounter fixtures
 
+The combat log shows attack rolls and saving throws for the party and its
+opponents, with the roll, modifiers, total, and outcome. In Original Rules it
+also shows the party's saving throw thresholds and shared rolls such as
+Fireball's damage. Exploration reports visible hazard rolls as they resolve.
+Secret checks, including an elf's failed passive secret-door check, stay hidden.
+
 <a id="rules-library-boundary"></a>
 ### Library boundary
 

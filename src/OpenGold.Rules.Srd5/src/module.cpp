@@ -2608,6 +2608,8 @@ class Module final : public RulesModule, public RestResourceRules
                 attack.save_ability,
                 actor.definition.saves[static_cast<unsigned>(attack.save_ability)], attack.save_dc,
                 {}, rng);
+            result.save_natural = save.natural;
+            result.save_target = save.dc;
             result.save_total = save.natural + save.bonus;
             result.saved = save.success;
             result.hit = !save.success || attack.half_on_save;

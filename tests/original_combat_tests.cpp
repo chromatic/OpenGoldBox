@@ -14365,6 +14365,24 @@ void write_planned_cast_fixtures(const std::filesystem::path &folder)
               pool_campaign, false, true));
     write("planned_cure.save", fight_before_a_cure(cure_seed(pool_campaign), pool_campaign));
 
+    auto saving_mage = caster(ClassSlot::magic_user, 5, {fireball_spell});
+    saving_mage.initiative_bonus = 20;
+    auto vulnerable = victim(100);
+    vulnerable.movement = 0;
+    vulnerable.saving_throws.fill(21);
+    auto resistant = vulnerable;
+    resistant.saving_throws.fill(2);
+    resistant.save_bonus = 2;
+    const auto saving_throws =
+        arrange({{"Mage", rules::Side::party, {1, 2}, saving_mage},
+                 {"Vulnerable Ally", rules::Side::party, {6, 1}, vulnerable},
+                 {"Resistant Ally", rules::Side::party, {7, 2}, resistant},
+                 {"Resistant Goblin", rules::Side::opposition, {5, 2}, resistant},
+                 {"Vulnerable Goblin", rules::Side::opposition, {6, 3}, vulnerable}},
+                127);
+    check(actor_name(*saving_throws.session) == "Mage", "The mage begins the saving throw fixture");
+    write("fireball_saving_throws.save", saving_throws);
+
     for (const auto [number, name, klass] :
          {std::tuple{9, "ally_Burning_Hands.save", ClassSlot::magic_user},
           std::tuple{38, "ally_Cause_Blindness.save", ClassSlot::cleric}})

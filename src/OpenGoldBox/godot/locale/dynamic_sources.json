@@ -86,6 +86,8 @@
   " (advantage)",
   "success",
   "failure",
+  "succeeds",
+  "fails",
   "blindness",
   "Blindness training",
   "Acid",

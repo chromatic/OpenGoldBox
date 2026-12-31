@@ -83,7 +83,7 @@ class TourHost : public TownServiceHost
     virtual void await_continue(std::uint64_t request) = 0;
     [[nodiscard]] virtual std::string shoot_arrows(unsigned arrows, std::string_view missile,
                                                    const rules::HazardAttack &arrow) = 0;
-    [[nodiscard]] virtual std::string hurt(const std::optional<HazardHit> &hit, int save_dc,
+    [[nodiscard]] virtual std::string hurt(const std::optional<HazardHit> &hit,
                                            unsigned sides) const = 0;
     [[nodiscard]] virtual const std::vector<AnimationFrame> *pic_frames(unsigned id) const = 0;
     [[nodiscard]] virtual std::string treasure_identity(std::uint16_t address) const = 0;

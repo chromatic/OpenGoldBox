@@ -874,6 +874,28 @@ std::string Session::damage_roll_detail(std::span<const int> rolls, int sides, i
     return detail + " = " + std::to_string(total + modifier) + ")";
 }
 
+int Session::roll_for_spell(const Fighter &caster, const Spell &known, int count, int sides,
+                            int bonus)
+{
+    damage_dice_ = count;
+    std::vector<int> rolls;
+    int total = bonus;
+    for (int die = 0; die < count; ++die)
+    {
+        const int result = roll(sides);
+        rolls.push_back(result);
+        total += result;
+    }
+    if (!rolls.empty())
+    {
+        log({"{name} rolls for {spell}{dice}.",
+             {{"name", caster.name},
+              {"spell", std::string(known.name), true},
+              {"dice", damage_roll_detail(rolls, sides, bonus)}}});
+    }
+    return total;
+}
+
 // An attack (cbtacts.pas, MakeAttack and RollAttacks). The defender turns to
 // face the attacker unless it is struck from behind or already attacked three
 // times. A thief backstabs a defender attacked more than once from the side it
@@ -3228,10 +3250,9 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
         before.push_back({fighter.id, {fighter.cell, fighter.footprint}, outcome_of(fighter)});
     }
     const auto clouds_before = clouds_.size();
-    const auto roll_dice = [this](int count, int sides)
+    const auto roll_dice = [this, &caster, &known](int count, int sides, int bonus = 0)
     {
-        damage_dice_ = count;
-        return roll_sum(count, sides);
+        return roll_for_spell(caster, known, count, sides, bonus);
     };
     if (champions())
     {
@@ -3346,7 +3367,7 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
         // Pool's SpellMagicMissile truncates the level before rolling; later
         // games grant the next missile at each odd level.
         const int missiles = game_ == GoldBoxGame::pool_of_radiance ? level / 2 : (level + 1) / 2;
-        cast_generic(caster, number, level, targets, roll_dice(missiles, 4) + missiles, 8);
+        cast_generic(caster, number, level, targets, roll_dice(missiles, 4, missiles), 8);
         break;
     }
     case 20:
@@ -3525,7 +3546,7 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
         break;
     case 62:
         caster.hit_points =
-            std::min(caster.hit_points + roll_dice(2, 4) + 2, caster.numbers.max_hit_points);
+            std::min(caster.hit_points + roll_dice(2, 4, 2), caster.numbers.max_hit_points);
         log({"{name} is healed.", {{"name", caster.name}}});
         break;
     case 63:
@@ -3542,12 +3563,12 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
         }
         const auto dice = shared_dice(number, level, roll(3));
         cast_generic(caster, number, level, fireball_reach(targets, aim),
-                     roll_dice(dice.count, dice.sides) + dice.bonus, 9);
+                     roll_dice(dice.count, dice.sides, dice.bonus), 9);
         break;
     }
     case 65:
         // A Wand of Magic Missiles: 2d4+2, which Shield does not stop.
-        cast_generic(caster, number, level, targets, roll_dice(2, 4) + 2, 8);
+        cast_generic(caster, number, level, targets, roll_dice(2, 4, 2), 8);
         break;
     case 41:
     case 46:
@@ -3566,7 +3587,7 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
         // spellfx.c, spell_lightning_bolt). OpenGoldBox ran Pool of
         // Radiance's bolt in every game (Bugs).
         const auto dice = shared_dice(number, level);
-        const int damage = roll_dice(dice.count, dice.sides) + dice.bonus;
+        const int damage = roll_dice(dice.count, dice.sides, dice.bonus);
         if (underwater_)
         {
             cast_generic(caster, number, level, within(aim, 2), damage, 9);
@@ -3601,7 +3622,7 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
         }
         const auto dice = shared_dice(number, level);
         cast_generic(caster, number, level, fireball_reach(targets, aim),
-                     roll_dice(dice.count, dice.sides) + dice.bonus, 9);
+                     roll_dice(dice.count, dice.sides, dice.bonus), 9);
         break;
     }
     case 178:
@@ -3786,7 +3807,7 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
         // Wounds 3d8+3, a healing power 2d4+2.
         const int healed =
             number == 199
-                ? roll_dice(2, 4) + 2
+                ? roll_dice(2, 4, 2)
                 : roll_wound_cure(number, game_, caster.record ? caster.record->deity : 0, random_);
         if (!healed)
         {
@@ -3834,7 +3855,7 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
                 dice.count = 1;
             }
             cast_generic(caster, number, level, underwater_ ? within(aim, 3) : targets,
-                         roll_dice(dice.count, dice.sides) + dice.bonus, ice_storm_element());
+                         roll_dice(dice.count, dice.sides, dice.bonus), ice_storm_element());
             break;
         }
     case 192:
@@ -3845,7 +3866,7 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
         const auto dice = shared_dice(number, level);
         cue.area = path_squares(caster, aim, cone_length(level), 2);
         cast_generic(caster, number, level, path_area(caster, aim, cone_length(level), 2),
-                     roll_dice(dice.count, dice.sides) + dice.bonus, 10);
+                     roll_dice(dice.count, dice.sides, dice.bonus), 10);
         break;
     }
     case 198:
@@ -3860,7 +3881,7 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
         for (const auto id : path_area(caster, aim, 3, 1))
         {
             auto &target = *find(id);
-            const int damage = roll_dice(dice.count, dice.sides) + dice.bonus;
+            const int damage = roll_dice(dice.count, dice.sides, dice.bonus);
             nonweapon_damage(target, damage, game_spell(number)->save_result,
                              target.numbers.creature_type != plant, 8, level, number, false);
         }
@@ -5375,10 +5396,9 @@ void Session::cast_secret_spell(Fighter &caster, int number, int level,
                   delayed_blast_fireball = 315, mass_invisibility = 316, power_word_stun = 317;
     constexpr int diseased = 34;
     const auto &known = *game_spell(number);
-    const auto roll_dice = [this](int count, int sides)
+    const auto roll_dice = [this, &caster, &known](int count, int sides)
     {
-        damage_dice_ = count;
-        return roll_sum(count, sides);
+        return roll_for_spell(caster, known, count, sides, 0);
     };
     switch (number)
     {
@@ -8755,13 +8775,40 @@ bool Session::saving_throw(const Fighter &f, Save save, int modifier, const Figh
 {
     auto dice = fight_dice();
     const int natural = save_die(f, dice);
-    const bool saved = saves_with(f, natural, save, modifier, caster, element);
-    if (f.side == Side::party && f.record)
+    int bonus = 0;
+    const bool saved = saves_with(f, natural, save, modifier, caster, element, false, &bonus);
+    const auto side = f.has(effect::charm) ? f.own_side : f.side;
+    if (side != Side::party && std::ranges::none_of(fighters_,
+                                                    [&](const Fighter &viewer)
+                                                    {
+                                                        return viewer.side == Side::party &&
+                                                               viewer.able() &&
+                                                               can_target(viewer, f) &&
+                                                               sees(board_, viewer, f);
+                                                    }))
     {
-        log({saved ? "{name} rolls {roll} on d20 and makes the saving throw."
-                   : "{name} rolls {roll} on d20 and fails the saving throw.",
-             {{"name", f.name}, {"roll", std::to_string(natural)}}});
+        return saved;
     }
+    if (f.has(effect::dancing))
+    {
+        log({"{name} fails the saving throw while dancing.", {{"name", f.name}}});
+        return saved;
+    }
+    static constexpr std::array names{"Paralysis, poison or death", "Petrification or polymorph",
+                                      "Rod, staff or wand", "Breath weapon", "Spell"};
+    const auto category = static_cast<std::size_t>(save);
+    const auto detail =
+        side == Side::party
+            ? "{name} rolls {roll} on d20 for {save} (modifier {modifier}, total {total}, needs {needed}) and {result}."
+            : "{name} rolls {roll} on d20 for {save} (modifier {modifier}, total {total}) and {result}.";
+    log({detail,
+         {{"name", f.name},
+          {"save", names.at(category), true},
+          {"roll", std::to_string(natural)},
+          {"modifier", std::to_string(bonus)},
+          {"total", std::to_string(natural + bonus)},
+          {"needed", std::to_string(f.numbers.saving_throws.at(category))},
+          {"result", saved ? "succeeds" : "fails", true}}});
     return saved;
 }
 
@@ -8788,8 +8835,16 @@ double Session::save_chance(const Fighter &f, Save save, int modifier, const Fig
 // modifier must reach its number for the save. A total below 0 fails, where
 // the original's byte wrapped it to a success (an obvious bug, fixed).
 bool makes_saving_throw(const Combatant &saver, GoldBoxGame game, int natural, Save save,
-                        int modifier, const SaveSurroundings &around)
+                        int modifier, const SaveSurroundings &around, int *rolled_bonus)
 {
+    modifier += around.prayer + (around.warded_from_caster ? 2 : 0);
+    const int bonus =
+        saver.save_bonus + saving_throw_modifier(saver, save, modifier, around.element, game,
+                                                 around.spell_uses_spell_save);
+    if (rolled_bonus)
+    {
+        *rolled_bonus = bonus;
+    }
     if (natural == 1 || natural == 20)
     {
         return natural == 20;
@@ -8803,18 +8858,15 @@ bool makes_saving_throw(const Combatant &saver, GoldBoxGame game, int natural, S
     {
         return true;
     }
-    modifier += around.prayer;
-    modifier += around.warded_from_caster ? 2 : 0;
-    modifier = saving_throw_modifier(saver, save, modifier, around.element, game,
-                                     around.spell_uses_spell_save);
-    const int total = natural + saver.save_bonus + modifier;
+    const int total = natural + bonus;
     return total >= 0 && total >= saver.saving_throws[static_cast<std::size_t>(save)];
 }
 
 // A saving throw in a fight: the saver's surroundings are the Prayer it is
 // in and whether a protection wards it against the caster's alignment.
 bool Session::saves_with(const Fighter &f, int natural, Save save, int modifier,
-                         const Fighter *caster, int element, bool spell_uses_spell_save) const
+                         const Fighter *caster, int element, bool spell_uses_spell_save,
+                         int *rolled_bonus) const
 {
     SaveSurroundings around{.prayer = prayer_bonus(f),
                             .element = element,
@@ -8831,7 +8883,7 @@ bool Session::saves_with(const Fighter &f, int natural, Save save, int modifier,
                                     (good && protected_from(f, effect::protection_from_good,
                                                             effect::protection_from_good_aura));
     }
-    return makes_saving_throw(f.numbers, game_, natural, save, modifier, around);
+    return makes_saving_throw(f.numbers, game_, natural, save, modifier, around, rolled_bonus);
 }
 
 // The opposition's Hit Points left, those of the creatures still fighting

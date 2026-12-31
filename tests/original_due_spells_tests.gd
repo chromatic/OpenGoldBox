@@ -304,6 +304,32 @@ func check_lethal_fireball() -> void:
     require(false, "Combat reaches Victory after the lethal Fireball: " + heading() + "\n" + log_text())
 
 
+func check_visible_saving_throws() -> void:
+    await load_turn("fireball_saving_throws.save", "Mage")
+    await begin("Mage", "Fireball")
+    await wait_for_target("Mage", "Fireball")
+    var before := visible_health(current_scene.battlefield_visuals())
+    await click_square(Vector2i(6, 2))
+    await wait_for_fireball_impact(before)
+    var log := log_text()
+    var damage := RegEx.create_from_string(r"Mage rolls for Fireball \(5d6: [1-6]( \+ [1-6]){4} = [0-9]+\)\.")
+    require(damage.search_all(log).size() == 1, "Fireball shows its one shared damage roll: " + log)
+    for name in ["Resistant Ally", "Vulnerable Ally", "Resistant Goblin", "Vulnerable Goblin"]:
+        var roll := RegEx.create_from_string(name +
+            r" rolls ([0-9]+) on d20 for Spell \(modifier (-?[0-9]+), total (-?[0-9]+)" +
+            (r", needs ([0-9]+)" if name.ends_with("Ally") else "") + r"\) and (succeeds|fails)\.")
+        var shown := roll.search_all(log)
+        require(shown.size() == 1, "Show exactly one saving throw for " + name + ": " + log)
+        if shown.is_empty():
+            return
+        var entry := shown[0]
+        require(int(entry.get_string(1)) + int(entry.get_string(2)) == int(entry.get_string(3)) and
+            (entry.get_string(entry.get_group_count()) == "succeeds") == name.begins_with("Resistant"),
+            "The saving throw publishes its correct modifier, total, and outcome")
+        require(entry.get_start() < log.find(name + " takes"),
+            "The save is visible before the resulting damage for " + name)
+
+
 func check_wall_impact() -> void:
     await load_turn("fireball_wall.save", "Mage")
     await begin("Mage", "Fireball")
@@ -514,6 +540,7 @@ func run_checks() -> void:
     await check_lightning_bolt(false)
     await check_lightning_bolt(true)
     await check_lethal_fireball()
+    await check_visible_saving_throws()
     await check_wall_impact()
     await check_wall_aim("wall_bless.save", "Bless", [Vector2i(1, 2), Vector2i(2, 2)])
     await check_wall_aim("wall_bless_clear.save", "Bless", [Vector2i(1, 2), Vector2i(2, 2), Vector2i(3, 3)])
