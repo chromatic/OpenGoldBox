@@ -532,6 +532,7 @@ class CampaignParty
     void save_equipment_set(MemberId id, unsigned slot);
 #ifndef PRODUCTION_BUILD
     [[nodiscard]] unsigned enable_all_test_spells(MemberId member);
+    [[nodiscard]] unsigned level_up_for_testing(MemberId member);
 #endif
     void load_equipment_set(MemberId id, unsigned slot);
     [[nodiscard]] const std::vector<std::uint64_t> &equipment_set(MemberId id, unsigned slot) const;

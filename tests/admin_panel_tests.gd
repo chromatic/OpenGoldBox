@@ -125,6 +125,44 @@ func admin_shop(panel: Window) -> void:
         "The magical weapon and the consumable landed in different character inventories")
 
 
+func character_record(slot: int) -> String:
+    var card := town().get_node("%%PartyList/Rows/Member%d" % slot)
+    card.emit_signal("opened")
+    await settle()
+    var record: Window = current_scene.get_node("TownSheet")
+    require(record.visible, "Open the character record")
+    var sheet: Control = record.get_node("Sheet")
+    var details: String = sheet.sheet_text() if sheet.visible else record.get_node("Text").get_parsed_text()
+    await press("TownSheet/Close")
+    return details
+
+
+func admin_level_up(panel: Window) -> void:
+    const PANEL := "AdminPanel/Body/Rows/"
+    var other_before := await character_record(0)
+    var before := await character_record(1)
+    await open_sequence()
+    var status: Label = panel.get_node("Body/Rows/Status")
+    var who: OptionButton = panel.get_node("Body/Rows/Spells/Character")
+    await select_option(who, "Hilde Varrow")
+    var actions: HBoxContainer = panel.get_node("Body/Rows/Actions")
+    var level_up: Button = actions.get_node_or_null("LevelUp")
+    require(level_up != null, "The Admin Panel offers Level Up for the selected character")
+    if level_up == null:
+        return
+    require(level_up.text == "Level Up" and level_up.get_index() + 1 == actions.get_node("Shop").get_index(),
+        "Level Up is directly before Admin Shop")
+    await press(PANEL + "Actions/LevelUp")
+    require(status.text == "Hilde Varrow is now level 2.", "Level Up reports the recipient and new level")
+    await press(PANEL + "Actions/Close")
+    var after := await character_record(1)
+    var first_level := RegEx.create_from_string(r"(?m)(^Fighter 1\b|\bLevel 1 /)")
+    var second_level := RegEx.create_from_string(r"(?m)(^Fighter 2\b|\bLevel 2 /)")
+    require(first_level.search(before) != null and second_level.search(after) != null,
+        "The character record shows Hilde's actual advancement from level one to level two")
+    require(await character_record(0) == other_before, "Level Up affects only the selected character")
+
+
 func original_haste(slot: int, cast_it: bool) -> void:
     town().get_node("%%PartyList/Rows/Member%d" % slot).pressed.emit()
     await settle()
@@ -266,7 +304,9 @@ func run_checks() -> void:
     require(balance.search(status.text) != null and "5000 GP" in status.text.replace(",", ""),
         "Add Gold credits the shared balance")
     await admin_shop(panel)
+    await admin_level_up(panel)
     await open_sequence()
+    require("5000 GP" in status.text.replace(",", ""), "Level Up does not charge the party")
     await check_spells(panel)
     print("Admin panel checks passed")
     quit(0)

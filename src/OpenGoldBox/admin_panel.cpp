@@ -18,6 +18,7 @@
 #include <godot_cpp/classes/margin_container.hpp>
 #include <godot_cpp/classes/option_button.hpp>
 #include <godot_cpp/classes/v_box_container.hpp>
+#include <algorithm>
 #include <array>
 #include <charconv>
 #include <stdexcept>
@@ -32,6 +33,53 @@ unsigned CampaignParty::enable_all_test_spells(MemberId id)
     const auto &sheet = target.character.sheet();
     return sheet.original ? original::enable_all_test_spells(sheet, target.vitals)
                           : srd5::enable_all_test_spells(*rules_, sheet, target.vitals);
+}
+
+unsigned CampaignParty::level_up_for_testing(MemberId id)
+{
+    editable();
+    auto &target = edit(id);
+    const auto level = next_level(target);
+    if (!level || target.vitals.dead || is_simulacrum(id))
+    {
+        throw std::runtime_error("This character cannot level up");
+    }
+    const auto choice = default_advancement(id);
+    if (target.character.sheet().original)
+    {
+        std::vector<std::string> spells;
+        const auto offer = sting_training(id);
+        const bool learns =
+            std::ranges::any_of(offer.classes,
+                                [](const std::string &klass)
+                                {
+                                    return klass == "magic_user" || klass == "ranger";
+                                });
+        if (learns)
+        {
+            const auto options = advancement_options(id, choice).spells;
+            if (!options.empty())
+            {
+                spells.push_back(options.front().id);
+            }
+        }
+        train_by_sting(id, std::move(spells));
+    }
+    else
+    {
+        const auto experience = target.experience;
+        target.experience = std::max(experience, rules_->experience_for_level(level));
+        try
+        {
+            advance(id, choice);
+        }
+        catch (...)
+        {
+            target.experience = experience;
+            throw;
+        }
+    }
+    return member(id).character.sheet().level;
 }
 
 namespace
@@ -195,6 +243,9 @@ void CharacterCreationView::open_admin_panel()
                      presentation::guarded(this, &CharacterCreationView::admin_enable_spells));
         child<Label>(rows, "Status").set("autowrap_mode", 3);
         auto &footer = child<HBoxContainer>(rows, "Actions");
+        button(footer, "LevelUp", N_("Level Up"))
+            .connect("pressed",
+                     presentation::guarded(this, &CharacterCreationView::admin_level_up));
         button(footer, "Shop", N_("Admin Shop"))
             .connect("pressed",
                      presentation::guarded(this, &CharacterCreationView::open_admin_shop));
@@ -257,6 +308,24 @@ void CharacterCreationView::admin_enable_spells()
                            ? i18n::format(N_("{name} has {count} spells ready to cast."),
                                           {{"name", name}, {"count", count}})
                            : i18n::format(N_("{name} has no class spell list."), {{"name", name}}));
+        admin_refresh_party();
+    }
+    catch (const std::exception &failure)
+    {
+        notice(window, i18n::text(failure.what()));
+    }
+}
+
+void CharacterCreationView::admin_level_up()
+{
+    auto &window = required_node<Window>(*this, "AdminPanel");
+    const auto &list = required_node<OptionButton>(window, "Body/Rows/Spells/Character");
+    try
+    {
+        const auto level = campaign_->level_up_for_testing(recipient(list));
+        notice(window,
+               i18n::format(N_("{name} is now level {level}."),
+                            {{"name", list.get_item_text(list.get_selected())}, {"level", level}}));
         admin_refresh_party();
     }
     catch (const std::exception &failure)
