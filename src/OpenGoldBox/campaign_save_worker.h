@@ -44,6 +44,8 @@ class CampaignSaveWorker
 {
   public:
     ~CampaignSaveWorker();
+    // Queues a save. An autosave replaces an autosave of the same file that
+    // still waits, which then reports no result; every other save is written.
     void enqueue(CampaignSaveJob job);
     [[nodiscard]] std::deque<CampaignSaveResult> completed();
     // Hands each finished save to `deliver`, on the caller's thread. A delivery

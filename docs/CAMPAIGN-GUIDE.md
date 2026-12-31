@@ -4336,7 +4336,8 @@ from the two UTF-8 text records, each compressed with Zstandard level 22.
 Manual saves, Quick Save, autosaves, and exit saves all capture one snapshot
 and commit it atomically through the same background writer. While a save
 waits or is written, neither its file nor that file's previous version can be
-loaded. If a save lacks
+loaded. An autosave still waiting is replaced by a newer autosave of the same
+file, so a slow disk writes only the newest. If a save lacks
 usable dialogue, exploration displays the passage supplied by the loaded
 campaign. Older dialogue sidecars are left on disk because they cannot be
 matched reliably to the saved state.

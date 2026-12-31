@@ -161,6 +161,48 @@ void a_failed_delivery_does_not_lose_the_saves_after_it()
     check(!saves.busy(), "Delivering the results leaves the worker idle");
 }
 
+// Autosaves are taken as the party plays, however long the last one takes to
+// write. One still waiting is out of date once a newer one arrives for its
+// file, so only the newest is written and a slow disk cannot pile them up.
+void a_newer_autosave_replaces_one_still_waiting()
+{
+    const TemporaryDirectory folder("opengold-save-worker");
+    const auto autosave = folder.path() / "autosave.ogs";
+    CampaignSaveWorker saves;
+    saves.hold_for_check(true);
+    saves.enqueue(save_of(autosave, CampaignSaveKind::automatic, "older"));
+    saves.enqueue(save_of(autosave, CampaignSaveKind::automatic, "newer"));
+    saves.hold_for_check(false);
+    check(reached(
+              [&]
+              {
+                  return !saves.pending(autosave);
+              }),
+          "The worker writes the autosave");
+    check(opengold::read_campaign_file(autosave) == "newer", "The newest autosave is written");
+    check(saves.completed().size() == 1 &&
+              !std::filesystem::exists(opengold::save_backup_path(autosave)),
+          "The autosave it replaced is never written");
+
+    // A save the player asked for is always written, and so is an autosave
+    // of another file.
+    const auto other = folder.path() / "other.ogs";
+    saves.hold_for_check(true);
+    saves.enqueue(save_of(autosave, CampaignSaveKind::manual, "asked for"));
+    saves.enqueue(save_of(other, CampaignSaveKind::automatic, "another file"));
+    saves.enqueue(save_of(autosave, CampaignSaveKind::automatic, "after it"));
+    saves.hold_for_check(false);
+    check(reached(
+              [&]
+              {
+                  return !saves.pending(autosave) && !saves.pending(other);
+              }),
+          "The worker writes the three saves");
+    check(saves.completed().size() == 3 && opengold::read_campaign_file(autosave) == "after it" &&
+              opengold::read_campaign_file(opengold::save_backup_path(autosave)) == "asked for" &&
+              opengold::read_campaign_file(other) == "another file",
+          "An autosave replaces neither a save the player asked for nor another file's");
+}
 } // namespace
 
 int main()
@@ -170,6 +212,7 @@ int main()
         a_save_keeps_the_worker_busy_until_its_result_is_collected();
         a_save_holds_its_previous_version_too();
         a_failed_delivery_does_not_lose_the_saves_after_it();
+        a_newer_autosave_replaces_one_still_waiting();
         std::cout << "Campaign save worker tests passed\n";
         return 0;
     }

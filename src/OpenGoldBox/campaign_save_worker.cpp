@@ -27,7 +27,27 @@ void CampaignSaveWorker::enqueue(CampaignSaveJob job)
         {
             worker_ = std::thread(&CampaignSaveWorker::run, this);
         }
-        queue_.push_back(std::move(job));
+
+        // An autosave that still waits is out of date once a newer one arrives
+        // for its file. Only the newest is written, so a disk slower than the
+        // autosaves cannot pile them up.
+        const auto waiting =
+            std::ranges::find_if(queue_,
+                                 [&](const CampaignSaveJob &queued)
+                                 {
+                                     return job.target.kind == CampaignSaveKind::automatic &&
+                                            queued.target.kind == CampaignSaveKind::automatic &&
+                                            queued.target.path == job.target.path;
+                                 });
+
+        if (waiting != queue_.end())
+        {
+            *waiting = std::move(job);
+        }
+        else
+        {
+            queue_.push_back(std::move(job));
+        }
     }
     wake_.notify_one();
 }
