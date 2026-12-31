@@ -298,7 +298,7 @@ void CharacterCreationView::admin_add_gold()
 void CharacterCreationView::admin_enable_spells()
 {
     auto &window = required_node<Window>(*this, "AdminPanel");
-    const auto &list = required_node<OptionButton>(window, "Body/Rows/Spells/Character");
+    auto &list = required_node<OptionButton>(window, "Body/Rows/Spells/Character");
     const auto id = recipient(list);
     try
     {
@@ -319,7 +319,7 @@ void CharacterCreationView::admin_enable_spells()
 void CharacterCreationView::admin_level_up()
 {
     auto &window = required_node<Window>(*this, "AdminPanel");
-    const auto &list = required_node<OptionButton>(window, "Body/Rows/Spells/Character");
+    auto &list = required_node<OptionButton>(window, "Body/Rows/Spells/Character");
     try
     {
         const auto level = campaign_->level_up_for_testing(recipient(list));
@@ -397,7 +397,7 @@ void CharacterCreationView::open_admin_shop()
 void CharacterCreationView::admin_filter_items()
 {
     auto &window = required_node<Window>(*this, "AdminPanel/AdminShop");
-    const auto &characters = required_node<OptionButton>(window, "Body/Rows/Filters/Character");
+    auto &characters = required_node<OptionButton>(window, "Body/Rows/Filters/Character");
     const auto category =
         required_node<OptionButton>(window, "Body/Rows/Filters/Category").get_selected();
     const auto query = required_node<LineEdit>(window, "Body/Rows/Search/Name").get_text();
@@ -423,7 +423,7 @@ void CharacterCreationView::admin_give_item()
     auto &window = required_node<Window>(*this, "AdminPanel/AdminShop");
     auto &list = required_node<ItemList>(window, "Body/Rows/Items");
     const auto selected = list.get_selected_items();
-    const auto &characters = required_node<OptionButton>(window, "Body/Rows/Filters/Character");
+    auto &characters = required_node<OptionButton>(window, "Body/Rows/Filters/Character");
     if (selected.is_empty() || !recipient(characters))
     {
         return;
