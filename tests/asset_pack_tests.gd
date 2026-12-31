@@ -19,6 +19,8 @@ class Server:
     var cut := -1
     var silent := false
     var ranges: Array[int] = []
+    var catalog_body := "{}".to_utf8_buffer()
+    var catalog_requests := 0
     var _peers: Array[Dictionary] = []
 
     func poll() -> void:
@@ -39,6 +41,12 @@ class Server:
                 item.text = ""
 
     func _reply(peer: StreamPeerTCP, request: String) -> bool:
+        if request.begins_with("GET /catalog/"):
+            catalog_requests += 1
+            peer.put_data(("HTTP/1.1 200 OK\r\nContent-Length: %d\r\n\r\n" %
+                catalog_body.size()).to_ascii_buffer())
+            peer.put_data(catalog_body)
+            return true
         if request.begins_with("GET /download/"):
             peer.put_data(("HTTP/1.1 302 Found\r\nLocation: http://127.0.0.1:%d/file\r\nContent-Length: 0\r\n\r\n"
                 % listener.get_local_port()).to_ascii_buffer())
@@ -199,11 +207,19 @@ func run() -> void:
     var view := load("res://scenes/asset_packs.tscn").instantiate() as Control
     root.add_child(view)
     jobs.start(folder, "")
-    # Local checks never depend on the network.
-    view.set("_next_refresh", int(Time.get_unix_time_from_system()) + 86400)
-    view.call("open_packs", folder, "", {"POOLRAD": "Pool of Radiance", "COK": "Champions of Krynn"},
-        "POOLRAD")
-    await process_frame
+    check(view.get_node_or_null("%PackStatus") is OptionButton and
+        view.get_node_or_null("%Browse") == null and view.get_node_or_null("%Order") == null and
+        view.get_node_or_null("%Refresh") == null,
+        "Asset Packs uses a single list with a status filter and automatic refresh")
+    view.set("_catalog_url", "http://127.0.0.1:%d/catalog/current" % server.listener.get_local_port())
+    var games := {"POOLRAD": "Pool of Radiance", "COK": "Champions of Krynn"}
+    view.call("open_packs", folder, "", games, "POOLRAD")
+    await until(func(): return server.catalog_requests == 1, "Opening requests the online catalog")
+    await until(func(): return not view.get("_refreshing"), "An unavailable catalog leaves local packs usable")
+    var statuses: OptionButton = view.get_node("%PackStatus")
+    var labels := Array(range(statuses.item_count)).map(func(i): return statuses.get_item_text(i))
+    check(labels == ["All", "Enabled", "Disabled", "Available"],
+        "The status filter offers exactly the four approved choices")
     for size_percent in [100, 200]:
         root.get_node("DisplayLayout").set_text_size(size_percent)
         for frame in 4:
@@ -212,39 +228,61 @@ func run() -> void:
         var surface := view.get_theme_stylebox("panel") as StyleBoxFlat
         check(title.get_line_count() == 1 and surface.draw_center and surface.bg_color.a == 1.0,
             "The full title sits over an opaque panel at text size %d%%" % size_percent)
-        for name in ["Browse", "Order", "Refresh", "Back"]:
+        for name in ["PackStatus", "Game", "Back"]:
             var button := view.get_node("%" + name) as Button
             check(view.get_global_rect().encloses(button.get_global_rect()),
                 "%s remains within the manager at text size %d%%" % [name, size_percent])
+        check(title.get_global_rect().end.x <= statuses.get_global_rect().position.x and
+            statuses.get_global_rect().end.x <= (view.get_node("%Game") as Control).get_global_rect().position.x,
+            "Status sits between the title and the game filter")
     root.get_node("DisplayLayout").set_text_size(100)
-    view.get_node("%Order").pressed.emit()
+    await process_frame
+    var rows := view.get_node("%Rows")
+    var original_order := enabled_in(folder)
+    check(not view.get_node("%Hint").visible and not view.get_node("%Up").is_visible_in_tree(),
+        "All shows the flat management list without priority help or reorder controls")
+    var all_first := (rows.get_child(0).get_node("Select") as Control).get_global_rect()
+    var all_second := (rows.get_child(1).get_node("Select") as Control).get_global_rect()
+    await drag_pack(all_second.get_center(), all_first.get_center())
+    check(enabled_in(folder) == original_order, "Dragging in All keeps the saved order")
+
+    set_status(view, 1)
     for frame in 5:
         await process_frame
-    var rows := view.get_node("%Rows")
-    var higher := (rows.get_child(0) as Control).get_global_rect()
-    var lower := (rows.get_child(1) as Control).get_global_rect()
+    check(view.get_node("%Hint").visible and view.get_node("%Hint").text.contains("higher pack takes precedence"),
+        "Enabled explains precedence")
+    var higher := (rows.get_child(0).get_node("Select") as Control).get_global_rect()
+    var lower := (rows.get_child(1).get_node("Select") as Control).get_global_rect()
     await drag_pack(lower.get_center(), Vector2(higher.get_center().x, higher.position.y + 8))
     check(view.get("library").in_use(ART) == update.folder
         and enabled_in(folder) == [update.folder, second.folder],
         "Dragging the lower pack above the first saves the order and changes the artwork provider")
     view.get_node("%Back").pressed.emit()
-    view.call("open_packs", folder, "", {"POOLRAD": "Pool of Radiance", "COK": "Champions of Krynn"},
-        "POOLRAD")
-    check(view.get("browsing"), "Opening the manager starts on Browse")
-    view.get_node("%Order").pressed.emit()
+    view.call("open_packs", folder, "", games, "POOLRAD")
+    await until(func(): return server.catalog_requests == 2, "Reopening requests the catalog again")
+    await until(func(): return not view.get("_refreshing"), "The automatic catalog request completes")
+    check(statuses.selected == 0, "Opening the manager starts on All")
+    set_status(view, 1)
     check(view.get("library").in_use(ART) == update.folder, "Reopening restores the saved drag order")
+    (rows.get_child(0).get_node("Select") as Button).pressed.emit()
     view.get_node("%Down").pressed.emit()
     view.get_node("%Up").pressed.emit()
     check(view.get("selected").folder == update.folder and view.get("library").in_use(ART) == update.folder,
-        "Move keeps selection and changes provider")
-    view.get_node("%Disable").pressed.emit()
-    check(view.get("library").in_use(ART) == second.folder, "Disable shows next provider")
+        "Keyboard reorder controls keep selection and change the provider")
+    (rows.get_child(0).get_node("Actions/Toggle") as Button).pressed.emit()
+    check(view.get("library").in_use(ART) == second.folder, "Disable shows the next provider")
+    set_status(view, 2)
+    check(rows.get_child_count() == 1 and rows.get_child(0).get_node("Actions/Toggle").text == "Enable",
+        "Disabled shows only the disabled card with an Enable action")
     view.get_node("%Game").item_selected.emit(1)
     check(view.get("library").enabled.is_empty(), "Switching game shows the correct profile")
     view.get_node("%Game").item_selected.emit(0)
     await check_screen(view, second, manifest)
     view.get_node("%Back").pressed.emit()
-    check(not view.visible, "Back closes the manager")
+    check(not view.visible and view.get("_refreshing"),
+        "Back closes the manager while the stalled catalog request is pending")
+    server.silent = false
+    await until(func(): return not view.get("_refreshing"), "The catalog can update after the screen closes")
     server.listener.stop()
     print("Asset pack checks passed")
     quit(0)
@@ -453,29 +491,59 @@ func check_download(manifest: Dictionary) -> void:
     server.cut = -1
 
 
+func set_status(view: Control, status: int) -> void:
+    var filter := view.get_node("%PackStatus") as OptionButton
+    filter.select(status)
+    filter.item_selected.emit(status)
+
+
 # Uninstall asks first. Back leaves an installation running; Cancel ends it.
 func check_screen(view: Control, pack: Dictionary, manifest: Dictionary) -> void:
-    view.get_node("%Order").pressed.emit()
-    var row: Button
-    for candidate in view.get_node("%Rows").get_children() + view.get_node("%Disabled").get_children():
-        if candidate is Button and candidate.text.contains(pack.name):
+    set_status(view, 1)
+    var row: Control
+    for candidate in view.get_node("%Rows").get_children():
+        if str(candidate.get_node("Select").text).contains(pack.name):
             row = candidate
-    row.pressed.emit()
-    var remove: Button = view.get_node("%Remove")
-    check(remove.text == "Uninstall" and not remove.disabled, "An installed pack offers Uninstall")
+    check(row != null, "The installed pack is in Enabled")
+    var remove: Button = row.get_node("Actions/Remove")
+    check(remove.text == "Uninstall" and not remove.disabled, "An installed card offers Uninstall")
     remove.pressed.emit()
     var confirm: ConfirmationDialog = view.get_node("%Confirm")
     check(confirm.visible and confirm.dialog_text.contains(pack.name) and DirAccess.dir_exists_absolute(pack.folder),
         "Uninstall asks before deleting")
+    confirm.get_cancel_button().pressed.emit()
+    check(DirAccess.dir_exists_absolute(pack.folder), "Cancel leaves the installed pack in place")
+    remove.pressed.emit()
     confirm.get_ok_button().pressed.emit()
     check(not DirAccess.dir_exists_absolute(pack.folder) and pack.folder not in enabled_in(folder)
         and view.get_node("%Status").text.begins_with("Uninstalled"), "Uninstall deletes the pack")
 
-    var catalog := publish(folder, manifest, fixtures.path_join("first.zip"))
+    set_status(view, 2)
+    var disabled_card: Control = view.get_node("%Rows").get_child(0)
+    var enable: Button = disabled_card.get_node("Actions/Toggle")
+    check(enable.text == "Enable" and not enable.disabled, "A disabled card can be enabled again")
+    enable.pressed.emit()
+    set_status(view, 1)
+    var reenabled_card: Control = view.get_node("%Rows").get_child(0)
+    (reenabled_card.get_node("Actions/Toggle") as Button).pressed.emit()
+    set_status(view, 2)
+    disabled_card = view.get_node("%Rows").get_child(0)
+    (disabled_card.get_node("Actions/Remove") as Button).pressed.emit()
+    check(confirm.visible and confirm.dialog_text.contains("update"),
+        "An installed, disabled card asks before uninstalling too")
+    confirm.get_ok_button().pressed.emit()
+    check(Library.profile(folder, "POOLRAD", "").disabled.is_empty(), "The disabled pack is uninstalled")
+
+    publish(folder, manifest, fixtures.path_join("first.zip"))
+    server.catalog_body = FileAccess.get_file_as_bytes(folder.path_join("catalog.json"))
+    view.call("refresh")
+    await until(func(): return not view.get("_refreshing"), "The refreshed catalog is available")
+    set_status(view, 3)
+    var available: Control = view.get_node("%Rows").get_child(0)
+    check(available.has_node("Actions/Install") and not available.has_node("Actions/Toggle"),
+        "An available card offers Install without Enable or Disable")
     server.silent = true
-    view.set("catalog", catalog)
-    view.get_node("%Browse").pressed.emit()
-    view.get_node("%Download").pressed.emit()
+    available.get_node("Actions/Install").pressed.emit()
     var cancel: Button = view.get_node("%Cancel")
     check(cancel.visible and not jobs.job.is_empty(), "A download starts")
     view.get_node("%Back").pressed.emit()

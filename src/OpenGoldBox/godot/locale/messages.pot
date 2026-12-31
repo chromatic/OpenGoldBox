@@ -79,11 +79,11 @@ msgstr ""
 msgid "\"Welcome to our temple.\""
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:84
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:86
 msgid "%d enabled · %d disabled"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:198
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:307
 msgid "%d of %d in use"
 msgstr ""
 
@@ -1160,7 +1160,7 @@ msgstr ""
 msgid "Add from Secret"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.tscn:235 src/OpenGoldBox/godot/scenes/asset_packs.tscn:242
+#: src/OpenGoldBox/godot/scenes/asset_packs.tscn:187 src/OpenGoldBox/godot/scenes/asset_packs.tscn:194
 msgid "Add local pack…"
 msgstr ""
 
@@ -1489,7 +1489,7 @@ msgstr ""
 msgid "Alignments"
 msgstr ""
 
-#: src/OpenGoldBox/shop_filter.h:10
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:55 src/OpenGoldBox/shop_filter.h:10
 msgid "All"
 msgstr ""
 
@@ -1505,7 +1505,7 @@ msgstr ""
 msgid "All Weapons"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:257
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:308
 msgid "All artwork is hidden by higher priority packs."
 msgstr ""
 
@@ -2110,15 +2110,15 @@ msgstr ""
 msgid "Autosave when changing maps"
 msgstr ""
 
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:217 src/OpenGoldBox/godot/scenes/asset_packs.gd:55
+msgid "Available"
+msgstr ""
+
 #: src/OpenGoldBox/godot/scenes/character_creation.tscn:1333 src/OpenGoldBox/godot/scenes/character_creation.tscn:1338
 msgid "Available after this character joins a party."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:128
-msgid "Available packs"
-msgstr ""
-
-#: src/OpenGoldBox/character_creation_view.cpp:824 src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/asset_packs.tscn:211 src/OpenGoldBox/godot/scenes/character_creation.tscn:453 src/OpenGoldBox/godot/scenes/game_menu.tscn:1346 src/OpenGoldBox/godot/scenes/level_up_dialog.tscn:128 src/OpenGoldBox/godot/scenes/startup.tscn:230 src/OpenGoldBox/level_up_dialog.cpp:104 src/OpenGoldBox/ship_combat_view.cpp:994
+#: src/OpenGoldBox/character_creation_view.cpp:824 src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/asset_packs.tscn:169 src/OpenGoldBox/godot/scenes/character_creation.tscn:453 src/OpenGoldBox/godot/scenes/game_menu.tscn:1346 src/OpenGoldBox/godot/scenes/level_up_dialog.tscn:128 src/OpenGoldBox/godot/scenes/startup.tscn:230 src/OpenGoldBox/level_up_dialog.cpp:104 src/OpenGoldBox/ship_combat_view.cpp:994
 msgid "Back"
 msgstr ""
 
@@ -2817,10 +2817,6 @@ msgstr ""
 msgid "Brown"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.tscn:47
-msgid "Browse"
-msgstr ""
-
 #: src/OpenGoldBox/godot/scenes/game_folder_questions.tscn:50
 msgid "Browse..."
 msgstr ""
@@ -3029,7 +3025,7 @@ msgstr ""
 msgid "Can target another creature as a Magic action."
 msgstr ""
 
-#: src/OpenGoldBox/ally_attack_controls.cpp:19 src/OpenGoldBox/campaign_save_view.cpp:183 src/OpenGoldBox/character_creation_view.cpp:1207 src/OpenGoldBox/equipment_choice_dialog.cpp:60 src/OpenGoldBox/godot/scenes/asset_packs.tscn:222 src/OpenGoldBox/godot/scenes/combat_choices.tscn:70 src/OpenGoldBox/godot/scenes/game_folder_questions.tscn:66 src/OpenGoldBox/godot/scenes/level_up_dialog.tscn:325 src/OpenGoldBox/godot/scenes/startup.tscn:108 src/OpenGoldBox/level_up_dialog.cpp:151 src/OpenGoldBox/nick_controls.cpp:32 src/OpenGoldBox/rolf_tour_rest.cpp:106 src/OpenGoldBox/rolf_tour_rest.cpp:359 src/OpenGoldBox/rolf_tour_rest.cpp:639 src/OpenGoldBox/rolf_tour_view.cpp:1113 src/OpenGoldBox/save_slots.cpp:162 src/OpenGoldBox/spell_choice_controls.cpp:164 src/OpenGoldBox/startup_view.cpp:697
+#: src/OpenGoldBox/ally_attack_controls.cpp:19 src/OpenGoldBox/campaign_save_view.cpp:183 src/OpenGoldBox/character_creation_view.cpp:1207 src/OpenGoldBox/equipment_choice_dialog.cpp:60 src/OpenGoldBox/godot/scenes/asset_packs.tscn:180 src/OpenGoldBox/godot/scenes/combat_choices.tscn:70 src/OpenGoldBox/godot/scenes/game_folder_questions.tscn:66 src/OpenGoldBox/godot/scenes/level_up_dialog.tscn:325 src/OpenGoldBox/godot/scenes/startup.tscn:108 src/OpenGoldBox/level_up_dialog.cpp:151 src/OpenGoldBox/nick_controls.cpp:32 src/OpenGoldBox/rolf_tour_rest.cpp:106 src/OpenGoldBox/rolf_tour_rest.cpp:359 src/OpenGoldBox/rolf_tour_rest.cpp:639 src/OpenGoldBox/rolf_tour_view.cpp:1113 src/OpenGoldBox/save_slots.cpp:162 src/OpenGoldBox/spell_choice_controls.cpp:164 src/OpenGoldBox/startup_view.cpp:697
 msgid "Cancel"
 msgstr ""
 
@@ -3113,7 +3109,7 @@ msgstr ""
 msgid "Cannot read the bundled game-file checksum manifest."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:115
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:117
 msgid "Cannot read the saved load order."
 msgstr ""
 
@@ -3143,11 +3139,11 @@ msgstr ""
 msgid "Cannot save settings. Check that settings.cfg in the game's user data folder can be written and is valid."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_jobs.gd:338 src/OpenGoldBox/godot/scenes/asset_packs.gd:387 src/OpenGoldBox/godot/scenes/asset_packs.gd:412 src/OpenGoldBox/godot/scenes/asset_packs.gd:435
+#: src/OpenGoldBox/godot/scenes/asset_jobs.gd:338 src/OpenGoldBox/godot/scenes/asset_packs.gd:434 src/OpenGoldBox/godot/scenes/asset_packs.gd:474 src/OpenGoldBox/godot/scenes/asset_packs.gd:494
 msgid "Cannot save the load order."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:465
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:529
 msgid "Cannot save the offline catalog."
 msgstr ""
 
@@ -3710,7 +3706,7 @@ msgstr ""
 msgid "Choose a class. The list shows the classes open to your race."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:428
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:487
 msgid "Choose a compatible folder containing asset-pack.json and artwork."
 msgstr ""
 
@@ -4074,7 +4070,7 @@ msgstr ""
 msgid "City Hall"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:105 src/OpenGoldBox/rolf_tour_view.cpp:5059
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:105 src/OpenGoldBox/rolf_tour_view.cpp:5089
 msgid "Civic"
 msgstr ""
 
@@ -4261,7 +4257,7 @@ msgstr ""
 msgid "Close inventory"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:242
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:296
 msgid "Close-ups"
 msgstr ""
 
@@ -4678,7 +4674,7 @@ msgstr ""
 msgid "Could not start character creation."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:467
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:524
 msgid "Could not verify the online catalog. Local packs still work."
 msgstr ""
 
@@ -5300,12 +5296,12 @@ msgstr ""
 msgid "Desired Class(es)"
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4898
+#: src/OpenGoldBox/rolf_tour_view.cpp:4928
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Destination: {places}"
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4899
+#: src/OpenGoldBox/rolf_tour_view.cpp:4929
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Destinations: {places}"
 msgstr ""
@@ -5390,7 +5386,7 @@ msgstr ""
 msgid "Dimension Door"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:365 src/OpenGoldBox/godot/scenes/asset_packs.tscn:116
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:240
 msgid "Disable"
 msgstr ""
 
@@ -5398,7 +5394,7 @@ msgstr ""
 msgid "Disable Quick mode"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:189 src/OpenGoldBox/godot/scenes/asset_packs.gd:297 src/OpenGoldBox/godot/scenes/asset_packs.tscn:131
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:228 src/OpenGoldBox/godot/scenes/asset_packs.gd:350 src/OpenGoldBox/godot/scenes/asset_packs.gd:55
 msgid "Disabled"
 msgstr ""
 
@@ -5695,10 +5691,6 @@ msgstr ""
 msgid "Downed monsters block movement"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:249 src/OpenGoldBox/godot/scenes/asset_packs.tscn:229
-msgid "Download and install"
-msgstr ""
-
 #: src/OpenGoldBox/godot/scenes/game_menu.tscn:1276
 msgid "Download and manage optional artwork for portraits, combat, and the 3D view."
 msgstr ""
@@ -5711,7 +5703,7 @@ msgstr ""
 msgid "Download interrupted. Retrying…"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:247
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:301
 msgid "Download size"
 msgstr ""
 
@@ -5741,6 +5733,10 @@ msgstr ""
 
 #: src/OpenGoldBox/godot/scenes/character_creation.tscn:1108
 msgid "Drag a roll to an attribute, or choose a roll and then the attribute."
+msgstr ""
+
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:191
+msgid "Drag enabled packs to reorder them. When packs replace the same asset, the higher pack takes precedence."
 msgstr ""
 
 #: src/OpenGoldBox/character_creation_view.cpp:225
@@ -6264,7 +6260,7 @@ msgstr ""
 msgid "En route."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:365
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:240
 msgid "Enable"
 msgstr ""
 
@@ -6272,7 +6268,7 @@ msgstr ""
 msgid "Enable Paladins in Pool of Radiance"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:128 src/OpenGoldBox/godot/scenes/asset_packs.gd:189
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:228 src/OpenGoldBox/godot/scenes/asset_packs.gd:55
 msgid "Enabled"
 msgstr ""
 
@@ -7281,7 +7277,7 @@ msgstr ""
 msgid "Fog Cloud (Magic Initiate)"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:196
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:230
 msgid "Folder missing or incompatible"
 msgstr ""
 
@@ -7439,7 +7435,7 @@ msgstr ""
 msgid "Fortuna"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:106 src/OpenGoldBox/rolf_tour_view.cpp:5061
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:106 src/OpenGoldBox/rolf_tour_view.cpp:5091
 msgid "Fortune-teller"
 msgstr ""
 
@@ -7615,7 +7611,7 @@ msgstr ""
 msgid "Gains {value} Temporary Hit Points at the start of each of its turns."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.tscn:30
+#: src/OpenGoldBox/godot/scenes/asset_packs.tscn:39
 msgid "Game"
 msgstr ""
 
@@ -8908,7 +8904,7 @@ msgstr ""
 msgid "In this design, difficulty follows Design difficulty on the Unlimited Adventures tab."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:296
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:349
 msgid "In use"
 msgstr ""
 
@@ -9025,7 +9021,7 @@ msgstr ""
 msgid "Innate spells"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:105 src/OpenGoldBox/rolf_tour_view.cpp:5060
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:105 src/OpenGoldBox/rolf_tour_view.cpp:5090
 msgid "Inns"
 msgstr ""
 
@@ -9045,7 +9041,11 @@ msgstr ""
 msgid "Inspired"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_jobs.gd:343 src/OpenGoldBox/godot/scenes/asset_packs.gd:250 src/OpenGoldBox/godot/scenes/asset_packs.gd:443
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:247
+msgid "Install"
+msgstr ""
+
+#: src/OpenGoldBox/godot/scenes/asset_jobs.gd:343 src/OpenGoldBox/godot/scenes/asset_packs.gd:505
 msgid "Installed"
 msgstr ""
 
@@ -9053,7 +9053,7 @@ msgstr ""
 msgid "Installed. Finish the fight or event to use it."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:85
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:87
 msgid "Installing…"
 msgstr ""
 
@@ -10184,10 +10184,6 @@ msgstr ""
 msgid "Load game"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.tscn:54
-msgid "Load order"
-msgstr ""
-
 #: src/OpenGoldBox/godot/scenes/character_creation.tscn:1882
 msgid "Load party"
 msgstr ""
@@ -10221,7 +10217,7 @@ msgstr ""
 msgid "Loadout"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:203
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:237
 msgid "Local"
 msgstr ""
 
@@ -11155,7 +11151,7 @@ msgstr ""
 msgid "Monster abilities"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:241
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:295
 msgid "Monster poses"
 msgstr ""
 
@@ -11211,7 +11207,7 @@ msgstr ""
 msgid "Move Silently"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.tscn:111
+#: src/OpenGoldBox/godot/scenes/asset_packs.tscn:92
 msgid "Move down"
 msgstr ""
 
@@ -11239,7 +11235,7 @@ msgstr ""
 msgid "Move to fly the rocket"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.tscn:106
+#: src/OpenGoldBox/godot/scenes/asset_packs.tscn:87
 msgid "Move up"
 msgstr ""
 
@@ -11503,7 +11499,7 @@ msgstr ""
 msgid "Next"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.tscn:184
+#: src/OpenGoldBox/godot/scenes/asset_packs.tscn:147
 msgid "Next artwork"
 msgstr ""
 
@@ -11735,12 +11731,8 @@ msgstr ""
 msgid "No original-rules record for "
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:158
-msgid "No packs available for this game."
-msgstr ""
-
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:156
-msgid "No packs enabled."
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:185
+msgid "No packs match this status."
 msgstr ""
 
 #: src/OpenGoldBox/rolf_tour_rest.cpp:663
@@ -11895,7 +11887,7 @@ msgstr ""
 msgid "Novice"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:117
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:119
 msgid "OPENGOLD_NEW_ART_DIR overrides these choices."
 msgstr ""
 
@@ -11939,7 +11931,7 @@ msgstr ""
 msgid "Ogres, trolls and giants hit this race 4 worse."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:106 src/OpenGoldBox/rolf_tour_view.cpp:5061
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:106 src/OpenGoldBox/rolf_tour_view.cpp:5091
 msgid "Ohlo"
 msgstr ""
 
@@ -12375,7 +12367,7 @@ msgstr ""
 msgid "Overland"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:297
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:350
 msgid "Overridden"
 msgstr ""
 
@@ -12930,7 +12922,7 @@ msgstr ""
 msgid "Portrait race"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:240
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:294
 msgid "Portraits"
 msgstr ""
 
@@ -13061,7 +13053,7 @@ msgstr ""
 msgid "Previous"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.tscn:174
+#: src/OpenGoldBox/godot/scenes/asset_packs.tscn:137
 msgid "Previous artwork"
 msgstr ""
 
@@ -13097,10 +13089,6 @@ msgstr ""
 msgid "Primal Strike (Thunder)"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:129
-msgid "Priority 1 wins. Drag packs to reorder."
-msgstr ""
-
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Prismatic Spray"
 msgstr ""
@@ -13129,7 +13117,7 @@ msgstr ""
 msgid "Programming"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:241
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:295
 msgid "Projectiles"
 msgstr ""
 
@@ -13944,11 +13932,7 @@ msgstr ""
 msgid "Reduces the target's attack damage by one quarter on a failed save."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.tscn:61
-msgid "Refresh catalog"
-msgstr ""
-
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:158 src/OpenGoldBox/godot/scenes/asset_packs.gd:450
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:514
 msgid "Refreshing catalog…"
 msgstr ""
 
@@ -14030,7 +14014,7 @@ msgstr ""
 msgid "Remarkable Athlete"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:367
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:243
 msgid "Remove"
 msgstr ""
 
@@ -14042,7 +14026,7 @@ msgstr ""
 msgid "Remove the items from the bundle first."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:409
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:471
 msgid "Removed"
 msgstr ""
 
@@ -15624,7 +15608,7 @@ msgstr ""
 msgid "Shop / select an item"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:105 src/OpenGoldBox/rolf_tour_view.cpp:5059
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:105 src/OpenGoldBox/rolf_tour_view.cpp:5089
 msgid "Shops"
 msgstr ""
 
@@ -16581,7 +16565,7 @@ msgstr ""
 msgid "Starts with {amount} steel."
 msgstr ""
 
-#: src/OpenGoldBox/character_sheet_data.cpp:236
+#: src/OpenGoldBox/character_sheet_data.cpp:236 src/OpenGoldBox/godot/scenes/asset_packs.tscn:30
 msgid "Status"
 msgstr ""
 
@@ -17088,7 +17072,7 @@ msgstr ""
 msgid "Targets {count}"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:105 src/OpenGoldBox/rolf_tour_view.cpp:5060
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:105 src/OpenGoldBox/rolf_tour_view.cpp:5090
 msgid "Taverns"
 msgstr ""
 
@@ -17145,7 +17129,7 @@ msgstr ""
 msgid "Temple of Tyr"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:105 src/OpenGoldBox/rolf_tour_view.cpp:5059
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:105 src/OpenGoldBox/rolf_tour_view.cpp:5089
 msgid "Temples"
 msgstr ""
 
@@ -18468,7 +18452,7 @@ msgstr ""
 msgid "Train {name}"
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:71 src/OpenGoldBox/creation_sheet.cpp:133 src/OpenGoldBox/godot/scenes/combat_demo.tscn:98 src/OpenGoldBox/godot/scenes/minimap_legend.gd:106 src/OpenGoldBox/rolf_tour_view.cpp:5060 src/OpenGoldBox/training_control.cpp:62
+#: src/OpenGoldBox/character_creation_view.cpp:71 src/OpenGoldBox/creation_sheet.cpp:133 src/OpenGoldBox/godot/scenes/combat_demo.tscn:98 src/OpenGoldBox/godot/scenes/minimap_legend.gd:106 src/OpenGoldBox/rolf_tour_view.cpp:5090 src/OpenGoldBox/training_control.cpp:62
 msgid "Training"
 msgstr ""
 
@@ -18534,7 +18518,7 @@ msgstr ""
 msgid "Training with Martial weapons and Medium armor."
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4889
+#: src/OpenGoldBox/rolf_tour_view.cpp:4919
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Trains: {classes}"
 msgstr ""
@@ -18551,7 +18535,7 @@ msgstr ""
 msgid "Transmuted Spell"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:106 src/OpenGoldBox/rolf_tour_view.cpp:5061
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:106 src/OpenGoldBox/rolf_tour_view.cpp:5091
 msgid "Travel"
 msgstr ""
 
@@ -18914,15 +18898,15 @@ msgstr ""
 msgid "Unidentified Magic"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:367 src/OpenGoldBox/godot/scenes/asset_packs.tscn:125 src/OpenGoldBox/godot/scenes/asset_packs.tscn:253
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:243 src/OpenGoldBox/godot/scenes/asset_packs.tscn:205
 msgid "Uninstall"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:402
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:460
 msgid "Uninstall %s? Its files will be deleted."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:409
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:471
 msgid "Uninstalled"
 msgstr ""
 
@@ -19054,7 +19038,7 @@ msgstr ""
 msgid "Up to three allies add 1d4 to attack rolls and saving throws for up to 1 minute."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:191 src/OpenGoldBox/godot/scenes/asset_packs.gd:250
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:239
 msgid "Update"
 msgstr ""
 
@@ -19477,7 +19461,7 @@ msgstr ""
 msgid "Wall of Thorns (vertical)"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.gd:240 src/OpenGoldBox/godot/scenes/asset_packs.gd:272
+#: src/OpenGoldBox/godot/scenes/asset_packs.gd:294 src/OpenGoldBox/godot/scenes/asset_packs.gd:325
 msgid "Walls"
 msgstr ""
 
@@ -21556,7 +21540,7 @@ msgstr ""
 msgid "{name} (beyond Raise Dead)"
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4873
+#: src/OpenGoldBox/rolf_tour_view.cpp:4903
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} ({category})"
 msgstr ""

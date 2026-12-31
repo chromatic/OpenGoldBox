@@ -7,7 +7,9 @@ const Pack := preload("res://scenes/asset_pack.gd")
 var library := Library.new()
 var catalog := {}
 var selected := {}
-var browsing := true
+enum Filter { ALL, ENABLED, DISABLED, AVAILABLE }
+
+var _filter := Filter.ALL
 var overlaps := []
 var page := 0
 var _legacy := ""
@@ -15,7 +17,8 @@ var _active := ""
 var _changed := false
 var _locked := false
 var _refreshing := false
-var _next_refresh := 0
+var _catalog_url := Library.CATALOG
+var _pending_remove := ""
 var _cache := {}
 var _selected_row: Button
 # The installation in progress belongs to the application (asset_jobs.gd), so
@@ -28,7 +31,7 @@ class PackRow extends Button:
     var path: String
 
     func _get_drag_data(_position: Vector2) -> Variant:
-        if path.is_empty() or disabled:
+        if path.is_empty() or disabled or not manager.can_reorder():
             return null
         var preview := Label.new()
         preview.text = text.get_slice("\n", 0)
@@ -37,7 +40,7 @@ class PackRow extends Button:
         return {"manager": manager, "pack": path}
 
     func _can_drop_data(position: Vector2, data: Variant) -> bool:
-        return not path.is_empty() and not disabled and data is Dictionary \
+        return not path.is_empty() and not disabled and manager.can_reorder() and data is Dictionary \
             and data.get("manager") == manager \
             and manager.drop_delta(data["pack"], path, position.y >= size.y * 0.5) != 0
 
@@ -49,21 +52,20 @@ class PackRow extends Button:
 func _ready() -> void:
     set_process(false)
     %Back.pressed.connect(back)
-    %Browse.pressed.connect(_tab.bind(true))
-    %Order.pressed.connect(_tab.bind(false))
-    %Refresh.pressed.connect(refresh)
+    for name in [tr("All"), tr("Enabled"), tr("Disabled"), tr("Available")]:
+        %PackStatus.add_item(name)
+    %PackStatus.item_selected.connect(_set_filter)
+    %RefreshTimer.timeout.connect(refresh)
     %Local.pressed.connect(func(): %File.popup_centered_ratio(0.8))
     %File.dir_selected.connect(add_folder)
     %File.file_selected.connect(_install_zip)
     %Game.item_selected.connect(_game)
     %Up.pressed.connect(change.bind(-1))
     %Down.pressed.connect(change.bind(1))
-    %Disable.pressed.connect(change.bind(0))
-    %Remove.pressed.connect(_remove)
     %Confirm.confirmed.connect(_uninstall)
+    %Confirm.canceled.connect(func(): _pending_remove = "")
     %Previous.pressed.connect(_step.bind(-1))
     %Next.pressed.connect(_step.bind(1))
-    %Download.pressed.connect(_download)
     %Request.request_completed.connect(_completed)
     %Cancel.pressed.connect(jobs.cancel)
     jobs.ended.connect(_job_ended)
@@ -89,23 +91,23 @@ func open_packs(root: String, legacy: String, games: Dictionary, active: String)
     _legacy = legacy
     _active = active
     _changed = false
-    browsing = true
+    _filter = Filter.ALL
+    %PackStatus.select(_filter)
     library.root = root
     DirAccess.make_dir_recursive_absolute(root)
-    catalog = Library.verify(Pack.read_dict(root.path_join("catalog.json"), Library.MAX_CATALOG))
+    catalog = Library.verify(Pack.read_dict(root.path_join("catalog.json"), Library.MAX_CATALOG),
+        jobs.public_key)
     %Game.clear()
     for game in games:
         %Game.add_item(games[game])
         %Game.set_item_metadata(%Game.item_count - 1, game)
     show()
     _layout()
-    _game(games.keys().find(active))
+    _game(maxi(0, games.keys().find(active)))
     _report()
-    %Browse.grab_focus()
-    var cached := root.path_join("catalog.json")
-    if Time.get_unix_time_from_system() >= _next_refresh and (not catalog or
-            Time.get_unix_time_from_system() - FileAccess.get_modified_time(cached) > 21600):
-        refresh()
+    %PackStatus.grab_focus()
+    %RefreshTimer.start()
+    refresh()
 
 
 func _game(i: int) -> void:
@@ -117,19 +119,13 @@ func _game(i: int) -> void:
         %Status.text = tr("OPENGOLD_NEW_ART_DIR overrides these choices.")
     else:
         %Status.text = ""
-    _tab(browsing)
+    _rows("", false)
 
 
-func _tab(browse: bool, keep := "") -> void:
-    browsing = browse
-    %Browse.set_pressed_no_signal(browse)
-    %Order.set_pressed_no_signal(not browse)
-    %Refresh.visible = browse
-    %Heading.text = tr("Available packs") if browse else tr("Enabled")
-    %Hint.text = "" if browse else tr("Priority 1 wins. Drag packs to reorder.")
-    %Hint.visible = not %Hint.text.is_empty()
-    %Scroll.scroll_vertical = 0
-    _rows(keep)
+func _set_filter(index: int) -> void:
+    _filter = index as Filter
+    %PackStatus.select(index)
+    _rows(_selection_key(selected), false)
 
 
 func _clear(box: Container) -> void:
@@ -138,40 +134,79 @@ func _clear(box: Container) -> void:
         child.queue_free()
 
 
-func _rows(keep := "") -> void:
+func _selection_key(info: Dictionary) -> String:
+    return info.get("id", info.get("folder", ""))
+
+
+func _entries() -> Array[Dictionary]:
+    var published := {}
+    for entry in catalog.get("packs", []):
+        if library.game in entry.games:
+            published[entry.id] = entry
+
+    var entries: Array[Dictionary] = []
+    var paths: Array = []
+    match _filter:
+        Filter.ALL:
+            paths = library.enabled + library.disabled
+        Filter.ENABLED:
+            paths = library.enabled
+        Filter.DISABLED:
+            paths = library.disabled
+    for path in paths:
+        var info: Dictionary = library.packs[path].duplicate()
+        var entry: Dictionary = published.get(info.get("id", ""), {})
+        if entry and info.get("version") != entry.version:
+            info["update"] = entry
+        entries.append(info)
+    if _filter == Filter.ALL or _filter == Filter.AVAILABLE:
+        for entry in published.values():
+            if library.find_id(entry.id).is_empty():
+                entries.append(entry)
+    if _filter != Filter.ENABLED:
+        entries.sort_custom(func(left: Dictionary, right: Dictionary) -> bool:
+            var comparison := str(left.name).naturalnocasecmp_to(str(right.name))
+            return comparison < 0 if comparison else _selection_key(left) < _selection_key(right))
+    return entries
+
+
+func _rows(keep := "", preserve_scroll := true) -> void:
+    var scroll: int = %Scroll.scroll_vertical if preserve_scroll else 0
+    var detail_scroll: int = %DetailsScroll.scroll_vertical if preserve_scroll else 0
     _clear(%Rows)
-    _clear(%Disabled)
     _selected_row = null
     selected = {}
-    if browsing:
-        for entry in catalog.get("packs", []):
-            if library.game in entry.games:
-                _row(entry, entry.id == keep)
-    else:
-        for path in library.enabled + library.disabled:
-            _row(library.packs[path], path == keep)
-    %DisabledTitle.visible = not browsing and not library.disabled.is_empty()
-    if not %Rows.get_child_count():
+
+    var entries := _entries()
+    for info in entries:
+        _row(info, _selection_key(info) == keep)
+    if entries.is_empty():
         var empty := Label.new()
-        empty.text = tr("No packs enabled.")
-        if browsing:
-            empty.text = tr("Refreshing catalog…") if _refreshing else tr("No packs available for this game.")
+        empty.text = tr("No packs match this status.")
         empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
         %Rows.add_child(empty)
     if _selected_row:
         _selected_row.set_pressed_no_signal(true)
+    %Hint.visible = _filter == Filter.ENABLED
+    %Hint.text = tr("Drag enabled packs to reorder them. When packs replace the same asset, the higher pack takes precedence.") if %Hint.visible else ""
+    %OrderActions.visible = %Hint.visible
     _details()
+    %Scroll.set_deferred("scroll_vertical", scroll)
+    %DetailsScroll.set_deferred("scroll_vertical", detail_scroll if _selection_key(selected) == keep else 0)
     _busy()
 
 
 func _row(info: Dictionary, choose: bool) -> void:
+    var card := HBoxContainer.new()
+    card.add_theme_constant_override("separation", 10)
+    %Rows.add_child(card)
+
     var row := PackRow.new()
-    var enabled: bool = not browsing and info.folder in library.enabled
-    if enabled:
-        row.manager = self
-        row.path = info.folder
-    var box: VBoxContainer = %Rows if browsing or enabled else %Disabled
-    box.add_child(row)
+    row.name = "Select"
+    row.manager = self
+    row.path = info.get("folder", "") if _filter == Filter.ENABLED else ""
+    row.size_flags_horizontal = SIZE_EXPAND_FILL
+    card.add_child(row)
     row.custom_minimum_size.y = 96
     row.alignment = HORIZONTAL_ALIGNMENT_LEFT
     row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -179,33 +214,52 @@ func _row(info: Dictionary, choose: bool) -> void:
     row.expand_icon = true
     row.add_theme_constant_override("icon_max_width", 88)
     var title := str(info.name)
-    if enabled:
-        title = "%d   %s" % [library.enabled.find(info.folder) + 1, title]
-    var note := ""
-    if browsing:
-        var path := library.find_id(info.id)
-        note = String.humanize_size(int(info.bytes))
-        if path:
-            note = tr("Enabled") if path in library.enabled else tr("Disabled")
-            if library.packs[path].get("version") != info.version:
-                note += " · " + tr("Update")
-        if info.previews:
-            row.icon = _preview(info.previews[0])
-    else:
+    var note := tr("Available")
+    var actions := VBoxContainer.new()
+    actions.name = "Actions"
+    actions.alignment = BoxContainer.ALIGNMENT_CENTER
+    card.add_child(actions)
+    if info.has("folder"):
+        var path: String = info.folder
+        var priority := library.enabled.find(path)
+        var enabled := priority >= 0
+        if _filter == Filter.ENABLED:
+            title = "≡  %d   %s" % [priority + 1, title]
+        note = tr("Enabled") if enabled else tr("Disabled")
         if info.get("missing", false):
-            note = tr("Folder missing or incompatible")
+            note += " · " + tr("Folder missing or incompatible")
         elif info.groups:
-            note = tr("%d of %d in use") % [library.visible_count(info.folder), info.groups.size()]
             var samples: Array = info.previews if info.get("previews") is Array else []
             var key: String = samples[0] if samples and info.groups.has(samples[0]) else info.groups.keys()[0]
-            row.icon = _picture(info.folder, key)
-        if not info.folder.begins_with(library.root.path_join("github-")):
+            row.icon = _picture(path, key)
+        var owned := Library.owned(library.root, path)
+        if not owned:
             note += " · " + tr("Local")
+        if info.has("update"):
+            _card_action(actions, "Update", tr("Update"), _download.bind(info.update))
+        var toggle := _card_action(actions, "Toggle", tr("Disable") if enabled else tr("Enable"),
+            change_order.bind(path, 0))
+        toggle.set_meta("unavailable", not enabled and info.get("missing", false))
+        _card_action(actions, "Remove", tr("Uninstall") if owned else tr("Remove"), _remove.bind(path))
+    else:
+        if info.previews:
+            row.icon = _preview(info.previews[0])
+        _card_action(actions, "Install", tr("Install"), _download.bind(info))
     row.text = title + "\n" + note
     row.pressed.connect(_select.bind(row, info))
     if choose or not selected:
         selected = info
         _selected_row = row
+
+
+func _card_action(actions: VBoxContainer, id: String, caption: String, action: Callable) -> Button:
+    var control := Button.new()
+    control.name = id
+    control.text = caption
+    control.custom_minimum_size.y = 40
+    actions.add_child(control)
+    control.pressed.connect(action)
+    return control
 
 
 func _select(row: Button, info: Dictionary) -> void:
@@ -214,27 +268,27 @@ func _select(row: Button, info: Dictionary) -> void:
     _selected_row = row
     row.set_pressed_no_signal(true)
     selected = info
+    %DetailsScroll.scroll_vertical = 0
     _details()
     _busy()
 
 
 func _details() -> void:
-    %Download.visible = browsing and not selected.is_empty()
     %Details.visible = not selected.is_empty()
-    %Actions.visible = not browsing and not selected.is_empty()
     if not selected:
         return
+    var installed: bool = selected.has("folder")
     %Name.text = str(selected.name) + "   " + str(selected.get("version", ""))
     var author := str(selected.get("author", ""))
     %Source.text = " · ".join(PackedStringArray([author, str(selected.get("license", "")),
-        str(selected.get("source", "")) if browsing else ""].filter(func(v): return v != "")))
+        str(selected.get("source", "")) if not installed else ""].filter(func(v): return v != "")))
     %Source.visible = not %Source.text.is_empty()
-    %Install.visible = browsing
-    %Pager.visible = not browsing and not selected.groups.is_empty()
+    %Size.visible = not installed
+    %Pager.visible = installed and not selected.groups.is_empty()
     _clear(%Pictures)
     var description := str(selected.get("description", ""))
-    %About.visible = browsing or not description.is_empty()
-    if browsing:
+    %About.visible = not installed or not description.is_empty()
+    if not installed:
         var coverage := PackedStringArray()
         for key in selected.coverage:
             var category: String = {"portraits": tr("Portraits"), "walls": tr("Walls"),
@@ -245,16 +299,15 @@ func _details() -> void:
         for sample in selected.previews:
             _show(_preview(sample), _label(sample.key), sample.artist)
         %Size.text = tr("Download size") + "   " + String.humanize_size(int(selected.bytes))
-        var path := library.find_id(selected.id)
-        %Download.text = tr("Download and install") if not path else (
-            tr("Installed") if library.packs[path].get("version") == selected.version else tr("Update"))
         return
     var path: String = selected.folder
     var count := library.visible_count(path)
     %About.text = description
-    if path in library.enabled and not count and selected.groups:
-        %About.visible = true
-        %About.text = tr("All artwork is hidden by higher priority packs.")
+    if path in library.enabled and selected.groups:
+        var note := tr("%d of %d in use") % [count, selected.groups.size()] if count else (
+            tr("All artwork is hidden by higher priority packs."))
+        %About.text = "\n".join(PackedStringArray([description, note].filter(func(v): return v != "")))
+        %About.show()
     overlaps = []
     var others := []
     for key in selected.groups:
@@ -344,31 +397,25 @@ func _busy() -> void:
     var busy: bool = not jobs.job.is_empty()
     set_process(busy)
     %Local.disabled = busy or _locked
-    %Refresh.disabled = busy or _refreshing
     %Game.disabled = busy
-    %Browse.disabled = busy
-    %Order.disabled = busy
     %Cancel.visible = busy
-    for row in %Rows.get_children() + %Disabled.get_children():
-        if row is Button:
-            row.disabled = busy
-    if not selected:
-        return
-    if browsing:
-        var existing := library.find_id(selected.id)
-        %Download.disabled = busy or _locked or (
-            existing and library.packs[existing].get("version") == selected.version)
-    else:
-        var i := library.enabled.find(selected.folder)
-        %Up.disabled = busy or i <= 0
-        %Down.disabled = busy or i < 0 or i + 1 >= library.enabled.size()
-        %Disable.text = tr("Enable") if i < 0 else tr("Disable")
-        %Disable.disabled = busy or (i < 0 and selected.get("missing", false))
-        %Remove.text = tr("Uninstall") if Library.owned(library.root, selected.folder) else tr("Remove")
-        %Remove.disabled = busy
+    for card in %Rows.get_children():
+        var actions := card.get_node_or_null("Actions")
+        if actions:
+            for action in actions.get_children():
+                action.disabled = busy or _locked or action.get_meta("unavailable", false)
+    var i := library.enabled.find(selected.get("folder", ""))
+    %Up.disabled = not can_reorder() or i <= 0
+    %Down.disabled = not can_reorder() or i < 0 or i + 1 >= library.enabled.size()
+
+
+func can_reorder() -> bool:
+    return _filter == Filter.ENABLED and not _locked and jobs.job.is_empty()
 
 
 func drop_delta(source: String, target: String, after: bool) -> int:
+    if not can_reorder():
+        return 0
     var from := library.enabled.find(source)
     var to := library.enabled.find(target)
     if from < 0 or to < 0:
@@ -378,7 +425,7 @@ func drop_delta(source: String, target: String, after: bool) -> int:
 
 
 func change(delta: int) -> void:
-    if not selected.is_empty():
+    if can_reorder() and selected.has("folder"):
         change_order(selected.folder, delta)
 
 
@@ -386,39 +433,51 @@ func change_order(path: String, delta: int) -> void:
     if not library.change(path, delta):
         %Status.text = tr("Cannot save the load order.")
         return
+    var key := _selection_key(library.packs[path])
     _changed = _changed or library.game == _active
-    _rows(path)
-    if delta == 0:
-        %Disable.grab_focus()
-    elif %Up.disabled or %Down.disabled:
-        _selected_row.grab_focus()
+    _rows(key)
+    _focus_selection("Toggle" if delta == 0 and _selection_key(selected) == key else "")
     %Status.text = ""
+
+
+func _focus_selection(action := "") -> void:
+    if not _selected_row:
+        %PackStatus.grab_focus()
+        return
+    if not action.is_empty():
+        var control := _selected_row.get_parent().get_node_or_null("Actions/" + action) as Button
+        if control and not control.disabled:
+            control.grab_focus()
+            return
+    _selected_row.grab_focus()
 
 
 # The game deletes only what it installed. A folder the player added is
 # taken out of the list and left alone, so it needs no question.
-func _remove() -> void:
-    if Library.owned(library.root, selected.folder):
-        %Confirm.dialog_text = tr("Uninstall %s? Its files will be deleted.") % str(selected.name)
+func _remove(path: String) -> void:
+    _pending_remove = path
+    if Library.owned(library.root, path):
+        %Confirm.dialog_text = tr("Uninstall %s? Its files will be deleted.") % str(library.packs[path].name)
         %Confirm.popup_centered()
     else:
         _uninstall()
 
 
 func _uninstall() -> void:
-    var done := tr("Uninstalled") if Library.owned(library.root, selected.folder) else tr("Removed")
-    var name := str(selected.name)
-    if not library.remove(selected.folder):
+    var path := _pending_remove
+    _pending_remove = ""
+    if not library.packs.has(path):
+        return
+    var done := tr("Uninstalled") if Library.owned(library.root, path) else tr("Removed")
+    var name := str(library.packs[path].name)
+    if not library.remove(path):
         %Status.text = tr("Cannot save the load order.")
         return
     jobs.sweep()
     _changed = _changed or library.game == _active
     _cache.clear()
-    _rows()
-    if _selected_row:
-        _selected_row.grab_focus()
-    else:
-        %Order.grab_focus()
+    _rows(_selection_key(selected))
+    _focus_selection()
     %Status.text = done + " · " + name
 
 
@@ -438,40 +497,47 @@ func _activate(info: Dictionary) -> bool:
     jobs.sweep()
     _changed = _changed or library.game == _active
     _cache.clear()
-    _tab(false, info.folder)
-    _selected_row.grab_focus()
+    if _filter == Filter.AVAILABLE or _filter == Filter.DISABLED:
+        _filter = Filter.ALL
+        %PackStatus.select(_filter)
+    _rows(_selection_key(info))
+    _focus_selection()
     %Status.text = tr("Installed") + " · " + str(info.name)
     return true
 
 
 func refresh() -> void:
-    _next_refresh = int(Time.get_unix_time_from_system()) + 300
+    if _refreshing:
+        return
     _refreshing = true
-    %Status.text = tr("Refreshing catalog…")
+    if jobs.job.is_empty():
+        %Status.text = tr("Refreshing catalog…")
     %Request.body_size_limit = Library.MAX_CATALOG
-    if browsing and catalog.is_empty():
-        _rows()
-    if %Request.request(Library.CATALOG) != OK:
+    if %Request.request(_catalog_url) != OK:
         _completed(HTTPRequest.RESULT_CANT_CONNECT, 0, PackedStringArray(), PackedByteArray())
-    _busy()
 
 
 func _completed(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
     _refreshing = false
-    var checked := Library.verify(Pack.parse(body)) if result == HTTPRequest.RESULT_SUCCESS and code == 200 else {}
+    var checked := Library.verify(Pack.parse(body), jobs.public_key) if (
+        result == HTTPRequest.RESULT_SUCCESS and code == 200) else {}
+    var status := tr("Could not verify the online catalog. Local packs still work.")
     if checked:
+        var changed := catalog != checked
         catalog = checked
-        %Status.text = "" if Pack.save(library.root.path_join("catalog.json"), body) \
-            else tr("Cannot save the offline catalog.")
-    else:
-        %Status.text = tr("Could not verify the online catalog. Local packs still work.")
-    if browsing:
-        _rows(selected.get("id", ""))
-    _busy()
+        status = "" if Pack.save(library.root.path_join("catalog.json"), body) else (
+            tr("Cannot save the offline catalog."))
+        if changed and is_visible_in_tree():
+            var focus: bool = %Rows.is_ancestor_of(get_viewport().gui_get_focus_owner())
+            _rows(_selection_key(selected))
+            if focus:
+                _focus_selection()
+    if is_visible_in_tree() and jobs.job.is_empty() and not _locked:
+        %Status.text = status
 
 
-func _download() -> void:
-    jobs.download(library.game, selected)
+func _download(entry: Dictionary) -> void:
+    jobs.download(library.game, entry)
     _started()
 
 
@@ -493,15 +559,16 @@ func _process(_delta: float) -> void:
 func _job_ended(game: String, folder: String) -> void:
     if not is_visible_in_tree():
         return
-    var keep: String = selected.get("id" if browsing else "folder", "")
+    var keep := _selection_key(selected)
     _cache.clear()
-    _game(%Game.selected)
-    if folder and game == library.game:
-        _tab(false, folder)
-    elif keep:
-        _rows(keep)
-    if _selected_row:
-        _selected_row.grab_focus()
+    _locked = not library.select(library.root, library.game, _legacy)
+    if folder and game == library.game and library.packs.has(folder):
+        keep = _selection_key(library.packs[folder])
+        if _filter == Filter.AVAILABLE or _filter == Filter.DISABLED:
+            _filter = Filter.ALL
+            %PackStatus.select(_filter)
+    _rows(keep)
+    _focus_selection()
     _report()
 
 
@@ -513,13 +580,12 @@ func _report() -> void:
 
 
 func back() -> void:
-    if _refreshing:
-        %Request.cancel_request()
-        _refreshing = false
+    %RefreshTimer.stop()
+    # A request in flight can finish updating the cache after this screen
+    # closes. Leaving does not wait for the connection.
     set_process(false)
     _cache.clear()
     _clear(%Rows)
-    _clear(%Disabled)
     _clear(%Pictures)
     _selected_row = null
     hide()

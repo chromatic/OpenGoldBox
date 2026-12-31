@@ -41,7 +41,7 @@ bundled with the game: the packaging step fails if a package contains new art
 
 | File | Role |
 | --- | --- |
-| [`godot/scenes/asset_packs.gd`](../src/OpenGoldBox/godot/scenes/asset_packs.gd), `asset_packs.tscn` | The **Manage asset packs** screen: the Browse and Load order tabs, the catalog refresh, Uninstall, and the installation's progress. |
+| [`godot/scenes/asset_packs.gd`](../src/OpenGoldBox/godot/scenes/asset_packs.gd), `asset_packs.tscn` | The **Manage asset packs** screen: the status filter, pack cards and details, per-game priority, automatic catalog refresh, and installation progress. |
 | [`godot/scenes/asset_jobs.gd`](../src/OpenGoldBox/godot/scenes/asset_jobs.gd) | The background installer: the one installation in progress, kept across screens and restarts. A node of the `ApplicationLifecycle` autoload (`game_lifecycle.tscn`). |
 | [`godot/scenes/asset_download.gd`](../src/OpenGoldBox/godot/scenes/asset_download.gd) | Downloads a file, continuing from the bytes already on disk. |
 | [`godot/scenes/asset_install.gd`](../src/OpenGoldBox/godot/scenes/asset_install.gd) | The installer: reads a ZIP, checks every byte and moves the result into place. |
@@ -141,18 +141,17 @@ already had.
   `bytes` between 100 and 2 GiB − 1, a `coverage` dictionary and at most four
   `previews`, each with a `key`, an `artist` and a `png` (a base64 thumbnail).
 
-An entry therefore holds everything the Browse tab shows (name, version,
+An entry therefore holds everything the screen shows for a download (name, version,
 author, license, source link, description, download size, the count of
 replacements per category and the preview pictures) without downloading the
 pack.
 
 ### When the catalog is fetched
 
-`open_packs` first loads and verifies `catalog.json` from the pack root, so
-the Browse tab works offline. It then requests a fresh catalog if there is no
-valid cached one or the cached file is more than six hours old. An automatic
-request is made at most once every five minutes. **Refresh catalog** requests
-one at any time.
+`open_packs` shows compatible cached entries and local packs immediately,
+then requests the current catalog. While the screen is open, it checks again
+every five minutes. The list keeps its status filter and retains the
+selected card and scroll position when those are still available.
 
 The request has a 30-second timeout and an 8 MiB body limit. A response is
 used only if the request succeeded with status 200 and the envelope verifies;
@@ -354,7 +353,7 @@ for the screen's status line:
 <a id="asset-packs-download"></a>
 ## Downloading a pack
 
-**Download and install** in the Browse tab calls `jobs.download(game, entry)`.
+The available pack card’s **Install** action calls `jobs.download(game, entry)`.
 The button is disabled when the installed pack with the same `id` already has
 the catalog's version. When the versions differ it reads **Update**, and the
 same steps run.
@@ -489,7 +488,7 @@ opens, so files deleted from an installed pack simply stop counting.
 <a id="asset-packs-uninstall"></a>
 ## Uninstalling
 
-The Load order tab's last action removes the selected pack from the game's
+The installed pack card’s **Uninstall** or **Remove** action removes that pack from the game’s
 load order (`Library.remove`). What else happens depends on who made the
 folder, which `Library.owned` decides from its name: a `github-<token>` or
 `local-<token>` folder in the pack root was made by the game.
@@ -599,8 +598,10 @@ own state, so a failed save changes nothing:
 
 `Library` also keeps `providers`, which maps each group key to the enabled
 packs that have it, in priority order. `in_use(key)` returns the first enabled
-provider. The Load order tab uses it to show "n of m in use" and to compare
-overlapping artwork side by side.
+provider. Select a card to see how many of its replacements are in use and
+compare overlapping artwork side by side. The **Enabled** filter displays
+packs in priority order, and supports dragging or pressing **Move up** or
+**Move down**. **All**, **Disabled**, and **Available** list packs by name.
 
 Changes are saved at once. When the screen closes, it tells the game whether
 the player changed the active game's order; the game then redraws with the
@@ -840,9 +841,9 @@ address and signs its own catalog. It covers:
   restart only the missing bytes are asked for, through a redirect, and the
   pack installs; a record the signed catalog does not name is dropped; a
   damaged download is deleted and reported.
-- The screen: moving and disabling in the Load order tab, switching game,
-  Uninstall and its question, Back leaving an installation running, and
-  Cancel ending it.
+- The screen: automatic catalog requests, status filtering, movement in
+  **Enabled**, switching games, card actions and uninstall confirmation,
+  Back leaving an installation running, and Cancel ending it.
 
 Run it alone with `ctest --test-dir build/<preset> -R asset_pack`.
 
@@ -861,7 +862,7 @@ Run it alone with `ctest --test-dir build/<preset> -R asset_pack`.
 | Previews per catalog entry | 4 | `Library.verify` |
 | Credit length | 200 characters | `asset_install.gd` |
 | Catalog request timeout | 30 seconds | `asset_packs.gd` |
-| Catalog age before an automatic refresh | 6 hours | `asset_packs.gd` |
+| Time between catalog checks while the screen is open | 5 minutes | `asset_packs.gd` |
 | Minimum time between automatic refreshes | 5 minutes | `asset_packs.gd` |
 | Free space margin | 8 MiB | `Installer.space` |
 | One slice of the download on the worker | 5 ms | `asset_jobs.gd` `SLICE_MSEC` |
