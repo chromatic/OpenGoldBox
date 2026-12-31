@@ -11365,6 +11365,21 @@ void write_slums_treasure_fixture(const std::filesystem::path &directory,
                                 encode_campaign(*elves, &elf_town, assets));
         }
     }
+    {
+        auto [party, town] = original_party_in_slums(directory);
+        const auto save_portal = [&](unsigned map, por::PartyPose pose, std::string_view name)
+        {
+            test::TourAccess::stand_in_script(town, 29, map, pose);
+            test::TourAccess::mark_visited(town, map, pose.x, pose.y);
+            const auto x = static_cast<unsigned>(static_cast<int>(pose.x) + step_x(pose.facing));
+            const auto y = static_cast<unsigned>(static_cast<int>(pose.y) + step_y(pose.facing));
+            test::TourAccess::mark_visited(town, map, x, y);
+            write_campaign_file(fixture.parent_path() / name,
+                                encode_campaign(*party, &town, assets));
+        };
+        save_portal(29, {1, 5, por::MapDirection::east}, "kuto-plaza-portal.ogs");
+        save_portal(32, {10, 4, por::MapDirection::north}, "kuto-catacomb-portal.ogs");
+    }
     auto [party, town] = original_party_in_slums(directory);
     check(town.snapshot().area_id == 20 && town.map().at(0, 0).event_number() == 12,
           "The party reaches the Slums map with its original cache");

@@ -263,6 +263,31 @@ func check_gate_portals() -> void:
     await wall_view(0)
 
 
+func check_kuto_portals() -> void:
+    var folder := fixture.get_base_dir()
+    for edge in [["kuto-plaza-portal.ogs", Vector2i(1, 5), 1, Vector2i.RIGHT],
+            ["kuto-catacomb-portal.ogs", Vector2i(10, 4), 0, Vector2i.UP]]:
+        await open_fixture(folder.path_join(edge[0]), str(edge[0]))
+        var position: Vector2i = edge[1]
+        var facing: int = edge[2]
+        var direction: Vector2i = edge[3]
+        var view: Dictionary = town().tour_visuals()
+        require(view.get("pose") == position and view.get("facing") == facing,
+            "The party faces the reported Kuto's Well passage at %s" % position)
+        var opposite := (facing + 2) % 4
+        require(map_edges(position, facing) == 1 << (9 + facing)
+            and map_edges(position + direction, opposite) == 1 << (9 + opposite),
+            "Both faces of the passage at %s have the portal marker" % position)
+        INPUT.tap(root, KEY_DOWN)
+        await settle()
+        var pixels := edge_pixels(position, Vector2(direction))
+        var blue := town().get_theme_color("map_portal", "OpenGoldPalette")
+        var gold := town().get_theme_color("gold", "OpenGoldPalette")
+        require(matches_marker(pixels[0], blue) and matches_marker(pixels[2], blue)
+            and not matches_marker(pixels[1], blue) and not matches_marker(pixels[1], gold),
+            "The Kuto's Well portal at %s has blue ends and a clear center: %s" % [position, pixels])
+
+
 func check_portal_colors() -> void:
     var folder := fixture.get_base_dir()
     var display := root.get_node("DisplayLayout")
@@ -400,6 +425,7 @@ func run_checks() -> void:
     root.gui_embed_subwindows = true
     TranslationServer.set_locale("en")
     if check_portal_render:
+        await check_kuto_portals()
         await check_portal_colors()
         print("Slums portal marker colors passed")
         quit(0)
