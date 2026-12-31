@@ -6129,7 +6129,14 @@ Dictionary CombatView::battlefield_visuals()
     }
     for (const auto cell : s.obscured)
     {
-        add_overlay(cell, "obscured");
+        if (std::ranges::find(s.stinking_clouds, cell) == s.stinking_clouds.end())
+        {
+            add_overlay(cell, "obscured");
+        }
+    }
+    for (const auto cell : s.stinking_clouds)
+    {
+        add_overlay(cell, "stinking_cloud");
     }
     Array movement_route;
     for (const auto cell : movement_route_)

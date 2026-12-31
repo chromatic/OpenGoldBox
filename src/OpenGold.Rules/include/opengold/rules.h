@@ -1347,6 +1347,8 @@ struct Snapshot
     bool battle_may_continue{};
     // Squares a spell makes Heavily Obscured, such as Fog Cloud's.
     std::vector<Cell> obscured;
+    // Squares inside an active Stinking Cloud.
+    std::vector<Cell> stinking_clouds;
     // Squares inside Silence.
     std::vector<Cell> silenced;
     // Where each Spiritual Weapon floats.

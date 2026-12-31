@@ -9326,7 +9326,12 @@ rules::Snapshot Session::build_snapshot() const
     {
         if (cloud.kind == CloudKind::stinking || cloud.kind == CloudKind::deadly)
         {
-            std::ranges::copy(cloud.covered_squares(), std::back_inserter(state.obscured));
+            const auto covered = cloud.covered_squares();
+            std::ranges::copy(covered, std::back_inserter(state.obscured));
+            if (cloud.kind == CloudKind::stinking)
+            {
+                std::ranges::copy(covered, std::back_inserter(state.stinking_clouds));
+            }
         }
     }
     std::vector<const Fighter *> order;

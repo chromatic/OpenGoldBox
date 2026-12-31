@@ -14216,9 +14216,10 @@ void write_wall_aim_fixtures(const std::filesystem::path &folder)
           std::tuple{2, "wall_curse.save", original::ClassSlot::cleric, false},
           std::tuple{34, "wall_cloud.save", original::ClassSlot::magic_user, false}})
     {
-        auto spellcaster = caster(cls, 5, {number});
+        const bool stinking = number == 34;
+        auto spellcaster = caster(cls, stinking ? 2 : 5, {number});
         spellcaster.initiative_bonus = 14;
-        auto orc = creature(30);
+        auto orc = stinking ? victim(30) : creature(30);
         orc.movement = 0;
         auto fight = arrange({{"Caster", rules::Side::party, {1, 2}, spellcaster},
                               {"Rear Guard", rules::Side::party, {2, 2}, creature(40)},

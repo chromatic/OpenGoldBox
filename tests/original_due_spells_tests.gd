@@ -331,9 +331,8 @@ func check_wall_aim(fixture: String, spell: String, expected: Array[Vector2i] = 
     for frame in range(700):
         var visuals: Dictionary = combat.battlefield_visuals()
         if persistent and not visuals["spell_effects"].is_empty():
-            var cloud: Array = visuals["overlays"].filter(func(entry: Dictionary) -> bool:
-                return entry.kind == "obscured")
-            require(cloud.size() == affected.size() and not cloud.has({"cell": wall, "kind": "obscured"}),
+            var cloud := cloud_squares(combat)
+            require(cloud.size() == affected.size() and wall not in cloud,
                 "The persistent cloud occupies the previewed open squares")
             for effect: Dictionary in visuals["spell_effects"]:
                 for arrival: Vector3 in effect["arrivals"]:
@@ -350,6 +349,48 @@ func check_wall_aim(fixture: String, spell: String, expected: Array[Vector2i] = 
             combat.get_node("%End").pressed.emit()
         await process_frame
     require(resolved, spell + " resolves normally after aiming at the wall: " + log_text())
+    if persistent:
+        await check_cloud_lifetime(combat, affected)
+
+
+func cloud_squares(combat: Node) -> Array:
+    return combat.battlefield_visuals()["overlays"].filter(
+        func(entry: Dictionary) -> bool: return entry.kind == "stinking_cloud"
+    ).map(func(entry: Dictionary) -> Vector2i: return entry.cell)
+
+
+func check_cloud_lifetime(combat: Node, footprint: Array) -> void:
+    await watch_the_spell()
+    var expected := footprint.map(func(entry: Dictionary) -> Vector2i: return entry.cell)
+    require(combat.spell_effects_in_play().is_empty(), "The cloud's opening animation has finished")
+    var capture_path := OS.get_environment("OPENGOLD_CLOUD_CHECK_IMAGE")
+    if listens and not capture_path.is_empty():
+        for step in range(3):
+            combat.get_node("%ZoomOut100").pressed.emit()
+        combat.get_node("%ZoomIn10").pressed.emit()
+        combat.get_node("CombatLayout").center_on(Vector2i(4, 3), combat.battlefield_visuals()["zoom"])
+        await settle()
+        RenderingServer.force_draw(false)
+        require(root.get_texture().get_image().save_png(capture_path) == OK,
+            "Capture the battlefield after the cloud's opening animation")
+    var lasted_into_later_round := false
+    var initial_round := round_shown()
+    for frame in range(2000):
+        var squares := cloud_squares(combat)
+        if log_text().contains("The air clears a little."):
+            require(lasted_into_later_round and squares.is_empty(),
+                "The cloud persists through later rounds and disappears as it expires")
+            var roster: RichTextLabel = combat.get_node("StatusStack/Roster")
+            require(roster.get_parsed_text().contains("Helpless"),
+                "The Orc remains helpless from nausea after the battlefield cloud clears")
+            return
+        require(squares.size() == expected.size() and expected.all(func(cell): return cell in squares),
+            "After the animation, Stinking Cloud stays visible on its entire open footprint")
+        lasted_into_later_round = lasted_into_later_round or (round_shown() != initial_round)
+        if ordinary_turn():
+            combat.get_node("%End").pressed.emit()
+        await process_frame
+    require(false, "Stinking Cloud expires during combat: " + log_text())
 
 
 func check_sleep_recipients(susceptible: bool) -> void:

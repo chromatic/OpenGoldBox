@@ -115,6 +115,8 @@ func _draw() -> void:
             draw_circle(rect.get_center(),
                 tile * _metric("combat_%s_radius_percent" % kind) / 100.0,
                 _palette("combat_%s_overlay" % kind))
+        elif kind == "stinking_cloud":
+            _draw_stinking_cloud(rect)
         elif kind == "acting":
             _draw_acting_square(rect)
         elif kind in ["move_attack", "move_only"]:
@@ -180,3 +182,12 @@ func _draw() -> void:
             Rect2((center - Vector2.ONE * 0.5) * tile, Vector2.ONE * tile), false)
     for effect in data["spell_effects"]:
         _spell_effects.draw_effect(self, effect, tile, zoom)
+
+
+func _draw_stinking_cloud(rect: Rect2) -> void:
+    draw_rect(rect, _palette("combat_stinking_cloud_overlay"))
+    var puff := _palette("combat_stinking_cloud_puff")
+    var center := rect.get_center()
+    draw_circle(center + rect.size * Vector2(-0.22, 0.06), rect.size.x * 0.21, puff)
+    draw_circle(center + rect.size * Vector2(0.03, -0.1), rect.size.x * 0.27, puff)
+    draw_circle(center + rect.size * Vector2(0.24, 0.08), rect.size.x * 0.19, puff)
