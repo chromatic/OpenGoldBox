@@ -1322,13 +1322,18 @@ Image RolfTourSession::observe_view()
     {
         return std::move(view.image);
     }
-    const auto known = snapshot_.seen | view.visible;
+    remember_seen(view.visible);
+    return std::move(view.image);
+}
+
+void RolfTourSession::remember_seen(const MapKnowledge &cells)
+{
+    const auto known = snapshot_.seen | cells;
     if (known != snapshot_.seen)
     {
         snapshot_.seen = known;
         ++snapshot_.revision;
     }
-    return std::move(view.image);
 }
 
 void RolfTourSession::handle_host(const EclRequest &request)

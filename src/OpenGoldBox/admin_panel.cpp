@@ -288,13 +288,17 @@ void CharacterCreationView::open_admin_panel()
         button(caster, "LevelUp", N_("Level Up"))
             .connect("pressed",
                      presentation::guarded(this, &CharacterCreationView::admin_level_up));
-        auto &secret_doors = child<CheckBox>(rows, "ShowAllSecretDoors");
+        auto &map_tools = child<HBoxContainer>(rows, "Map");
+        auto &secret_doors = child<CheckBox>(map_tools, "ShowAllSecretDoors");
         secret_doors.set_text(i18n::text(N_("Show All Secret Doors")));
         secret_doors.set_theme_type_variation("PlainCheckBox");
         secret_doors.set_h_size_flags(Control::SIZE_SHRINK_BEGIN);
         secret_doors.connect(
             "toggled",
             presentation::guarded(this, &CharacterCreationView::admin_preview_secret_doors));
+        button(map_tools, "RevealMap", N_("Reveal Entire Map"))
+            .connect("pressed",
+                     presentation::guarded(this, &CharacterCreationView::admin_reveal_map));
         child<Label>(rows, "Status").set("autowrap_mode", 3);
         auto &footer = child<HBoxContainer>(rows, "Actions");
         button(footer, "Shop", N_("Admin Shop"))
@@ -313,9 +317,11 @@ void CharacterCreationView::open_admin_panel()
     fill_recipients(required_node<OptionButton>(window, "Body/Rows/Spells/Character"), *campaign_);
     const bool fighting = play_state().fighting;
     const auto *town = Object::cast_to<RolfTourView>(get_node_or_null("CampaignTown"));
-    auto &secret_doors = required_node<CheckBox>(window, "Body/Rows/ShowAllSecretDoors");
+    auto &secret_doors = required_node<CheckBox>(window, "Body/Rows/Map/ShowAllSecretDoors");
     secret_doors.set_pressed_no_signal(town && town->previewing_secret_doors());
     secret_doors.set_disabled(fighting || !town);
+    required_node<Button>(window, "Body/Rows/Map/RevealMap")
+        .set_disabled(fighting || !town || !town->can_reveal_map());
     for (const auto *path :
          {"Gold/AddGold", "Spells/EnableSpells", "Spells/LevelUp", "Actions/Shop"})
     {
@@ -344,6 +350,17 @@ void CharacterCreationView::admin_preview_secret_doors(bool enabled)
     {
         town->preview_secret_doors(enabled);
     }
+}
+
+void CharacterCreationView::admin_reveal_map()
+{
+    auto *town = Object::cast_to<RolfTourView>(get_node_or_null("CampaignTown"));
+    if (!town || !town->can_reveal_map() || play_state().fighting)
+    {
+        return;
+    }
+    town->reveal_map();
+    notice(required_node<Window>(*this, "AdminPanel"), i18n::text(N_("Map revealed.")));
 }
 
 void CharacterCreationView::admin_refresh_party()

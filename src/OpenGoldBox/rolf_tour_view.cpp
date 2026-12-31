@@ -4817,6 +4817,36 @@ void RolfTourView::preview_secret_doors(bool enabled)
     preview_secret_doors_ = enabled;
     required_node<Control>(*this, "TourVisuals").queue_redraw();
 }
+
+bool RolfTourView::can_reveal_map() const
+{
+    const auto *campaign = dax();
+    return campaign && !on_solar_map() && !map_withheld() && campaign->map().valid_geometry();
+}
+
+void RolfTourView::reveal_map()
+{
+    auto &campaign = dax_session();
+    const auto &map = campaign.map();
+    MapKnowledge known;
+    const auto present = [](auto value)
+    {
+        return value != 0;
+    };
+    for (std::size_t square = 0; square < map.cells.size(); ++square)
+    {
+        const auto &cell = map.cells[square];
+        // Original maps pad the layout with empty records. Keep the black
+        // background there, even when the authored walls and rooms are shown.
+        if (cell.event_raw || std::ranges::any_of(cell.walls, present) ||
+            std::ranges::any_of(cell.doors, present))
+        {
+            known.set(square);
+        }
+    }
+    campaign.remember_seen(known);
+    refresh();
+}
 #endif
 
 // A complete NPC or shopkeeper portrait from the new art's portraits/ folder;

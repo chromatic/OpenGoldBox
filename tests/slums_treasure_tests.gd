@@ -478,11 +478,15 @@ func save_and_reopen(label: String) -> void:
     await press("PartyPanel/ActionRow2/Explore")
 
 
-func open_secret_door_checkbox() -> CheckBox:
+func open_map_admin_panel() -> void:
     for key: Key in [KEY_ASCIITILDE, KEY_3, KEY_X, KEY_Q]:
         INPUT.tap(root, key)
         await settle()
-    var checkbox := current_scene.get_node_or_null("AdminPanel/Body/Rows/ShowAllSecretDoors") as CheckBox
+
+
+func open_secret_door_checkbox() -> CheckBox:
+    await open_map_admin_panel()
+    var checkbox := current_scene.get_node_or_null("AdminPanel/Body/Rows/Map/ShowAllSecretDoors") as CheckBox
     require(checkbox != null and checkbox.is_visible_in_tree(),
         "The exploration Admin Panel offers Show All Secret Doors")
     return checkbox
@@ -493,6 +497,47 @@ func toggle_secret_door_checkbox(checkbox: CheckBox) -> void:
     INPUT.tap(checkbox.get_viewport(), KEY_SPACE)
     await settle()
     await press("AdminPanel/Body/Rows/Actions/Close")
+
+
+func check_kuto_map_reveal() -> void:
+    var cave := fixture.get_base_dir().path_join("kuto-catacomb-portal.ogs")
+    await open_fixture(cave, "Kuto's partially explored catacombs")
+    var before: Dictionary = town().tour_visuals()
+    var width: int = before["columns"]
+    var sealed := [2 * width + 1, 2 * width + 2, 2 * width + 3,
+        13 * width + 10, 13 * width + 11]
+    for square in sealed:
+        require(before["cells"][square] == -1, "The sealed catacomb square starts under fog")
+
+    await open_map_admin_panel()
+    var reveal := current_scene.get_node_or_null("AdminPanel/Body/Rows/Map/RevealMap") as Button
+    require(reveal != null and reveal.is_visible_in_tree() and not reveal.disabled,
+        "The exploration Admin Panel offers a Reveal Entire Map button")
+    if reveal == null:
+        return
+    reveal.grab_focus()
+    INPUT.tap(reveal.get_viewport(), KEY_SPACE)
+    await settle()
+    await press("AdminPanel/Body/Rows/Actions/Close")
+
+    var after: Dictionary = town().tour_visuals()
+    for square in sealed:
+        require(after["cells"][square] > 0 and (after["cells"][square] & 1) == 0,
+            "The sealed square %d is visible without recording a visit" % square)
+    require(after["cells"][0] == -1, "An empty corner remains black")
+    require(after["pose"] == before["pose"] and not after.has("secret_door_preview") and
+        map_edges(Vector2i(5, 7), 2) == 1 << 3 and map_edges(Vector2i(5, 8), 0) == 1 << 1,
+        "Revealing the area leaves the party in place and the secret door concealed")
+    require(map_edges(Vector2i(11, 12), 2) == 1 << 3 and
+        map_edges(Vector2i(1, 3), 0) == 1 << 1,
+        "Both routes toward the sealed strips are still solid walls")
+
+    await save_and_reopen("Kuto's fully revealed catacombs")
+    require(town().tour_visuals()["cells"] == after["cells"],
+        "The revealed map survives saving and reloading")
+    await open_fixture(cave, "Kuto's catacombs before map reveal")
+    require(town().tour_visuals()["cells"] == before["cells"],
+        "Loading the earlier save restores its own fog")
 
 
 func check_kuto_secret_door_preview() -> void:
@@ -622,6 +667,7 @@ func run_checks() -> void:
         quit(0)
         return
     if check_admin_preview:
+        await check_kuto_map_reveal()
         await check_kuto_secret_door_preview()
         print("Admin secret door preview passed")
         quit(0)

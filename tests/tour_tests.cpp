@@ -990,6 +990,30 @@ void kutos_well_visibility(const RolfTourSession &finished)
     (void)town.observe_view();
     check(!state.seen.test(blocked) && !state.seen.test(blocked + 1),
           "Kuto's Well does not remember the two tiles beyond the north wall");
+
+    MapKnowledge revealed;
+    revealed.set(blocked);
+    revealed.set(blocked + 1);
+    revealed.set(13 * width + 11);
+    const auto visits = state.visited;
+    town.remember_seen(revealed);
+    check(state.visited == visits && (state.seen & revealed) == revealed,
+          "Adding map knowledge reveals sealed tiles without adding visits");
+    auto north = town.detached_copy();
+    check(north.explore(ExplorationCommand::forward) && north.snapshot().pose.x == x &&
+              north.snapshot().pose.y == y,
+          "Map knowledge does not make the north wall traversable");
+    opengold::test::TourAccess::stand_in_script(town, script, catacombs,
+                                                {11, 12, MapDirection::south});
+    auto south = town.detached_copy();
+    check(south.explore(ExplorationCommand::forward) && south.snapshot().pose.x == 11 &&
+              south.snapshot().pose.y == 12,
+          "Map knowledge does not make the southeast wall traversable");
+    opengold::test::TourAccess::stand_in_script(town, script, 29, {7, 7, MapDirection::north});
+    check((state.seen & revealed).none(), "The plaza retains its own fog");
+    opengold::test::TourAccess::stand_in_script(town, script, catacombs,
+                                                {x, y, MapDirection::north});
+    check((state.seen & revealed) == revealed, "Going back to the catacombs restores the reveal");
 }
 
 void installed(const std::filesystem::path &directory)

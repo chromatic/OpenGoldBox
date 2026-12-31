@@ -224,7 +224,7 @@ func check_admin_in_combat(fight: Control, production: bool) -> void:
     if panel == null or not panel.visible:
         return
     require(not fight.is_processing() and not fight.is_processing_input(), "Combat pauses while the panel is open")
-    for action in ["Gold/AddGold", "Spells/EnableSpells", "Spells/LevelUp", "Actions/Shop"]:
+    for action in ["Gold/AddGold", "Spells/EnableSpells", "Spells/LevelUp", "Actions/Shop", "Map/RevealMap"]:
         require(panel.get_node("Body/Rows/" + action).disabled, action + " is unavailable during combat")
     check_panel_fit(panel)
     await admin_key(KEY_LEFT)
@@ -378,7 +378,7 @@ func run_checks() -> void:
     require(gold != null and gold.visible and gold.text.begins_with("Party gold:") and
         gold.get_index() == amount.get_parent().get_index() + 1,
         "The visible Party gold total sits directly below Add Gold")
-    var secret_doors: CheckBox = panel.get_node("Body/Rows/ShowAllSecretDoors")
+    var secret_doors: CheckBox = panel.get_node("Body/Rows/Map/ShowAllSecretDoors")
     require(secret_doors.get_theme_stylebox("normal") is StyleBoxEmpty and
         secret_doors.get_theme_icon("unchecked").get_size().x >= 12.0 and
         secret_doors.size_flags_horizontal == Control.SIZE_SHRINK_BEGIN and

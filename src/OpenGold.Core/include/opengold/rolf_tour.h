@@ -398,6 +398,8 @@ class RolfTourSession final : private TourHost
     // Compose the current 3D view and remember its visible cells. Call only
     // when presenting exploration, not when an encounter picture replaces it.
     [[nodiscard]] Image observe_view();
+    // Adds known squares to the current area without recording visits.
+    void remember_seen(const MapKnowledge &cells);
 
     [[nodiscard]] const TownParty &party() const noexcept;
     [[nodiscard]] const std::vector<Equipment> &shop_stock() const noexcept;
