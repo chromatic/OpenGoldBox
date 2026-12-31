@@ -285,8 +285,8 @@ func _details() -> void:
         return
     var installed: bool = selected.has("folder")
     %Name.text = str(selected.name) + "   " + str(selected.get("version", ""))
-    var author := str(selected.get("author", ""))
-    %Source.text = " · ".join(PackedStringArray([author, str(selected.get("license", "")),
+    var author := Pack.display_credit(selected, str(selected.get("author", "")))
+    %Source.text = " · ".join(PackedStringArray([author, Pack.display_license(selected),
         str(selected.get("source", "")) if not installed else ""].filter(func(v): return v != "")))
     %Source.visible = not %Source.text.is_empty()
     _show_size(selected, installed)
@@ -303,7 +303,7 @@ func _details() -> void:
             coverage.append("%s %d" % [category, selected.coverage[key]])
         %About.text = description + "\n" + " · ".join(coverage)
         for sample in selected.previews:
-            _show(_preview(sample), _label(sample.key), sample.artist)
+            _show(_preview(sample), _label(sample.key), Pack.display_credit(selected, sample.artist))
         return
     var path: String = selected.folder
     var count := library.visible_count(path)

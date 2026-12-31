@@ -166,6 +166,18 @@ func run() -> void:
     check(first.has("groups") and first.groups.has(ART), "Complete ZIP installs")
     check(Pack.artist(first, ART) == "Artist" and Pack.artist(first, "other") == "Team",
         "Per-image credit overrides the default")
+    var legacy_art := first.duplicate(true)
+    legacy_art.id = "opengoldbox-pool-art-misc"
+    legacy_art.author = "OpenGoldBox contributors"
+    check(Pack.valid(legacy_art, "POOLRAD") and Pack.artist(legacy_art, ART) == "Artist" and
+        Pack.artist(legacy_art, "other").is_empty() and Pack.display_license(legacy_art).is_empty(),
+        "Older first-party packs remain usable while specific creator credits are preserved")
+    var reviewed_art := legacy_art.duplicate(true)
+    reviewed_art.author = "Uncredited"
+    reviewed_art.license = "See source"
+    check(Pack.valid(reviewed_art, "POOLRAD") and Pack.artist(reviewed_art, "other").is_empty() and
+        Pack.display_license(reviewed_art).is_empty() and Pack.display_license(first) == "MPL-2.0",
+        "Reviewed metadata is compatible with older readers, and third-party licenses remain visible")
     var library := Library.new()
     check(library.select(folder, "POOLRAD", "") and library.add(first), "First enabled")
     var second := install("second")

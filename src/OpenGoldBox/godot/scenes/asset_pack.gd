@@ -7,6 +7,15 @@ const DOWNLOAD_RECEIPT := ".download.json"
 const PORTRAITS := "portraits/portraits.json"
 const MAX_FILE := 16 * 1024 * 1024
 const MAX_ZIP := 2147483647
+const FIRST_PARTY_ART := [
+    "opengoldbox-fantasy-character-portraits",
+    "opengoldbox-pool-art",
+    "opengoldbox-pool-art-misc",
+    "opengoldbox-pool-art-monsters",
+    "opengoldbox-pool-art-npc-portraits",
+    "opengoldbox-pool-art-portraits",
+    "opengoldbox-pool-art-walls",
+]
 const WALLS := {
     "far_front": Vector2i(32, 64), "far_extension": Vector2i(32, 64),
     "far_left": Vector2i(32, 128), "far_right": Vector2i(32, 128),
@@ -225,5 +234,19 @@ static func sample(key: String) -> String:
     return key
 
 
+static func display_credit(info: Dictionary, credit: String) -> String:
+    if info.get("id") in FIRST_PARTY_ART and credit in ["OpenGoldBox contributors", "Uncredited"]:
+        return ""
+    return credit
+
+
+static func display_license(info: Dictionary) -> String:
+    var terms := str(info.get("license", ""))
+    if info.get("id") in FIRST_PARTY_ART and terms in ["MPL-2.0", "See source"]:
+        return ""
+    return terms
+
+
 static func artist(info: Dictionary, key: String) -> String:
-    return str(info.get("credits", {}).get(key, info.get("author", "")))
+    var credit := str(info.get("credits", {}).get(key, info.get("author", "")))
+    return display_credit(info, credit)

@@ -149,6 +149,13 @@ already had.
   `bytes` between 100 and 2 GiB − 1, a `coverage` dictionary and at most four
   `previews`, each with a `key`, an `artist` and a `png` (a base64 thumbnail).
 
+First-party artwork has separate [provenance and rights notes](https://github.com/stdarg/OpenGoldBox-Packs/blob/main/ARTWORK-RIGHTS.md).
+The compatible v1 metadata keeps nonempty author and license fields. For the
+audited first-party pack IDs, the game omits the generic contributor credit
+and blanket MPL label from older archives, and omits the neutral placeholders
+on reviewed releases. It continues to show named group credits and actual
+licenses on other packs.
+
 An entry therefore holds everything the screen shows for a download (name, version,
 author, license, source link, description, download size, the count of
 replacements per category and the preview pictures) without downloading the
