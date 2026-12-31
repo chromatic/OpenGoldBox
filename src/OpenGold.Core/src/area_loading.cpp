@@ -35,6 +35,10 @@ void classify_phlan_passages(WallArtSet &walls, std::span<const std::string> key
         {
             walls.passages.push_back(static_cast<unsigned>(i + 1));
         }
+        if (keys[i] == "WALLDEF8.DAX:20:1")
+        {
+            walls.rubble.push_back(static_cast<unsigned>(i + 1));
+        }
     }
 }
 

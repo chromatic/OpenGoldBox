@@ -37,6 +37,7 @@ struct WallArtSet
     std::vector<std::array<WallPieceOffset, 10>> offsets;
     // One-based wall appearances whose artwork is an open passage.
     std::vector<unsigned> passages;
+    std::vector<unsigned> rubble;
     // Pixels per original pixel: 1 for decoded art, more for new art.
     unsigned scale{1};
     // For each appearance new art replaced, its original pieces at the same

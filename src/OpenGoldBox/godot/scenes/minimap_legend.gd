@@ -4,9 +4,10 @@ const EDGES := preload("minimap_edges.gd")
 const SYMBOLS := ["S", "T", "C", "I", "V", "H", "G", "F", "O"]
 const DOOR := 9
 const PORTAL := 10
+const RUBBLE := 11
 const MAX_ENTRIES := 9
 # Navigation and services precede destinations with optional encounters.
-const PRIORITY := [PORTAL, DOOR, 6, 1, 0, 3, 5, 2, 7, 8, 4]
+const PRIORITY := [PORTAL, DOOR, RUBBLE, 6, 1, 0, 3, 5, 2, 7, 8, 4]
 
 var _categories: Array[int] = []
 var _layout_height := 0.0
@@ -44,6 +45,8 @@ func set_discoveries(data: Dictionary) -> void:
         known[DOOR] = true
     if known_edges & EDGES.PORTAL_MASK:
         known[PORTAL] = true
+    if known_edges & EDGES.RUBBLE_MASK:
+        known[RUBBLE] = true
     for marker: Dictionary in data.get("landmarks", {}).values():
         if marker.get("show_symbol", true):
             known[marker["category"]] = true
@@ -71,12 +74,17 @@ func _add_entry(category: int) -> void:
     entry.theme_type_variation = &"HBoxContainerGap6"
     entry.set_meta("category", category)
     var swatch: Control
-    if category == DOOR or category == PORTAL:
+    if category in [DOOR, PORTAL, RUBBLE]:
+        var marker := EDGES.Kind.DOOR
+        if category == PORTAL:
+            marker = EDGES.Kind.PORTAL
+        elif category == RUBBLE:
+            marker = EDGES.Kind.RUBBLE
         swatch = Control.new()
         swatch.custom_minimum_size = Vector2(16, 10)
         swatch.draw.connect(func() -> void:
             var center := swatch.size.y * 0.5
-            EDGES.draw_edge(swatch, Vector2(0, center), Vector2(swatch.size.x, center), category == PORTAL))
+            EDGES.draw_edge(swatch, Vector2(0, center), Vector2(swatch.size.x, center), marker))
     else:
         var fill := ColorRect.new()
         fill.color = get_theme_color("map_landmark_%d" % category, "OpenGoldPalette")
@@ -95,7 +103,7 @@ func _add_entry(category: int) -> void:
 
 func _update_labels() -> void:
     var names := [tr("Shops"), tr("Temples"), tr("Civic"), tr("Inns"), tr("Taverns"),
-        tr("Training"), tr("Travel"), tr("Fortune-teller"), tr("Ohlo"), tr("Door"), tr("Portal")]
+        tr("Training"), tr("Travel"), tr("Fortune-teller"), tr("Ohlo"), tr("Door"), tr("Portal"), tr("Rubble")]
     for index in _categories.size():
         var category := _categories[index]
         var caption := get_child(index).get_child(1) as Label

@@ -178,9 +178,11 @@ func _draw_map(view: Control, data: Dictionary) -> void:
                 draw_line(first, second, _color("map_wall"),
                     _metric("tour_map_wall_width_tenths") / 10.0)
             if entry & (1 << (5 + direction)):
-                MINIMAP_EDGES.draw_edge(self, first, second, false)
+                MINIMAP_EDGES.draw_edge(self, first, second, MINIMAP_EDGES.Kind.DOOR)
             if entry & (1 << (9 + direction)):
-                MINIMAP_EDGES.draw_edge(self, first, second, true)
+                MINIMAP_EDGES.draw_edge(self, first, second, MINIMAP_EDGES.Kind.PORTAL)
+            if entry & (1 << (13 + direction)):
+                MINIMAP_EDGES.draw_edge(self, first, second, MINIMAP_EDGES.Kind.RUBBLE)
     var pose: Vector2i = data["pose"]
     var center := bounds.position + (Vector2(pose) + Vector2.ONE * 0.5) * cell
     var directions := [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]

@@ -4900,6 +4900,8 @@ Dictionary RolfTourView::tour_visuals()
     }
     const auto passages = campaign ? std::span<const unsigned>(campaign->wall_art().passages)
                                    : std::span<const unsigned>{};
+    const auto rubble = campaign ? std::span<const unsigned>(campaign->wall_art().rubble)
+                                 : std::span<const unsigned>{};
     Array cells;
     cells.resize(map->cells.size());
     int known_edges = 0;
@@ -4926,7 +4928,12 @@ Dictionary RolfTourView::tour_visuals()
                 {
                     flags |= 1 << (1 + side);
                 }
-                if (cell.doors[side])
+                if (cell.doors[side] == 1 &&
+                    minimap_passage(*map, x, y, opengold::por::MapDirection{side}, rubble))
+                {
+                    flags |= 1 << (13 + side);
+                }
+                else if (cell.doors[side])
                 {
                     flags |= 1 << (5 + side);
                 }

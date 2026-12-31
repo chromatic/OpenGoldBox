@@ -176,7 +176,8 @@ func map_edges(cell: Vector2i, direction: int) -> int:
     var view: Dictionary = town().tour_visuals()
     var entry: int = view["cells"][cell.y * view["columns"] + cell.x]
     require(entry >= 0, "The minimap shows the square at " + str(cell))
-    return entry & ((1 << (1 + direction)) | (1 << (5 + direction)) | (1 << (9 + direction)))
+    return entry & ((1 << (1 + direction)) | (1 << (5 + direction)) |
+        (1 << (9 + direction)) | (1 << (13 + direction)))
 
 
 func check_archway() -> void:
@@ -286,6 +287,31 @@ func check_kuto_portals() -> void:
         require(matches_marker(pixels[0], blue) and matches_marker(pixels[2], blue)
             and not matches_marker(pixels[1], blue) and not matches_marker(pixels[1], gold),
             "The Kuto's Well portal at %s has blue ends and a clear center: %s" % [position, pixels])
+
+
+func check_kuto_rubble() -> void:
+    var position := Vector2i(6, 0)
+    var across := Vector2i(7, 0)
+    await open_fixture(fixture.get_base_dir().path_join("kuto-rubble.ogs"), "Kuto's Well rubble")
+    require(town().tour_visuals()["pose"] == position and town().tour_visuals()["facing"] == 1,
+        "The party faces the reported rubble from (6, 0)")
+    require(map_edges(position, 1) == ((1 << 2) | (1 << 14))
+        and map_edges(across, 3) == ((1 << 4) | (1 << 16)),
+        "Both faces of the rubble show its solid marker with no door or portal flag")
+    var legend: Control = town().get_node("%MinimapLegend")
+    require(legend.get_children().any(func(row: Control) -> bool: return row.get_child(1).text == "Rubble"),
+        "The discovered rubble has a matching legend entry in Kuto's Well")
+    INPUT.tap(root, KEY_DOWN)
+    await settle()
+    var red := town().get_theme_color("map_rubble", "OpenGoldPalette")
+    var pixels := edge_pixels(across, Vector2.LEFT, 0.16)
+    require(pixels.all(func(pixel: Color) -> bool: return matches_marker(pixel, red)),
+        "The rubble's reddish marker is continuous: %s" % [pixels])
+    INPUT.tap(root, KEY_DOWN)
+    await settle()
+    INPUT.tap(root, KEY_UP)
+    await settle(60)
+    require(town().tour_visuals()["pose"] == across, "The party can walk east over the rubble")
 
 
 func check_portal_colors() -> void:
@@ -468,6 +494,7 @@ func run_checks() -> void:
     root.gui_embed_subwindows = true
     TranslationServer.set_locale("en")
     if check_portal_render:
+        await check_kuto_rubble()
         await check_kuto_portals()
         await check_portal_colors()
         print("Slums portal marker colors passed")

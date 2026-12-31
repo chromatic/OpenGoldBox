@@ -321,6 +321,7 @@ Level-up choices (`LevelUpChoice`) have their own states. Corner radius is 3 px.
 | `#1B252B` | `OpenGoldPalette/map_grid` | Grid lines. |
 | `#9CA8A7` | `OpenGoldPalette/map_wall` | Walls. |
 | `#3D9CFF` | `OpenGoldPalette/map_portal` | Portal end marks separated by a clear gap. |
+| `#DF7564` | `OpenGoldPalette/map_rubble` | Solid marker for passable rubble. |
 | `#D7B479` | `OpenGoldPalette/gold` | Doors on the area map. The course and planet names on the solar map. |
 | `#79D6D4` | `OpenGoldPalette/party` | The party arrow, on a `background` disc. |
 
