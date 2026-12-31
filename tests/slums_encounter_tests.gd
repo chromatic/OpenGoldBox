@@ -55,9 +55,8 @@ func check_close_up_art() -> void:
     art.select(0); art.item_selected.emit(0); await settle(1)
     require(town().tour_visuals()["picture"].get_width() == 352, "New 3D view art brings the new close-up back at once")
 
-# The close-up stays, asking for a key, long past the second or two it once
-# took to open the fight by itself. Neither the held key that chose to fight
-# nor a click ends it; one new key does, and does nothing in the fight.
+# The close-up stays open while the key that chose Fight is held. One
+# fresh key opens the fight without also executing a combat command.
 func check_close_up_waits() -> void:
     var prompt: Control = town().get_node("TourVisuals/FightPrompt")
     var words: Label = prompt.get_node("Text")
@@ -66,19 +65,14 @@ func check_close_up_waits() -> void:
     held.pressed = true
     held.echo = true
     root.push_input(held, true)
-    var click := InputEventMouseButton.new()
-    click.button_index = MOUSE_BUTTON_LEFT
-    click.pressed = true
-    click.position = prompt.get_global_rect().get_center()
-    root.push_input(click, true)
     var seconds := 0.0
     while seconds < 10.0:
         await process_frame
         seconds += root.get_process_delta_time()
         if in_combat() or not prompt.is_visible_in_tree():
             break
-    require(not in_combat() and town().tour_visuals().has("picture"), "The close-up waits for a key after %.1f s" % seconds)
-    require(prompt.is_visible_in_tree() and words.text == "Press any key to continue", "It says to press a key")
+    require(not in_combat() and town().tour_visuals().has("picture"), "The close-up still waits for input after %.1f s" % seconds)
+    require(prompt.is_visible_in_tree() and words.text == "Click or press any key to continue", "The close-up prompt names both inputs")
     var scene: Rect2 = town().get_node("%SceneBounds").get_global_rect()
     var passage: Rect2 = town().get_node("%DialogueBounds").get_global_rect()
     require(scene.grow(1).encloses(prompt.get_global_rect()) and not passage.intersects(prompt.get_global_rect()),

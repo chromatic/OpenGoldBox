@@ -103,12 +103,20 @@ func enter_key(pressed: bool, echo := false) -> void:
     event.echo = echo
     root.push_input(event, true)
 
+func click_close_up(pressed: bool) -> void:
+    var event := InputEventMouseButton.new()
+    event.button_index = MOUSE_BUTTON_LEFT
+    event.pressed = pressed
+    event.position = town().get_node("TourVisuals").get_global_rect().get_center()
+    root.push_input(event, true)
+
+
 func check_fight_close_up() -> void:
     town().get_node("%Choices").select(CHOICES.find("Fight"))
     enter_key(true)
     await settle()
     var prompt: Control = town().get_node("TourVisuals/FightPrompt")
-    require(prompt.is_visible_in_tree() and prompt.get_node("Text").text == "Press any key to continue",
+    require(prompt.is_visible_in_tree() and prompt.get_node("Text").text == "Click or press any key to continue",
         "Return at the near sprite opens the separate close-up and shows the key prompt")
     var pictures := {}
     for frame in range(240):
@@ -227,7 +235,7 @@ func check_scripted_orcs() -> void:
                 "The scripted orcs are inside Slums (3, 3), with the party facing the wall")
             if first_frame < 0:
                 first_frame = Engine.get_process_frames()
-                enter_key(true)
+                click_close_up(true)
             if frames.is_empty() or frames.back() != view.sprite_frame:
                 frames.append(view.sprite_frame)
         require(not current_scene.has_node("CampaignCombat"), "Combat waits for the scripted orc close-up")
@@ -238,17 +246,18 @@ func check_scripted_orcs() -> void:
         "The near orc holds for two seconds and the close-up starts automatically: %d frames" % elapsed)
     var pictures := {}
     for frame in range(120):
-        enter_key(true, true)
         await process_frame
         var view: Dictionary = town().tour_visuals()
         require(view.get("fight_waits") and view.has("picture") and not current_scene.has_node("CampaignCombat"),
             "The held input leaves the scripted orc close-up open")
         pictures[view.picture.get_instance_id()] = true
     require(pictures.size() == 2, "The scripted orc close-up still uses both frames")
-    enter_key(false)
-    EXPLORATION_INPUT.tap(root, KEY_ENTER)
+    click_close_up(false)
+    require(EXPLORATION_INPUT.close_up_waits(town()), "Releasing the approach click keeps the close-up open")
+    click_close_up(true)
+    click_close_up(false)
     await settle()
-    require(current_scene.has_node("CampaignCombat"), "One fresh key starts the scripted orc battle")
+    require(current_scene.has_node("CampaignCombat"), "One fresh click starts the scripted orc battle")
 
 func check_one_square_ahead() -> void:
     await step_into_encounter(TROLLS)

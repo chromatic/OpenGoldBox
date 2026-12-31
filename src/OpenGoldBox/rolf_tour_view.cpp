@@ -3137,6 +3137,17 @@ void RolfTourView::respond_to_input(const Ref<InputEvent> &event)
     {
         return;
     }
+    if (const Ref<InputEventMouseButton> click = event;
+        click.is_valid() && click->get_button_index() == MOUSE_BUTTON_LEFT &&
+        (fight_waits_on_picture_ || approach_in_progress()))
+    {
+        get_viewport()->set_input_as_handled();
+        if (click->is_pressed() && fight_waits_on_picture_ && !approach_in_progress())
+        {
+            dismiss_monster_picture();
+        }
+        return;
+    }
     if (on_solar_map())
     {
         solar_map_pointer(event);

@@ -63,7 +63,7 @@ script = ExtResource("scene_prompt")
 [node name="Text" type="Label" parent="TourVisuals/FightPrompt"]
 layout_mode = 2
 theme_type_variation = &"LabelText18"
-text = "Press any key to continue"
+text = "Click or press any key to continue"
 horizontal_alignment = 1
 autowrap_mode = 3
 

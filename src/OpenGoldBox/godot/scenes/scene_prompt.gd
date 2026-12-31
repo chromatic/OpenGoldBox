@@ -1,7 +1,7 @@
 extends PanelContainer
 
 # A line across the foot of the 3D view's picture, such as the close-up's
-# "Press any key to continue". It wraps within the picture and grows upward,
+# "Click or press any key to continue". It wraps within the picture and grows upward,
 # so it is whole at every text size.
 var _picture := Rect2()
 
