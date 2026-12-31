@@ -194,7 +194,12 @@ func advance(msec := 10) -> bool:
             return false
     if not _directory() or (_expected and _hash.finish().hex_encode() != _expected.sha256):
         _fail(N_("Invalid ZIP or checksum."))
-    elif not _activate():
+        return true
+    if _expected:
+        var receipt := {"id": info.id, "version": info.version, "bytes": archive.get_length()}
+        if not _store(Pack.DOWNLOAD_RECEIPT, JSON.stringify(receipt).to_utf8_buffer()):
+            return true
+    if not _activate():
         _fail(N_("Cannot activate the installation."))
     else:
         stage = ""

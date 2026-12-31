@@ -3,6 +3,7 @@ extends RefCounted
 # The group key is also the creator credit key. A replacement consists of one
 # portrait/projectile, every wall view, a pose pair or all close-up frames.
 const MANIFEST := "asset-pack.json"
+const DOWNLOAD_RECEIPT := ".download.json"
 const PORTRAITS := "portraits/portraits.json"
 const MAX_FILE := 16 * 1024 * 1024
 const MAX_ZIP := 2147483647
@@ -188,6 +189,29 @@ static func local(folder: String, game: String) -> Dictionary:
     if not info.get("credits") is Dictionary:
         info.credits = {}
     return info
+
+
+static func download_size(info: Dictionary) -> int:
+    var receipt := read_dict(str(info.folder).path_join(DOWNLOAD_RECEIPT), 1024)
+    if receipt.get("id") != info.get("id") or receipt.get("version") != info.get("version"):
+        return 0
+    var bytes = receipt.get("bytes")
+    if (bytes is float or bytes is int) and bytes >= 100 and bytes <= MAX_ZIP:
+        return int(bytes)
+    return 0
+
+
+static func installed_size(info: Dictionary) -> int:
+    var folder: String = info.folder
+    var files := [MANIFEST, PORTRAITS]
+    for paths in info.groups.values():
+        files.append_array(paths)
+    var bytes := 0
+    for path: String in files:
+        var file := FileAccess.open(folder.path_join(path), FileAccess.READ)
+        if file:
+            bytes += file.get_length()
+    return bytes
 
 
 static func sample(key: String) -> String:

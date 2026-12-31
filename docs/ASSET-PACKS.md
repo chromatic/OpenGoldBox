@@ -122,6 +122,14 @@ release of the pack repository:
 https://github.com/stdarg/OpenGoldBox-Packs/releases/latest/download/catalog-v1.json
 ```
 
+The details pane shows the catalog’s **Download size** before installation.
+For a downloaded pack, the installer records the verified archive size and
+version in `.download.json` beside the installed manifest. The size remains
+available in Enabled and Disabled, even when the catalog is offline or
+advertises a newer version. For local folders and older packs without a
+matching archive size, **Installed size** counts the manifest, portrait index
+and recognized art files on disk.
+
 The file is a JSON envelope with two base64 strings:
 
 ```json

@@ -158,6 +158,12 @@ func _entries() -> Array[Dictionary]:
         var entry: Dictionary = published.get(info.get("id", ""), {})
         if entry and info.get("version") != entry.version:
             info["update"] = entry
+        if Library.owned(library.root, path) and path.get_file().begins_with("github-"):
+            info["download_bytes"] = Pack.download_size(info)
+            if not info.download_bytes and entry and info.get("version") == entry.version:
+                info.download_bytes = int(entry.bytes)
+        else:
+            info["download_bytes"] = 0
         entries.append(info)
     if _filter == Filter.ALL or _filter == Filter.AVAILABLE:
         for entry in published.values():
@@ -283,7 +289,7 @@ func _details() -> void:
     %Source.text = " · ".join(PackedStringArray([author, str(selected.get("license", "")),
         str(selected.get("source", "")) if not installed else ""].filter(func(v): return v != "")))
     %Source.visible = not %Source.text.is_empty()
-    %Size.visible = not installed
+    _show_size(selected, installed)
     %Pager.visible = installed and not selected.groups.is_empty()
     _clear(%Pictures)
     var description := str(selected.get("description", ""))
@@ -298,7 +304,6 @@ func _details() -> void:
         %About.text = description + "\n" + " · ".join(coverage)
         for sample in selected.previews:
             _show(_preview(sample), _label(sample.key), sample.artist)
-        %Size.text = tr("Download size") + "   " + String.humanize_size(int(selected.bytes))
         return
     var path: String = selected.folder
     var count := library.visible_count(path)
@@ -318,6 +323,16 @@ func _details() -> void:
     overlaps.append_array(others)
     page = 0
     _step(0)
+
+
+func _show_size(info: Dictionary, installed: bool) -> void:
+    var bytes := int(info.download_bytes if installed else info.bytes)
+    var caption := tr("Download size")
+    if installed and bytes <= 0:
+        bytes = Pack.installed_size(info)
+        caption = tr("Installed size")
+    %Size.visible = bytes > 0
+    %Size.text = caption + "   " + String.humanize_size(bytes) if bytes > 0 else ""
 
 
 func _label(key: String) -> String:

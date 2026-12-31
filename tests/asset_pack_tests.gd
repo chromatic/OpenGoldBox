@@ -283,6 +283,7 @@ func run() -> void:
         "Back closes the manager while the stalled catalog request is pending")
     server.silent = false
     await until(func(): return not view.get("_refreshing"), "The catalog can update after the screen closes")
+    await check_download_size(view)
     server.listener.stop()
     print("Asset pack checks passed")
     quit(0)
@@ -505,6 +506,10 @@ func check_screen(view: Control, pack: Dictionary, manifest: Dictionary) -> void
         if str(candidate.get_node("Select").text).contains(pack.name):
             row = candidate
     check(row != null, "The installed pack is in Enabled")
+    row.get_node("Select").pressed.emit()
+    var local_size := view.get_node("%Size") as Label
+    check(local_size.is_visible_in_tree() and local_size.text.begins_with("Installed size"),
+        "An installed local pack displays its installed size")
     var remove: Button = row.get_node("Actions/Remove")
     check(remove.text == "Uninstall" and not remove.disabled, "An installed card offers Uninstall")
     remove.pressed.emit()
@@ -555,3 +560,39 @@ func check_screen(view: Control, pack: Dictionary, manifest: Dictionary) -> void
     cancel.pressed.emit()
     check(jobs.job.is_empty() and not cancel.visible and not FileAccess.file_exists(folder.path_join("pending.json")),
         "Cancel ends the installation")
+
+func check_download_size(view: Control) -> void:
+    var game := {"POOLRAD": "Pool of Radiance"}
+    view.call("open_packs", folder, "", game, "POOLRAD")
+    await until(func(): return not view.get("_refreshing"), "The test catalog is loaded")
+    set_status(view, 3)
+    var size := view.get_node("%Size") as Label
+    var bytes := FileAccess.get_size(fixtures.path_join("first.zip"))
+    var expected := "Download size   " + String.humanize_size(bytes)
+    check(size.is_visible_in_tree() and size.text == expected, "The available card shows its archive size")
+    var rows := view.get_node("%Rows")
+    rows.get_child(0).get_node("Actions/Install").pressed.emit()
+    await until(func(): return jobs.job.is_empty(), "The test pack finishes downloading and installing")
+    set_status(view, 1)
+    check(size.is_visible_in_tree() and size.text == expected, "The enabled card retains its original archive size")
+    rows.get_child(0).get_node("Actions/Toggle").pressed.emit()
+    set_status(view, 2)
+    check(size.is_visible_in_tree() and size.text == expected, "Disabling keeps the archive size visible")
+
+    var installed: String = Library.profile(folder, "POOLRAD", "").disabled[0]
+    var catalog: Dictionary = view.get("catalog")
+    catalog.packs[0].version = "12.1.0"
+    catalog.packs[0].bytes = 900000
+    set_status(view, 2)
+    check(size.text == expected, "A newer offering's size does not replace the installed version's size")
+
+    view.call("back")
+    DirAccess.remove_absolute(folder.path_join("catalog.json"))
+    server.catalog_body = "{}".to_utf8_buffer()
+    view.call("open_packs", folder, "", game, "POOLRAD")
+    set_status(view, 2)
+    check(size.is_visible_in_tree() and size.text == expected,
+        "Reopening offline remembers the installed archive size")
+    check(DirAccess.dir_exists_absolute(installed), "The disabled pack is still installed")
+    view.call("back")
+    await until(func(): return not view.get("_refreshing"), "The last automatic refresh ends")
