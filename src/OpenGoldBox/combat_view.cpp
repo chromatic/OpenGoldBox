@@ -3748,7 +3748,24 @@ void CombatView::attack_ally()
 void CombatView::spare_ally()
 {
     required_node<Window>(*this, "AttackAlly").hide();
-    ally_attack_.reset();
+    const auto declined = std::exchange(ally_attack_, std::nullopt);
+    if (declined && demo_ && demo_->has_combat())
+    {
+        const auto &commands = demo_.legal_commands();
+        const auto abort = std::ranges::find_if(commands,
+                                                [&](const Command &command)
+                                                {
+                                                    return command.actor == declined->actor &&
+                                                           (command.verb == "abort" ||
+                                                            command.verb == "cast_cancel" ||
+                                                            command.verb == "spell_cancel");
+                                                });
+        if (abort != commands.end())
+        {
+            act(*abort);
+            return;
+        }
+    }
     refresh();
 }
 

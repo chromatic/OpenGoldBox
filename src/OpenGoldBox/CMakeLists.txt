@@ -1152,6 +1152,10 @@ if(OPENGOLD_BUILD_TESTS)
                 "-DARGS=--game=POOLRAD\;--rules=${rules}\;--default-party")
         endforeach()
     endif()
+    opengold_settings_check(ally_spell_cancel ally_spell_cancel_tests "Hostile spell cancellation passed"
+        "-DARGS=--game=POOLRAD\;--rules=original\;--default-party\;--original-fixtures=${CMAKE_BINARY_DIR}/original-combat-fixtures")
+    set_tests_properties(opengold_godot_ally_spell_cancel PROPERTIES
+        FIXTURES_REQUIRED "godot_project;original_combat_fixtures")
     opengold_settings_check(quick_save_pool quick_save_tests "Quick save passed: POOLRAD"
         "-DARGS=--game=POOLRAD\;--rules=srd\;--default-party")
     opengold_settings_check(quick_save_curse quick_save_tests "Quick save passed: CURSE"

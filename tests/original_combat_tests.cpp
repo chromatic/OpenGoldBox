@@ -14365,6 +14365,22 @@ void write_planned_cast_fixtures(const std::filesystem::path &folder)
               pool_campaign, false, true));
     write("planned_cure.save", fight_before_a_cure(cure_seed(pool_campaign), pool_campaign));
 
+    for (const auto [number, name, klass] :
+         {std::tuple{9, "ally_Burning_Hands.save", ClassSlot::magic_user},
+          std::tuple{38, "ally_Cause_Blindness.save", ClassSlot::cleric}})
+    {
+        auto casting = caster(klass, 5, {number});
+        casting.initiative_bonus = 20;
+        auto orc = creature(100);
+        orc.movement = 0;
+        const auto fight = arrange({{"Caster", rules::Side::party, {1, 2}, casting},
+                                    {"Friend", rules::Side::party, {2, 2}, creature(40)},
+                                    {"Orc", rules::Side::opposition, {6, 2}, orc}},
+                                   4);
+        check(actor_name(*fight.session) == "Caster", "The hostile spell's caster acts first");
+        write(name, fight);
+    }
+
     auto mage = caster(original::ClassSlot::magic_user, 1, {15, 21});
     mage.initiative_bonus = 15;
     auto goblin = creature(20, 1);
