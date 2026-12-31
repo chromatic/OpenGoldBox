@@ -139,12 +139,14 @@ func _draw_map(view: Control, data: Dictionary) -> void:
     if cell < 1.0:
         return
     var flags: Array = data["cells"]
+    var secret_doors: Array = data.get("secret_door_preview", [])
     var landmarks: Dictionary = data.get("landmarks", {})
     var symbols := ["S", "T", "C", "I", "V", "H", "G", "F", "O"]
     var inset := _metric("tour_map_grid_inset_tenths") / 10.0
     for i in flags.size():
         var entry: int = flags[i]
-        if entry < 0:
+        var preview: int = 0 if secret_doors.is_empty() else secret_doors[i]
+        if entry < 0 and preview == 0:
             continue
         var x := i % columns
         var y := i / columns
@@ -155,18 +157,20 @@ func _draw_map(view: Control, data: Dictionary) -> void:
         var tint := _color("map_landmark_%d" % landmark["category"]) if not landmark.is_empty() else Color()
         if not landmark.is_empty() and not landmark["entrance"]:
             background = tint
-        draw_rect(rect, background)
-        draw_rect(rect, _color("map_grid"), false)
-        if not landmark.is_empty() and landmark.get("show_symbol", true):
-            var glyph: String = symbols[landmark["category"]]
-            var font := get_theme_default_font()
-            var font_size := maxi(6, roundi(cell * 0.54))
-            var width := font.get_string_size(glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-            var center := rect.get_center()
-            if landmark["entrance"]:
-                draw_circle(center, cell * 0.34, tint)
-            draw_string(font, center + Vector2(-width / 2.0, font.get_ascent(font_size) / 2.0),
-                glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, _color("background"))
+        if entry >= 0:
+            draw_rect(rect, background)
+            draw_rect(rect, _color("map_grid"), false)
+            if not landmark.is_empty() and landmark.get("show_symbol", true):
+                var glyph: String = symbols[landmark["category"]]
+                var font := get_theme_default_font()
+                var font_size := maxi(6, roundi(cell * 0.54))
+                var width := font.get_string_size(glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+                var center := rect.get_center()
+                if landmark["entrance"]:
+                    draw_circle(center, cell * 0.34, tint)
+                draw_string(font, center + Vector2(-width / 2.0, font.get_ascent(font_size) / 2.0),
+                    glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, _color("background"))
+        entry = maxi(entry, 0) | preview
         var corners := [origin + Vector2(inset, inset),
             origin + Vector2(cell - inset, inset),
             origin + Vector2(cell - inset, cell - inset),

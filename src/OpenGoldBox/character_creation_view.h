@@ -282,6 +282,7 @@ class CharacterCreationView : public godot::Control
     void admin_add_gold();
     void admin_enable_spells();
     void admin_level_up();
+    void admin_preview_secret_doors(bool enabled);
     void admin_filter_items();
     void admin_give_item();
     void admin_refresh_party();

@@ -6,6 +6,7 @@ const INPUT = preload("exploration_test_input.gd")
 const SAVE_NAME := "Slums treasure"
 var fixture := ""
 var check_portal_render := false
+var check_admin_preview := false
 
 
 func _initialize() -> void:
@@ -14,6 +15,8 @@ func _initialize() -> void:
             fixture = arg.trim_prefix("--fixture=")
         elif arg == "--portal-markers":
             check_portal_render = true
+        elif arg == "--secret-door-preview":
+            check_admin_preview = true
     call_deferred("run_checks")
 
 
@@ -431,21 +434,111 @@ func check_kuto_secret_door() -> void:
     await settle()
     require((map_edges(outside, 2) & (1 << 7)) != 0, "Turning Search off preserves the discovery")
 
-    const DISCOVERED := "Kuto's secret door discovered"
-    await press("CampaignTown/%Menu")
-    await press("GameMenu/Menu/Save")
-    current_scene.get_node("SaveSlots/Name").text = DISCOVERED
-    await press("SaveSlots/Action")
-    var path := "user://saves/" + DISCOVERED.to_utf8_buffer().hex_encode() + ".ogs"
-    require(await SAVE_COMPLETION.wait_for_write(self, path), "The Kuto's Well discovery is saved")
-    change_scene_to_file("res://scenes/character_creation.tscn")
-    await settle()
-    await press("Party")
-    await load_fixture_slot(DISCOVERED)
-    await press("PartyPanel/ActionRow2/Explore")
+    await save_and_reopen("Kuto's secret door discovered")
     require(town().tour_visuals()["pose"] == outside and (map_edges(outside, 2) & (1 << 7)) != 0
         and (town().tour_visuals()["wall_image"] as Image).get_data() != hidden,
         "Kuto's Well preserves the revealed door on reload")
+
+
+func save_and_reopen(label: String) -> void:
+    await press("CampaignTown/%Menu")
+    await press("GameMenu/Menu/Save")
+    current_scene.get_node("SaveSlots/Name").text = label
+    await press("SaveSlots/Action")
+    var path := "user://saves/" + label.to_utf8_buffer().hex_encode() + ".ogs"
+    require(await SAVE_COMPLETION.wait_for_write(self, path), "The exploration checkpoint is saved")
+    change_scene_to_file("res://scenes/character_creation.tscn")
+    await settle()
+    await press("Party")
+    await load_fixture_slot(label)
+    await press("PartyPanel/ActionRow2/Explore")
+
+
+func open_secret_door_checkbox() -> CheckBox:
+    for key: Key in [KEY_ASCIITILDE, KEY_3, KEY_X, KEY_Q]:
+        INPUT.tap(root, key)
+        await settle()
+    var checkbox := current_scene.get_node_or_null("AdminPanel/Body/Rows/ShowAllSecretDoors") as CheckBox
+    require(checkbox != null and checkbox.is_visible_in_tree(),
+        "The exploration Admin Panel offers Show All Secret Doors")
+    return checkbox
+
+
+func toggle_secret_door_checkbox(checkbox: CheckBox) -> void:
+    checkbox.grab_focus()
+    INPUT.tap(checkbox.get_viewport(), KEY_SPACE)
+    await settle()
+    await press("AdminPanel/Body/Rows/Actions/Close")
+
+
+func check_kuto_secret_door_preview() -> void:
+    var outside := Vector2i(5, 7)
+    var inside := Vector2i(5, 8)
+    var folder := fixture.get_base_dir()
+    await open_fixture(folder.path_join("kuto-catacomb-portal.ogs"), "Kuto's unexplored door")
+    var unseen: Dictionary = town().tour_visuals()
+    var columns: int = unseen["columns"]
+    var outer_index := outside.y * columns + outside.x
+    var inner_index := inside.y * columns + inside.x
+    require(unseen["cells"][outer_index] == -1 and unseen["cells"][inner_index] == -1,
+        "The party has not explored either side of the distant secret door")
+    await toggle_secret_door_checkbox(await open_secret_door_checkbox())
+    var fog_preview: Dictionary = town().tour_visuals()
+    require(fog_preview["cells"] == unseen["cells"]
+        and fog_preview["secret_door_preview"][outer_index] == 1 << 7
+        and fog_preview["secret_door_preview"][inner_index] == 1 << 5,
+        "The two door marks are available without uncovering the unexplored tiles")
+    if DisplayServer.get_name() != "headless":
+        var gold := town().get_theme_color("gold", "OpenGoldPalette")
+        require(matches_marker(edge_pixels(outside, Vector2.DOWN)[1], gold),
+            "The gold door mark is drawn even under fog of war")
+        await toggle_secret_door_checkbox(await open_secret_door_checkbox())
+        require(not matches_marker(edge_pixels(outside, Vector2.DOWN)[1], gold),
+            "Disabling preview erases the marker under fog of war")
+    await open_fixture(folder.path_join("kuto-secret-door.ogs"), "Kuto's secret door")
+    var before: Dictionary = town().tour_visuals()
+    var original_passage := passage()
+    var checkbox := await open_secret_door_checkbox()
+    require(not checkbox.button_pressed, "The admin preview starts unchecked")
+    await toggle_secret_door_checkbox(checkbox)
+    var preview: Dictionary = town().tour_visuals()
+    require(preview.get("secret_door_preview", []).size() == before["cells"].size()
+        and preview["secret_door_preview"][outer_index] == 1 << 7
+        and preview["secret_door_preview"][inner_index] == 1 << 5,
+        "The checkbox previews both faces of the concealed Kuto's Well door")
+    require(preview["cells"] == before["cells"] and passage() == original_passage
+        and preview["wall_image"].get_data() == before["wall_image"].get_data(),
+        "Preview leaves normal map discovery, passage, and first-person art unchanged")
+    await save_and_reopen("Kuto's secret door preview only")
+    require(not town().tour_visuals().has("secret_door_preview")
+        and map_edges(outside, 2) == 1 << 3 and map_edges(inside, 0) == 1 << 1,
+        "Saving with the preview on does not discover the door or save the toggle")
+    checkbox = await open_secret_door_checkbox()
+    require(not checkbox.button_pressed, "Reload opens the Admin Panel with preview off")
+    await toggle_secret_door_checkbox(checkbox)
+    checkbox = await open_secret_door_checkbox()
+    require(checkbox.button_pressed, "The checkbox reflects the active preview when reopened")
+    await toggle_secret_door_checkbox(checkbox)
+    require(not town().tour_visuals().has("secret_door_preview") and map_edges(outside, 2) == 1 << 3,
+        "Turning preview off immediately restores normal concealment")
+    await toggle_secret_door_checkbox(await open_secret_door_checkbox())
+    INPUT.tap(root, KEY_S)
+    await settle()
+    for attempt in range(24):
+        await press("CampaignTown/%Look")
+        if passage().contains("YOU FIND A SECRET DOOR"):
+            break
+    require((map_edges(outside, 2) & (1 << 7)) != 0 and (map_edges(inside, 0) & (1 << 5)) != 0,
+        "Search really discovers both sides of the secret door while preview is on")
+    await toggle_secret_door_checkbox(await open_secret_door_checkbox())
+    require(not town().tour_visuals().has("secret_door_preview")
+        and (map_edges(outside, 2) & (1 << 7)) != 0 and (map_edges(inside, 0) & (1 << 5)) != 0,
+        "Turning the preview off keeps the genuine discovery visible")
+    await toggle_secret_door_checkbox(await open_secret_door_checkbox())
+    await save_and_reopen("Kuto's genuine discovery during preview")
+    require(not town().tour_visuals().has("secret_door_preview")
+        and (map_edges(outside, 2) & (1 << 7)) != 0 and (map_edges(inside, 0) & (1 << 5)) != 0,
+        "A save made during preview retains the real discovery but not the checkbox state")
 
 
 func check_secret_door() -> void:
@@ -498,6 +591,11 @@ func run_checks() -> void:
         await check_kuto_portals()
         await check_portal_colors()
         print("Slums portal marker colors passed")
+        quit(0)
+        return
+    if check_admin_preview:
+        await check_kuto_secret_door_preview()
+        print("Admin secret door preview passed")
         quit(0)
         return
     await check_kuto_secret_door()

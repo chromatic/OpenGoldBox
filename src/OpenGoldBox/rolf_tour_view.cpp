@@ -4743,6 +4743,14 @@ void RolfTourView::forget_portraits()
     npc_portraits_.clear();
 }
 
+#ifndef PRODUCTION_BUILD
+void RolfTourView::preview_secret_doors(bool enabled)
+{
+    preview_secret_doors_ = enabled;
+    required_node<Control>(*this, "TourVisuals").queue_redraw();
+}
+#endif
+
 // A complete NPC or shopkeeper portrait from the new art's portraits/ folder;
 // null without the new art, or, logged once, when the file cannot be loaded:
 // the view then shows the original's picture.
@@ -4872,7 +4880,7 @@ Dictionary RolfTourView::tour_visuals()
     // The image itself: a headless check cannot read a texture's pixels back.
     data["wall_image"] = wall_image_;
     // A design has no portraits or sprites (docs/PROJECT-REFERENCE.md).
-    const auto *campaign = dax();
+    auto *campaign = dax();
     const auto *design = played_design();
     data["tavern_interior"] =
         (campaign && !state.overland &&
@@ -5005,6 +5013,31 @@ Dictionary RolfTourView::tour_visuals()
         data["landmarks"] = places;
     }
     data["cells"] = cells;
+#ifndef PRODUCTION_BUILD
+    if (campaign && preview_secret_doors_)
+    {
+        Array markers;
+        markers.resize(map->cells.size());
+        markers.fill(0);
+        const auto mark = [&](int x, int y, opengold::por::MapDirection facing)
+        {
+            if (x >= 0 && y >= 0 && x < static_cast<int>(map->width) &&
+                y < static_cast<int>(map->height))
+            {
+                const auto cell = static_cast<unsigned>(y) * map->width + static_cast<unsigned>(x);
+                markers[cell] = static_cast<int>(markers[cell]) | (1 << (5 + index(facing)));
+            }
+        };
+        for (const auto &edge : campaign->secret_door_edges())
+        {
+            const auto x = static_cast<int>(edge.x);
+            const auto y = static_cast<int>(edge.y);
+            mark(x, y, edge.facing);
+            mark(x + step_x(edge.facing), y + step_y(edge.facing), reversed(edge.facing));
+        }
+        data["secret_door_preview"] = markers;
+    }
+#endif
     data["known_edges"] = known_edges;
     data["columns"] = map->width;
     data["rows"] = map->height;

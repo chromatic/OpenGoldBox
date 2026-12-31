@@ -5138,18 +5138,19 @@ bool on_entrance_map(TourHost &tour, const AuthoredEntrance &entrance)
            std::ranges::all_of(entrance.revealed, supported);
 }
 
-std::vector<EntranceEdge> undiscovered_entrances(TourHost &tour,
-                                                 const std::map<std::string, EntranceState> &states)
+std::vector<EntranceEdge> secret_entrances(TourHost &tour,
+                                           const std::map<std::string, EntranceState> &states,
+                                           bool include_found = false)
 {
     std::vector<EntranceEdge> sites;
-    const auto hidden = [&states](std::string_view id)
+    const auto include = [&states, include_found](std::string_view id)
     {
         const auto state = states.find(std::string(id));
-        return state == states.end() || state->second == EntranceState::hidden;
+        return include_found || state == states.end() || state->second == EntranceState::hidden;
     };
     for (const auto &shop : tour.shop_service().shops())
     {
-        if (shop.entrance && tour.on_map(shop.archive, shop.record) && hidden(shop.id))
+        if (shop.entrance && tour.on_map(shop.archive, shop.record) && include(shop.id))
         {
             for (const auto &[x, y] : shop.markers)
             {
@@ -5159,7 +5160,7 @@ std::vector<EntranceEdge> undiscovered_entrances(TourHost &tour,
     }
     for (const auto &entrance : authored_entrances)
     {
-        if (on_entrance_map(tour, entrance) && hidden(entrance.edge.id))
+        if (on_entrance_map(tour, entrance) && include(entrance.edge.id))
         {
             sites.push_back(entrance.edge);
         }
@@ -5167,6 +5168,30 @@ std::vector<EntranceEdge> undiscovered_entrances(TourHost &tour,
     return sites;
 }
 } // namespace
+
+std::vector<PartyPose> RolfTourSession::secret_door_edges()
+{
+    std::vector<PartyPose> edges;
+    if (overland())
+    {
+        return edges;
+    }
+    for (const auto &entrance : secret_entrances(*this, doors_.entrances(), true))
+    {
+        edges.push_back({entrance.x, entrance.y, entrance.side});
+    }
+    if (game() == GoldBoxGame::pool_of_radiance)
+    {
+        for (const auto &door : script_secret_doors)
+        {
+            if (door.map == current_area_)
+            {
+                edges.push_back({door.x, door.y, door.side});
+            }
+        }
+    }
+    return edges;
+}
 
 void DoorHost::reveal_entrance(TourHost &tour, std::string_view id)
 {
@@ -5336,7 +5361,7 @@ std::optional<WandSign> DoorHost::point_wand_of_secrets(TourHost &tour, MemberId
             trap = &candidate;
         }
     }
-    for (const auto &site : undiscovered_entrances(tour, entrances_))
+    for (const auto &site : secret_entrances(tour, entrances_))
     {
         if (consider(door_sign(site.x, site.y, site.side)))
         {
@@ -5396,7 +5421,7 @@ void DoorHost::search_for_secret_door(TourHost &tour)
     {
         return;
     }
-    for (const auto &site : undiscovered_entrances(tour, entrances_))
+    for (const auto &site : secret_entrances(tour, entrances_))
     {
         const auto pose = tour.screen().pose;
         const bool inside = pose.x == site.x && pose.y == site.y;

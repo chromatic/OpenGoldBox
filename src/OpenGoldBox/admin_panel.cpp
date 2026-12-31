@@ -11,6 +11,7 @@
 #include "rolf_tour_view.h"
 #include "shop_filter.h"
 #include <godot_cpp/classes/button.hpp>
+#include <godot_cpp/classes/check_box.hpp>
 #include <godot_cpp/classes/h_box_container.hpp>
 #include <godot_cpp/classes/item_list.hpp>
 #include <godot_cpp/classes/label.hpp>
@@ -244,6 +245,11 @@ void CharacterCreationView::open_admin_panel()
         button(caster, "EnableSpells", N_("Enable All Spells"))
             .connect("pressed",
                      presentation::guarded(this, &CharacterCreationView::admin_enable_spells));
+        auto &secret_doors = child<CheckBox>(rows, "ShowAllSecretDoors");
+        secret_doors.set_text(i18n::text(N_("Show All Secret Doors")));
+        secret_doors.connect(
+            "toggled",
+            presentation::guarded(this, &CharacterCreationView::admin_preview_secret_doors));
         child<Label>(rows, "Status").set("autowrap_mode", 3);
         auto &footer = child<HBoxContainer>(rows, "Actions");
         button(footer, "LevelUp", N_("Level Up"))
@@ -258,6 +264,10 @@ void CharacterCreationView::open_admin_panel()
     auto &amount = required_node<LineEdit>(window, "Body/Rows/Gold/Amount");
     fill_recipients(required_node<OptionButton>(window, "Body/Rows/Spells/Character"), *campaign_);
     const bool fighting = play_state().fighting;
+    const auto *town = Object::cast_to<RolfTourView>(get_node_or_null("CampaignTown"));
+    auto &secret_doors = required_node<CheckBox>(window, "Body/Rows/ShowAllSecretDoors");
+    secret_doors.set_pressed_no_signal(town && town->previewing_secret_doors());
+    secret_doors.set_disabled(fighting || !town);
     for (const auto *path :
          {"Gold/AddGold", "Spells/EnableSpells", "Actions/LevelUp", "Actions/Shop"})
     {
@@ -267,7 +277,8 @@ void CharacterCreationView::open_admin_panel()
     notice(window, fighting ? i18n::text(N_("Finish combat to use the testing tools."))
                             : i18n::format(N_("Party balance: {gold} GP"),
                                            {{"gold", campaign_->purse_gold()}}));
-    window.popup_centered(Vector2i(620, 210));
+    const auto content = required_node<Control>(window, "Body").get_combined_minimum_size().ceil();
+    window.popup_centered(Vector2i(content.max(Vector2(620, 250))));
     if (fighting)
     {
         pause_fight_for(window);
@@ -276,6 +287,14 @@ void CharacterCreationView::open_admin_panel()
     else
     {
         amount.grab_focus();
+    }
+}
+
+void CharacterCreationView::admin_preview_secret_doors(bool enabled)
+{
+    if (auto *town = Object::cast_to<RolfTourView>(get_node_or_null("CampaignTown")))
+    {
+        town->preview_secret_doors(enabled);
     }
 }
 

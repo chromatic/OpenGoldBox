@@ -209,6 +209,14 @@ class RolfTourView : public godot::Control
     void forget_portraits();
     // The 3D view art setting changed: the walls follow it at once (#274).
     void show_original_walls(bool original);
+#ifndef PRODUCTION_BUILD
+    void preview_secret_doors(bool enabled);
+
+    [[nodiscard]] bool previewing_secret_doors() const noexcept
+    {
+        return preview_secret_doors_;
+    }
+#endif
 
     [[nodiscard]] godot::Dictionary tour_visuals();
     // Whether the area map, and with it most games' coordinates, are hidden now.
@@ -331,6 +339,9 @@ class RolfTourView : public godot::Control
     std::int64_t shop_filter_{3};
     std::vector<std::size_t> shop_rows_;
     std::uint64_t rendered_picture_revision_{};
+#ifndef PRODUCTION_BUILD
+    bool preview_secret_doors_{};
+#endif
     bool no_fog_{}, ready_{}, checking_{}, capture_{}, capture_pending_{};
     // The rest checks' command-line flags, read once.
     bool rest_check_{}, mastery_rest_check_{};

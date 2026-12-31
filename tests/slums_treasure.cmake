@@ -19,6 +19,11 @@ if(PORTAL_MARKERS)
     set(expected "Slums portal marker colors passed")
     set(display -DGRAPHICAL=ON)
 endif()
+if(SECRET_DOOR_PREVIEW)
+    list(APPEND args --secret-door-preview)
+    set(expected "Admin secret door preview passed")
+    set(display -DGRAPHICAL=ON)
+endif()
 execute_process(
     COMMAND "${CMAKE_COMMAND}" "-DGODOT=${GODOT}" "-DPROJECT=${PROJECT}"
     "-DSCRIPT=${CMAKE_CURRENT_LIST_DIR}/slums_treasure_tests.gd"
