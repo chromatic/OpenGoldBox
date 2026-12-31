@@ -255,6 +255,7 @@ class CombatView : public godot::Control
         opengold::rules::EntityId caster{};
         unsigned sound{};
         std::string_view travel;
+        [[nodiscard]] bool is_fireball() const;
     };
 
     void start_spell_effect(const presentation::SpellEffect &effect, godot::Vector2 from,
@@ -278,6 +279,7 @@ class CombatView : public godot::Control
     // The rules have committed the result; the player still sees the field
     // and log from before the attack until the projectile reaches its target.
     std::optional<opengold::rules::Snapshot> before_projectile_impact_;
+    std::optional<opengold::rules::Snapshot> before_fireball_impact_;
     bool projectile_defeat_pending_{};
     void advance_projectiles();
 

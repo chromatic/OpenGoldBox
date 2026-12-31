@@ -4897,14 +4897,19 @@ void a_chosen_target_waits_for_the_spell()
     check(restored->save() == session.save(), "A saved fight keeps the chosen target");
 }
 
-void a_due_spell_can_end_the_battle()
+Fight fight_before_a_lethal_fireball()
 {
     auto mage = caster(ClassSlot::magic_user, 5, {fireball_spell});
     mage.initiative_bonus = 20;
-    auto fight = arrange({{"Mage", rules::Side::party, {1, 2}, mage},
-                          {"Follower", rules::Side::party, {1, 5}, creature(30)},
-                          {"Orc", rules::Side::opposition, distant_orc, creature(1)}},
-                         4);
+    return arrange({{"Mage", rules::Side::party, {1, 2}, mage},
+                    {"Follower", rules::Side::party, {1, 5}, creature(30)},
+                    {"Orc", rules::Side::opposition, distant_orc, creature(1)}},
+                   4);
+}
+
+void a_due_spell_can_end_the_battle()
+{
+    auto fight = fight_before_a_lethal_fireball();
     auto &session = *fight.session;
     session.offer_continue_immediately(true);
     check(actor_name(session) == "Mage", "The Mage begins before the Follower");
@@ -14349,6 +14354,7 @@ void write_planned_cast_fixtures(const std::filesystem::path &folder)
     };
     const auto open_seed = fireball_seed(distant_orc, "{name} casts {spell}.", pool_campaign);
     write("planned_fireball.save", fight_before_a_fireball(distant_orc, open_seed, pool_campaign));
+    write("lethal_fireball.save", fight_before_a_lethal_fireball());
     write("fireball_wall.save",
           fight_before_a_fireball(distant_orc, open_seed, pool_campaign, true));
     write("lost_fireball.save",

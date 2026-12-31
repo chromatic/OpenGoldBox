@@ -1569,6 +1569,7 @@ void CombatView::sync_art(const settings::Settings &settings, bool preserve_effe
         missile_flights_.clear();
         movement_playback_.reset();
         before_projectile_impact_.reset();
+        before_fireball_impact_.reset();
         projectile_defeat_pending_ = false;
         spell_casts_.clear();
     }
@@ -3329,7 +3330,11 @@ const Snapshot &CombatView::visible_combat() const
     {
         return movement_playback_->visible;
     }
-    return before_projectile_impact_ ? *before_projectile_impact_ : demo_.snapshot();
+    if (before_projectile_impact_)
+    {
+        return *before_projectile_impact_;
+    }
+    return before_fireball_impact_ ? *before_fireball_impact_ : demo_.snapshot();
 }
 
 Ref<ImageTexture> CombatView::missile_texture(const MissileFlight &flight) const
@@ -3527,6 +3532,11 @@ void CombatView::launch_spell_cues(double delay)
             delay = std::max(delay, spell_casts_[cast].seconds - spell_casts_[cast].elapsed);
         }
     }
+}
+
+bool CombatView::SpellCast::is_fireball() const
+{
+    return effect->spell == "fireball" || effect->spell == "delayed_blast_fireball";
 }
 
 bool CombatView::showing_spell_resolution() const
@@ -3983,6 +3993,15 @@ void CombatView::present_action(const Command &command, const Snapshot &before,
     // A spell begun earlier follows what this command did.
     constexpr double pause_before_due_spell = 0.4;
     launch_spell_cues(sound || moved ? pause_before_due_spell : 0.0);
+    const std::span new_casts{spell_casts_.data(), spell_casts_.size()};
+    if (std::ranges::any_of(new_casts.subspan(spells_before),
+                            [](const SpellCast &cast)
+                            {
+                                return cast.is_fireball() && cast.elapsed < cast.travel_seconds;
+                            }))
+    {
+        before_fireball_impact_ = after_walk ? *after_walk : before;
+    }
     if (launched && !(checking_ || party_check_ || defeat_check_ || expedition_check_))
     {
         before_projectile_impact_ = after_walk ? *after_walk : before;
@@ -4002,7 +4021,8 @@ void CombatView::present_action(const Command &command, const Snapshot &before,
             }
         }
     }
-    if (!before_projectile_impact_ && death_sound_ && fell_during(before, after))
+    if (!before_projectile_impact_ && !before_fireball_impact_ && death_sound_ &&
+        fell_during(before, after))
     {
         play_effect(*death_sound_, 5);
     }
@@ -6419,9 +6439,7 @@ void CombatView::_process(double delta)
         for (auto &cast : spell_casts_)
         {
             cast.elapsed += delta;
-            const bool explosive_projectile =
-                cast.effect->spell == "fireball" || cast.effect->spell == "delayed_blast_fireball";
-            if (cast.sound && cast.elapsed >= (explosive_projectile ? cast.travel_seconds : 0.0))
+            if (cast.sound && cast.elapsed >= (cast.is_fireball() ? cast.travel_seconds : 0.0))
             {
                 action_seconds_[cast.caster] = 1.0;
                 const auto sound = std::exchange(cast.sound, 0U);
@@ -6429,6 +6447,22 @@ void CombatView::_process(double delta)
                 {
                     play_effect(*attack_sound_, sound);
                 }
+            }
+        }
+        if (before_fireball_impact_ && std::ranges::none_of(spell_casts_,
+                                                            [](const SpellCast &cast)
+                                                            {
+                                                                return cast.is_fireball() &&
+                                                                       cast.elapsed <
+                                                                           cast.travel_seconds;
+                                                            }))
+        {
+            const bool defeated = fell_during(*before_fireball_impact_, demo_.snapshot());
+            before_fireball_impact_.reset();
+            refresh();
+            if (defeated && death_sound_)
+            {
+                play_effect(*death_sound_, 5);
             }
         }
         if (!spell_casts_.empty())

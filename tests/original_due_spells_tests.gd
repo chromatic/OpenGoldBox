@@ -84,8 +84,8 @@ func cast_option(label: String) -> void:
             return
     require(false, label + " is offered at spell completion")
 
-func load_turn(fixture: String, caster: String) -> void:
-    require(current_scene.load_original_check(fixtures.path_join(fixture), 0), "Load " + fixture)
+func load_turn(fixture: String, caster: String, ask_to_continue := false) -> void:
+    require(current_scene.load_original_check(fixtures.path_join(fixture), 0, ask_to_continue), "Load " + fixture)
     await settle()
     require(heading().contains(caster + " turn") and ordinary_turn(), caster + " has a turn: " + heading())
 
@@ -129,6 +129,31 @@ func watch_the_spell() -> void:
             heard = heard or audio.playing
         await process_frame
 
+func visible_health(visuals: Dictionary) -> Dictionary:
+    var result := {}
+    for actor: Dictionary in visuals["actors"]:
+        result[actor.cell] = [actor.hit_points, actor.conscious]
+    return result
+
+
+func wait_for_fireball_impact(before: Dictionary) -> Dictionary:
+    var travelled := false
+    for frame in range(90):
+        var visuals: Dictionary = current_scene.battlefield_visuals()
+        for effect: Dictionary in visuals["spell_effects"]:
+            if effect.time < effect.travel_seconds:
+                travelled = true
+                require(visible_health(visuals) == before and not heading().contains("Victory"),
+                    "Fireball targets retain their HP and condition as the projectile travels")
+            else:
+                require(travelled and visible_health(visuals) != before,
+                    "The explosion publishes the damage at impact")
+                return visuals
+        await process_frame
+    require(false, "The Fireball projectile reaches the explosion")
+    return {}
+
+
 func check_goes_off(fixture: String, caster: String, spell: String, target: Vector2i, look: String, result: String) -> void:
     seen.clear()
     heard = false
@@ -140,7 +165,10 @@ func check_goes_off(fixture: String, caster: String, spell: String, target: Vect
         "Another character acts before the target is requested in the same round: " + heading())
     require(current_scene.battlefield_visuals()["overlays"].has({"cell": target, "kind": "target"}),
         "The due spell highlights its target")
+    var before := visible_health(current_scene.battlefield_visuals())
     await click_square(target)
+    if spell == "Fireball":
+        await wait_for_fireball_impact(before)
     await watch_the_spell()
     require(log_text().count("%s casts %s." % [caster, spell]) == 1 and log_text().contains(result),
         "It goes off once, with its result: " + log_text())
@@ -225,10 +253,30 @@ func check_lightning_bolt(rebounds: bool) -> void:
     if rebounds:
         require(log_text().count("Orc takes") >= 2, "The Orc is hit again on the return path: " + log_text())
 
+func check_lethal_fireball() -> void:
+    await load_turn("lethal_fireball.save", "Mage", true)
+    await begin("Mage", "Fireball")
+    await wait_for_target("Mage", "Fireball")
+    var before := visible_health(current_scene.battlefield_visuals())
+    var target := Vector2i(6, 2)
+    require(before[target][0] == 1, "The final enemy starts alive")
+    await click_square(target)
+    var impact := await wait_for_fireball_impact(before)
+    require(not visible_health(impact).get(target, [0, false])[1],
+        "The last enemy dies at the explosion")
+    for frame in range(600):
+        if heading().contains("Victory"):
+            return
+        require(not ordinary_turn(), "No combatant takes another turn after the fatal blast: " + heading() + "\n" + log_text())
+        await process_frame
+    require(false, "Combat reaches Victory after the lethal Fireball: " + heading() + "\n" + log_text())
+
+
 func check_wall_impact() -> void:
     await load_turn("fireball_wall.save", "Mage")
     await begin("Mage", "Fireball")
     await wait_for_target("Mage", "Fireball")
+    var before := visible_health(current_scene.battlefield_visuals())
     await click_square(Vector2i(6, 2))
     var visuals: Dictionary = current_scene.battlefield_visuals()
     var effects: Array = visuals["spell_effects"]
@@ -238,6 +286,7 @@ func check_wall_impact() -> void:
     require(burst == Vector3(4, 2.5, 0), "The first explosion appears where the projectile hit")
     for arrival: Vector3 in effects[0]["arrivals"]:
         require(arrival.x <= 4.0, "No blast appears behind the wall")
+    visuals = await wait_for_fireball_impact(before)
     var allies_hurt := false
     for actor: Dictionary in visuals["actors"]:
         if actor["party"] and actor["hit_points"] < 100:
@@ -389,6 +438,7 @@ func run_checks() -> void:
     await check_instant_spell()
     await check_lightning_bolt(false)
     await check_lightning_bolt(true)
+    await check_lethal_fireball()
     await check_wall_impact()
     await check_wall_aim("wall_bless.save", "Bless", [Vector2i(1, 2), Vector2i(2, 2)])
     await check_wall_aim("wall_bless_clear.save", "Bless", [Vector2i(1, 2), Vector2i(2, 2), Vector2i(3, 3)])

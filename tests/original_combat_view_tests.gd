@@ -166,8 +166,15 @@ func check_finish_casting() -> void:
         click.position = canvas.get_global_transform_with_canvas() * (
             (Vector2(orc) + Vector2(0.5, 0.5)) * combat.cell_pixels())
         root.push_input(click, true)
-    await settle()
-    require(combat.get_node("%Log").get_parsed_text().contains("Mage casts Fireball.") and
+    combat.set_process(true)
+    var log: RichTextLabel = combat.get_node("%Log")
+    var impact_deadline := Time.get_ticks_msec() + 3000
+    while Time.get_ticks_msec() < impact_deadline:
+        if combat.spell_effects_in_play().is_empty():
+            break
+        await process_frame
+    combat.set_process(false)
+    require(log.get_parsed_text().contains("Mage casts Fireball.") and
         not combat.get_node("%LogHeader").text.contains("Finish casting Fireball"),
         "Clicking a target completes Fireball and passes control: %s\n%s" % [
             combat.get_node("%LogHeader").text, combat.get_node("%Log").get_parsed_text()])
