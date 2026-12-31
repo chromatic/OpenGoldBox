@@ -49,9 +49,7 @@ void log_head(const settings::Settings &settings)
                     opengold::difficulty_names[static_cast<std::size_t>(settings::difficulty())]) +
                 ", encounter challenge " + String::num_uint64(settings::encounter_challenge()) +
                 ", combat zoom " + String::num_int64(settings::combat_zoom_percent()) +
-                "%, original wall art " + (settings::original_wall_art() ? "on" : "off") +
-                ", original combat art " + (settings::original_combat_art() ? "on" : "off") +
-                ", auto-equip " + (settings::auto_equip() ? "on" : "off") +
+                "%, auto-equip " + (settings::auto_equip() ? "on" : "off") +
                 ", unidentified magic " +
                 (settings::skip_unidentified_magic() ? "left packed" : "equipped") +
                 ", keep Quick after a fight " + (settings::keep_quick() ? "on" : "off") +

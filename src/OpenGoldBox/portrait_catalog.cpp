@@ -44,9 +44,15 @@ std::string normalized(std::string s)
 
 PortraitCatalog PortraitCatalog::load(const settings::Settings &settings)
 {
+    return load(settings, settings::art_directories(settings.chosen_game(), "portraits"));
+}
+
+PortraitCatalog PortraitCatalog::load(const settings::Settings &settings,
+                                      const std::vector<String> &folders)
+{
     PortraitCatalog result;
     result.settings_ = &settings;
-    for (const auto &folder : settings::art_directories(settings.chosen_game(), "portraits"))
+    for (const auto &folder : folders)
     {
         result.add_folder(folder);
     }
@@ -211,7 +217,7 @@ std::string PortraitCatalog::shown_file(const opengold::por::CharacterAppearance
 bool PortraitCatalog::shows_new(const opengold::por::CharacterAppearance &appearance,
                                 const opengold::rules::CharacterDraft &draft)
 {
-    if (settings::original_portraits() || portraits_.empty())
+    if (portraits_.empty())
     {
         return false;
     }

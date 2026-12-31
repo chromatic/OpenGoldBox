@@ -502,7 +502,6 @@ class CharacterCreationView : public godot::Control
     double autosave_elapsed_{};
     std::optional<std::tuple<unsigned, bool, bool>> last_autosave_map_;
     // The town's walls and a fight's creatures take the new art setting.
-    void art_changed();
     void new_art_changed();
     void asset_pack_enabled(const godot::String &game_folder);
     // The exploration screen's and a fight's sounds take the new volume.

@@ -18,7 +18,6 @@ var _refreshing := false
 var _next_refresh := 0
 var _cache := {}
 var _selected_row: Button
-var _original := ""
 # The installation in progress belongs to the application (asset_jobs.gd), so
 # it carries on when this screen closes.
 @onready var jobs := get_node("/root/ApplicationLifecycle/AssetPackJobs")
@@ -86,25 +85,12 @@ func summary(root: String, game: String, legacy: String) -> String:
     return text + " · " + tr("Installing…") if jobs.job else text
 
 
-func open_packs(root: String, legacy: String, games: Dictionary, active: String,
-        portraits: bool, walls: bool, combat: bool) -> void:
+func open_packs(root: String, legacy: String, games: Dictionary, active: String) -> void:
     _legacy = legacy
     _active = active
     _changed = false
     browsing = true
     library.root = root
-    library.hidden = []
-    var labels := PackedStringArray()
-    if portraits:
-        library.hidden.append("portraits")
-        labels.append(tr("Portraits"))
-    if walls:
-        library.hidden.append_array(["walls", "closeups"])
-        labels.append(tr("3D view"))
-    if combat:
-        library.hidden.append_array(["monsters", "missiles"])
-        labels.append(tr("Combat"))
-    _original = tr("Original") + " · " + ", ".join(labels) if labels else ""
     DirAccess.make_dir_recursive_absolute(root)
     catalog = Library.verify(Pack.read_dict(root.path_join("catalog.json"), Library.MAX_CATALOG))
     %Game.clear()
@@ -130,7 +116,7 @@ func _game(i: int) -> void:
     elif OS.get_environment("OPENGOLD_NEW_ART_DIR"):
         %Status.text = tr("OPENGOLD_NEW_ART_DIR overrides these choices.")
     else:
-        %Status.text = _original
+        %Status.text = ""
     _tab(browsing)
 
 
@@ -140,7 +126,7 @@ func _tab(browse: bool, keep := "") -> void:
     %Order.set_pressed_no_signal(not browse)
     %Refresh.visible = browse
     %Heading.text = tr("Available packs") if browse else tr("Enabled")
-    %Hint.text = _original if browse else tr("Priority 1 wins. Drag packs to reorder.")
+    %Hint.text = "" if browse else tr("Priority 1 wins. Drag packs to reorder.")
     %Hint.visible = not %Hint.text.is_empty()
     %Scroll.scroll_vertical = 0
     _rows(keep)
@@ -268,7 +254,7 @@ func _details() -> void:
     %About.text = description
     if path in library.enabled and not count and selected.groups:
         %About.visible = true
-        %About.text = tr("All artwork is hidden by higher priorities or Original settings.")
+        %About.text = tr("All artwork is hidden by higher priority packs.")
     overlaps = []
     var others := []
     for key in selected.groups:
@@ -406,7 +392,7 @@ func change_order(path: String, delta: int) -> void:
         %Disable.grab_focus()
     elif %Up.disabled or %Down.disabled:
         _selected_row.grab_focus()
-    %Status.text = _original
+    %Status.text = ""
 
 
 # The game deletes only what it installed. A folder the player added is
@@ -475,7 +461,7 @@ func _completed(result: int, code: int, _headers: PackedStringArray, body: Packe
     var checked := Library.verify(Pack.parse(body)) if result == HTTPRequest.RESULT_SUCCESS and code == 200 else {}
     if checked:
         catalog = checked
-        %Status.text = _original if Pack.save(library.root.path_join("catalog.json"), body) \
+        %Status.text = "" if Pack.save(library.root.path_join("catalog.json"), body) \
             else tr("Cannot save the offline catalog.")
     else:
         %Status.text = tr("Could not verify the online catalog. Local packs still work.")

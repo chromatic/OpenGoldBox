@@ -717,18 +717,21 @@ func check_shop_colors(stock: Array, gold: int) -> void:
 		list.select(0)
 		list.item_selected.emit(0)
 
-# A member's portrait changes from its sheet at any time: another new one
-# while the Options screen's Portraits are New, else the original's head and
-# body. The party's card shows each change at once.
+# A member's portrait changes from its sheet at any time. The pack is used
+# while enabled, with the original head and body available as a fallback.
 func check_portrait_change() -> void:
+	var packs := preload("asset_pack_test_support.gd")
 	var creation := town().get_parent()
-	var card: Node = town().get_node("%PartyList/Rows/Member0")
-	var choice: OptionButton = creation.get_node("GameMenu/Options/Interface/Page/Choices/PortraitArt")
+	var art := OS.get_environment("OPENGOLD_NEW_ART_DIR")
+	OS.set_environment("OPENGOLD_NEW_ART_DIR", "")
 	for mode in ["original", "new"]:
 		var original: bool = mode == "original"
-		choice.select(1 if original else 0)
-		choice.item_selected.emit(1 if original else 0)
+		if not packs.set_enabled(art, not original):
+			bug("the portrait pack state could not be set", mode)
+			break
+		creation.asset_pack_enabled("POOLRAD")
 		await settle(10)
+		var card: Node = town().get_node("%PartyList/Rows/Member0")
 		var before := portrait_name(card.get("_card")["portrait"])
 		if before.begins_with("original-head-") != original:
 			bug("a party card does not show the " + mode + " portrait", "'" + before + "'")
@@ -754,6 +757,9 @@ func check_portrait_change() -> void:
 		dialog.get_node("%Close").pressed.emit()
 		sheet.get_node("Close").pressed.emit()
 		await settle(10)
+	if not packs.remove(art):
+		bug("the art pack could not be removed before the installation check", "")
+	OS.set_environment("OPENGOLD_NEW_ART_DIR", art)
 
 # A save of any other version, older or newer, is refused on the Load screen
 # with a message naming its version and the one this build reads, in the

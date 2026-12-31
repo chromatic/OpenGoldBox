@@ -1169,39 +1169,6 @@ theme_type_variation = &"LabelMuted"
 text = "Green dots show where you can move and attack. Yellow dots show where you can only move."
 size_flags_horizontal = 3
 
-[node name="WallArtLabel" type="Label" parent="Options/Interface/Page/Choices"]
-text = "3D view art"
-
-[node name="WallArt" type="OptionButton" parent="Options/Interface/Page/Choices"]
-
-[node name="WallArtNote" type="Label" parent="Options/Interface/Page/Choices"]
-autowrap_mode = 3
-theme_type_variation = &"LabelMuted"
-text = "The 3D view's walls and close-ups: the new art, or the original game's."
-size_flags_horizontal = 3
-
-[node name="CombatArtLabel" type="Label" parent="Options/Interface/Page/Choices"]
-text = "Combat art"
-
-[node name="CombatArt" type="OptionButton" parent="Options/Interface/Page/Choices"]
-
-[node name="CombatArtNote" type="Label" parent="Options/Interface/Page/Choices"]
-autowrap_mode = 3
-theme_type_variation = &"LabelMuted"
-text = "The monsters' figures in a fight: the new art, or the original game's. Party members keep theirs."
-size_flags_horizontal = 3
-
-[node name="PortraitArtLabel" type="Label" parent="Options/Interface/Page/Choices"]
-text = "Portraits"
-
-[node name="PortraitArt" type="OptionButton" parent="Options/Interface/Page/Choices"]
-
-[node name="PortraitArtNote" type="Label" parent="Options/Interface/Page/Choices"]
-autowrap_mode = 3
-theme_type_variation = &"LabelMuted"
-text = "The characters' portraits: the new pictures, or the original game's head and body portraits."
-size_flags_horizontal = 3
-
 [node name="NewArtLabel" type="Label" parent="Options/Interface/Page/Choices"]
 text = "Asset packs"
 
@@ -1209,13 +1176,21 @@ text = "Asset packs"
 text = "Manage asset packs…"
 metadata/button_key = "A"
 
-[node name="NewArtFolder" type="Label" parent="Options/Interface/Page/Choices"]
-text_overrun_behavior = 3
+[node name="NewArtDescription" type="Label" parent="Options/Interface/Page/Choices"]
+autowrap_mode = 3
+theme_type_variation = &"LabelMuted"
+text = "Download and manage optional artwork for portraits, combat, and the 3D view."
+size_flags_horizontal = 3
+
+[node name="NewArtStatus" type="Label" parent="Options/Interface/Page"]
+autowrap_mode = 3
 size_flags_horizontal = 3
 
 [node name="NewArtNote" type="Label" parent="Options/Interface/Page"]
+visible = false
 autowrap_mode = 3
 theme_type_variation = &"LabelMuted"
+text = "Finish the fight or event to change asset packs."
 size_flags_horizontal = 3
 
 [node name="Volume" type="GridContainer" parent="Options/Interface/Page"]

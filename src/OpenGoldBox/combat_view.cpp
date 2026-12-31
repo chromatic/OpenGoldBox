@@ -1586,10 +1586,6 @@ namespace
 // original's boulder flies.
 std::optional<std::array<Ref<ImageTexture>, 2>> new_boulder_art(opengold::GoldBoxGame game)
 {
-    if (settings::original_combat_art())
-    {
-        return std::nullopt;
-    }
     for (const auto &folder : settings::art_directories(game, "missiles"))
     {
         const auto path = folder.path_join("boulder.png");
@@ -1731,19 +1727,6 @@ CombatView::ArtSet CombatView::build_art(const settings::Settings &settings) con
         }
         art[source.entity] = build(source, goliath);
     };
-    // The Combat art setting shows the original icons new art replaced (#274).
-    const bool original_art = settings::original_combat_art();
-    const auto original_of = [](const CombatArt &source) -> CombatArt
-    {
-        return {source.entity,
-                source.original->image,
-                source.original->action,
-                source.missing_combination,
-                {},
-                {},
-                {},
-                source.original->ranged};
-    };
     const auto install_weapon_sets = [&](const CombatArt &source, bool large)
     {
         const auto weapon_set = [&](const WeaponSetArt &set)
@@ -1769,13 +1752,6 @@ CombatView::ArtSet CombatView::build_art(const settings::Settings &settings) con
     };
     for (const auto &source : demo_->art())
     {
-        if (original_art && source.original)
-        {
-            const auto original = original_of(source);
-            install(original, false);
-            install_weapon_sets(original, false);
-            continue;
-        }
         install(source, false);
         install_weapon_sets(source, false);
     }
@@ -1871,8 +1847,7 @@ CombatView::ArtSet CombatView::build_art(const settings::Settings &settings) con
                     bytes, entry.icon, monsters->creature(entry.bank, entry.icon), false);
                 if (source)
                 {
-                    form_art[std::string(entry.form)] = build(
-                        original_art && source->original ? original_of(*source) : *source, false);
+                    form_art[std::string(entry.form)] = build(*source, false);
                 }
             }
         }

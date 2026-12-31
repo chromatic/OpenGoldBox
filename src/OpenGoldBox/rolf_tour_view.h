@@ -207,8 +207,6 @@ class RolfTourView : public godot::Control
     void refresh();
     // Reads the party's portraits again, from another new art folder.
     void forget_portraits();
-    // The 3D view art setting changed: the walls follow it at once (#274).
-    void show_original_walls(bool original);
 #ifndef PRODUCTION_BUILD
     void preview_secret_doors(bool enabled);
 
@@ -293,7 +291,6 @@ class RolfTourView : public godot::Control
     double approach_seconds_{};
     unsigned monster_picture_check_frames_{};
     std::optional<opengold::por::PartyPose> rendered_pose_;
-    bool original_walls_{};
     // The Options screen's Always show the position.
     bool always_show_position_{};
     godot::Ref<godot::Image> wall_image_; // what wall_view_ shows

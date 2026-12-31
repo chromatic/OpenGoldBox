@@ -41,9 +41,7 @@ func make_broken_art() -> void:
     listed.store_string(JSON.stringify(goliaths))
     listed.close()
 
-# Opens the game menu's Options as Escape and Options do, and picks `folder`
-# in the asset pack manager.
-func choose_new_art(creation: Control, folder: String) -> void:
+func open_asset_packs(creation: Control) -> Control:
     var escape := InputEventKey.new()
     escape.keycode = KEY_ESCAPE
     escape.pressed = true
@@ -58,19 +56,47 @@ func choose_new_art(creation: Control, folder: String) -> void:
         "The art may change on the party screen")
     creation.asset_pack_enabled("POOLRAD")
     creation.get_node("GameMenu/Options/Tabs/Row/InterfaceTab").pressed.emit()
+    await settle()
+    var interface := creation.get_node("GameMenu/Options/Interface/Page/Choices")
+    require(not interface.has_node("PortraitArt") and not interface.has_node("CombatArt")
+        and not interface.has_node("WallArt"), "Asset Packs is the only artwork selector")
+    var description := interface.get_node_or_null("NewArtDescription") as Label
+    var status := interface.get_node_or_null("../NewArtStatus") as Label
+    require(description != null and description.text.contains("optional artwork")
+        and status != null and status.text.contains(" enabled"),
+        "Interface always shows the pack description and the separate status")
+    var button_bounds := choose.get_global_rect()
+    var description_bounds := description.get_global_rect()
+    var status_top := status.get_global_rect().position.y
+    require(description_bounds.position.x >= button_bounds.end.x
+        and description_bounds.position.y <= button_bounds.end.y
+        and description_bounds.end.y >= button_bounds.position.y
+        and status_top > maxf(button_bounds.end.y, description_bounds.end.y),
+        "Pack status sits below the description row: %s, %s, %s" %
+        [button_bounds, description_bounds, status.get_global_rect()])
     var packs := creation.get_node("GameMenu/AssetPacks")
     packs.set("_next_refresh", int(Time.get_unix_time_from_system()) + 86400)
     choose.pressed.emit()
     require(packs.is_visible_in_tree(), "Manage asset packs opens from Interface")
-    packs.get_node("%File").dir_selected.emit(folder)
-    if folder == not_art:
-        require(packs.get_node("%Status").text.contains("asset-pack.json"), "Invalid folder explained")
+    return packs
+
+
+func close_asset_packs(creation: Control, packs: Control) -> void:
     packs.get_node("%Back").pressed.emit()
-    require(choose.has_focus(), "Back restores focus")
+    require(creation.get_node("GameMenu/Options/Interface/Page/Choices/NewArtChoose").has_focus(),
+        "Back restores focus")
     await settle()
     creation.get_node("GameMenu/Options/Close").pressed.emit()
     creation.get_node("GameMenu/Menu/Resume").pressed.emit()
     await settle()
+
+
+func choose_new_art(creation: Control, folder: String) -> void:
+    var packs := await open_asset_packs(creation)
+    packs.get_node("%File").dir_selected.emit(folder)
+    if folder == not_art:
+        require(packs.get_node("%Status").text.contains("asset-pack.json"), "Invalid folder explained")
+    await close_asset_packs(creation, packs)
 
 func shown_portrait(creation: Control) -> String:
     var shown: Texture2D = creation.get_node("PartyPanel/Portrait").texture
@@ -85,7 +111,7 @@ func run_checks() -> void:
     var creation := current_scene as Control
     require(creation.has_node("PartyPanel"), "Original character assets load")
     await choose_new_art(creation, broken_art)
-    var folder: Label = creation.get_node("GameMenu/Options/Interface/Page/Choices/NewArtFolder")
+    var folder: Label = creation.get_node("GameMenu/Options/Interface/Page/NewArtStatus")
     require(folder.text.begins_with("1 enabled"), "Options shows the enabled count: " + folder.text)
     creation.get_node("Party").pressed.emit()
     creation.get_node("PartyPanel/Pool").pressed.emit()
@@ -118,16 +144,11 @@ func run_checks() -> void:
     await choose_new_art(creation, real_art)
     require(shown_portrait(creation).ends_with(".png"),
             "Choosing the new art folder shows its portrait at once: " + shown_portrait(creation))
-    # The Options screen's Portraits: Original shows every character's original
-    # portrait at once.
-    var option: OptionButton = creation.get_node("GameMenu/Options/Interface/Page/Choices/PortraitArt")
-    option.select(1)
-    option.item_selected.emit(1)
-    await settle()
-    var original_name := shown_portrait(creation)
-    option.select(0)
-    option.item_selected.emit(0)
-    await settle()
-    require(original_name.begins_with("original-head-"), "Portraits: Original shows the original portrait: " + original_name)
+    var packs := await open_asset_packs(creation)
+    packs.call("_tab", false, real_art)
+    packs.get_node("%Disable").pressed.emit()
+    await close_asset_packs(creation, packs)
+    require(shown_portrait(creation).begins_with("original-head-"),
+        "Disabling the working pack restores the original portrait: " + shown_portrait(creation))
     print("Portrait fallback checks passed: original portraits for art that cannot load, the new art folder chosen in Options")
     quit(0)

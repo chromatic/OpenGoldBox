@@ -425,16 +425,6 @@ bool save_difficulty_setting(opengold::DifficultySetting setting)
     return save("game", "difficulty", presentation::gs(opengold::difficulty_setting_name(setting)));
 }
 
-bool original_wall_art()
-{
-    return read("art", "walls").to_lower() == "original";
-}
-
-bool original_combat_art()
-{
-    return read("art", "combat").to_lower() == "original";
-}
-
 String new_art_problem(const String &directory)
 {
     if (!directory.is_absolute_path() || !DirAccess::dir_exists_absolute(directory))
@@ -518,16 +508,6 @@ std::vector<String> art_directories(opengold::GoldBoxGame game, const char *cate
         }
     }
     return result;
-}
-
-bool original_portraits()
-{
-    return read("art", "portraits").to_lower() == "original";
-}
-
-bool save_original_portraits(bool original)
-{
-    return save("art", "portraits", original ? "original" : "new");
 }
 
 bool original_shops(opengold::GoldBoxGame game)
@@ -831,16 +811,6 @@ std::filesystem::path vault_folder()
 {
     return presentation::path_from_godot(
         ProjectSettings::get_singleton()->globalize_path("user://vaults"));
-}
-
-bool save_original_wall_art(bool original)
-{
-    return save("art", "walls", original ? "original" : "new");
-}
-
-bool save_original_combat_art(bool original)
-{
-    return save("art", "combat", original ? "original" : "new");
 }
 
 AutosaveSettings autosave_settings()

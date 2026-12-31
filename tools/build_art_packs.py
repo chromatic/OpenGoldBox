@@ -12,8 +12,12 @@ import asset_packs
 
 PLAYER_PORTRAIT_SIDE = 120
 ORIGINAL_PLAYER_PORTRAIT_SIDE = 1254
+FANTASY_GAMES = ("POOLRAD", "CURSE", "SECRET", "GATEWAY", "DARKNESS", "TREASURE",
+                 "UA", "COK", "DKK", "DQK")
+PORTRAIT_PACKS = ("character-portraits", "npc-portraits")
 PACKS = {
-    "portraits": ("Portraits", ("portraits",)),
+    "character-portraits": ("Fantasy Character Portraits", ("portraits",)),
+    "npc-portraits": ("Pool of Radiance NPC Portraits", ("portraits/NPCs", "portraits/shops")),
     "monsters": ("Monster Combat Sprites", ("monsters",)),
     "walls": ("First-Person Walls", ("walls",)),
     "misc": ("Projectiles and Misc", ("missiles", "closeups")),
@@ -39,17 +43,29 @@ def resize_portrait(source, destination, player_portrait):
 
 def build_category(source_meta, files, groups, category, out, tag, version):
     label, directories = PACKS[category]
+    prefixes = tuple(directory + "/" for directory in directories)
     selected_groups = {key: paths for key, paths in groups.items()
-                       if key.split("/", 1)[0] in directories}
+                       if key.startswith(prefixes)}
+    if category == "character-portraits":
+        selected_groups = {key: paths for key, paths in selected_groups.items()
+                           if key.count("/") == 1}
     asset_packs.require(selected_groups, f"No artwork for {label}")
     selected_paths = {name for paths in selected_groups.values() for name in paths}
-    if category == "portraits" and asset_packs.PORTRAITS in files:
+    if category == "character-portraits" and asset_packs.PORTRAITS in files:
         selected_paths.add(asset_packs.PORTRAITS)
+    games = source_meta["games"]
+    name = f"{source_meta['name'].removesuffix(' • Complete Art')} • {label}"
+    pack_id = f"{source_meta['id']}-{category}"
+    if category == "character-portraits":
+        name, pack_id, games = label, "opengoldbox-fantasy-character-portraits", list(FANTASY_GAMES)
+    elif category == "npc-portraits":
+        name, games = label, ["POOLRAD"]
     metadata = {**source_meta,
-                "id": f"{source_meta['id']}-{category}",
-                "name": f"{source_meta['name'].removesuffix(' • Complete Art')} • {label}",
+                "id": pack_id,
+                "name": name,
+                "games": games,
                 "version": version,
-                "description": f"{label} for {', '.join(source_meta['games'])}. "
+                "description": f"{label} for {', '.join(games)}. "
                                f"{source_meta['description']}",
                 "credits": {key: artist for key, artist in source_meta.get("credits", {}).items()
                             if key in selected_groups}}
@@ -61,8 +77,8 @@ def build_category(source_meta, files, groups, category, out, tag, version):
         for name in sorted(selected_paths):
             target = staging / name
             target.parent.mkdir(parents=True, exist_ok=True)
-            if category == "portraits" and name.endswith(".png"):
-                resize_portrait(files[name], target, player_portrait=name.count("/") == 1)
+            if category in PORTRAIT_PACKS and name.endswith(".png"):
+                resize_portrait(files[name], target, player_portrait=category == "character-portraits")
             else:
                 shutil.copyfile(files[name], target)
         asset_packs.build(staging, out, tag)
@@ -75,7 +91,7 @@ def main(category=None):
     parser.add_argument("--tag", required=True)
     parser.add_argument("--version", required=True, help="Version of the output packs")
     if category is None:
-        parser.add_argument("--category", action="append", choices=PACKS, required=True,
+        parser.add_argument("--category", action="append", choices=("portraits", *PACKS), required=True,
                             help="Repeat for each pack to build")
     args = parser.parse_args()
 
@@ -87,7 +103,9 @@ def main(category=None):
         metadata = json.loads((source / asset_packs.MANIFEST).read_bytes())
         asset_packs.validate_metadata(metadata)
         files, groups, _ = asset_packs.collect(source)
-        categories = [category] if category else dict.fromkeys(args.category)
+        requested = [category] if category else args.category
+        categories = dict.fromkeys(selected for item in requested
+                                   for selected in (PORTRAIT_PACKS if item == "portraits" else (item,)))
         for selected in categories:
             build_category(metadata, files, groups, selected, out, args.tag, args.version)
     except (OSError, ValueError) as error:

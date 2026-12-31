@@ -59,7 +59,6 @@ void GameMenuView::_bind_methods()
     ADD_SIGNAL(MethodInfo("main_menu_requested"));
     ADD_SIGNAL(MethodInfo("closed"));
     // The 3D view art or the Combat art setting changed (#274).
-    ADD_SIGNAL(MethodInfo("art_changed"));
     // Another new art folder was chosen and kept.
     ADD_SIGNAL(MethodInfo("new_art_changed"));
     // The sound effects or music volume changed.
@@ -314,12 +313,6 @@ void GameMenuView::open_options()
     {
         show_volume(kind);
     }
-    required_node<OptionButton>(*this, "Options/Interface/Page/Choices/WallArt")
-        .select(settings::original_wall_art() ? 1 : 0);
-    required_node<OptionButton>(*this, "Options/Interface/Page/Choices/CombatArt")
-        .select(settings::original_combat_art() ? 1 : 0);
-    required_node<OptionButton>(*this, "Options/Interface/Page/Choices/PortraitArt")
-        .select(settings::original_portraits() ? 1 : 0);
     show_asset_packs();
     required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/WarnBeforeDrop")
         .select(settings::warn_before_drop() ? 0 : 1);
@@ -714,17 +707,6 @@ void GameMenuView::build_options()
             .connect("value_changed",
                      presentation::guarded(this, &GameMenuView::volume_changed).bind(kind));
     }
-    // The new art or the original game's (#274).
-    for (const auto &[path, selected] :
-         {std::pair{"Options/Interface/Page/Choices/WallArt", &GameMenuView::wall_art_selected},
-          std::pair{"Options/Interface/Page/Choices/CombatArt", &GameMenuView::combat_art_selected},
-          std::pair{"Options/Interface/Page/Choices/PortraitArt", &GameMenuView::portrait_art_selected}})
-    {
-        auto &art = required_node<OptionButton>(*this, path);
-        art.add_item(i18n::text(N_("New")));
-        art.add_item(i18n::text(N_("Original")));
-        art.connect("item_selected", presentation::guarded(this, selected));
-    }
 }
 
 void GameMenuView::difficulty_selected(std::int64_t index)
@@ -897,24 +879,6 @@ void GameMenuView::show_volume(std::int64_t kind)
         .set_text(String::num_int64(percent) + "%");
 }
 
-void GameMenuView::wall_art_selected(std::int64_t index)
-{
-    settings::save_original_wall_art(index == 1);
-    emit_signal("art_changed");
-}
-
-void GameMenuView::combat_art_selected(std::int64_t index)
-{
-    settings::save_original_combat_art(index == 1);
-    emit_signal("art_changed");
-}
-
-void GameMenuView::portrait_art_selected(std::int64_t index)
-{
-    settings::save_original_portraits(index == 1);
-    emit_signal("art_changed");
-}
-
 void GameMenuView::show_asset_packs()
 {
     const auto folder = settings::new_art_directory();
@@ -924,13 +888,10 @@ void GameMenuView::show_asset_packs()
                 "summary", settings::asset_pack_root(),
                 presentation::gs(opengold::game_folder(application_settings(*this).chosen_game())),
                 folder);
-    required_node<Label>(*this, "Options/Interface/Page/Choices/NewArtFolder").set_text(summary);
+    required_node<Label>(*this, "Options/Interface/Page/NewArtStatus").set_text(summary);
     required_node<Button>(*this, "Options/Interface/Page/Choices/NewArtChoose")
         .set_disabled(!may_change_art_);
-    required_node<Label>(*this, "Options/Interface/Page/NewArtNote")
-        .set_text(!may_change_art_
-                      ? i18n::text(N_("Finish the fight or event to change asset packs."))
-                      : i18n::text(N_("Original always overrides asset packs for that category.")));
+    required_node<Label>(*this, "Options/Interface/Page/NewArtNote").set_visible(!may_change_art_);
 }
 
 void GameMenuView::open_asset_packs()
@@ -948,9 +909,7 @@ void GameMenuView::open_asset_packs()
     required_node<Control>(*this, "Options").hide();
     required_node<Control>(*this, "AssetPacks")
         .call("open_packs", settings::asset_pack_root(), settings::new_art_directory(), games,
-              presentation::gs(opengold::game_folder(application_settings(*this).chosen_game())),
-              settings::original_portraits(), settings::original_wall_art(),
-              settings::original_combat_art());
+              presentation::gs(opengold::game_folder(application_settings(*this).chosen_game())));
 }
 
 void GameMenuView::close_asset_packs(bool changed)

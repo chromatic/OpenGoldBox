@@ -11,7 +11,7 @@
 // Options screen. The host decides what the menu allows, pauses the game
 // beneath it and answers its signals: save_requested(saving),
 // quick_save_requested, quick_load_requested, main_menu_requested, closed,
-// art_changed, new_art_changed (the active game's load order changed) and
+// new_art_changed (the active game's load order changed) and
 // volume_changed.
 class GameMenuView : public godot::Control
 {
@@ -33,6 +33,7 @@ class GameMenuView : public godot::Control
     void show_options();
     // Only the Options screen, as the startup menu opens it; closing it closes the view.
     void open_options_alone();
+    void show_asset_packs();
     void close();
     [[nodiscard]] bool is_open() const;
     // Shows a failed handler's error; called by presentation::run_guarded.
@@ -76,10 +77,6 @@ class GameMenuView : public godot::Control
     // sounds playing too.
     void volume_changed(double value, std::int64_t kind);
     void show_volume(std::int64_t kind);
-    void wall_art_selected(std::int64_t index);
-    void combat_art_selected(std::int64_t index);
-    void portrait_art_selected(std::int64_t index);
-    void show_asset_packs();
     void open_asset_packs();
     // Changes are applied together on return, while reloading is safe.
     void close_asset_packs(bool changed);

@@ -1313,21 +1313,12 @@ the games always played at. A change applies at once to the sounds of the
 exploration screen and a fight; the startup menu's title sounds and music take
 it the next time they start.
 
-`[art]` chooses between the new art and the original game's (#274): `walls`
-for the walls and animated close-ups of the 3D view, `combat` for the creatures in a fight (monsters
-and Wild Shape's and summoned forms; party members keep theirs), `portraits`
-for the characters' portraits (`original` shows their original head-and-body
-portraits). Each is `new` or `original`; the default, also used for any other value, is `new`, and new
-settings files receive it. The Options screen's 3D view art, Combat art and
-Portraits switch them, redrawing the view or the fight on screen at once. With `new`,
-any piece of new art the game cannot load (a wall look, a close-up, a
-creature, or the party's combat looks) shows the original art it replaces,
-and the game's log names the file it could not load.
-
 Use **Options → Interface → Manage asset packs** to download optional
 [asset packs](https://github.com/stdarg/OpenGoldBox-Packs/releases) or add a
-local ZIP or folder. Priority 1 wins for each complete replacement. If a
-file is missing or damaged, the next usable provider wins. Each game's
+local ZIP or folder. Enabled packs supply portraits, combat art and 3D view
+art automatically. Priority 1 wins for each complete replacement. If a file
+is missing or damaged, the next usable provider wins, with original artwork
+as the fallback. Each game's
 enabled and disabled lists live in `user://asset-packs/<game-folder>.json`.
 Until a game has a profile, its list uses the legacy `directory` folder.
 `OPENGOLD_NEW_ART_DIR` overrides both for tools and tests. Back applies

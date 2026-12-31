@@ -598,9 +598,8 @@ own state, so a failed save changes nothing:
   other list.
 
 `Library` also keeps `providers`, which maps each group key to the enabled
-packs that have it, in priority order. `in_use(key)` returns the first, or
-nothing when the player chose **Original** for that category in the Options
-screen. The Load order tab uses it to show "n of m in use" and to compare
+packs that have it, in priority order. `in_use(key)` returns the first enabled
+provider. The Load order tab uses it to show "n of m in use" and to compare
 overlapping artwork side by side.
 
 Changes are saved at once. When the screen closes, it tells the game whether
@@ -632,8 +631,9 @@ art, and the game's log names the file. The installation checks are therefore
 not the only defence: a pack edited or damaged after it was installed still
 cannot break the game.
 
-The **Original** choices for portraits, the 3D view and combat are applied by
-the loaders' callers and override every pack.
+Manage asset packs controls portrait, combat and 3D view art. The game uses
+enabled packs automatically and falls back to original artwork for individual
+assets without a usable replacement.
 
 <a id="asset-packs-publishing"></a>
 ## Building and publishing
@@ -662,21 +662,23 @@ A catalog entry names its own release `tag`, so a pack that did not change
 stays in its older release. Older releases must stay available, because a
 game with a cached catalog downloads from the tags that catalog names.
 
-### Category packs for Pool of Radiance
+### Fantasy portraits and Pool of Radiance category packs
 
-The split uses four categories. Each pack has its own ID, so players can install
+Each pack has its own ID, so players can install
 and enable the categories independently in **Options → Interface → Manage asset
 packs**.
 
 | Pack | Source files | How the builder handles them |
 | --- | --- | --- |
-| Portraits | Player portraits, `portraits/NPCs/`, and service portraits in `portraits/shops/` | Resize player portraits to 120 × 120. Scale NPC and service portraits to 120/1254 of their original width and height, a 90.43% reduction per side. Keep the filenames and player catalog so existing characters and the portrait picker continue to use the same entries. |
+| Fantasy Character Portraits | Player portraits and their catalog | Resize to 120 × 120. Keep filenames and the player catalog. The pack is available to all ten fantasy games. |
+| Pool of Radiance NPC Portraits | `portraits/NPCs/` and service portraits in `portraits/shops/` | Scale to 120/1254 of the original dimensions. The pack is available for Pool of Radiance. |
 | Monster Combat Sprites | `monsters/` | Keep the PNGs as supplied, with both the ready and action frame for each equipment variant. |
 | First-Person Walls | `walls/` | Keep the PNGs as supplied, with all ten views for each wall set. |
 | Projectiles and Misc | `missiles/` and any `closeups/` | Keep the PNGs as supplied. The current source has one boulder and no replacement close-ups. |
 
-From the repository root, use Python 3.11 or later with Pillow. The four
-scripts take the combined source folder and share the same options. Use an
+From the repository root, use Python 3.11 or later with Pillow. The scripts
+take the combined source folder and share the same options. The portrait
+script builds both portrait packs. Use an
 unused release tag and set the version of each pack you are releasing.
 
 ```powershell
@@ -699,8 +701,8 @@ catalog entry. The source images stay in place.
 
 Use **Add local pack** to check the resulting ZIPs. To make them downloadable
 in the game, follow [the release steps](#asset-packs-releasing) with the
-four split pack entries. Leave Complete Art out of the new
-catalog. Keep previous releases available for players whose games still have
+new pack entries. Remove the combined Portraits entry from the catalog when
+adding both portrait packs. Keep previous releases available for players whose games still have
 cached catalogs. Installing a split pack
 alongside Complete Art leaves both on disk. Once the split packs you want are
 installed, uninstall Complete Art to reclaim the space used by the combined pack.

@@ -42,7 +42,6 @@ void CharacterCreationView::attach_game_menu()
     menu->connect(
         "dialogue_history_size_changed",
         presentation::guarded(this, &CharacterCreationView::dialogue_history_size_changed));
-    menu->connect("art_changed", presentation::guarded(this, &CharacterCreationView::art_changed));
     menu->connect("new_art_changed",
                   presentation::guarded(this, &CharacterCreationView::new_art_changed));
     menu->connect("volume_changed",
@@ -169,20 +168,6 @@ void CharacterCreationView::open_game_options()
     required_node<GameMenuView>(*this, "GameMenu").show_options();
 }
 
-void CharacterCreationView::art_changed()
-{
-    if (auto *town = Object::cast_to<RolfTourView>(get_node_or_null("CampaignTown")))
-    {
-        town->show_original_walls(settings::original_wall_art());
-    }
-    // The party's portraits, new or original.
-    show_leader_change();
-    if (auto *combat = Object::cast_to<CombatView>(get_node_or_null("CampaignCombat")))
-    {
-        combat->refresh_art();
-    }
-}
-
 // Another new art folder: every screen reads its portraits again, and the game
 // in progress is built again from itself with the new walls, close-ups and
 // monsters, so what the player sees changes at once.
@@ -207,7 +192,11 @@ void CharacterCreationView::new_art_changed()
             party_action(PartyAction::explore);
         }
     }
-    art_changed();
+    show_leader_change();
+    if (auto *combat = Object::cast_to<CombatView>(get_node_or_null("CampaignCombat")))
+    {
+        combat->refresh_art();
+    }
 }
 
 // An installation that finished in the background enabled a pack for this
@@ -222,6 +211,11 @@ void CharacterCreationView::asset_pack_enabled(const String &game_folder)
                                   if (game_folder == presentation::gs(chosen))
                                   {
                                       new_art_changed();
+                                  }
+                                  if (auto *menu = Object::cast_to<GameMenuView>(
+                                          get_node_or_null("GameMenu")))
+                                  {
+                                      menu->show_asset_packs();
                                   }
                               });
 }

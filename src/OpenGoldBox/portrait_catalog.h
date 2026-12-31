@@ -19,8 +19,8 @@ class Settings;
 
 // The new art's portraits (portraits/ in its folder, listed in portraits.json)
 // with the gender, class and race each shows, and the original game's head-and-body portraits that
-// show in their place when the Options screen's Portraits are Original or a new portrait cannot be
-// loaded. Kept apart from the character creation view so the pool and the party panel can show
+// show in their place when no new portrait can be loaded. Kept apart from the
+// character creation view so the pool and the party panel can show
 // portraits without depending on the view (Effective C++ Item 31).
 class PortraitCatalog
 {
@@ -44,6 +44,8 @@ class PortraitCatalog
     // files the original portraits and the Buck Rogers icons come from, and
     // must outlive the catalog: the lifecycle's do.
     [[nodiscard]] static PortraitCatalog load(const settings::Settings &settings);
+    [[nodiscard]] static PortraitCatalog load(const settings::Settings &settings,
+                                              const std::vector<godot::String> &folders);
 
     // Sorted by file name; empty when no new portrait could be read.
     [[nodiscard]] const std::vector<Portrait> &entries() const
@@ -63,9 +65,8 @@ class PortraitCatalog
     [[nodiscard]] std::string of_race_and_gender(const opengold::rules::CharacterDraft &draft,
                                                  std::uint32_t pick) const;
     // Whether the character shows its new portrait (the appearance's, or the
-    // recommended one when the catalog lacks it): the Options screen's
-    // Portraits are New and its file loads. Otherwise it shows its original
-    // head-and-body portrait.
+    // recommended one when the catalog lacks it). Otherwise it shows its
+    // original head-and-body portrait.
     [[nodiscard]] bool shows_new(const opengold::por::CharacterAppearance &appearance,
                                  const opengold::rules::CharacterDraft &draft);
     // Where a new portrait's file is: an absolute path in the new art's

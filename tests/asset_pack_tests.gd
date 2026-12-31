@@ -172,8 +172,6 @@ func run() -> void:
         "An update deletes the version it replaces")
     check(library.change(update.folder, 0) and library.enabled == [second.folder, update.folder],
         "Re-enable adds to the bottom")
-    library.hidden = ["missiles"]
-    check(not library.in_use(ART), "Original wins")
     var before := Library.profile(folder, "POOLRAD", "")
     for name in ["link", "escape", "script", "case", "broken", "partial", "truncated", "corrupt"]:
         check(install(name).is_empty(), "Rejected invalid ZIP " + name)
@@ -204,7 +202,7 @@ func run() -> void:
     # Local checks never depend on the network.
     view.set("_next_refresh", int(Time.get_unix_time_from_system()) + 86400)
     view.call("open_packs", folder, "", {"POOLRAD": "Pool of Radiance", "COK": "Champions of Krynn"},
-        "POOLRAD", false, false, false)
+        "POOLRAD")
     await process_frame
     for size_percent in [100, 200]:
         root.get_node("DisplayLayout").set_text_size(size_percent)
@@ -231,7 +229,7 @@ func run() -> void:
         "Dragging the lower pack above the first saves the order and changes the artwork provider")
     view.get_node("%Back").pressed.emit()
     view.call("open_packs", folder, "", {"POOLRAD": "Pool of Radiance", "COK": "Champions of Krynn"},
-        "POOLRAD", false, false, false)
+        "POOLRAD")
     check(view.get("browsing"), "Opening the manager starts on Browse")
     view.get_node("%Order").pressed.emit()
     check(view.get("library").in_use(ART) == update.folder, "Reopening restores the saved drag order")
@@ -484,7 +482,7 @@ func check_screen(view: Control, pack: Dictionary, manifest: Dictionary) -> void
     await process_frame
     check(not view.visible and not jobs.job.is_empty(), "Back leaves the installation running")
     check(view.call("summary", folder, "POOLRAD", "").contains("Installing"), "Options says it is installing")
-    view.call("open_packs", folder, "", {"POOLRAD": "Pool of Radiance"}, "POOLRAD", false, false, false)
+    view.call("open_packs", folder, "", {"POOLRAD": "Pool of Radiance"}, "POOLRAD")
     check(cancel.visible and view.get_node("%Local").disabled, "The reopened screen shows the installation")
     cancel.pressed.emit()
     check(jobs.job.is_empty() and not cancel.visible and not FileAccess.file_exists(folder.path_join("pending.json")),

@@ -2347,10 +2347,12 @@ void CharacterCreationView::check_run()
         }
         const auto &p = portraits_->entries()[check_head_];
         const auto file = portraits_->file_path(p.filename);
-        constexpr int full_width = 1254;
-        // The test project's build has made a copy of every portrait.
-        if (creator_->appearance().portrait != p.filename ||
-            images_[0]->get_width() != PortraitCatalog::small_copy_size)
+        const bool has_small_copy = !PortraitCatalog::small_copy(file).is_empty();
+        // The checkout has small copies. Installed packs can already supply
+        // smaller images whose actual size the zoom needs to preserve.
+        if (creator_->appearance().portrait != p.filename || images_[0].is_null() ||
+            images_[0]->get_width() <= 0 ||
+            (has_small_copy && images_[0]->get_width() != PortraitCatalog::small_copy_size))
         {
             throw std::runtime_error("Portrait navigation or its picture failed");
         }
@@ -2361,7 +2363,8 @@ void CharacterCreationView::check_run()
             zoom.call("open", file, String());
             const Ref<Texture2D> shown =
                 required_node<TextureRect>(*this, "PortraitZoom/Image").get_texture();
-            if (shown.is_null() || shown->get_width() != full_width)
+            const auto full = godot::Image::load_from_file(file);
+            if (shown.is_null() || full.is_null() || shown->get_size() != Vector2(full->get_size()))
             {
                 throw std::runtime_error("The portrait zoom must show the full-size file");
             }
@@ -2453,14 +2456,15 @@ void CharacterCreationView::check_run()
         {
             throw std::runtime_error("Clearing filters failed");
         }
-        // Portraits: Original turns the page into the original's head and body.
-        settings::save_original_portraits(true);
+        // With no enabled portraits, the page uses the original head and body.
+        auto replacements = std::move(*portraits_);
+        fill_portrait_filters(PortraitCatalog::load(application_settings(*this), {}));
         refresh();
         if (!required_node<Control>(*this, "OriginalParts").is_visible() ||
             required_node<Control>(*this, "PortraitScroll").is_visible())
         {
             throw std::runtime_error(
-                "Portraits: Original does not offer the original head and body");
+                "The original portrait picker does not offer the original head and body");
         }
         const auto head = creator_->appearance().portrait_head;
         required_node<Button>(*this, "OriginalParts/HeadNext").emit_signal("pressed");
@@ -2473,7 +2477,7 @@ void CharacterCreationView::check_run()
         {
             throw std::runtime_error("The Portrait page does not change the original head");
         }
-        settings::save_original_portraits(false);
+        fill_portrait_filters(std::move(replacements));
         refresh();
         ++check_default_;
         if (portrait_check_)

@@ -524,19 +524,9 @@ void RolfTourView::_ready()
     presentation::run_guarded(*this,
                               [&]
                               {
-                                  original_walls_ = settings::original_wall_art();
                                   always_show_position_ = settings::always_show_position();
                                   prepare_view();
                               });
-}
-
-void RolfTourView::show_original_walls(bool original)
-{
-    original_walls_ = original;
-    rendered_pose_.reset();
-    // A close-up on screen switches art too.
-    shown_monster_picture_ = nullptr;
-    refresh();
 }
 
 void RolfTourView::prepare_view()
@@ -3936,10 +3926,10 @@ void RolfTourView::sync_monster_picture()
         monster_delays_.push_back(frame.delay);
     }
     // New art drawn from the close-up's description replaces it, with its
-    // timing, unless the 3D view shows the original's art; a folder that cannot
-    // be used leaves the original, and the log names its file.
+    // timing. A folder that cannot be used leaves the original, and the log
+    // names its file.
     const auto source = dax_session().scene_animation_source();
-    if (!source || original_walls_)
+    if (!source)
     {
         return;
     }
@@ -4064,10 +4054,6 @@ void RolfTourView::refresh()
         emit_signal("game_shown", session_->snapshot().game_won);
     }
     sync_monster_picture();
-    if (auto *campaign = dax())
-    {
-        campaign->show_original_walls(original_walls_);
-    }
     if (dax() && (rendered_sprite_id_ != session_->snapshot().sprite_id ||
                   shown_approach_ != session_->snapshot().approach))
     {
@@ -4756,10 +4742,6 @@ void RolfTourView::preview_secret_doors(bool enabled)
 // the view then shows the original's picture.
 Ref<Texture2D> RolfTourView::npc_portrait(std::string_view file)
 {
-    if (settings::original_portraits())
-    {
-        return {};
-    }
     for (const auto &folder :
          settings::art_directories(application_settings(*this).chosen_game(), "portraits"))
     {

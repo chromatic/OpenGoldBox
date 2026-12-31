@@ -54,13 +54,6 @@ bool save_difficulty_setting(opengold::DifficultySetting setting);
 bool save_encounter_challenge(unsigned challenge);
 bool save_combat_zoom(int percent);
 bool save_monster_ability(const std::string &ability, const godot::String &from);
-// [art] walls and combat: "original" shows the original game's art in the 3D
-// view and for the creatures in a fight in place of the new art (#274). Party
-// members keep theirs either way. portraits: "original" shows the player
-// characters' original head-and-body portraits in place of the new ones.
-bool original_wall_art();
-bool original_combat_art();
-bool original_portraits();
 // [art] directory: the folder of the optional new art download, or empty
 // while there is none or it is not the new art: then the game shows only the
 // original art. OPENGOLD_NEW_ART_DIR overrides it.
@@ -69,9 +62,6 @@ godot::String asset_pack_root();
 std::vector<godot::String> art_directories(opengold::GoldBoxGame game, const char *category);
 // Why `directory` is not the new art's folder, or empty when it is.
 godot::String new_art_problem(const godot::String &directory);
-bool save_original_wall_art(bool original);
-bool save_original_combat_art(bool original);
-bool save_original_portraits(bool original);
 // [original_shops] by game folder: "off" lets the game's modified shops sell
 // (Pool of Radiance's New Phlan adds the Rogue's Shop and OpenGoldBox's gear);
 // otherwise its shops are as they were in the original, at its prices.

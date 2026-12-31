@@ -1,12 +1,14 @@
 extends "save_fixture.gd"
 
 const SAVE_COMPLETION := preload("save_completion.gd")
+const PACKS := preload("asset_pack_test_support.gd")
 
 const INPUT = preload("exploration_test_input.gd")
 const SAVE_NAME := "Slums treasure"
 var fixture := ""
 var check_portal_render := false
 var check_admin_preview := false
+var art_folder := OS.get_environment("OPENGOLD_NEW_ART_DIR")
 
 
 func _initialize() -> void:
@@ -387,9 +389,9 @@ func check_passive_secret_door() -> void:
 
 
 func wall_view(art_style: int) -> Image:
-    var art: OptionButton = current_scene.get_node("GameMenu/Options/Interface/Page/Choices/WallArt")
-    art.select(art_style)
-    art.item_selected.emit(art_style)
+    OS.set_environment("OPENGOLD_NEW_ART_DIR", "")
+    require(PACKS.set_enabled(art_folder, art_style == 0), "Change the pack's enabled state")
+    current_scene.asset_pack_enabled("POOLRAD")
     await settle()
     return town().tour_visuals()["wall_image"]
 

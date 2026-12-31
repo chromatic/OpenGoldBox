@@ -23,7 +23,6 @@ var enabled: Array = []
 var disabled: Array = []
 var packs := {}
 var providers := {}
-var hidden := []
 
 
 static func profile(folder: String, title: String, legacy: String) -> Dictionary:
@@ -168,7 +167,7 @@ func change(path: String, delta: int) -> bool:
 
 
 func in_use(key: String) -> String:
-    if key.get_slice("/", 0) in hidden or not providers.has(key):
+    if not providers.has(key):
         return ""
     return providers[key][0]
 

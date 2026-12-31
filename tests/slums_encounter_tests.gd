@@ -1,6 +1,7 @@
 extends "save_fixture.gd"
 
 const EXPLORATION_INPUT = preload("exploration_test_input.gd")
+const PACKS := preload("asset_pack_test_support.gd")
 
 # Original-data integration: OPENGOLD_GAME_DIR must point at the installed game the
 # fixture was written for. The fixture is the party south of the Slums trolls'
@@ -14,6 +15,7 @@ const NEW_ART = "user://slums-new-art"
 const TROLL_ART = "user://slums-new-art/closeups/pic2_dax_31"
 const TROLL_FRAMES = 5
 var fixture := ""
+var art_folder := OS.get_environment("OPENGOLD_NEW_ART_DIR")
 
 func _initialize() -> void:
     for arg in OS.get_cmdline_user_args():
@@ -32,7 +34,6 @@ func write_troll_art() -> void:
     var manifest := FileAccess.open(ProjectSettings.globalize_path(NEW_ART.path_join("asset-pack.json")), FileAccess.WRITE)
     manifest.store_string(JSON.stringify({"format": "opengold-asset-pack-v1", "name": "Slums check", "version": "0"}))
     manifest.close()
-    OS.set_environment("OPENGOLD_NEW_ART_DIR", ProjectSettings.globalize_path(NEW_ART))
     for n in range(TROLL_FRAMES):
         var image := Image.create(352, 422, false, Image.FORMAT_RGBA8)
         image.fill(Color(0.1, 0.6, 0.2))
@@ -45,15 +46,9 @@ func remove_troll_art() -> void:
     for name in DirAccess.get_files_at(folder): DirAccess.remove_absolute(folder.path_join(name))
     DirAccess.remove_absolute(folder)
 
-# New close-up art plays in place of the original's, at its size, and the
-# 3D view art setting brings back the original's at once, and the new again.
-func check_close_up_art() -> void:
-    var art: OptionButton = current_scene.get_node("GameMenu/Options/Interface/Page/Choices/WallArt")
-    require(town().tour_visuals()["picture"].get_width() == 352, "The trolls' close-up plays its new art")
-    art.select(1); art.item_selected.emit(1); await settle(1)
-    require(town().tour_visuals()["picture"].get_width() == 88, "Original 3D view art brings back the original close-up at once")
-    art.select(0); art.item_selected.emit(0); await settle(1)
-    require(town().tour_visuals()["picture"].get_width() == 352, "New 3D view art brings the new close-up back at once")
+func check_close_up_art(width: int) -> void:
+    require(town().tour_visuals()["picture"].get_width() == width,
+        "The trolls' close-up uses the expected %d-pixel art" % width)
 
 # The close-up stays open while the key that chose Fight is held. One
 # fresh key opens the fight without also executing a combat command.
@@ -242,27 +237,26 @@ func lose_the_fight() -> void:
                 b.pressed.emit(); break
     require(false, "The trolls defeat a party that only ends its turns")
 
-# The 3D view art setting (#274): the Slums' walls switch to the original art
-# at once when the in-game menu sets Original, and back.
-func check_wall_art() -> void:
-    var art: OptionButton = current_scene.get_node("GameMenu/Options/Interface/Page/Choices/WallArt")
-    var fresh: PackedByteArray = town().tour_visuals()["wall_image"].get_data()
-    art.select(1); art.item_selected.emit(1); await settle()
-    var old: PackedByteArray = town().tour_visuals()["wall_image"].get_data()
-    require(old != fresh, "Original 3D view art redraws the walls at once")
-    art.select(0); art.item_selected.emit(0); await settle()
-    require(town().tour_visuals()["wall_image"].get_data() == fresh, "New 3D view art comes back at once")
+func enable_art(enabled: bool) -> void:
+    OS.set_environment("OPENGOLD_NEW_ART_DIR", "")
+    require(PACKS.set_enabled(art_folder, enabled), "Change the artwork pack state")
+    current_scene.asset_pack_enabled("POOLRAD")
+    await settle()
 
-# The Combat art setting (#274): the trolls stand in their new art, switch to
-# their original icons at once when the in-game menu sets Original, and back.
-func check_combat_art() -> void:
+
+func check_wall_art() -> void:
+    var fresh: PackedByteArray = town().tour_visuals()["wall_image"].get_data()
+    await enable_art(false)
+    var old: PackedByteArray = town().tour_visuals()["wall_image"].get_data()
+    require(old != fresh, "Disabling the pack redraws the original walls")
+    await enable_art(true)
+    require(town().tour_visuals()["wall_image"].get_data() == fresh, "Enabling the pack restores the new walls")
+
+func check_combat_art(replacement: bool) -> void:
     var combat: Node = current_scene.get_node("CampaignCombat")
-    var art: OptionButton = current_scene.get_node("GameMenu/Options/Interface/Page/Choices/CombatArt")
-    require(not combat.enemy_sprite_widths().is_empty() and combat.enemy_sprite_widths().all(func(w): return w == 128), "The trolls stand in their new art: " + str(combat.enemy_sprite_widths()))
-    art.select(1); art.item_selected.emit(1); await settle()
-    require(combat.enemy_sprite_widths().all(func(w): return w > 0 and w < 128), "Original combat art shows the trolls' original icons at once: " + str(combat.enemy_sprite_widths()))
-    art.select(0); art.item_selected.emit(0); await settle()
-    require(combat.enemy_sprite_widths().all(func(w): return w == 128), "New combat art comes back at once")
+    var widths = combat.enemy_sprite_widths()
+    require(not widths.is_empty() and widths.all(func(w): return w == 128 if replacement else w > 0 and w < 128),
+        "The pack state selects the expected combat art: " + str(widths))
 
 func check_starting_ranks() -> void:
     var combat: Control = current_scene.get_node("CampaignCombat")
@@ -378,6 +372,13 @@ func check_turn_selection() -> void:
             "The acting square moves to the next party member")
     require(false, "Ending the party turns reaches an enemy turn")
 
+func enter_fixture() -> void:
+    change_scene_to_file("res://scenes/character_creation.tscn"); await settle()
+    await press("Party")
+    await press("PartyPanel/Load"); await open_slot(SLOT)
+    await press("PartyPanel/ActionRow2/Explore")
+
+
 func run_checks() -> void:
     require(not fixture.is_empty(), "--slums-fixture required")
     var path := slot_path(SLOT)
@@ -387,25 +388,32 @@ func run_checks() -> void:
     var f := FileAccess.open(path, FileAccess.WRITE); f.store_buffer(FileAccess.get_file_as_bytes(fixture)); f.close()
     root.gui_embed_subwindows = true
     TranslationServer.set_locale("en")
-    change_scene_to_file("res://scenes/character_creation.tscn"); await settle()
-    await press("Party")
-    await press("PartyPanel/Load"); await open_slot(SLOT)
-    await press("PartyPanel/ActionRow2/Explore")
+    await enter_fixture()
+    await check_wall_art()
+    await enable_art(false)
+    await reach_close_up()
+    check_close_up_art(88)
+    EXPLORATION_INPUT.tap(root, KEY_SPACE)
+    await settle()
+    check_combat_art(false)
+
+    require(PACKS.set_enabled(art_folder, true), "Enable the replacement art before the next fight")
+    write_troll_art()
+    require(PACKS.set_enabled(ProjectSettings.globalize_path(NEW_ART), true), "Add the troll close-up pack")
+    await enter_fixture()
     require(town().get_node("%Title").text == "Slums", "The title names the area: " + town().get_node("%Title").text)
     require(not dialogue().contains("Rolf"), "Exploring the Slums does not follow Rolf: " + dialogue())
     await check_leader()
     await check_auto_equip()
-    await check_wall_art()
-    write_troll_art()
     await reach_close_up()
-    await check_close_up_art()
+    check_close_up_art(352)
     remove_troll_art()
     await check_close_up_waits()
     var opening_log: String = current_scene.get_node("CampaignCombat/%Log").get_parsed_text()
     require(opening_log.contains("Opposition: "), "The combat pane shows the opening enemy count")
     check_starting_ranks()
     await check_combat_record()
-    await check_combat_art()
+    check_combat_art(true)
     await check_turn_selection()
     await lose_the_fight()
     var log: String = current_scene.get_node("CampaignCombat/%Log").get_parsed_text()
