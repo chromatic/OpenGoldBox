@@ -1638,7 +1638,8 @@ class Session final : public rules::CombatSession
                       int spell_number = 51);
     std::vector<Cell> lightning_path(Cell origin, Cell aim, int length, int damage, int level,
                                      bool bounce, Save save = Save::spell, int element = 12,
-                                     int spell_number = 51);
+                                     int spell_number = 51, std::vector<Cell> *beam_path = nullptr);
+    [[nodiscard]] bool blocked_lightning_aim(int spell_number, Cell cell) const;
     [[nodiscard]] bool turns_bolt(Cell cell) const;
     [[nodiscard]] bool ends_bolt_leg(Cell cell) const;
     template <typename Strike>

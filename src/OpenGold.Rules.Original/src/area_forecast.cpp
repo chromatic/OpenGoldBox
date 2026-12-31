@@ -48,7 +48,8 @@ class Session::Forecast
         // A pending cast previews only destinations the player could confirm.
         // Other callers can evaluate a hypothetical burst before choosing a spell.
         if (caster_.aiming == number_ && area >= 8 && area <= 14 &&
-            !can_aim_at_ground(session_.board_, caster_.cell, aim, spell_range(spell_, level_)))
+            (session_.blocked_lightning_aim(number_, aim) ||
+             !can_aim_at_ground(session_.board_, caster_.cell, aim, spell_range(spell_, level_))))
         {
             return std::nullopt;
         }
@@ -577,7 +578,8 @@ class Session::Forecast
             for (int x = 0; x < board.width; ++x)
             {
                 const Cell cell{x, y};
-                if (can_aim_at_ground(board, caster_.cell, cell, range))
+                if (!session_.blocked_lightning_aim(number_, cell) &&
+                    can_aim_at_ground(board, caster_.cell, cell, range))
                 {
                     aims.push_back(cell);
                 }

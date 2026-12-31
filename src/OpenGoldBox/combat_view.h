@@ -15,6 +15,7 @@
 #include <map>
 #include <optional>
 #include <set>
+#include <string_view>
 #include <vector>
 #include "opengold/sound_player.h"
 
@@ -253,11 +254,12 @@ class CombatView : public godot::Control
         // Whoever casts it and its sound, when they wait for it to start.
         opengold::rules::EntityId caster{};
         unsigned sound{};
+        std::string_view travel;
     };
 
     void start_spell_effect(const presentation::SpellEffect &effect, godot::Vector2 from,
                             godot::Vector2 to, godot::PackedVector3Array arrivals, double delay,
-                            bool missed);
+                            bool missed, std::string_view travel = {});
     void start_area_spell_effect(const presentation::SpellEffect &effect, godot::Vector2 from,
                                  godot::Vector2 center, godot::Vector2 spread,
                                  std::span<const opengold::rules::Cell> cells,

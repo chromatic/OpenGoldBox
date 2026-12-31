@@ -2681,7 +2681,8 @@ void Session::finish_cast(Fighter &caster)
     if (chosen->targets.empty())
     {
         const int range = spell_range(known, caster_level(caster, known, game_));
-        if (can_aim_at_ground(board_, caster.cell, chosen->cell, range,
+        if (!blocked_lightning_aim(caster.aiming, chosen->cell) &&
+            can_aim_at_ground(board_, caster.cell, chosen->cell, range,
                               fireball_projectile(caster.aiming)))
         {
             resolve_spell(caster, within(chosen->cell, known.area & 7), chosen->cell);
@@ -2930,7 +2931,8 @@ std::vector<rules::Command> Session::aiming_commands(const Fighter &caster) cons
             for (int x = 0; x < board_.width; ++x)
             {
                 const Cell cell{x, y};
-                if (!can_aim_at_ground(board_, caster.cell, cell, range,
+                if (blocked_lightning_aim(caster.aiming, cell) ||
+                    !can_aim_at_ground(board_, caster.cell, cell, range,
                                        fireball_projectile(caster.aiming)))
                 {
                     continue;
@@ -3569,7 +3571,9 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
             break;
         }
         lightning_at(aim, damage, level);
-        cue.area = lightning_path(caster.cell, aim, bolt_length(), damage, level, true);
+        auto *beam_path = game_ == GoldBoxGame::pool_of_radiance ? &cue.beam_path : nullptr;
+        cue.area = lightning_path(caster.cell, aim, bolt_length(), damage, level, true, Save::spell,
+                                  12, number, beam_path);
         break;
     }
     case 47:
@@ -3981,7 +3985,7 @@ void Session::resolve_spell(Fighter &caster, std::vector<EntityId> targets, Cell
                   {
                       return board_.at(cell) == rules::Terrain::obstacle;
                   });
-    if (cue.area.empty())
+    if (cue.area.empty() || !cue.beam_path.empty())
     {
         for (const auto &target : before)
         {
@@ -6339,6 +6343,13 @@ bool Session::turns_bolt(Cell cell) const
     return board_.contains(cell) && board_.at(cell) == rules::Terrain::obstacle;
 }
 
+// The DOS cursor can aim Lightning Bolt just before a wall (cbtacts.pas,
+// ManualAimCursor). The wall itself is a collision surface for the bolt.
+bool Session::blocked_lightning_aim(int spell_number, Cell cell) const
+{
+    return game_ == GoldBoxGame::pool_of_radiance && spell_number == 51 && turns_bolt(cell);
+}
+
 // Whether a bolt's leg ends on a square (magic.pas, LightningPath): ground
 // costing more than a plain step, such as a wall or Curse's rough dungeon
 // floor (terrain 26). The board's own costs count where each leg pays only
@@ -6363,11 +6374,20 @@ bool Session::ends_bolt_leg(Cell cell) const
 // Each leg takes the whole distance walked so far from what is left, as Pool
 // of Radiance counts it; Curse and the games after it take only the leg's own.
 std::vector<Cell> Session::lightning_path(Cell origin, Cell aim, int length, int damage, int level,
-                                          bool bounce, Save save, int element, int spell_number)
+                                          bool bounce, Save save, int element, int spell_number,
+                                          std::vector<Cell> *beam_path)
 {
+    if (beam_path)
+    {
+        beam_path->push_back(aim);
+    }
     std::vector<Cell> footprint{aim};
     const auto strike = [&](Cell cell)
     {
+        if (beam_path)
+        {
+            beam_path->push_back(cell);
+        }
         if (std::ranges::find(footprint, cell) == footprint.end())
         {
             footprint.push_back(cell);
@@ -9857,7 +9877,8 @@ std::optional<std::vector<Cell>> Session::preview_area(const rules::Command &com
     }
     const auto &spell = *game_spell(caster->aiming);
     const bool projectile = fireball_projectile(caster->aiming);
-    if (!can_aim_at_ground(board_, caster->cell, center,
+    if (blocked_lightning_aim(caster->aiming, center) ||
+        !can_aim_at_ground(board_, caster->cell, center,
                            spell_range(spell, caster_level(*caster, spell, game_)), projectile))
     {
         return std::nullopt;

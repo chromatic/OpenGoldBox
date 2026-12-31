@@ -3286,7 +3286,9 @@ gear.
      Plan step 3); a fireball out of doors reaches 2 and not 3 (step 7).
    - 8b-2. *Done 2026-11-13:* Lightning Bolt (one roll at the aim and along
      8 squares beyond it, away from the caster, turned back by a wall, its
-     length counted as the original counts it), Stinking Cloud (a cloud of up
+     length counted as the original counts it. In *Pool of Radiance* aim at
+     an open square. The animation travels from the caster to the aim, then
+     follows the damaging path and any rebounds), Stinking Cloud (a cloud of up
      to four squares for the caster's level in rounds; those in it save
      against paralysis or are helpless with nausea, and cough, unable to
      cast and easier to hit, when they save), Dispel Magic (each effect below

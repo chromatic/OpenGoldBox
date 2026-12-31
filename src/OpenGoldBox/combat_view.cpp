@@ -3418,10 +3418,11 @@ PackedVector3Array area_arrivals(std::span<const Cell> cells, Vector2 origin, fl
 
 void CombatView::start_spell_effect(const presentation::SpellEffect &effect, Vector2 from,
                                     Vector2 to, PackedVector3Array arrivals, double delay,
-                                    bool missed)
+                                    bool missed, std::string_view travel)
 {
     SpellCast cast{&effect, from, to, std::move(arrivals), missed, -delay};
-    if (!effect.travel.empty())
+    cast.travel = travel.empty() ? effect.travel : travel;
+    if (!cast.travel.empty())
     {
         cast.travel_seconds =
             std::max(spell_shortest_travel_seconds,
@@ -3464,29 +3465,56 @@ void CombatView::launch_spell_cues(double delay)
         const auto &state = demo_.snapshot();
         const auto from = cue.projectile_impact ? square_center(cue.from)
                                                 : footprint_center(cue.from, cue.caster_size);
-        if (!cue.area.empty())
+        double wait = delay;
+        if (!cue.beam_path.empty())
+        {
+            auto start = from;
+            for (const auto cell : cue.beam_path)
+            {
+                auto end = square_center(cell);
+                const auto line = end - start;
+                const auto span = std::max(std::abs(line.x), std::abs(line.y));
+                if (span > 0 && state.battlefield.at(cell) == Terrain::obstacle)
+                {
+                    end -= line * (real_t{0.5} / span);
+                }
+                const bool hit = std::ranges::any_of(cue.targets,
+                                                     [&](const auto &target)
+                                                     {
+                                                         return rules::covers(
+                                                             target.cell, target.footprint, cell);
+                                                     });
+                PackedVector3Array arrivals;
+                if (hit)
+                {
+                    arrivals.push_back(Vector3(end.x, end.y, 0.0F));
+                }
+                start_spell_effect(*effect, start, end, std::move(arrivals), wait, !hit, "zigzag");
+                wait += spell_casts_.back().travel_seconds;
+                start = end;
+            }
+        }
+        else if (!cue.area.empty())
         {
             const auto to = cue.projectile_impact ? grid_position(*cue.projectile_impact)
                                                   : square_center(cue.aim);
             const auto impact = cue.projectile_impact ? std::optional{cue.aim} : std::nullopt;
             start_area_spell_effect(*effect, from, to, to, cue.area, impact, delay);
         }
-        double wait = delay;
-        for (const auto &target : cue.targets)
+        else
         {
-            if (!cue.area.empty())
+            for (const auto &target : cue.targets)
             {
-                break;
+                const auto [start, to] =
+                    effect->travel.empty()
+                        ? std::pair{from, footprint_center(target.cell, target.footprint)}
+                        : projectile_line(state, cue.from, cue.caster_size, target.cell,
+                                          target.footprint);
+                PackedVector3Array arrivals;
+                arrivals.push_back(Vector3(to.x, to.y, 0.0F));
+                start_spell_effect(*effect, start, to, std::move(arrivals), wait, false);
+                wait += spell_target_delay_seconds;
             }
-            const auto [start, to] =
-                effect->travel.empty()
-                    ? std::pair{from, footprint_center(target.cell, target.footprint)}
-                    : projectile_line(state, cue.from, cue.caster_size, target.cell,
-                                      target.footprint);
-            PackedVector3Array arrivals;
-            arrivals.push_back(Vector3(to.x, to.y, 0.0F));
-            start_spell_effect(*effect, start, to, std::move(arrivals), wait, false);
-            wait += spell_target_delay_seconds;
         }
         if (first == spell_casts_.size())
         {
@@ -6207,7 +6235,7 @@ Dictionary CombatView::battlefield_visuals()
     for (const auto &cast : spell_casts_)
     {
         Dictionary entry;
-        entry["travel"] = gs(cast.effect->travel);
+        entry["travel"] = gs(cast.travel);
         entry["arrive"] = gs(cast.effect->arrive);
         entry["color"] = effect_color(cast.effect->color);
         entry["accent"] = effect_color(cast.effect->accent);

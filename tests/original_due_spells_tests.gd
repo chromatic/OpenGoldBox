@@ -189,6 +189,42 @@ func check_instant_spell() -> void:
     await click_square(target)
     require(log_text().contains("Mage casts Magic Missile."), "The immediate spell resolves on targeting")
 
+func check_lightning_bolt(rebounds: bool) -> void:
+    await load_turn("lightning_wall.save" if rebounds else "lightning_open.save", "Mage")
+    await begin("Mage", "Lightning Bolt")
+    await wait_for_target("Mage", "Lightning Bolt")
+    if rebounds:
+        require(not current_scene.battlefield_visuals()["overlays"].has({"cell": Vector2i(6, 2), "kind": "target"}),
+            "Lightning's wall is a collision surface, with the square in front available as an aim")
+    require(current_scene.get_node("AttackAudio").stream == null or
+        not current_scene.get_node("AttackAudio").playing, "The pending spell is silent before targeting")
+    await click_square(Vector2i(5, 2))
+    var effects: Array = current_scene.battlefield_visuals()["spell_effects"]
+    var legs := effects.filter(func(leg: Dictionary): return leg.travel == "zigzag")
+    require(legs.size() >= 2 and legs[0].from == Vector2(1.5, 2.5) and legs[0].to == Vector2(5.5, 2.5),
+        "Lightning visibly travels from the Mage to the aim before continuing: " + str(effects))
+    if rebounds:
+        require(legs.size() >= 3 and legs[1].from == legs[0].to and legs[1].to == Vector2(6, 2.5) and
+            legs[2].from == legs[1].to and legs[2].to == legs[0].to and
+            legs.all(func(leg: Dictionary): return leg.to.x <= 6.0),
+            "Lightning turns at the near face of the wall and retraces the line")
+    else:
+        require(legs[1].from == legs[0].to and legs[1].to == Vector2(13.5, 2.5),
+            "The bolt crosses empty squares and reaches eight squares beyond the aim")
+    for leg_index in range(1, legs.size()):
+        require(legs[leg_index].time < legs[leg_index - 1].time,
+            "The bolt reaches each leg in travel order")
+    await watch_the_spell()
+    var actors: Array = current_scene.battlefield_visuals()["actors"]
+    for actor: Dictionary in actors:
+        var cell: Vector2i = actor.cell
+        if cell in [Vector2i(3, 2), Vector2i(8, 5)]:
+            require(actor.hit_points == 100, "The visual-only approach and squares off its line are safe")
+        elif cell in [Vector2i(5, 2), Vector2i(13, 2)]:
+            require(actor.hit_points < 100, "The resolved bolt damages creatures along its line")
+    if rebounds:
+        require(log_text().count("Orc takes") >= 2, "The Orc is hit again on the return path: " + log_text())
+
 func check_wall_impact() -> void:
     await load_turn("fireball_wall.save", "Mage")
     await begin("Mage", "Fireball")
@@ -351,6 +387,8 @@ func run_checks() -> void:
     await check_lost_to_a_blow()
     await check_abort_at_completion()
     await check_instant_spell()
+    await check_lightning_bolt(false)
+    await check_lightning_bolt(true)
     await check_wall_impact()
     await check_wall_aim("wall_bless.save", "Bless", [Vector2i(1, 2), Vector2i(2, 2)])
     await check_wall_aim("wall_bless_clear.save", "Bless", [Vector2i(1, 2), Vector2i(2, 2), Vector2i(3, 3)])

@@ -1596,6 +1596,8 @@ struct SpellCue
     // The squares it covers, of a spell aimed at a square.
     std::vector<Cell> area;
     std::optional<GridPoint> projectile_impact;
+    // Ordered stops of a beam, including wall contacts and repeated squares.
+    std::vector<Cell> beam_path;
 };
 
 class CombatSession

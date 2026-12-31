@@ -14411,6 +14411,42 @@ void write_planned_cast_fixtures(const std::filesystem::path &folder)
     write("enemy_sleep.save", sleep);
 }
 
+void write_lightning_bolt_fixtures(const std::filesystem::path &folder)
+{
+    auto mage = caster(ClassSlot::magic_user, 5, {51});
+    mage.initiative_bonus = 20;
+    auto orc = victim(100);
+    orc.movement = 0;
+    for (const bool rebounds : {false, true})
+    {
+        std::vector<Placed> fighters{{"Mage", rules::Side::party, {1, 2}, mage},
+                                     {"Orc", rules::Side::opposition, {5, 2}, orc},
+                                     {"Aside", rules::Side::opposition, {8, 5}, orc}};
+        if (!rebounds)
+        {
+            fighters.push_back({"Before the aim", rules::Side::opposition, {3, 2}, orc});
+            fighters.push_back({"Far Orc", rules::Side::opposition, {13, 2}, orc});
+        }
+        const auto fight =
+            arrange(fighters, 127, {}, 100, pool_campaign, false, false,
+                    [rebounds](rules::Encounter &encounter)
+                    {
+                        encounter.battlefield = {
+                            16, 8, std::vector<rules::Terrain>(128, rules::Terrain::open)};
+                        if (rebounds)
+                        {
+                            encounter.battlefield.terrain[2 * 16 + 6] = rules::Terrain::obstacle;
+                        }
+                    });
+        check(actor_name(*fight.session) == "Mage",
+              "The Mage acts first in the Lightning Bolt fixture");
+        std::ofstream out(folder / (rebounds ? "lightning_wall.save" : "lightning_open.save"),
+                          std::ios::binary);
+        out << fight.session->save();
+        check(bool(out), "Write the Lightning Bolt fixture");
+    }
+}
+
 // The enemy archer's four outcomes against a member of 10 Hit Points, each
 // fight waiting for the archer's turn: every arrow is told of, hit or miss,
 // with what the member had left at its contact (#1254).
@@ -14521,6 +14557,7 @@ void write_view_fixture()
     fireball_fixture << fireball.session->save();
     check(bool(fireball_fixture), "Write the view's pending Fireball fixture");
     write_planned_cast_fixtures(folder);
+    write_lightning_bolt_fixtures(folder);
     write_composite_bow_fixture(folder);
     write_wall_aim_fixtures(folder);
     write_sleep_recipient_fixtures(folder);
