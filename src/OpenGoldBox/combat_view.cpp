@@ -33,6 +33,9 @@
 #include "opengold/creature_art.h"
 #include "party_card.h"
 #include "combat_view.h"
+#ifndef PRODUCTION_BUILD
+#include "character_creation_view.h"
+#endif
 #include "combat_sprite_layout.h"
 #include "godot_sound_output.h"
 #include "opengold/srd5.h"
@@ -4119,6 +4122,15 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
         return;
     }
     const Ref<InputEventKey> key = event;
+#ifndef PRODUCTION_BUILD
+    if (auto *host = Object::cast_to<CharacterCreationView>(get_parent());
+        host && key.is_valid() && key->is_pressed() && !key->is_echo() &&
+        host->admin_shortcut(*key.ptr()))
+    {
+        get_viewport()->set_input_as_handled();
+        return;
+    }
+#endif
     // Inspection is available even when the selected character is not acting.
     if (key.is_valid() && key->is_pressed() && !key->is_echo() && !key->is_ctrl_pressed() &&
         !key->is_meta_pressed() && !key->is_alt_pressed() && !key->is_shift_pressed())

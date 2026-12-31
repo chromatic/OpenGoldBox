@@ -183,6 +183,49 @@ func original_haste(slot: int, cast_it: bool) -> void:
         await press("CampaignTown/CastPanel/%Close")
 
 
+func check_admin_in_combat(fight: Control, production: bool) -> void:
+    var end_turn: Button = fight.get_node("%End")
+    var initiative: Window = fight.get_node("InitiativeChoice")
+    var decline: Button = fight.get_node("%Decline")
+    for frame in range(900):
+        if initiative.visible:
+            initiative.get_node("Keep").pressed.emit()
+        elif decline.is_visible_in_tree() and not decline.disabled:
+            decline.pressed.emit()
+        elif end_turn.is_visible_in_tree() and not end_turn.disabled:
+            break
+        await settle()
+    require(end_turn.is_visible_in_tree() and not end_turn.disabled, "Combat reaches a player turn")
+    var heading: Label = fight.get_node("%LogHeader")
+    var before := heading.text
+    var board: Dictionary = fight.battlefield_visuals()
+    await open_sequence()
+    var panel := current_scene.get_node_or_null("AdminPanel") as Window
+    if production:
+        require(panel == null, "The production build also excludes the combat shortcut")
+        return
+    require(panel != null and panel.visible, "The hidden key sequence opens the Admin Panel during combat")
+    if panel == null or not panel.visible:
+        return
+    require(not fight.is_processing() and not fight.is_processing_input(), "Combat pauses while the panel is open")
+    for action in ["Gold/AddGold", "Spells/EnableSpells", "Actions/LevelUp", "Actions/Shop"]:
+        require(panel.get_node("Body/Rows/" + action).disabled, action + " is unavailable during combat")
+    await admin_key(KEY_LEFT)
+    await admin_key(KEY_ESCAPE)
+    require(not panel.visible and fight.is_processing() and fight.is_processing_input(),
+        "Escape restores the paused combat screen")
+    var after: Dictionary = fight.battlefield_visuals()
+    require(heading.text == before and after["overlays"] == board["overlays"],
+        "The sequence and panel leave the turn and selection intact")
+    await admin_key(KEY_I)
+    var gear := fight.get_node_or_null("CombatInventory") as Window
+    require(gear != null and gear.visible, "The ordinary Inventory shortcut still works after closing Admin")
+    if gear == null:
+        return
+    await admin_key(KEY_ESCAPE)
+    require(not gear.visible, "Return to the same combat turn")
+
+
 func check_spells(panel: Window) -> void:
     var who: OptionButton = panel.get_node("Body/Rows/Spells/Character")
     const ENABLE := "AdminPanel/Body/Rows/Spells/EnableSpells"
@@ -204,6 +247,7 @@ func check_spells(panel: Window) -> void:
     current_scene.call("start_check_fight")
     await settle()
     var fight: Control = current_scene.get_node("CampaignCombat")
+    await check_admin_in_combat(fight, false)
     var fight_log: RichTextLabel = fight.get_node("%Log")
     var initiative: Window = fight.get_node("InitiativeChoice")
     var end_turn: Button = fight.get_node("%End")
@@ -299,6 +343,9 @@ func run_checks() -> void:
     panel = current_scene.get_node_or_null("AdminPanel")
     if OS.get_cmdline_user_args().has("--production-check"):
         require(panel == null, "The production build does not respond to the test shortcut")
+        current_scene.call("start_check_fight")
+        await settle()
+        await check_admin_in_combat(current_scene.get_node("CampaignCombat"), true)
         print("Production test shortcut absent")
         quit(0)
         return

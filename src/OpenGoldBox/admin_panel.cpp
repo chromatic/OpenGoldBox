@@ -185,8 +185,11 @@ void CharacterCreationView::admin_item_selected(std::int64_t)
 bool CharacterCreationView::admin_shortcut(const InputEventKey &key)
 {
     const auto state = play_state();
-    if (!campaign_ || !state.exploring || state.fighting || !campaign_->selected() ||
-        key.is_ctrl_pressed() || key.is_meta_pressed() || key.is_alt_pressed())
+    const auto *combat = Object::cast_to<Control>(get_node_or_null("CampaignCombat"));
+    const bool on_play_screen =
+        state.fighting ? combat && combat->is_visible_in_tree() : state.exploring;
+    if (!campaign_ || !on_play_screen || !campaign_->selected() || key.is_ctrl_pressed() ||
+        key.is_meta_pressed() || key.is_alt_pressed())
     {
         admin_key_index_ = 0;
         return false;
@@ -254,10 +257,26 @@ void CharacterCreationView::open_admin_panel()
     auto &window = required_node<Window>(*this, "AdminPanel");
     auto &amount = required_node<LineEdit>(window, "Body/Rows/Gold/Amount");
     fill_recipients(required_node<OptionButton>(window, "Body/Rows/Spells/Character"), *campaign_);
-    notice(window,
-           i18n::format(N_("Party balance: {gold} GP"), {{"gold", campaign_->purse_gold()}}));
+    const bool fighting = play_state().fighting;
+    for (const auto *path :
+         {"Gold/AddGold", "Spells/EnableSpells", "Actions/LevelUp", "Actions/Shop"})
+    {
+        required_node<Button>(window, String("Body/Rows/") + path).set_disabled(fighting);
+    }
+    amount.set_editable(!fighting);
+    notice(window, fighting ? i18n::text(N_("Finish combat to use the testing tools."))
+                            : i18n::format(N_("Party balance: {gold} GP"),
+                                           {{"gold", campaign_->purse_gold()}}));
     window.popup_centered(Vector2i(620, 210));
-    amount.grab_focus();
+    if (fighting)
+    {
+        pause_fight_for(window);
+        required_node<Button>(window, "Body/Rows/Actions/Close").grab_focus();
+    }
+    else
+    {
+        amount.grab_focus();
+    }
 }
 
 void CharacterCreationView::admin_refresh_party()
