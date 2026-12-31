@@ -114,7 +114,9 @@ MemberId recipient(const OptionButton &list)
 
 void notice(Window &window, const String &message)
 {
-    required_node<Label>(window, "Body/Rows/Status").set_text(message);
+    auto &status = required_node<Label>(window, "Body/Rows/Status");
+    status.set_text(message);
+    status.set_visible(!message.is_empty());
 }
 } // namespace
 
@@ -294,7 +296,7 @@ void CharacterCreationView::open_admin_shop()
             category.add_item(i18n::text(entry));
         }
         auto &search = child<HBoxContainer>(rows, "Search");
-        label(search, "Label", N_("Name"));
+        label(search, "Label", N_("Filter"));
         auto &name = child<LineEdit>(search, "Name");
         name.set_h_size_flags(Control::SIZE_EXPAND_FILL);
         auto &items = child<ItemList>(rows, "Items");
@@ -310,7 +312,6 @@ void CharacterCreationView::open_admin_shop()
         const auto refresh =
             presentation::guarded(this, &CharacterCreationView::admin_filter_items);
         name.connect("text_changed", refresh.unbind(1));
-        characters.connect("item_selected", refresh.unbind(1));
         category.connect("item_selected", refresh.unbind(1));
     }
     auto &window = required_node<Window>(panel, "AdminShop");

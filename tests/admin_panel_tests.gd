@@ -51,11 +51,14 @@ func admin_shop(panel: Window) -> void:
     var query: LineEdit = dialog.get_node("Body/Rows/Search/Name")
     var list: ItemList = dialog.get_node("Body/Rows/Items")
     var give: Button = dialog.get_node("Body/Rows/Actions/Give")
+    var footer: HBoxContainer = dialog.get_node("Body/Rows/Actions")
+    var status: Label = dialog.get_node("Body/Rows/Status")
+    var footer_top := footer.get_rect().position.y
     require(category.get_item_text(category.selected) == "All" and list.item_count > 50,
         "Admin Shop opens on the full catalog")
     require(options(category) == ["All Armor", "All Weapons", "Other", "All", "Usable Armor", "Usable Weapons"],
         "The Admin Shop uses the normal category labels")
-    await select_option(who, "Hilde Varrow")
+    await select_option(who, "Corvin Mallory")
     await select_option(category, "All Weapons")
     query.text = "bOw"
     query.text_changed.emit(query.text)
@@ -67,8 +70,21 @@ func admin_shop(panel: Window) -> void:
     var row := all_bows.find_custom(func(label): return "short bow +1" in label.to_lower())
     list.select(row)
     list.item_selected.emit(row)
+    var selected_item = list.get_item_metadata(row)
+    await select_option(who, "Hilde Varrow")
+    require(list.get_selected_items() == PackedInt32Array([row]) and
+        list.get_item_metadata(row) == selected_item and not give.disabled,
+        "Changing the recipient keeps the same item selected and ready to give")
+    require(dialog.get_node("Body/Rows/Search/Label").text == "Filter",
+        "The text field is labeled Filter beside the separate category control")
+    require(not status.visible and is_equal_approx(footer.get_rect().position.y - list.get_rect().end.y,
+        float(dialog.get_node("Body/Rows").get_theme_constant("separation"))),
+        "The list uses the available space down to the footer when there is no status")
     await press("AdminPanel/AdminShop/Body/Rows/Actions/Give")
-    require("Hilde Varrow" in dialog.get_node("Body/Rows/Status").text, "The grant names the chosen recipient")
+    require(status.visible and "Hilde Varrow" in status.text, "The grant names the new recipient")
+    if DisplayServer.get_name() != "headless":
+        require(list.size.y > 0 and is_equal_approx(footer.get_rect().position.y, footer_top),
+            "The visible list scrolls above a fixed footer when the grant status appears")
     query.text = "no-such-item-for-this-filter"
     query.text_changed.emit(query.text)
     await settle()
@@ -79,8 +95,16 @@ func admin_shop(panel: Window) -> void:
     require(list.item_count > all_bows.size(), "Clearing Name leaves the weapon category active")
     await select_option(category, "Usable Weapons")
     var fighter_count := list.item_count
+    list.select(0)
+    list.item_selected.emit(0)
+    var usable_item = list.get_item_metadata(0)
     await select_option(who, "Corvin Mallory")
-    require(list.item_count < fighter_count, "Usable Weapons follows the selected recipient")
+    require(list.item_count == fighter_count and list.get_selected_items() == PackedInt32Array([0]) and
+        list.get_item_metadata(0) == usable_item and not give.disabled,
+        "Changing recipients leaves the current Usable Weapons list and selection alone")
+    await select_option(category, "All Weapons")
+    await select_option(category, "Usable Weapons")
+    require(list.item_count < fighter_count, "Changing category reapplies the usable filter for the current recipient")
     await select_option(category, "Other")
     query.text = "potion"
     query.text_changed.emit(query.text)
