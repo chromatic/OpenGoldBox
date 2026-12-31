@@ -11367,7 +11367,7 @@ void write_slums_treasure_fixture(const std::filesystem::path &directory,
     }
     {
         auto [party, town] = original_party_in_slums(directory);
-        const auto save_portal = [&](unsigned map, por::PartyPose pose, std::string_view name)
+        const auto save_kuto_edge = [&](unsigned map, por::PartyPose pose, std::string_view name)
         {
             test::TourAccess::stand_in_script(town, 29, map, pose);
             test::TourAccess::mark_visited(town, map, pose.x, pose.y);
@@ -11377,8 +11377,9 @@ void write_slums_treasure_fixture(const std::filesystem::path &directory,
             write_campaign_file(fixture.parent_path() / name,
                                 encode_campaign(*party, &town, assets));
         };
-        save_portal(29, {1, 5, por::MapDirection::east}, "kuto-plaza-portal.ogs");
-        save_portal(32, {10, 4, por::MapDirection::north}, "kuto-catacomb-portal.ogs");
+        save_kuto_edge(29, {1, 5, por::MapDirection::east}, "kuto-plaza-portal.ogs");
+        save_kuto_edge(32, {10, 4, por::MapDirection::north}, "kuto-catacomb-portal.ogs");
+        save_kuto_edge(32, {5, 7, por::MapDirection::south}, "kuto-secret-door.ogs");
     }
     auto [party, town] = original_party_in_slums(directory);
     check(town.snapshot().area_id == 20 && town.map().at(0, 0).event_number() == 12,

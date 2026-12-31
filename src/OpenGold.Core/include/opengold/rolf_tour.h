@@ -381,6 +381,7 @@ class RolfTourSession final : private TourHost
     }
 
     [[nodiscard]] const GeoMap &map() const noexcept;
+    [[nodiscard]] std::optional<GeoMap> map_with_secret_door_art() const;
     [[nodiscard]] const std::array<opengold::Image, 3> &sprites() const noexcept;
     [[nodiscard]] bool automatic_encounter_continue() const;
     // The walls new art replaced shown in their original art (#274); the

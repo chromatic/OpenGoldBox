@@ -379,6 +379,49 @@ func check_door_masonry(hidden: Image, revealed: Image) -> void:
         "The center of the revealed wall shows the doorway")
 
 
+func check_kuto_secret_door() -> void:
+    var outside := Vector2i(5, 7)
+    var inside := Vector2i(5, 8)
+    await open_fixture(fixture.get_base_dir().path_join("kuto-secret-door.ogs"), "Kuto's secret door")
+    require(town().tour_visuals()["pose"] == outside and town().tour_visuals()["facing"] == 2,
+        "The party faces south at (5, 7) in Kuto's Well")
+    var hidden := (town().tour_visuals()["wall_image"] as Image).get_data()
+    require(map_edges(outside, 2) == 1 << 3 and map_edges(inside, 0) == 1 << 1,
+        "Both faces of the undiscovered Kuto's Well door show only a wall")
+    INPUT.tap(root, KEY_S)
+    await settle()
+    require(map_edges(outside, 2) == 1 << 3, "Turning Search on does not reveal the door")
+    for attempt in range(24):
+        await press("CampaignTown/%Look")
+        if passage().contains("YOU FIND A SECRET DOOR"):
+            break
+        require(map_edges(outside, 2) == 1 << 3, "A failed Search leaves the entrance concealed")
+    require((map_edges(outside, 2) & (1 << 7)) != 0 and (map_edges(inside, 0) & (1 << 5)) != 0
+        and (town().tour_visuals()["wall_image"] as Image).get_data() != hidden,
+        "Discovery reveals the door on both faces and in the first-person view: %s, %s, %s, %s" %
+        [map_edges(outside, 2), map_edges(inside, 0),
+         (town().tour_visuals()["wall_image"] as Image).get_data() != hidden, passage()])
+    INPUT.tap(root, KEY_S)
+    await settle()
+    require((map_edges(outside, 2) & (1 << 7)) != 0, "Turning Search off preserves the discovery")
+
+    const DISCOVERED := "Kuto's secret door discovered"
+    await press("CampaignTown/%Menu")
+    await press("GameMenu/Menu/Save")
+    current_scene.get_node("SaveSlots/Name").text = DISCOVERED
+    await press("SaveSlots/Action")
+    var path := "user://saves/" + DISCOVERED.to_utf8_buffer().hex_encode() + ".ogs"
+    require(await SAVE_COMPLETION.wait_for_write(self, path), "The Kuto's Well discovery is saved")
+    change_scene_to_file("res://scenes/character_creation.tscn")
+    await settle()
+    await press("Party")
+    await load_fixture_slot(DISCOVERED)
+    await press("PartyPanel/ActionRow2/Explore")
+    require(town().tour_visuals()["pose"] == outside and (map_edges(outside, 2) & (1 << 7)) != 0
+        and (town().tour_visuals()["wall_image"] as Image).get_data() != hidden,
+        "Kuto's Well preserves the revealed door on reload")
+
+
 func check_secret_door() -> void:
     var wall_bit := 1 << (1 + 3)
     var door_bit := 1 << (5 + 3)
@@ -430,6 +473,7 @@ func run_checks() -> void:
         print("Slums portal marker colors passed")
         quit(0)
         return
+    await check_kuto_secret_door()
     await open_fixture(fixture, SAVE_NAME)
     await check_secret_door()
     var saved_gold := displayed_gold()

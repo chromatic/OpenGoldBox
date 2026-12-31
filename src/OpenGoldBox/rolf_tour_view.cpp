@@ -4892,7 +4892,8 @@ Dictionary RolfTourView::tour_visuals()
         solar_visuals(data);
         return data;
     }
-    const auto *map = session_->area_map();
+    const auto display_map = campaign ? campaign->map_with_secret_door_art() : std::nullopt;
+    const auto *map = display_map ? &*display_map : session_->area_map();
     if (!map || map_withheld())
     {
         return data;

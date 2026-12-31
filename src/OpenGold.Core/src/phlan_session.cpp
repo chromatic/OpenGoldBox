@@ -2187,6 +2187,17 @@ bool RolfTourSession::in_champions_story_rest() const
 
 void RolfTourSession::finish_event()
 {
+    if (game() == GoldBoxGame::pool_of_radiance)
+    {
+        for (const auto &door : script_secret_doors)
+        {
+            if (door.map == current_area_ && door.visible_wall &&
+                machine_.consume_script_write(game_cell(EclAddress{door.flag})))
+            {
+                ++snapshot_.picture_revision;
+            }
+        }
+    }
     const bool proclamation_square = game() == GoldBoxGame::pool_of_radiance &&
                                      current_area_ == 0 && current_script_ == 0 &&
                                      snapshot_.pose.x == 3 && snapshot_.pose.y == 4;
@@ -5331,6 +5342,7 @@ std::optional<WandSign> DoorHost::point_wand_of_secrets(TourHost &tour, MemberId
         tour.script_machine().bind_variable(tour.game_cell(flag),
                                             tour.script_machine().variable(tour.game_cell(flag)) |
                                                 script_door->found);
+        ++tour.screen().picture_revision;
     }
     else if (trap)
     {

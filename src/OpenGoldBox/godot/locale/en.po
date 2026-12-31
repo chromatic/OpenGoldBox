@@ -4086,7 +4086,7 @@ msgstr "Circlet of Gold"
 msgid "City Hall"
 msgstr "City Hall"
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:97 src/OpenGoldBox/rolf_tour_view.cpp:4952
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:97 src/OpenGoldBox/rolf_tour_view.cpp:4953
 msgid "Civic"
 msgstr "Civic"
 
@@ -7415,7 +7415,7 @@ msgstr "Forgotten Realms"
 msgid "Fortuna"
 msgstr "Fortuna"
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:98 src/OpenGoldBox/rolf_tour_view.cpp:4954
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:98 src/OpenGoldBox/rolf_tour_view.cpp:4955
 msgid "Fortune-teller"
 msgstr "Fortune-teller"
 
@@ -8987,7 +8987,7 @@ msgstr "Innate Sorcery (2 Sorcery Points)"
 msgid "Innate spells"
 msgstr "Innate spells"
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:97 src/OpenGoldBox/rolf_tour_view.cpp:4953
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:97 src/OpenGoldBox/rolf_tour_view.cpp:4954
 msgid "Inns"
 msgstr "Inns"
 
@@ -11905,7 +11905,7 @@ msgstr "Ogre"
 msgid "Ogres, trolls and giants hit this race 4 worse."
 msgstr "Ogres, trolls and giants hit this race 4 worse."
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:98 src/OpenGoldBox/rolf_tour_view.cpp:4954
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:98 src/OpenGoldBox/rolf_tour_view.cpp:4955
 msgid "Ohlo"
 msgstr "Ohlo"
 
@@ -15590,7 +15590,7 @@ msgstr "Shop / buying for {name}: party {funds}, carrying {carried}/{capacity} l
 msgid "Shop / select an item"
 msgstr "Shop / select an item"
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:97 src/OpenGoldBox/rolf_tour_view.cpp:4952
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:97 src/OpenGoldBox/rolf_tour_view.cpp:4953
 msgid "Shops"
 msgstr "Shops"
 
@@ -17042,7 +17042,7 @@ msgstr "Targets the caster."
 msgid "Targets {count}"
 msgstr "Targets {count}"
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:97 src/OpenGoldBox/rolf_tour_view.cpp:4953
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:97 src/OpenGoldBox/rolf_tour_view.cpp:4954
 msgid "Taverns"
 msgstr "Taverns"
 
@@ -17099,7 +17099,7 @@ msgstr "Temple of Bane, the temple's block"
 msgid "Temple of Tyr"
 msgstr "Temple of Tyr"
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:97 src/OpenGoldBox/rolf_tour_view.cpp:4952
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:97 src/OpenGoldBox/rolf_tour_view.cpp:4953
 msgid "Temples"
 msgstr "Temples"
 
@@ -18434,7 +18434,7 @@ msgstr "Train"
 msgid "Train {name}"
 msgstr "Train {name}"
 
-#: src/OpenGoldBox/character_creation_view.cpp:71 src/OpenGoldBox/creation_sheet.cpp:133 src/OpenGoldBox/godot/scenes/combat_demo.tscn:98 src/OpenGoldBox/godot/scenes/minimap_legend.gd:98 src/OpenGoldBox/rolf_tour_view.cpp:4953 src/OpenGoldBox/training_control.cpp:62
+#: src/OpenGoldBox/character_creation_view.cpp:71 src/OpenGoldBox/creation_sheet.cpp:133 src/OpenGoldBox/godot/scenes/combat_demo.tscn:98 src/OpenGoldBox/godot/scenes/minimap_legend.gd:98 src/OpenGoldBox/rolf_tour_view.cpp:4954 src/OpenGoldBox/training_control.cpp:62
 msgid "Training"
 msgstr "Training"
 
@@ -18517,7 +18517,7 @@ msgstr "Trampling Charge"
 msgid "Transmuted Spell"
 msgstr "Transmuted Spell"
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:98 src/OpenGoldBox/rolf_tour_view.cpp:4954
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:98 src/OpenGoldBox/rolf_tour_view.cpp:4955
 msgid "Travel"
 msgstr "Travel"
 

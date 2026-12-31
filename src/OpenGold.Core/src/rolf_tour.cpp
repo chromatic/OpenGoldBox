@@ -8,6 +8,7 @@
 #include "opengold/magic_item_catalog.h"
 #include "opengold/por_sound.h"
 #include "opengold/rolf_tour.h"
+#include "opengold/script_secrets.h"
 #include <cctype>
 #include <utility>
 #include "opengold/exploration_view.h"
@@ -802,6 +803,58 @@ const GeoMap &RolfTourSession::map() const noexcept
     return map_;
 }
 
+// Some original scripts conceal a door by gating movement with a variable
+// while the raw map already labels the edge as a door. Project the discovery
+// state onto both faces for display and leave the map the scripts read intact.
+std::optional<GeoMap> RolfTourSession::map_with_secret_door_art() const
+{
+    std::optional<GeoMap> display;
+    if (game() != GoldBoxGame::pool_of_radiance || overland())
+    {
+        return display;
+    }
+    for (const auto &door : script_secret_doors)
+    {
+        if (door.map != current_area_)
+        {
+            continue;
+        }
+        const auto value = machine_.variable(game_cell(EclAddress{door.flag}));
+        const bool discovered = (value & door.found) == door.found;
+        if (discovered && !door.visible_wall)
+        {
+            continue;
+        }
+        if (!display)
+        {
+            display = map_;
+        }
+        const auto paint = [&](int x, int y, MapDirection side)
+        {
+            if (x < 0 || y < 0 || x >= static_cast<int>(display->width) ||
+                y >= static_cast<int>(display->height))
+            {
+                return;
+            }
+            auto &cell =
+                display
+                    ->cells[static_cast<unsigned>(y) * display->width + static_cast<unsigned>(x)];
+            if (discovered)
+            {
+                cell.walls[index(side)] = door.visible_wall;
+            }
+            else
+            {
+                cell.doors[index(side)] = 0;
+            }
+        };
+        paint(static_cast<int>(door.x), static_cast<int>(door.y), door.side);
+        paint(static_cast<int>(door.x) + step_x(door.side),
+              static_cast<int>(door.y) + step_y(door.side), reversed(door.side));
+    }
+    return display;
+}
+
 const std::array<opengold::Image, 3> &RolfTourSession::sprites() const noexcept
 {
     return sprites_;
@@ -1260,8 +1313,9 @@ Image RolfTourSession::observe_view()
         wall_art_.indoor_backdrop = wall_art_.sky_backdrop =
             backdrop == 255 ? std::nullopt : std::optional{found->second};
     }
-    auto view =
-        render_exploration_view(map_, wall_art_, pose.x, pose.y, pose.facing, original_walls_);
+    const auto display = map_with_secret_door_art();
+    auto view = render_exploration_view(display ? *display : map_, wall_art_, pose.x, pose.y,
+                                        pose.facing, original_walls_);
     // Before the opening script publishes a pose, (0,0) is only a default
     // value. An early UI refresh must not record it as explored territory.
     if (snapshot_.visited.none())

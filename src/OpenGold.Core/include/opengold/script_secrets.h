@@ -15,6 +15,7 @@ struct ScriptSecretDoor
     unsigned map{}, x{}, y{};
     MapDirection side{};
     std::uint16_t flag{}, found{};
+    std::uint8_t visible_wall{};
 };
 
 // The Pyramid's doors, from the tables its scripts search with (ECL7:22's at
@@ -37,7 +38,7 @@ inline constexpr std::array script_secret_doors{
     ScriptSecretDoor{23, 9, 12, MapDirection::south, 0x4A4F, 8},
     ScriptSecretDoor{23, 12, 11, MapDirection::east, 0x4A4F, 16},
     // Kuto's Well's catacombs: the script sets 0x4A1F to 255 when found.
-    ScriptSecretDoor{32, 5, 7, MapDirection::south, 0x4A1F, 255}};
+    ScriptSecretDoor{32, 5, 7, MapDirection::south, 0x4A1F, 255, 10}};
 
 // A trap an original script springs on square (x, y) of `map`, which the Wand
 // of Secrets can point out (SECRET-1). It is armed until the script variable

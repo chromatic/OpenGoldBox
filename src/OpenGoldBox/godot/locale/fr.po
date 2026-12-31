@@ -4086,7 +4086,7 @@ msgstr "Diadème en or"
 msgid "City Hall"
 msgstr "Hôtel de ville"
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:97 src/OpenGoldBox/rolf_tour_view.cpp:4952
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:97 src/OpenGoldBox/rolf_tour_view.cpp:4953
 msgid "Civic"
 msgstr "Bâtiments publics"
 
@@ -7415,7 +7415,7 @@ msgstr "Royaumes oubliés"
 msgid "Fortuna"
 msgstr "Fortuna"
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:98 src/OpenGoldBox/rolf_tour_view.cpp:4954
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:98 src/OpenGoldBox/rolf_tour_view.cpp:4955
 msgid "Fortune-teller"
 msgstr "Chiromancienne"
 
@@ -8987,7 +8987,7 @@ msgstr "Sorcellerie innée (2 points de sorcellerie)"
 msgid "Innate spells"
 msgstr "Sorts innés"
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:97 src/OpenGoldBox/rolf_tour_view.cpp:4953
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:97 src/OpenGoldBox/rolf_tour_view.cpp:4954
 msgid "Inns"
 msgstr "Auberges"
 
@@ -11905,7 +11905,7 @@ msgstr "Ogre"
 msgid "Ogres, trolls and giants hit this race 4 worse."
 msgstr "Les ogres, les trolls et les géants touchent cette race avec 4 de moins."
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:98 src/OpenGoldBox/rolf_tour_view.cpp:4954
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:98 src/OpenGoldBox/rolf_tour_view.cpp:4955
 msgid "Ohlo"
 msgstr "Ohlo"
 
@@ -15590,7 +15590,7 @@ msgstr "Boutique / achat pour {name} / groupe {funds}, charge {carried}/{capacit
 msgid "Shop / select an item"
 msgstr "Magasin / sélectionner un objet"
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:97 src/OpenGoldBox/rolf_tour_view.cpp:4952
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:97 src/OpenGoldBox/rolf_tour_view.cpp:4953
 msgid "Shops"
 msgstr "Boutiques"
 
@@ -17042,7 +17042,7 @@ msgstr "Cible le lanceur."
 msgid "Targets {count}"
 msgstr "Cibles {count}"
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:97 src/OpenGoldBox/rolf_tour_view.cpp:4953
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:97 src/OpenGoldBox/rolf_tour_view.cpp:4954
 msgid "Taverns"
 msgstr "Tavernes"
 
@@ -17099,7 +17099,7 @@ msgstr "Temple de Baine, pâté de maisons du temple"
 msgid "Temple of Tyr"
 msgstr "Temple de Tyr"
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:97 src/OpenGoldBox/rolf_tour_view.cpp:4952
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:97 src/OpenGoldBox/rolf_tour_view.cpp:4953
 msgid "Temples"
 msgstr "Temples"
 
@@ -18434,7 +18434,7 @@ msgstr "S’entraîner"
 msgid "Train {name}"
 msgstr "Entraîner {name}"
 
-#: src/OpenGoldBox/character_creation_view.cpp:71 src/OpenGoldBox/creation_sheet.cpp:133 src/OpenGoldBox/godot/scenes/combat_demo.tscn:98 src/OpenGoldBox/godot/scenes/minimap_legend.gd:98 src/OpenGoldBox/rolf_tour_view.cpp:4953 src/OpenGoldBox/training_control.cpp:62
+#: src/OpenGoldBox/character_creation_view.cpp:71 src/OpenGoldBox/creation_sheet.cpp:133 src/OpenGoldBox/godot/scenes/combat_demo.tscn:98 src/OpenGoldBox/godot/scenes/minimap_legend.gd:98 src/OpenGoldBox/rolf_tour_view.cpp:4954 src/OpenGoldBox/training_control.cpp:62
 msgid "Training"
 msgstr "Entraînement"
 
@@ -18517,7 +18517,7 @@ msgstr "Charge dévastatrice"
 msgid "Transmuted Spell"
 msgstr "Sort transmuté"
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:98 src/OpenGoldBox/rolf_tour_view.cpp:4954
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:98 src/OpenGoldBox/rolf_tour_view.cpp:4955
 msgid "Travel"
 msgstr "Déplacements"
 
