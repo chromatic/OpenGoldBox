@@ -4410,15 +4410,27 @@ void kutos_well_catacombs(Expedition &trip, const std::filesystem::path &folder,
         }
     }
     const auto &volley = town.snapshot();
+    std::string rolls;
+    for (const auto &roll : volley.exploration_rolls)
+    {
+        rolls += rules::english(roll) + roll.detail + "\n";
+    }
     check(volley.phase == por::TourPhase::awaiting_continue &&
               volley.dialogue.find("VOLLEY OF ARROWS") != std::string::npos &&
               volley.dialogue.find("\nAn arrow ") != std::string::npos &&
-              volley.dialogue.find(" (d20 ") != std::string::npos,
+              rolls.find("d20 ") != std::string::npos &&
+              rolls.find("needs ") != std::string::npos &&
+              std::ranges::any_of(volley.authored_dialogue,
+                                  [](const auto &span)
+                                  {
+                                      return span.second.find("VOLLEY OF ARROWS") !=
+                                             std::string::npos;
+                                  }),
           "An arrow volley reports each arrow's attack roll before the story continues");
     if (volley.dialogue.find(" hits ") != std::string::npos)
     {
-        check(volley.dialogue.find(" damage (1d6: ") != std::string::npos,
-              "An arrow that hits shows its damage die: " + volley.dialogue);
+        check(rolls.find("(1d6: ") != std::string::npos,
+              "An arrow that hits shows its damage die: " + rolls);
     }
     settle(town, party, catacomb_answer("FIGHT"));
     // No camping here: until Norris falls, his band interrupts every rest.
@@ -11381,6 +11393,40 @@ void write_slums_treasure_fixture(const std::filesystem::path &directory,
         save_kuto_edge(29, {6, 0, por::MapDirection::east}, "kuto-rubble.ogs");
         save_kuto_edge(32, {10, 4, por::MapDirection::north}, "kuto-catacomb-portal.ogs");
         save_kuto_edge(32, {5, 7, por::MapDirection::south}, "kuto-secret-door.ogs");
+    }
+    {
+        auto [party, town] = original_party_in_slums(directory);
+        // Kovel Mansion's gas trap uses a real native Poison save (ECL3:14,
+        // 9ADDh, event 4). Stage the party on an open approach to that square.
+        test::TourAccess::stand_in_script(town, 14, 14, {15, 4, por::MapDirection::west});
+        const auto &map = town.map();
+        std::optional<por::PartyPose> approach;
+        for (unsigned y = 1; y < 15 && !approach; ++y)
+        {
+            for (unsigned x = 1; x < 15 && !approach; ++x)
+            {
+                if (map.at(x, y).event_number() != 4)
+                {
+                    continue;
+                }
+                for (unsigned edge = 0; edge < 4; ++edge)
+                {
+                    const auto direction = por::MapDirection{edge};
+                    const auto nx = static_cast<unsigned>(static_cast<int>(x) + step_x(direction));
+                    const auto ny = static_cast<unsigned>(static_cast<int>(y) + step_y(direction));
+                    const auto toward = por::MapDirection{(edge + 2) % 4};
+                    if (!map.at(x, y).walls[edge] && !map.at(nx, ny).walls[por::index(toward)])
+                    {
+                        approach = por::PartyPose{nx, ny, toward};
+                        break;
+                    }
+                }
+            }
+        }
+        check(approach.has_value(), "Kovel's gas trap has an open approach");
+        test::TourAccess::place(town, *approach);
+        write_campaign_file(fixture.parent_path() / "kovel-save-roll.ogs",
+                            encode_campaign(*party, &town, assets));
     }
     auto [party, town] = original_party_in_slums(directory);
     check(town.snapshot().area_id == 20 && town.map().at(0, 0).event_number() == 12,

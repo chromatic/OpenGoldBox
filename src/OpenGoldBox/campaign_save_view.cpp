@@ -341,7 +341,7 @@ void CharacterCreationView::show_note(const String &note)
 
 String RolfTourView::dialogue_history() const
 {
-    return required_node<RichTextLabel>(*this, "%Dialogue").call("history_text");
+    return required_node<RichTextLabel>(*this, "%Dialogue").call("history_for_save");
 }
 
 String RolfTourView::current_dialogue_passage() const

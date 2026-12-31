@@ -172,10 +172,6 @@ msgstr ""
 msgid "+{value} to weapon attack and damage rolls."
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:3825
-msgid ", with Thieves' Tools doubling the chance"
-msgstr ""
-
 #: src/OpenGoldBox/character_sheet_model.cpp:495
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "- {amount} for Dexterity"
@@ -755,7 +751,7 @@ msgstr ""
 msgid "A party member has no original-rules profile: "
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:964 src/OpenGoldBox/godot/scenes/game_menu.tscn:976
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1040 src/OpenGoldBox/godot/scenes/game_menu.tscn:1052
 msgid "A party member is badly hurt when it may lose at least this share of its most Hit Points, or be put out of the fight (asleep, held, charmed). Unless changed: 50%."
 msgstr ""
 
@@ -911,7 +907,7 @@ msgstr ""
 msgid "Aberrations, Celestials, Elementals, Fey, Fiends and Undead have Disadvantage on attack rolls against it."
 msgstr ""
 
-#: src/OpenGoldBox/character_sheet_data.cpp:128 src/OpenGoldBox/creation_race_page.cpp:83 src/OpenGoldBox/godot/scenes/game_menu.tscn:1057
+#: src/OpenGoldBox/character_sheet_data.cpp:128 src/OpenGoldBox/creation_race_page.cpp:83 src/OpenGoldBox/godot/scenes/game_menu.tscn:1133
 msgid "Ability"
 msgstr ""
 
@@ -1330,7 +1326,7 @@ msgstr ""
 msgid "Advantage on saves to keep its Concentration."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1145
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1221
 msgid "Adventure clock"
 msgstr ""
 
@@ -1911,7 +1907,7 @@ msgstr ""
 msgid "Asleep"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/asset_packs.tscn:26 src/OpenGoldBox/godot/scenes/game_menu.tscn:1191
+#: src/OpenGoldBox/godot/scenes/asset_packs.tscn:26 src/OpenGoldBox/godot/scenes/game_menu.tscn:1267
 msgid "Asset packs"
 msgstr ""
 
@@ -2044,7 +2040,7 @@ msgstr ""
 msgid "Attributes"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/options_layout.gd:43
+#: src/OpenGoldBox/godot/scenes/options_layout.gd:69
 msgid "Audio"
 msgstr ""
 
@@ -2085,7 +2081,7 @@ msgstr ""
 msgid "Automatic ({system})"
 msgstr ""
 
-#: src/OpenGoldBox/game_menu_view.cpp:816 src/OpenGoldBox/godot/scenes/game_menu.tscn:1141
+#: src/OpenGoldBox/game_menu_view.cpp:816 src/OpenGoldBox/godot/scenes/game_menu.tscn:1217
 msgid "Automatic follows your region."
 msgstr ""
 
@@ -2122,7 +2118,7 @@ msgstr ""
 msgid "Available packs"
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:824 src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/asset_packs.tscn:211 src/OpenGoldBox/godot/scenes/character_creation.tscn:453 src/OpenGoldBox/godot/scenes/game_menu.tscn:1270 src/OpenGoldBox/godot/scenes/level_up_dialog.tscn:128 src/OpenGoldBox/godot/scenes/startup.tscn:230 src/OpenGoldBox/level_up_dialog.cpp:104 src/OpenGoldBox/ship_combat_view.cpp:994
+#: src/OpenGoldBox/character_creation_view.cpp:824 src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/asset_packs.tscn:211 src/OpenGoldBox/godot/scenes/character_creation.tscn:453 src/OpenGoldBox/godot/scenes/game_menu.tscn:1346 src/OpenGoldBox/godot/scenes/level_up_dialog.tscn:128 src/OpenGoldBox/godot/scenes/startup.tscn:230 src/OpenGoldBox/level_up_dialog.cpp:104 src/OpenGoldBox/ship_combat_view.cpp:994
 msgid "Back"
 msgstr ""
 
@@ -2147,11 +2143,11 @@ msgstr ""
 msgid "Backstab: a thief with a weapon the game allows for it, in any armor, multiplies the damage of a blow from behind on a foe already attacked more than once."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:965
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1041
 msgid "Badly hurt"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:986
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1062
 msgid "Badly hurt chance"
 msgstr ""
 
@@ -2736,7 +2732,7 @@ msgstr ""
 msgid "Bottle of Magic Ink (Level 8)"
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4589
+#: src/OpenGoldBox/rolf_tour_view.cpp:4662
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Bought {item} x{quantity} for {buyer} ({price} total)."
 msgstr ""
@@ -2918,7 +2914,7 @@ msgstr ""
 msgid "Burst the bead (Delayed Blast Fireball)"
 msgstr ""
 
-#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/rolf_tour_view.cpp:4288
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/rolf_tour_view.cpp:4359
 msgid "Buy"
 msgstr ""
 
@@ -2934,7 +2930,7 @@ msgstr ""
 msgid "CHA"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:691
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:767
 msgid "COMMAND every round"
 msgstr ""
 
@@ -3129,7 +3125,7 @@ msgstr ""
 msgid "Cannot regain Hit Points."
 msgstr ""
 
-#: src/OpenGoldBox/game_lifecycle.cpp:397
+#: src/OpenGoldBox/game_lifecycle.cpp:406
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Cannot save before exiting: {error}"
 msgstr ""
@@ -3641,7 +3637,7 @@ msgstr ""
 msgid "Choices"
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4289
+#: src/OpenGoldBox/rolf_tour_view.cpp:4360
 msgid "Choose"
 msgstr ""
 
@@ -3718,7 +3714,7 @@ msgstr ""
 msgid "Choose a compatible folder containing asset-pack.json and artwork."
 msgstr ""
 
-#: src/OpenGoldBox/application_settings.cpp:1211
+#: src/OpenGoldBox/application_settings.cpp:1244
 msgid "Choose a design's folder: its name ends in .DSN."
 msgstr ""
 
@@ -3870,7 +3866,7 @@ msgstr ""
 msgid "Choose the folder of the design to play, which the construction kit names NAME.DSN."
 msgstr ""
 
-#: src/OpenGoldBox/application_settings.cpp:1183
+#: src/OpenGoldBox/application_settings.cpp:1216
 msgid "Choose the folder that holds this game's files."
 msgstr ""
 
@@ -3935,7 +3931,7 @@ msgstr ""
 msgid "Choose what to take from the vault."
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4582
+#: src/OpenGoldBox/rolf_tour_view.cpp:4654
 msgid "Choose what to take."
 msgstr ""
 
@@ -4078,7 +4074,7 @@ msgstr ""
 msgid "City Hall"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:105 src/OpenGoldBox/rolf_tour_view.cpp:4977
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:105 src/OpenGoldBox/rolf_tour_view.cpp:5059
 msgid "Civic"
 msgstr ""
 
@@ -4257,7 +4253,7 @@ msgstr ""
 msgid "Cloaks"
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:841 src/OpenGoldBox/godot/scenes/character_creation.tscn:1406 src/OpenGoldBox/godot/scenes/character_creation.tscn:1492 src/OpenGoldBox/godot/scenes/character_creation.tscn:1537 src/OpenGoldBox/godot/scenes/character_creation.tscn:1592 src/OpenGoldBox/godot/scenes/character_creation.tscn:1887 src/OpenGoldBox/godot/scenes/level_up_lab.tscn:181 src/OpenGoldBox/godot/scenes/portrait_dialog.tscn:83 src/OpenGoldBox/godot/scenes/spell_preparation.tscn:76 src/OpenGoldBox/godot/scenes/tour_cast_panel.tscn:53 src/OpenGoldBox/godot/scenes/tour_inventory_panel.gd:97 src/OpenGoldBox/godot/scenes/tour_member_sheet.tscn:58 src/OpenGoldBox/rolf_tour_view.cpp:4164
+#: src/OpenGoldBox/character_creation_view.cpp:841 src/OpenGoldBox/godot/scenes/character_creation.tscn:1406 src/OpenGoldBox/godot/scenes/character_creation.tscn:1492 src/OpenGoldBox/godot/scenes/character_creation.tscn:1537 src/OpenGoldBox/godot/scenes/character_creation.tscn:1592 src/OpenGoldBox/godot/scenes/character_creation.tscn:1887 src/OpenGoldBox/godot/scenes/level_up_lab.tscn:181 src/OpenGoldBox/godot/scenes/portrait_dialog.tscn:83 src/OpenGoldBox/godot/scenes/spell_preparation.tscn:76 src/OpenGoldBox/godot/scenes/tour_cast_panel.tscn:53 src/OpenGoldBox/godot/scenes/tour_inventory_panel.gd:97 src/OpenGoldBox/godot/scenes/tour_member_sheet.tscn:58 src/OpenGoldBox/rolf_tour_view.cpp:4233
 msgid "Close"
 msgstr ""
 
@@ -4324,6 +4320,18 @@ msgstr ""
 msgid "Color Spray (level 2 slot)"
 msgstr ""
 
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:517
+msgid "Color for OpenGoldBox messages in the exploration dialogue."
+msgstr ""
+
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:555
+msgid "Color for player-visible dice and saving throws."
+msgstr ""
+
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:536
+msgid "Color for text shown verbatim from the original game."
+msgstr ""
+
 #: src/OpenGoldBox/godot/scenes/character_creation.tscn:1145 src/OpenGoldBox/town_sheet_dialog.cpp:475
 msgid "Color-1"
 msgstr ""
@@ -4377,7 +4385,7 @@ msgstr ""
 msgid "Combat speed"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1162
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1238
 msgid "Combat zoom"
 msgstr ""
 
@@ -4621,7 +4629,7 @@ msgstr ""
 msgid "Contingency: {spell} takes effect on {name}."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/combat_demo.tscn:286 src/OpenGoldBox/godot/scenes/game_folder_questions.tscn:196 src/OpenGoldBox/godot/scenes/game_folder_questions.tscn:74 src/OpenGoldBox/godot/scenes/rolf_tour.tscn:851 src/OpenGoldBox/godot/scenes/startup.tscn:116 src/OpenGoldBox/godot/scenes/startup.tscn:168 src/OpenGoldBox/godot/scenes/startup.tscn:269 src/OpenGoldBox/rolf_tour_view.cpp:4291 src/OpenGoldBox/ship_combat_view.cpp:935 src/OpenGoldBox/startup_view.cpp:696
+#: src/OpenGoldBox/godot/scenes/combat_demo.tscn:286 src/OpenGoldBox/godot/scenes/game_folder_questions.tscn:196 src/OpenGoldBox/godot/scenes/game_folder_questions.tscn:74 src/OpenGoldBox/godot/scenes/rolf_tour.tscn:851 src/OpenGoldBox/godot/scenes/startup.tscn:116 src/OpenGoldBox/godot/scenes/startup.tscn:168 src/OpenGoldBox/godot/scenes/startup.tscn:269 src/OpenGoldBox/rolf_tour_view.cpp:4362 src/OpenGoldBox/ship_combat_view.cpp:935 src/OpenGoldBox/startup_view.cpp:696
 msgid "Continue"
 msgstr ""
 
@@ -4690,7 +4698,7 @@ msgstr ""
 msgid "Counterspell"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:783
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:859
 msgid "Course flown"
 msgstr ""
 
@@ -4894,7 +4902,7 @@ msgstr ""
 msgid "Curse of the Azure Bonds"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:911
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:987
 msgid "Curse of the Azure Bonds. On, as in the original: once Tyranthraxus falls and the party is healed, the training hall opens for every class, a change of class included, at its usual fee; the game is won and saved as the party leaves it. Off: the game is won and saved at once."
 msgstr ""
 
@@ -5036,7 +5044,7 @@ msgstr ""
 msgid "Darkness"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:650
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:726
 msgid "Darkness's gazes"
 msgstr ""
 
@@ -5133,7 +5141,7 @@ msgstr ""
 msgid "Death Ward needs a living member without it"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:944
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1020
 msgid "Death limit"
 msgstr ""
 
@@ -5284,7 +5292,7 @@ msgstr ""
 msgid "Design Engineering"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:829
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:905
 msgid "Design difficulty"
 msgstr ""
 
@@ -5292,12 +5300,12 @@ msgstr ""
 msgid "Desired Class(es)"
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4816
+#: src/OpenGoldBox/rolf_tour_view.cpp:4898
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Destination: {places}"
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4817
+#: src/OpenGoldBox/rolf_tour_view.cpp:4899
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Destinations: {places}"
 msgstr ""
@@ -5344,6 +5352,10 @@ msgstr ""
 
 #: src/OpenGold.Rules.Srd5/src/actor_state.cpp:307 src/OpenGold.Rules.Srd5/src/session_turns.cpp:880 src/OpenGold.Rules.Srd5/src/srd5.cpp:427 src/OpenGoldBox/buck_rogers_creation_pages.cpp:71 src/OpenGoldBox/character_sheet_model.cpp:292 src/OpenGoldBox/character_sheet_model.cpp:460 src/OpenGoldBox/character_sheet_text.cpp:233 src/OpenGoldBox/character_text.h:9 src/OpenGoldBox/creation_attributes.cpp:223 src/OpenGoldBox/creation_sheet_model.cpp:88 src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/character_creation.tscn:1993
 msgid "Dexterity"
+msgstr ""
+
+#: src/OpenGoldBox/rolf_tour_view.cpp:3832
+msgid "Dexterity (Sleight of Hand)"
 msgstr ""
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
@@ -5507,7 +5519,7 @@ msgstr ""
 msgid "Displacement"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/options_layout.gd:45
+#: src/OpenGoldBox/godot/scenes/options_layout.gd:71
 msgid "Display"
 msgstr ""
 
@@ -5687,7 +5699,7 @@ msgstr ""
 msgid "Download and install"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1200
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1276
 msgid "Download and manage optional artwork for portraits, combat, and the 3D view."
 msgstr ""
 
@@ -5991,7 +6003,7 @@ msgstr ""
 msgid "Each eligible effect has a 50% chance to end at equal caster levels. Add 5 percentage points per level higher or subtract 2 per level lower."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:500
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:576
 msgid "Each game keeps its own movement settings."
 msgstr ""
 
@@ -6236,7 +6248,7 @@ msgstr ""
 msgid "Empty"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:714
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:790
 msgid "Empty helm dodges"
 msgstr ""
 
@@ -6576,7 +6588,7 @@ msgstr ""
 msgid "Exhale (Dragon's Breath)"
 msgstr ""
 
-#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/character_creation.tscn:2206 src/OpenGoldBox/rolf_tour_view.cpp:3609 src/OpenGoldBox/rolf_tour_view.cpp:4455
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/character_creation.tscn:2206 src/OpenGoldBox/rolf_tour_view.cpp:3609 src/OpenGoldBox/rolf_tour_view.cpp:4526
 msgid "Exit"
 msgstr ""
 
@@ -6584,7 +6596,7 @@ msgstr ""
 msgid "Exit Only Save"
 msgstr ""
 
-#: src/OpenGoldBox/game_lifecycle.cpp:395 src/OpenGoldBox/save_slots.cpp:275
+#: src/OpenGoldBox/game_lifecycle.cpp:404 src/OpenGoldBox/save_slots.cpp:275
 msgid "Exit save"
 msgstr ""
 
@@ -6652,8 +6664,20 @@ msgstr ""
 msgid "Expertise in two more skills.\nLevel 3 spell slots and Ranger spells: Conjure Animals, Dispel Magic, Plant Growth, Protection from Energy, Revivify and Wind Wall.\nA fourth free Hunter's Mark (Favored Enemy); Proficiency Bonus +4."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1153
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1229
 msgid "Exploration dialogue history size"
+msgstr ""
+
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:543
+msgid "Exploration dice roll color"
+msgstr ""
+
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:505
+msgid "Exploration normal text"
+msgstr ""
+
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:524
+msgid "Exploration original text"
 msgstr ""
 
 #: src/OpenGoldBox/godot/scenes/party_panel.tscn:200
@@ -6897,7 +6921,7 @@ msgstr ""
 msgid "Fight"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1007
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1083
 msgid "Fight end chance"
 msgstr ""
 
@@ -6905,7 +6929,7 @@ msgstr ""
 msgid "Fighter"
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4616
+#: src/OpenGoldBox/rolf_tour_view.cpp:4697
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Fighter / Level 1 / HP {current}/{maximum}\n{gold} gp / {items}"
 msgstr ""
@@ -7003,7 +7027,7 @@ msgstr ""
 msgid "Finish Long Rest spell choices before combat"
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4364
+#: src/OpenGoldBox/rolf_tour_view.cpp:4435
 msgid "Finish Looting"
 msgstr ""
 
@@ -7037,7 +7061,7 @@ msgstr ""
 msgid "Finish the fight before returning to the party"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1211
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1287
 msgid "Finish the fight or event to change asset packs."
 msgstr ""
 
@@ -7201,7 +7225,7 @@ msgstr ""
 msgid "Fly  /  arrow keys, numpad for diagonals"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:760
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:836
 msgid "Fly at once"
 msgstr ""
 
@@ -7265,11 +7289,11 @@ msgstr ""
 msgid "Folk of both human and elven blood."
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4279
+#: src/OpenGoldBox/rolf_tour_view.cpp:4349
 msgid "Following Rolf..."
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4304
+#: src/OpenGoldBox/rolf_tour_view.cpp:4375
 msgid "Following the guide"
 msgstr ""
 
@@ -7377,7 +7401,7 @@ msgstr ""
 msgid "Font of Magic: create a level-5 slot (7 Sorcery Points)"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1027 src/OpenGoldBox/godot/scenes/game_menu.tscn:1038
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1103 src/OpenGoldBox/godot/scenes/game_menu.tscn:1114
 msgid "For lighter harm: cast only if the enemies' likely loss outweighs the party's, the party's counting this many times as much. Unless changed: 2."
 msgstr ""
 
@@ -7415,7 +7439,7 @@ msgstr ""
 msgid "Fortuna"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:106 src/OpenGoldBox/rolf_tour_view.cpp:4979
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:106 src/OpenGoldBox/rolf_tour_view.cpp:5061
 msgid "Fortune-teller"
 msgstr ""
 
@@ -7529,7 +7553,7 @@ msgstr ""
 msgid "Fuel"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:737
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:813
 msgid "Fuel from a boarded ship"
 msgstr ""
 
@@ -7611,7 +7635,7 @@ msgstr ""
 msgid "Game file warning"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:486
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:562
 msgid "Game for movement settings"
 msgstr ""
 
@@ -7623,23 +7647,23 @@ msgstr ""
 msgid "Gateway to the Savage Frontier"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:623
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:699
 msgid "Gateway to the Savage Frontier. On, as the AD&D 2nd edition rule has it: a ghoul's touch cannot paralyze an elf. Off: it paralyzes elves too, as in the original."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:643
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:719
 msgid "Gateway to the Savage Frontier. On: only a weapon of +2 or better harms the stone golem. Off: any magic weapon does, as in the original."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:610
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:686
 msgid "Gateway's ghouls"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:590
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:666
 msgid "Gateway's money"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:630
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:706
 msgid "Gateway's stone golem"
 msgstr ""
 
@@ -7752,7 +7776,7 @@ msgstr ""
 msgid "Gift of the Protectors used"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:873
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:949
 msgid "Gifts to NPCs"
 msgstr ""
 
@@ -7976,7 +8000,7 @@ msgstr ""
 msgid "Green crystal"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1187
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1263
 msgid "Green dots show where you can move and attack. Yellow dots show where you can only move."
 msgstr ""
 
@@ -8180,6 +8204,16 @@ msgstr ""
 
 #: src/OpenGoldBox/rolf_tour_view.cpp:1963
 msgid "Have the valuable appraised before selling it."
+msgstr ""
+
+#: src/OpenGold.Core/src/buck_rogers_host.cpp:1191 src/OpenGold.Core/src/script_damage.cpp:318
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "Hazard attack against {name}: d20 {die}, modifier {modifier}, total {total}, needs {target} or higher — {outcome}."
+msgstr ""
+
+#: src/OpenGold.Core/src/script_damage.cpp:355
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "Hazard damage against {name}"
 msgstr ""
 
 #: src/OpenGoldBox/character_creation_view.cpp:1098 src/OpenGoldBox/original_portrait_parts.cpp:57 src/OpenGoldBox/town_sheet_dialog.cpp:540
@@ -8606,7 +8640,7 @@ msgstr ""
 msgid "How large an original encounter may be: a share of the SRD's Moderate XP budget for the party. Bigger groups shrink; experience and treasure stay the original's."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:985 src/OpenGoldBox/godot/scenes/game_menu.tscn:997
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1061 src/OpenGoldBox/godot/scenes/game_menu.tscn:1073
 msgid "How likely that loss must be for a party member to count as badly hurt. Unless changed: 50%."
 msgstr ""
 
@@ -8991,7 +9025,7 @@ msgstr ""
 msgid "Innate spells"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:105 src/OpenGoldBox/rolf_tour_view.cpp:4978
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:105 src/OpenGoldBox/rolf_tour_view.cpp:5060
 msgid "Inns"
 msgstr ""
 
@@ -9594,7 +9628,7 @@ msgstr ""
 msgid "Land's Aid"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1121 src/OpenGoldBox/godot/scenes/startup.tscn:48 src/OpenGoldBox/startup_view.cpp:693
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1197 src/OpenGoldBox/godot/scenes/startup.tscn:48 src/OpenGoldBox/startup_view.cpp:693
 msgid "Language"
 msgstr ""
 
@@ -9693,7 +9727,7 @@ msgstr ""
 msgid "Leather Armor +1"
 msgstr ""
 
-#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/character_creation.tscn:2832 src/OpenGoldBox/godot/scenes/rolf_tour.tscn:947 src/OpenGoldBox/rolf_tour_view.cpp:4164 src/OpenGoldBox/rolf_tour_view.cpp:4365
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/character_creation.tscn:2832 src/OpenGoldBox/godot/scenes/rolf_tour.tscn:947 src/OpenGoldBox/rolf_tour_view.cpp:4233 src/OpenGoldBox/rolf_tour_view.cpp:4436
 msgid "Leave"
 msgstr ""
 
@@ -9701,11 +9735,11 @@ msgstr ""
 msgid "Leave Wild Shape"
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4363
+#: src/OpenGoldBox/rolf_tour_view.cpp:4434
 msgid "Leave it behind"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:834 src/OpenGoldBox/rolf_tour_view.cpp:4362
+#: src/OpenGoldBox/godot/scenes/rolf_tour.tscn:834 src/OpenGoldBox/rolf_tour_view.cpp:4433
 msgid "Leave shop"
 msgstr ""
 
@@ -9825,7 +9859,7 @@ msgstr ""
 msgid "Level up"
 msgstr ""
 
-#: src/OpenGoldBox/level_up_view.cpp:98 src/OpenGoldBox/rolf_tour_view.cpp:4704
+#: src/OpenGoldBox/level_up_view.cpp:98 src/OpenGoldBox/rolf_tour_view.cpp:4786
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Level up {name}"
 msgstr ""
@@ -10539,7 +10573,7 @@ msgstr ""
 msgid "Male"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1194
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1270
 msgid "Manage asset packs…"
 msgstr ""
 
@@ -11117,7 +11151,7 @@ msgstr ""
 msgid "Monster Summoning"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1045
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1121
 msgid "Monster abilities"
 msgstr ""
 
@@ -11125,7 +11159,7 @@ msgstr ""
 msgid "Monster poses"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1064
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1140
 msgid "Monsters that have it"
 msgstr ""
 
@@ -11226,7 +11260,7 @@ msgstr ""
 msgid "Movement is 12 for every race; only the weight carried lowers it."
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4307
+#: src/OpenGoldBox/rolf_tour_view.cpp:4378
 msgid "Movement paused"
 msgstr ""
 
@@ -11259,7 +11293,7 @@ msgstr ""
 msgid "Multiclassing: you start in one class. Each time you gain a level, you may take it in a new class instead, if you have 13 or more in that class's primary ability and in those of every class you already have. Your total level sets your experience needs and Proficiency Bonus. A new class brings its level-1 features and some of its training, but not its saving throws."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1234
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1310
 msgid "Music"
 msgstr ""
 
@@ -11429,7 +11463,7 @@ msgstr ""
 msgid "Never"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:943 src/OpenGoldBox/godot/scenes/game_menu.tscn:955
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1019 src/OpenGoldBox/godot/scenes/game_menu.tscn:1031
 msgid "Never cast while any party member could go down with this chance or more. Unless changed: 5%."
 msgstr ""
 
@@ -11540,7 +11574,7 @@ msgstr ""
 msgid "No"
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:1829 src/OpenGoldBox/rolf_tour_view.cpp:4539
+#: src/OpenGoldBox/rolf_tour_view.cpp:1829 src/OpenGoldBox/rolf_tour_view.cpp:4610
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "No Armor Class improvement for {name}."
 msgstr ""
@@ -11660,7 +11694,7 @@ msgstr ""
 msgid "No loot fits the available packs."
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4195
+#: src/OpenGoldBox/rolf_tour_view.cpp:4264
 msgid "No map here"
 msgstr ""
 
@@ -11905,7 +11939,7 @@ msgstr ""
 msgid "Ogres, trolls and giants hit this race 4 worse."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:106 src/OpenGoldBox/rolf_tour_view.cpp:4979
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:106 src/OpenGoldBox/rolf_tour_view.cpp:5061
 msgid "Ohlo"
 msgstr ""
 
@@ -11957,7 +11991,7 @@ msgstr ""
 msgid "On by default. Keeps the minimap and party coordinates visible in areas such as the Old Rope Guild. Off applies each area’s visibility restrictions."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1072
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1148
 msgid "On from"
 msgstr ""
 
@@ -11973,7 +12007,7 @@ msgstr ""
 msgid "On the Ethereal Plane, out of reach, until the start of its next turn."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:583
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:659
 msgid "On: Pool of Radiance's shops sell what the original sold, at its prices. Off: New Phlan also has the Rogue's Shop and OpenGoldBox's gear. From the next game started or loaded."
 msgstr ""
 
@@ -12210,7 +12244,7 @@ msgstr ""
 msgid "Original bundle"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:548
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:624
 msgid "Original movement"
 msgstr ""
 
@@ -12218,23 +12252,23 @@ msgstr ""
 msgid "Original rules"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:927
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1003
 msgid "Original rules. How a party member on Quick, or a companion the computer plays, weighs a spell or item that strikes an area before using it; monsters cast as in the original. Point at a row for what it means."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:888
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:964
 msgid "Original rules. Off, as in the original: what you give an NPC does not change its morale. On: each item you trade to an NPC raises its morale a point for every 100 gold it is worth, up to 100, and taking it back lowers it again. Higher morale makes an NPC less likely to flee or surrender."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:563
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:639
 msgid "Original rules. On, as in the original: rough ground costs its terrain's price, a diagonal step may pass a wall's corner, a creature the computer plays needs more movement than a step costs, a large creature pays for its top-left square, and a move ends with less than 2 half-moves left. Off: every walkable square costs one step."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:865
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:941
 msgid "Original rules. On, as in the original: taking off a Ring of Wizardry forgets the magic-user spells memorized past the slots it leaves. Off: they stay memorized but cannot be cast until the ring is readied again."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:570
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:646
 msgid "Original shops"
 msgstr ""
 
@@ -12491,7 +12525,7 @@ msgstr ""
 msgid "Part"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:919
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:995
 msgid "Party area spells"
 msgstr ""
 
@@ -12499,7 +12533,7 @@ msgstr ""
 msgid "Party funds"
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4190
+#: src/OpenGoldBox/rolf_tour_view.cpp:4259
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Party gold {balance}"
 msgstr ""
@@ -12512,7 +12546,7 @@ msgstr ""
 msgid "Party roster"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1028
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1104
 msgid "Party weight"
 msgstr ""
 
@@ -12606,7 +12640,7 @@ msgstr ""
 msgid "Persistent Rage: when Initiative is rolled, regain every Rage use, once per Long Rest. Your Rage needs no extending."
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4644
+#: src/OpenGoldBox/rolf_tour_view.cpp:4725
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Personal credits {credits} / Pooled credits {pool}"
 msgstr ""
@@ -12868,7 +12902,7 @@ msgstr ""
 msgid "Pools of Darkness"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:663
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:739
 msgid "Pools of Darkness. On: the gaze spider's paralyzing gaze and the vampires' charming gaze work. Off: they do nothing, as in the original."
 msgstr ""
 
@@ -14420,7 +14454,7 @@ msgstr ""
 msgid "Restore 2 points"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1088
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1164
 msgid "Restore defaults"
 msgstr ""
 
@@ -14703,7 +14737,7 @@ msgstr ""
 msgid "Ring of Wizardry"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:850
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:926
 msgid "Ring of Wizardry's spells"
 msgstr ""
 
@@ -14792,7 +14826,7 @@ msgstr ""
 msgid "Rogue's Shop"
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4247
+#: src/OpenGoldBox/rolf_tour_view.cpp:4316
 msgid "Rolf  /  Council guide"
 msgstr ""
 
@@ -15060,7 +15094,7 @@ msgstr ""
 msgid "Save this character to the Character Pool. You can add them to a new party or import them into a compatible game later."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1085
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1161
 msgid "Saved at once; they take effect from the next fight."
 msgstr ""
 
@@ -15244,11 +15278,11 @@ msgstr ""
 msgid "Search mode: each step searches the square, as Look does, and takes ten minutes more."
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4225
+#: src/OpenGoldBox/rolf_tour_view.cpp:4294
 msgid "Searching"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:527
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:603
 msgid "Searching step time"
 msgstr ""
 
@@ -15277,11 +15311,11 @@ msgstr ""
 msgid "Secret of the Silver Blades"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:683
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:759
 msgid "Secret of the Silver Blades. On: the mines stay safe after the mayor thanks the party for the game's end. Off: they turn dangerous again, as in the original."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:670
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:746
 msgid "Secret's mines"
 msgstr ""
 
@@ -15545,23 +15579,23 @@ msgstr ""
 msgid "Ship Lore"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:752
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:828
 msgid "Ship combat. On: a boarded ship's fuel is transferred to yours, as the Rule Book says. Off: none, as in the original."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:706
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:782
 msgid "Ship combat. On: any crew member may take COMMAND once a round, even with the pilot well, as in the original. Off: only while the pilot is dead or incapacitated, as the Rule Book says."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:821
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:897
 msgid "Ship combat. On: the enemy ship's picture grows smaller the farther away it is. Off: one size at every range, as in the original."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:729
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:805
 msgid "Ship combat. On: with no one at the helm, the ship dodges a ram by its own pilot value (the Maelstrom Rider's is 100), as in the original. Off: it dodges with 0."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:806
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:882
 msgid "Ship picture by range"
 msgstr ""
 
@@ -15577,20 +15611,20 @@ msgstr ""
 msgid "Shoot"
 msgstr ""
 
-#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/rolf_tour_view.cpp:4175
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/rolf_tour_view.cpp:4244
 msgid "Shop"
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4264
+#: src/OpenGoldBox/rolf_tour_view.cpp:4333
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Shop / buying for {name}: party {funds}, carrying {carried}/{capacity} lb"
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4245
+#: src/OpenGoldBox/rolf_tour_view.cpp:4314
 msgid "Shop / select an item"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:105 src/OpenGoldBox/rolf_tour_view.cpp:4977
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:105 src/OpenGoldBox/rolf_tour_view.cpp:5059
 msgid "Shops"
 msgstr ""
 
@@ -15627,7 +15661,7 @@ msgstr ""
 msgid "Shortsword"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1178 src/OpenGoldBox/godot/scenes/game_menu.tscn:1182
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1254 src/OpenGoldBox/godot/scenes/game_menu.tscn:1258
 msgid "Show available moves"
 msgstr ""
 
@@ -15635,8 +15669,16 @@ msgstr ""
 msgid "Show character sheet"
 msgstr ""
 
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:486
+msgid "Show exploration dice rolls"
+msgstr ""
+
 #: src/OpenGoldBox/godot/scenes/combat_demo.tscn:523
 msgid "Show the acting character's spells."
+msgstr ""
+
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:498
+msgid "Show the dice and the results of player-visible checks."
 msgstr ""
 
 #: src/OpenGoldBox/combat_view.cpp:5898
@@ -15931,11 +15973,11 @@ msgstr ""
 msgid "Solar map"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:798
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:874
 msgid "Solar map. On: dots mark the cells the rocket has flown since it left port. Off: no dots, as in the original."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:775
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:851
 msgid "Solar map. On: the pad and the arrow keys fly the rocket at once. Off: Move first, then fly, and Done to stop, as in the original."
 msgstr ""
 
@@ -16072,7 +16114,7 @@ msgstr ""
 msgid "Sort by {column}"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1221
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1297
 msgid "Sound effects"
 msgstr ""
 
@@ -16591,7 +16633,7 @@ msgstr ""
 msgid "Step of the Wind: Disengage and Dash, carrying an ally (1 Focus)"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:507
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:583
 msgid "Step time"
 msgstr ""
 
@@ -16627,7 +16669,7 @@ msgstr ""
 msgid "Stoneskin"
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4300
+#: src/OpenGoldBox/rolf_tour_view.cpp:4371
 msgid "Stopped"
 msgstr ""
 
@@ -16649,6 +16691,10 @@ msgstr ""
 
 #: src/OpenGold.Rules.Original/src/effect_views.cpp:51 src/OpenGold.Rules.Original/src/spells.cpp:255 src/OpenGold.Rules.Original/src/spells.cpp:58 src/OpenGoldBox/character_sheet_model.cpp:292 src/OpenGoldBox/character_sheet_text.cpp:233 src/OpenGoldBox/character_text.h:9 src/OpenGoldBox/creation_attributes.cpp:173 src/OpenGoldBox/creation_sheet_model.cpp:88 src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/character_creation.tscn:1966
 msgid "Strength"
+msgstr ""
+
+#: src/OpenGoldBox/rolf_tour_view.cpp:3831
+msgid "Strength (Athletics)"
 msgstr ""
 
 #: src/OpenGold.Rules.Srd5/src/effect_labels.h:386
@@ -16704,7 +16750,7 @@ msgstr ""
 msgid "Subclass"
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4290
+#: src/OpenGoldBox/rolf_tour_view.cpp:4361
 msgid "Submit"
 msgstr ""
 
@@ -16853,11 +16899,11 @@ msgstr ""
 msgid "THAC0"
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4302
+#: src/OpenGoldBox/rolf_tour_view.cpp:4373
 msgid "Tab or number keys: choose the buyer"
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4297 src/OpenGoldBox/rolf_tour_view.cpp:4301
+#: src/OpenGoldBox/rolf_tour_view.cpp:4368 src/OpenGoldBox/rolf_tour_view.cpp:4372
 msgid "Tab or number keys: choose who takes"
 msgstr ""
 
@@ -16878,7 +16924,7 @@ msgstr ""
 msgid "Tactical Shift: {name} may move {feet} feet without provoking Opportunity Attacks."
 msgstr ""
 
-#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/rolf_tour_view.cpp:4287
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/rolf_tour_view.cpp:4358
 msgid "Take"
 msgstr ""
 
@@ -16944,7 +16990,7 @@ msgstr ""
 msgid "Takes Fire damage at the start of each of its turns until a Constitution save puts the flames out."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1130
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1206
 msgid "Takes effect the next time the game starts."
 msgstr ""
 
@@ -17042,7 +17088,7 @@ msgstr ""
 msgid "Targets {count}"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:105 src/OpenGoldBox/rolf_tour_view.cpp:4978
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:105 src/OpenGoldBox/rolf_tour_view.cpp:5060
 msgid "Taverns"
 msgstr ""
 
@@ -17099,7 +17145,7 @@ msgstr ""
 msgid "Temple of Tyr"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:105 src/OpenGoldBox/rolf_tour_view.cpp:4977
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:105 src/OpenGoldBox/rolf_tour_view.cpp:5059
 msgid "Temples"
 msgstr ""
 
@@ -17128,7 +17174,7 @@ msgstr ""
 msgid "Teshwave Ruins"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1112 src/OpenGoldBox/godot/scenes/startup.tscn:85 src/OpenGoldBox/startup_view.cpp:695
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1188 src/OpenGoldBox/godot/scenes/startup.tscn:85 src/OpenGoldBox/startup_view.cpp:695
 msgid "Text size"
 msgstr ""
 
@@ -17340,7 +17386,7 @@ msgstr ""
 msgid "The background also gives two skills and an Origin feat."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1174
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1250
 msgid "The battlefield's size when a fight opens."
 msgstr ""
 
@@ -17452,11 +17498,11 @@ msgstr ""
 msgid "The design's"
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:3897
+#: src/OpenGoldBox/rolf_tour_view.cpp:3954
 msgid "The door opens."
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:3897
+#: src/OpenGoldBox/rolf_tour_view.cpp:3954
 msgid "The door stays locked."
 msgstr ""
 
@@ -17480,7 +17526,7 @@ msgstr ""
 msgid "The game cannot be loaded now."
 msgstr ""
 
-#: src/OpenGoldBox/campaign_save_view.cpp:272 src/OpenGoldBox/campaign_save_view.cpp:370 src/OpenGoldBox/game_lifecycle.cpp:121
+#: src/OpenGoldBox/campaign_save_view.cpp:272 src/OpenGoldBox/campaign_save_view.cpp:370 src/OpenGoldBox/game_lifecycle.cpp:130
 msgid "The game cannot be saved now."
 msgstr ""
 
@@ -17625,7 +17671,7 @@ msgstr ""
 msgid "The party already has six player characters."
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4533
+#: src/OpenGoldBox/rolf_tour_view.cpp:4604
 msgid "The party cannot afford this item."
 msgstr ""
 
@@ -18029,7 +18075,7 @@ msgstr ""
 msgid "There is still booty left. Go back and claim it?"
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4571
+#: src/OpenGoldBox/rolf_tour_view.cpp:4643
 msgid "There is still treasure here. Leave it behind, or take more?"
 msgstr ""
 
@@ -18121,11 +18167,11 @@ msgstr ""
 msgid "This folder is not the OpenGoldBox new art: it has no asset-pack.json."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:520
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:596
 msgid "This game's: how long a step forward in a dungeon or a town takes. The original's is a minute. Spells, rests and the hours of the day count this time."
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:540
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:616
 msgid "This game's: how long a step takes in Search mode. The original's is ten minutes."
 msgstr ""
 
@@ -18141,7 +18187,7 @@ msgstr ""
 msgid "This item is cursed. It cannot be unequipped until Remove Curse is cast on its wielder."
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4528
+#: src/OpenGoldBox/rolf_tour_view.cpp:4599
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "This item is not usable by {name}."
 msgstr ""
@@ -18422,7 +18468,7 @@ msgstr ""
 msgid "Train {name}"
 msgstr ""
 
-#: src/OpenGoldBox/character_creation_view.cpp:71 src/OpenGoldBox/creation_sheet.cpp:133 src/OpenGoldBox/godot/scenes/combat_demo.tscn:98 src/OpenGoldBox/godot/scenes/minimap_legend.gd:106 src/OpenGoldBox/rolf_tour_view.cpp:4978 src/OpenGoldBox/training_control.cpp:62
+#: src/OpenGoldBox/character_creation_view.cpp:71 src/OpenGoldBox/creation_sheet.cpp:133 src/OpenGoldBox/godot/scenes/combat_demo.tscn:98 src/OpenGoldBox/godot/scenes/minimap_legend.gd:106 src/OpenGoldBox/rolf_tour_view.cpp:5060 src/OpenGoldBox/training_control.cpp:62
 msgid "Training"
 msgstr ""
 
@@ -18430,7 +18476,7 @@ msgstr ""
 msgid "Training Halls"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:896
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:972
 msgid "Training after the win"
 msgstr ""
 
@@ -18488,7 +18534,7 @@ msgstr ""
 msgid "Training with Martial weapons and Medium armor."
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4807
+#: src/OpenGoldBox/rolf_tour_view.cpp:4889
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Trains: {classes}"
 msgstr ""
@@ -18505,11 +18551,11 @@ msgstr ""
 msgid "Transmuted Spell"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:106 src/OpenGoldBox/rolf_tour_view.cpp:4979
+#: src/OpenGoldBox/godot/scenes/minimap_legend.gd:106 src/OpenGoldBox/rolf_tour_view.cpp:5061
 msgid "Travel"
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4253
+#: src/OpenGoldBox/rolf_tour_view.cpp:4322
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Treasure / {name} takes: carrying {carried}/{capacity} lb"
 msgstr ""
@@ -18522,7 +18568,7 @@ msgstr ""
 msgid "Treasures of the Savage Frontier"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:603
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:679
 msgid "Treasures of the Savage Frontier. On: a character brought from Gateway keeps its own money, gems and jewelry. Off: it starts with 1,000 gp."
 msgstr ""
 
@@ -18768,7 +18814,7 @@ msgstr ""
 msgid "Tyranthraxus, the vampire"
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4244
+#: src/OpenGoldBox/rolf_tour_view.cpp:4313
 msgid "Unable to continue"
 msgstr ""
 
@@ -18880,7 +18926,7 @@ msgstr ""
 msgid "Uninstalled"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1134
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1210
 msgid "Units"
 msgstr ""
 
@@ -18900,7 +18946,7 @@ msgstr ""
 msgid "Unlimited Adventures design"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:842
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:918
 msgid "Unlimited Adventures. The design's: the kit's five levels change the party's to-hit and the monsters' Hit Points. OpenGoldBox's: the difficulty table changes the monsters' to-hit, Hit Points and Armor Class. Both: the kit's levels, with the table's to-hit and Armor Class for the monsters."
 msgstr ""
 
@@ -19800,7 +19846,7 @@ msgstr ""
 msgid "With a neutral deity"
 msgstr ""
 
-#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1006 src/OpenGoldBox/godot/scenes/game_menu.tscn:1018
+#: src/OpenGoldBox/godot/scenes/game_menu.tscn:1082 src/OpenGoldBox/godot/scenes/game_menu.tscn:1094
 msgid "With a party member badly hurt, cast only if every enemy then likely goes down, with at least this chance. Unless changed: 75%."
 msgstr ""
 
@@ -20363,7 +20409,7 @@ msgstr ""
 msgid "fails"
 msgstr ""
 
-#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/rolf_tour_view.cpp:3828 src/OpenGoldBox/rolf_tour_view.cpp:3841 src/OpenGoldBox/rolf_tour_view.cpp:3877
 msgid "failure"
 msgstr ""
 
@@ -20549,7 +20595,7 @@ msgstr[1] ""
 msgid "orange"
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4650
+#: src/OpenGoldBox/rolf_tour_view.cpp:4731
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "party {funds}"
 msgstr ""
@@ -20610,7 +20656,7 @@ msgstr ""
 msgid "succeeds"
 msgstr ""
 
-#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
+#: src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/rolf_tour_view.cpp:3828 src/OpenGoldBox/rolf_tour_view.cpp:3841 src/OpenGoldBox/rolf_tour_view.cpp:3877
 msgid "success"
 msgstr ""
 
@@ -21066,7 +21112,7 @@ msgstr[1] ""
 msgid "{count} hours"
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4620 src/OpenGoldBox/rolf_tour_view.cpp:4638
+#: src/OpenGoldBox/rolf_tour_view.cpp:4701 src/OpenGoldBox/rolf_tour_view.cpp:4719
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{count} item"
 msgid_plural "{count} items"
@@ -21395,7 +21441,7 @@ msgstr ""
 msgid "{item} / sells for {offer}"
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4432
+#: src/OpenGoldBox/rolf_tour_view.cpp:4503
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{item} / {price}"
 msgstr ""
@@ -21510,12 +21556,12 @@ msgstr ""
 msgid "{name} (beyond Raise Dead)"
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4791
+#: src/OpenGoldBox/rolf_tour_view.cpp:4873
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} ({category})"
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4634
+#: src/OpenGoldBox/rolf_tour_view.cpp:4715
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} / HP {current}/{maximum} / {items}"
 msgstr ""
@@ -21733,6 +21779,11 @@ msgstr ""
 #: src/OpenGold.Rules.Original/src/combat_session.cpp:8368
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} avoids it."
+msgstr ""
+
+#: src/OpenGold.Core/src/ua_session.cpp:1187
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "{name} avoids the hazard."
 msgstr ""
 
 #: src/OpenGold.Rules.Original/src/game_specials.cpp:1488 src/OpenGold.Rules.Original/src/game_specials.cpp:1492
@@ -21955,7 +22006,7 @@ msgstr ""
 msgid "{name} casts Identify: {item}."
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:3817
+#: src/OpenGoldBox/rolf_tour_view.cpp:3810
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} casts Knock, and the lock opens."
 msgstr ""
@@ -22285,22 +22336,22 @@ msgstr ""
 msgid "{name} fights under computer control (Quick). Space or Take control: play the party yourself."
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:3854
+#: src/OpenGoldBox/rolf_tour_view.cpp:3867
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} finds a secret door in the east wall."
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:3853
+#: src/OpenGoldBox/rolf_tour_view.cpp:3866
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} finds a secret door in the north wall."
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:3855
+#: src/OpenGoldBox/rolf_tour_view.cpp:3868
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} finds a secret door in the south wall."
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:3856
+#: src/OpenGoldBox/rolf_tour_view.cpp:3869
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} finds a secret door in the west wall."
 msgstr ""
@@ -22363,6 +22414,11 @@ msgstr ""
 #: src/OpenGold.Rules.Original/src/game_specials.cpp:1337
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} flees."
+msgstr ""
+
+#: src/OpenGoldBox/rolf_tour_view.cpp:3815
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "{name} forces the door using Strength."
 msgstr ""
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
@@ -23360,6 +23416,11 @@ msgstr ""
 msgid "{name} keeps it."
 msgstr ""
 
+#: src/OpenGoldBox/rolf_tour_view.cpp:3816
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "{name} lacks the Strength to force the door."
+msgstr ""
+
 #: src/OpenGold.Rules.Srd5/src/session_turns.cpp:64
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} lashes out in confusion."
@@ -23553,6 +23614,11 @@ msgstr ""
 #: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:1904
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} parries {attacker}'s attack."
+msgstr ""
+
+#: src/OpenGold.Core/src/ua_doors.cpp:261
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "{name} picks the lock: d100 {die}, needs {needed} or less — {outcome}."
 msgstr ""
 
 #: src/OpenGoldBox/rolf_tour_view.cpp:2421
@@ -23810,9 +23876,9 @@ msgstr ""
 msgid "{name} rolls {roll} on d20 for {save} (modifier {modifier}, total {total}, needs {needed}) and {result}."
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:3859
+#: src/OpenGoldBox/rolf_tour_view.cpp:3872
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
-msgid "{name} searches for a secret door: d6 {die}, needing {needed} or less."
+msgid "{name} searches for a secret door: d6 {die}, needing {needed} or less — {outcome}."
 msgstr ""
 
 #: src/OpenGold.Rules.Srd5/src/session_attacks.cpp:807
@@ -24240,7 +24306,7 @@ msgstr ""
 msgid "{name} takes {damage} Slashing damage from the thorns."
 msgstr ""
 
-#: src/OpenGold.Rules.Srd5/src/session_dispatch.cpp:276
+#: src/OpenGold.Core/src/ua_session.cpp:1182 src/OpenGold.Rules.Srd5/src/session_dispatch.cpp:276
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} takes {damage} damage."
 msgstr ""
@@ -24345,24 +24411,9 @@ msgstr ""
 msgid "{name} tries Relentless Rage."
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:3813
+#: src/OpenGold.Core/src/ua_doors.cpp:222 src/OpenGoldBox/rolf_tour_view.cpp:3821
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
-msgid "{name} tries to force the door using Strength."
-msgstr ""
-
-#: src/OpenGoldBox/rolf_tour_view.cpp:3843
-#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
-msgid "{name} tries to force the door: Strength (Athletics) {total} (d20 {die}) against DC {dc}."
-msgstr ""
-
-#: src/OpenGoldBox/rolf_tour_view.cpp:3833
-#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
-msgid "{name} tries to pick the lock with Thieves' Tools, which double the chance: Dexterity (Sleight of Hand) {total} (d20 {die}) against DC {dc}."
-msgstr ""
-
-#: src/OpenGoldBox/rolf_tour_view.cpp:3839
-#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
-msgid "{name} tries to pick the lock: Dexterity (Sleight of Hand) {total} (d20 {die}) against DC {dc}."
+msgid "{name} tries to force the door using Strength: d{sides} {die}, needs {needed} or less — {outcome}."
 msgstr ""
 
 #: src/OpenGold.Rules.Srd5/src/session_spells.cpp:512
@@ -24615,6 +24666,11 @@ msgstr ""
 msgid "{name} uses Superior Hunter's Defense: Resistance to {type} damage this turn."
 msgstr ""
 
+#: src/OpenGoldBox/rolf_tour_view.cpp:3934
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "{name} uses Thieves’ Tools, doubling the chance."
+msgstr ""
+
 #: src/OpenGold.Rules.Srd5/src/session_dispatch.cpp:1785
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name} uses Tireless."
@@ -24655,9 +24711,9 @@ msgstr ""
 msgid "{name} uses the {item}."
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:3821
+#: src/OpenGoldBox/rolf_tour_view.cpp:3939
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
-msgid "{name} uses up a set of Magic Lock Picks for Advantage{tools}: Dexterity (Sleight of Hand) {total} (d20 {die}) against DC {dc}."
+msgid "{name} uses up a set of Magic Lock Picks for Advantage."
 msgstr ""
 
 #: src/OpenGold.Rules.Srd5/src/session_monsters.cpp:307
@@ -24905,6 +24961,26 @@ msgstr ""
 msgid "{name}'s {ability} recharges ({roll})."
 msgstr ""
 
+#: src/OpenGold.Core/src/script_damage.cpp:361
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "{name}, death saving throw: d20 {die}, needs 10 or higher — {outcome}."
+msgstr ""
+
+#: src/OpenGoldBox/rolf_tour_view.cpp:3833
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "{name}, {reason}: d20 {die}, modifier {modifier}, total {total} vs DC {dc} — {outcome}."
+msgstr ""
+
+#: src/OpenGold.Core/src/buck_rogers_host.cpp:356
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "{name}, {skill}: d100 {roll}, skill {value}, needs {target} or less — {outcome}."
+msgstr ""
+
+#: src/OpenGold.Core/src/buck_rogers_host.cpp:1131 src/OpenGold.Core/src/script_damage.cpp:343
+#. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
+msgid "{name}, {type} saving throw: d20 {die}, modifier {modifier}, total {total} vs {target} — {outcome}."
+msgstr ""
+
 #: src/OpenGoldBox/initiative_controls.cpp:63
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{name}: Initiative {total}"
@@ -25000,12 +25076,12 @@ msgstr ""
 msgid "{percent}% of its share, by the leader's Charisma of {charisma}"
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4200 src/OpenGoldBox/rolf_tour_view.cpp:4208
+#: src/OpenGoldBox/rolf_tour_view.cpp:4269 src/OpenGoldBox/rolf_tour_view.cpp:4277
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{place} {x}, {y} {direction}"
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4220
+#: src/OpenGoldBox/rolf_tour_view.cpp:4289
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{place}, facing {direction}"
 msgstr ""
@@ -25100,7 +25176,7 @@ msgstr ""
 msgid "{ship}: {weapon} hit, one destroyed!"
 msgstr ""
 
-#: src/OpenGoldBox/rolf_tour_view.cpp:4172
+#: src/OpenGoldBox/rolf_tour_view.cpp:4241
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "{shop} ({shopkeeper})"
 msgstr ""
@@ -25421,7 +25497,7 @@ msgstr ""
 msgid "◀ Head"
 msgstr ""
 
-#: src/OpenGold.Core/src/ua_camp.cpp:281
+#: src/OpenGold.Core/src/ua_camp.cpp:283
 msgctxt "party roster"
 msgid "Drop"
 msgstr ""

@@ -1,4 +1,5 @@
 #include "script_damage.h"
+#include "opengold/tour_snapshot.h"
 
 #include <algorithm>
 #include <array>
@@ -10,6 +11,28 @@ namespace opengold::por
 {
 namespace
 {
+// " (2d6: 3 + 4, + 1 = 8)": the dice behind a hazard's damage, before resistance.
+std::string damage_dice_shown(const rules::HazardAttackResult &result, unsigned sides)
+{
+    if (result.damage_dice.empty())
+    {
+        return {};
+    }
+    std::string text =
+        " (" + std::to_string(result.damage_dice.size()) + "d" + std::to_string(sides) + ":";
+    int sum = 0;
+    for (std::size_t n = 0; n < result.damage_dice.size(); ++n)
+    {
+        text += (n ? " + " : " ") + std::to_string(result.damage_dice[n]);
+        sum += result.damage_dice[n];
+    }
+    if (const int added = result.damage_rolled - sum)
+    {
+        text += std::string(added > 0 ? ", + " : ", - ") + std::to_string(std::abs(added));
+    }
+    return text + " = " + std::to_string(result.damage_rolled) + ")";
+}
+
 struct Listed
 {
     unsigned script;
@@ -285,4 +308,62 @@ std::optional<ScriptDamage> listed_damage(GoldBoxGame game, unsigned script, std
                              });
     return found == listed.end() ? std::nullopt : std::optional{found->damage};
 }
+
+void log_hazard_rolls(TourSnapshot &snapshot, bool original,
+                      const rules::HazardAttackResult &result, const rules::HazardAttack &hazard,
+                      const std::string &name)
+{
+    if (result.natural)
+    {
+        snapshot.exploration_rolls.push_back(
+            {"Hazard attack against {name}: d20 {die}, modifier {modifier}, total {total}, needs {target} or higher — {outcome}.",
+             {{"name", name},
+              {"die", std::to_string(result.natural)},
+              {"modifier", std::to_string(result.total - result.natural)},
+              {"total", std::to_string(result.total)},
+              {"target", std::to_string(original ? 61 - result.armor_class : result.armor_class)},
+              {"outcome",
+               result.critical ? "critical hit"
+               : result.hit    ? "hit"
+                               : "miss",
+               true}}});
+    }
+    if (result.save_natural)
+    {
+        static constexpr std::array original_types{"Paralysis, Poison or Death",
+                                                   "Petrification or Polymorph",
+                                                   "Rod, Staff or Wand", "Breath Weapon", "Spell"};
+        static constexpr std::array abilities{"Strength",     "Dexterity", "Constitution",
+                                              "Intelligence", "Wisdom",    "Charisma"};
+        const auto *type =
+            original && hazard.original_save >= 0 &&
+                    static_cast<std::size_t>(hazard.original_save) < original_types.size()
+                ? original_types[hazard.original_save]
+                : abilities.at(static_cast<std::size_t>(hazard.save_ability));
+        snapshot.exploration_rolls.push_back(
+            {"{name}, {type} saving throw: d20 {die}, modifier {modifier}, total {total} vs {target} — {outcome}.",
+             {{"name", name},
+              {"type", type, true},
+              {"die", std::to_string(result.save_natural)},
+              {"modifier", std::to_string(result.save_total - result.save_natural)},
+              {"total", std::to_string(result.save_total)},
+              {"target", std::to_string(result.save_target)},
+              {"outcome", result.saved ? "success" : "failure", true}}});
+    }
+    if (!result.damage_dice.empty())
+    {
+        snapshot.exploration_rolls.push_back({"Hazard damage against {name}",
+                                              {{"name", name}},
+                                              damage_dice_shown(result, hazard.sides)});
+    }
+    for (const int die : result.death_saves)
+    {
+        snapshot.exploration_rolls.push_back(
+            {"{name}, death saving throw: d20 {die}, needs 10 or higher — {outcome}.",
+             {{"name", name},
+              {"die", std::to_string(die)},
+              {"outcome", die >= 10 ? "success" : "failure", true}}});
+    }
+}
+
 } // namespace opengold::por

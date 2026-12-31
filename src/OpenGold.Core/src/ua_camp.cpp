@@ -78,6 +78,8 @@ bool UaSession::camp_menu()
         return false;
     }
     snapshot_.dialogue.clear();
+    snapshot_.authored_dialogue.clear();
+    snapshot_.exploration_rolls.clear();
     snapshot_.host_dialogue.clear();
     rest_unit_ = RestUnit::hours;
     kit_camp_menu();

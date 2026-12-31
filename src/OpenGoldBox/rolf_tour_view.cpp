@@ -3802,47 +3802,60 @@ String gear_change_notices(const TourSnapshot &s)
     return notices;
 }
 
-String door_check_notice(const DoorCheck &check, opengold::GoldBoxGame game)
+String door_check_notice(const DoorCheck &check)
 {
     const auto name = String::utf8(check.member.c_str());
-    if (game == opengold::GoldBoxGame::champions_of_krynn &&
-        check.method == opengold::DoorMethod::bash)
-    {
-        // Krynn uses its native Strength table and variable-sided dice;
-        // the overall door result is printed below the attempts.
-        return i18n::format("{name} tries to force the door using Strength.", {{"name", name}});
-    }
     if (check.method == opengold::DoorMethod::knock)
     {
         return i18n::format("{name} casts Knock, and the lock opens.", {{"name", name}});
     }
-    if (check.method == opengold::DoorMethod::pick && check.magic_lock_picks)
+    if (check.native_sides && !check.die)
+    {
+        return i18n::format(check.native_success_faces
+                                ? N_("{name} forces the door using Strength.")
+                                : N_("{name} lacks the Strength to force the door."),
+                            {{"name", name}});
+    }
+    if (check.native_sides)
     {
         return i18n::format(
-            "{name} uses up a set of Magic Lock Picks for Advantage{tools}: Dexterity (Sleight of Hand) {total} (d20 {die}) against DC {dc}.",
+            "{name} tries to force the door using Strength: d{sides} {die}, needs {needed} or less — {outcome}.",
             {{"name", name},
-             {"tools", check.thieves_tools
-                           ? i18n::text(N_(", with Thieves' Tools doubling the chance"))
-                           : String()},
-             {"total", check.total},
+             {"sides", static_cast<int>(check.native_sides)},
              {"die", check.die},
-             {"dc", check.difficulty}});
+             {"needed", static_cast<int>(check.native_success_faces)},
+             {"outcome",
+              i18n::text(check.total >= check.difficulty ? N_("success") : N_("failure"))}});
     }
-    if (check.method == opengold::DoorMethod::pick && check.thieves_tools)
-    {
-        return i18n::format(
-            "{name} tries to pick the lock with Thieves' Tools, which double the chance: Dexterity (Sleight of Hand) {total} (d20 {die}) against DC {dc}.",
-            {{"name", name}, {"total", check.total}, {"die", check.die}, {"dc", check.difficulty}});
-    }
-    if (check.method == opengold::DoorMethod::pick)
-    {
-        return i18n::format(
-            "{name} tries to pick the lock: Dexterity (Sleight of Hand) {total} (d20 {die}) against DC {dc}.",
-            {{"name", name}, {"total", check.total}, {"die", check.die}, {"dc", check.difficulty}});
-    }
+    const auto reason = check.method == opengold::DoorMethod::bash
+                            ? i18n::text(N_("Strength (Athletics)"))
+                            : i18n::text(N_("Dexterity (Sleight of Hand)"));
     return i18n::format(
-        "{name} tries to force the door: Strength (Athletics) {total} (d20 {die}) against DC {dc}.",
-        {{"name", name}, {"total", check.total}, {"die", check.die}, {"dc", check.difficulty}});
+        "{name}, {reason}: d20 {die}, modifier {modifier}, total {total} vs DC {dc} — {outcome}.",
+        {{"name", name},
+         {"reason", reason},
+         {"die", check.die},
+         {"modifier", check.total - check.die},
+         {"total", check.total},
+         {"dc", check.difficulty},
+         {"outcome", i18n::text(check.total >= check.difficulty ? N_("success") : N_("failure"))}});
+}
+
+enum class ExplorationTextKind
+{
+    authored = 1,
+    roll = 2
+};
+
+void append_roll(String &passage, Array &styles, const String &roll)
+{
+    if (!passage.is_empty())
+    {
+        passage += "\n";
+    }
+    styles.append(Vector3i(static_cast<int>(passage.length()), static_cast<int>(roll.length()),
+                           static_cast<int>(ExplorationTextKind::roll)));
+    passage += roll;
 }
 
 String secret_door_search_notice(const SecretDoorSearch &search)
@@ -3856,15 +3869,20 @@ String secret_door_search_notice(const SecretDoorSearch &search)
                                               N_("{name} finds a secret door in the west wall.")};
         return i18n::format(discovery[index(*search.passive_discovery)], {{"name", name}});
     }
-    return i18n::format("{name} searches for a secret door: d6 {die}, needing {needed} or less.",
-                        {{"name", name}, {"die", search.die}, {"needed", search.needed}});
+    return i18n::format(
+        "{name} searches for a secret door: d6 {die}, needing {needed} or less — {outcome}.",
+        {{"name", name},
+         {"die", search.die},
+         {"needed", search.needed},
+         {"outcome", i18n::text(search.die <= search.needed ? N_("success") : N_("failure"))}});
 }
 
 // Script dialogue followed by the coins the party's purses exchanged for it,
 // any checks made against a locked door and any search for a secret door.
 String event_dialogue(const std::string &resource, const TourSnapshot &s,
-                      opengold::GoldBoxGame game, const opengold::CoinRates &rates)
+                      const opengold::CoinRates &rates, Array &styles)
 {
+    styles.clear();
     // Our campaign host's own dialogue, such as a training hall's, is
     // translated from its messages; the script's text is original.
     auto result =
@@ -3873,6 +3891,27 @@ String event_dialogue(const std::string &resource, const TourSnapshot &s,
     {
         const auto notice = i18n::render(*s.inn_rest_notice);
         result = result.is_empty() ? notice : notice + String("\n") + result;
+    }
+    if (!s.authored_dialogue.empty())
+    {
+        // A translated or rewritten passage does not match its original bytes.
+        // Use the source's recorded ranges, including mixed script/engine passages.
+        std::int64_t previous_end = 0;
+        for (const auto &[offset, text] : s.authored_dialogue)
+        {
+            if (s.dialogue.compare(std::min(offset, s.dialogue.size()), text.size(), text) != 0)
+            {
+                continue;
+            }
+            const auto original = String::utf8(text.c_str());
+            const auto where = result.find(original, previous_end);
+            if (where >= 0)
+            {
+                styles.append(Vector3i(static_cast<int>(where), static_cast<int>(original.length()),
+                                       static_cast<int>(ExplorationTextKind::authored)));
+                previous_end = where + original.length();
+            }
+        }
     }
     for (const auto &payment : s.payments)
     {
@@ -3889,7 +3928,25 @@ String event_dialogue(const std::string &resource, const TourSnapshot &s,
     result += gear_change_notices(s);
     for (const auto &check : s.door_checks)
     {
-        result += "\n" + door_check_notice(check, game);
+        const auto notice = door_check_notice(check);
+        if (check.thieves_tools)
+        {
+            result += "\n" + i18n::format("{name} uses Thieves’ Tools, doubling the chance.",
+                                          {{"name", String::utf8(check.member.c_str())}});
+        }
+        if (check.magic_lock_picks)
+        {
+            result += "\n" + i18n::format("{name} uses up a set of Magic Lock Picks for Advantage.",
+                                          {{"name", String::utf8(check.member.c_str())}});
+        }
+        if (check.die)
+        {
+            append_roll(result, styles, notice);
+        }
+        else
+        {
+            result += "\n" + notice;
+        }
     }
     if (!s.door_checks.empty())
     {
@@ -3898,7 +3955,19 @@ String event_dialogue(const std::string &resource, const TourSnapshot &s,
     }
     for (const auto &search : s.secret_door_searches)
     {
-        result += (result.is_empty() ? "" : "\n") + secret_door_search_notice(search);
+        const auto notice = secret_door_search_notice(search);
+        if (search.passive_discovery)
+        {
+            result += (result.is_empty() ? "" : "\n") + notice;
+        }
+        else
+        {
+            append_roll(result, styles, notice);
+        }
+    }
+    for (const auto &roll : s.exploration_rolls)
+    {
+        append_roll(result, styles, i18n::render(roll));
     }
     return result;
 }
@@ -4271,14 +4340,16 @@ void RolfTourView::refresh()
     const auto resource =
         "por/area/" + std::to_string(s.area_id) + "/script/" + std::to_string(s.script_id);
     const bool following_rolf = game == opengold::GoldBoxGame::pool_of_radiance && !s.tour_finished;
+    Array passage_styles;
     String passage =
         faulted ? (loaded ? i18n::text(s.diagnostic) : error_)
         : s.dialogue.empty() && s.host_dialogue.empty() && s.secret_door_searches.empty() &&
                 !s.inn_rest_notice && s.loot_taken.empty() && s.door_checks.empty() &&
-                s.payments.empty()
+                s.payments.empty() && s.exploration_rolls.empty()
             ? (following_rolf ? i18n::text("Following Rolf...") : String())
-            : event_dialogue(resource + "/dialogue", s, game,
-                             campaign_ ? campaign_->coin_rates() : opengold::srd_coin_rates);
+            : event_dialogue(resource + "/dialogue", s,
+                             campaign_ ? campaign_->coin_rates() : opengold::srd_coin_rates,
+                             passage_styles);
     auto &continue_button = required_node<Button>(*this, "%Continue");
     continue_button.set_disabled(fight_waits_on_picture_ || approach_in_progress() ||
                                  (!waiting && !in_shop && !treasure && !answer) ||
@@ -4563,6 +4634,7 @@ void RolfTourView::refresh()
                                                : String());
     if (treasure)
     {
+        passage_styles.clear();
         // Show the current warning or pickup, with any auto-equip results.
         // Otherwise show what coins were collected.
         const auto equipped = gear_change_notices(s).replace("\n", " ");
@@ -4583,6 +4655,7 @@ void RolfTourView::refresh()
     }
     else if (in_shop)
     {
+        passage_styles.clear();
         if (s.shop_purchase && campaign_)
         {
             const auto &receipt = *s.shop_purchase;
@@ -4604,9 +4677,17 @@ void RolfTourView::refresh()
     }
     if (waiting && !s.diagnostic.empty())
     {
-        passage = i18n::text(s.diagnostic) + "\n" +
-                  event_dialogue(resource + "/dialogue", s, game,
-                                 campaign_ ? campaign_->coin_rates() : opengold::srd_coin_rates);
+        const auto diagnostic = i18n::text(s.diagnostic) + "\n";
+        passage = diagnostic +
+                  event_dialogue(resource + "/dialogue", s,
+                                 campaign_ ? campaign_->coin_rates() : opengold::srd_coin_rates,
+                                 passage_styles);
+        for (int at = 0; at < passage_styles.size(); ++at)
+        {
+            auto span = static_cast<Vector3i>(passage_styles[at]);
+            span.x += static_cast<int>(diagnostic.length());
+            passage_styles[at] = span;
+        }
     }
     if (const auto *campaign = dax())
     {
@@ -4659,7 +4740,8 @@ void RolfTourView::refresh()
         (!on_solar_map() || reading || !s.dialogue.empty()))
     {
         const auto receipt = in_shop && s.shop_purchase ? s.shop_purchase->revision : 0;
-        dialogue_box.call("show_passage", passage, receipt && receipt != shown_shop_purchase_);
+        dialogue_box.call("show_passage", passage, receipt && receipt != shown_shop_purchase_,
+                          passage_styles);
         shown_shop_purchase_ = receipt;
     }
     show_solar_map(s, reading);

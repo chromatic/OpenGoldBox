@@ -867,7 +867,7 @@ SkillCheck check_skill(std::span<const int> values, int difficulty, RandomState 
             roller_roll = roll;
         }
     }
-    return {roller, skill_check_grade(roller_value, roller_roll)};
+    return {roller, skill_check_grade(roller_value, roller_roll), roller_roll, roller_value};
 }
 
 unsigned script_check_skill(GoldBoxGame game, std::string_view archive, unsigned script,

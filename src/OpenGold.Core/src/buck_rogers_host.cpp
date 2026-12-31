@@ -349,6 +349,20 @@ void inflict_script_damage(TourHost &tour, TeamPlace &member, int harm)
         detail::upper_ascii(creature.name) +
             (dies ? " DIES." : " IS HIT FOR " + std::to_string(harm) + " POINTS OF DAMAGE."));
 }
+
+void log_skill_check(TourSnapshot &screen, const TeamPlace &member, original::Skill skill,
+                     const original::SkillCheck &check, int skill_value)
+{
+    screen.exploration_rolls.push_back(
+        {"{name}, {skill}: d100 {roll}, skill {value}, needs {target} or less — {outcome}.",
+         {{"name", member.record.creature.name},
+          {"skill", std::string(original::skill_definition(skill).name), true},
+          {"roll", std::to_string(check.roll)},
+          {"value", std::to_string(skill_value)},
+          {"target", std::to_string(check.target)},
+          {"outcome", check.grade >= original::SkillCheckGrade::success ? "success" : "failure",
+           true}}});
+}
 } // namespace
 
 bool BuckRogersHost::handle_buck_rogers_host(TourHost &tour, EncounterHost &encounters,
@@ -484,6 +498,10 @@ bool BuckRogersHost::handle_buck_rogers_host(TourHost &tour, EncounterHost &enco
                 }
                 const std::array values{original::skill_value(member.record.creature, skill)};
                 const auto check = original::check_skill(values, difficulty, random);
+                if (can_act(member.record.creature))
+                {
+                    log_skill_check(tour.screen(), member, skill, check, values.front());
+                }
                 if (check.grade >= original::SkillCheckGrade::success ||
                     !can_act(member.record.creature))
                 {
@@ -519,6 +537,7 @@ bool BuckRogersHost::handle_buck_rogers_host(TourHost &tour, EncounterHost &enco
         const bool succeeded = check.grade >= original::SkillCheckGrade::success;
         if (op == skill_check_with_text)
         {
+            log_skill_check(tour.screen(), roller, skill, check, values.at(check.roller));
             const auto &name = original::skill_definition(skill).name;
             tour.screen().dialogue = join_script_text(
                 std::move(tour.screen().dialogue),
@@ -1101,8 +1120,25 @@ void BuckRogersHost::buck_rogers_damage(TourHost &tour, const EclRequest &reques
     const bool damage_on_save = (attack & 0x10) != 0;
     const auto saves = [&](const TeamPlace &member, int category)
     {
-        return original::roll_ground_save(member.record.creature, category,
-                                          static_cast<std::int8_t>(attack & 0x1F), false, random);
+        static constexpr std::array types{"Stun",       "Gas",        "Blast", "Dazzle",
+                                          "Category 5", "Category 6", "Acid",  "Cloud"};
+        const int natural = roll_die(random, 20);
+        const int modifier = static_cast<int>(attack & 0x1F);
+        const int target = member.record.creature.saves[static_cast<std::size_t>(category)];
+        const auto saved = original::ground_save_made(natural, modifier, target);
+        if (can_act(member.record.creature))
+        {
+            tour.screen().exploration_rolls.push_back(
+                {"{name}, {type} saving throw: d20 {die}, modifier {modifier}, total {total} vs {target} — {outcome}.",
+                 {{"name", member.record.creature.name},
+                  {"type", types.at(category), true},
+                  {"die", std::to_string(natural)},
+                  {"modifier", std::to_string(modifier)},
+                  {"total", std::to_string(natural + modifier)},
+                  {"target", std::to_string(target)},
+                  {"outcome", saved ? "success" : "failure", true}}});
+        }
+        return saved;
     };
     const auto at_random = [&]() -> TeamPlace &
     {
@@ -1148,8 +1184,20 @@ void BuckRogersHost::buck_rogers_damage(TourHost &tour, const EclRequest &reques
             auto &member = at_random();
             const int natural = roll_die(random, 20);
             const int rolled = natural == 20 ? 100 : natural;
-            if (natural > 1 &&
-                rolled + static_cast<int>(target) > member.record.creature.armor_class[0])
+            const int needed = member.record.creature.armor_class[0] + 1;
+            const auto hit = natural > 1 && rolled + static_cast<int>(target) >= needed;
+            if (can_act(member.record.creature))
+            {
+                tour.screen().exploration_rolls.push_back(
+                    {"Hazard attack against {name}: d20 {die}, modifier {modifier}, total {total}, needs {target} or higher — {outcome}.",
+                     {{"name", member.record.creature.name},
+                      {"die", std::to_string(natural)},
+                      {"modifier", std::to_string(target)},
+                      {"total", std::to_string(rolled + target)},
+                      {"target", std::to_string(needed)},
+                      {"outcome", hit ? "hit" : "miss", true}}});
+            }
+            if (hit)
             {
                 inflict_script_damage(tour, member, amount);
             }

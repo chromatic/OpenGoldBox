@@ -84,7 +84,7 @@ class TourHost : public TownServiceHost
     [[nodiscard]] virtual std::string shoot_arrows(unsigned arrows, std::string_view missile,
                                                    const rules::HazardAttack &arrow) = 0;
     [[nodiscard]] virtual std::string hurt(const std::optional<HazardHit> &hit,
-                                           unsigned sides) const = 0;
+                                           const rules::HazardAttack &hazard) = 0;
     [[nodiscard]] virtual const std::vector<AnimationFrame> *pic_frames(unsigned id) const = 0;
     [[nodiscard]] virtual std::string treasure_identity(std::uint16_t address) const = 0;
     virtual void award_staged_treasure(bool with_experience = true) = 0;

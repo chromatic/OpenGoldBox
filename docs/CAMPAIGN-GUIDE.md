@@ -1543,6 +1543,26 @@ win does; the game is won and the winning party saved as the party leaves
 it. `off` wins and saves at once ([Deviations from the original game](PROJECT-REFERENCE.md#docs-deviations)). The game
 takes it as a game starts or loads and as the Options screen closes.
 
+### Exploration dialogue
+
+Under **Options → Gameplay**, **Show exploration dice rolls** controls mechanical
+details in the exploration pane. It is on by default. Ordinary messages start
+white, verbatim game text starts yellow, and rolls start bright blue. Each color
+has presets and an RGB picker. The choices are stored under
+`[exploration_dialogue]` in `settings.cfg`. The transcript retains the roles of
+new lines when saved. Plain text from older saves remains readable.
+
+The exploration roll audit follows where the game resolves the check:
+
+| Source | What the party sees |
+| --- | --- |
+| Original and SRD script hazards | The recipient, actual attack or save die, modifier, total, required result, and outcome. Damage dice and any immediate death saves have separate entries. Earlier reports combined some dice with damage prose and omitted the save category, death dice and some attack misses. |
+| Locked entrances and active Search | Active d6 Search and door checks report their results separately from the door's state. Exact Original Rules Strength checks report the variable native die and its upper limit. A deterministic Knock or Strength result is ordinary text. |
+| Unlimited Adventures events and doors | The kit's hazard saves, trap attacks, and genuine locked-door attempts now report the dice. A random event trigger or a designer's false door can conceal information and keeps its roll private. |
+| Buck Rogers ground scripts | The team's explained skill checks show the original d100 and scaled threshold. Skill checks that can cause injury and saving throws against hazards also show the roll. Plain script checks used to choose a hidden branch keep their rolls private. |
+| Passive Search and encounter setup | An elf can announce a discovery. Failed passive checks, random encounter or rest interruption odds, hidden reactions, and the draw that selects a hazard's recipient stay private. |
+| Events and services driven by raw script arithmetic | Display the authored outcome. A general RANDOM instruction can choose an encounter, treasure, a story branch, or a character check. Its die is private unless the engine can identify it as a player-facing check. Appraisal reveals the value of the item. Combat, character creation, and rest dialogs have their own displays. |
+
 `[step_time]` and `[search_step_time]`, by game folder, are **Step time** and
 **Searching step time** under **Options → Gameplay**. Select a game in
 **Game for movement settings**. The settings control how long a step forward in a dungeon or a town takes, and a step

@@ -300,6 +300,7 @@ struct SkillCheck
     // Which of the values rolled best: it is the one who acts.
     std::size_t roller{};
     SkillCheckGrade grade{};
+    int roll{}, target{};
 };
 
 // A check (charhlp.pas SelectSkillCharacter): each value in party order rolls

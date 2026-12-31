@@ -369,7 +369,7 @@ void VgaHost::vga_damage(TourHost &tour, const EclRequest &request)
             harm.damage_bonus = result->damage_rolled;
         }
         tour.screen().dialogue +=
-            tour.hurt(result ? std::optional<HazardHit>{{id, *result}} : std::nullopt, harm.sides);
+            tour.hurt(result ? std::optional<HazardHit>{{id, *result}} : std::nullopt, harm);
     };
     if (attack & whole_party)
     {
@@ -401,7 +401,7 @@ void VgaHost::vga_damage(TourHost &tour, const EclRequest &request)
         return;
     }
     save_against(static_cast<int>(value & 7));
-    tour.screen().dialogue += tour.hurt(tour.campaign()->hazard_attack(harm), harm.sides);
+    tour.screen().dialogue += tour.hurt(tour.campaign()->hazard_attack(harm), harm);
 }
 
 ImageDecodeResult VgaHost::vga_sprite(const TourHost &tour, unsigned id, unsigned distance)
@@ -884,6 +884,8 @@ void VgaHost::treasures_program(TourHost &tour, const EclRequest &request, unsig
     else if (number == luck_reading)
     {
         tour.screen().dialogue = next_luck_reading(tour);
+        tour.screen().authored_dialogue.clear();
+        tour.screen().mark_authored_dialogue();
     }
     else
     {
@@ -1135,6 +1137,8 @@ bool VgaHost::camp_crown(TourHost &tour)
     tour.log_player("asks the crown for the luck");
     tour.screen().host_dialogue.clear();
     tour.screen().dialogue = next_luck_reading(tour);
+    tour.screen().authored_dialogue.clear();
+    tour.screen().mark_authored_dialogue();
     for (const auto &write : std::exchange(tour.damage_writes(), {}))
     {
         tour.script_machine().bind_variable(write.address, write.value);
@@ -2328,6 +2332,8 @@ void VgaHost::show_romance_step(TourHost &tour)
         tour.screen().host_dialogue.clear();
         tour.screen().host_choices.clear();
         tour.screen().dialogue = romance_text(tour, step.entry);
+        tour.screen().authored_dialogue.clear();
+        tour.screen().mark_authored_dialogue();
         if (step.kind == Kind::proposal)
         {
             // The pair stands before the party over its picture.

@@ -478,6 +478,82 @@ autowrap_mode = 3
 theme_type_variation = &"LabelMuted"
 text = "On by default. Adds the First Edition Paladin to Original Rules character creation, a departure from the 1988 game. Off keeps existing Paladins playable."
 
+[node name="ShowExplorationRollsLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+custom_minimum_size = Vector2(305, 0)
+size_flags_horizontal = 0
+autowrap_mode = 2
+text = "Show exploration dice rolls"
+
+[node name="ShowExplorationRolls" type="CheckBox" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+custom_minimum_size = Vector2(180, 40)
+size_flags_horizontal = 0
+size_flags_vertical = 4
+
+[node name="ShowExplorationRollsNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 2
+text = "Show the dice and the results of player-visible checks."
+
+[node name="ExplorationOrdinaryColorLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+custom_minimum_size = Vector2(305, 0)
+size_flags_horizontal = 0
+autowrap_mode = 2
+text = "Exploration normal text"
+
+[node name="ExplorationOrdinaryColor" type="ColorPickerButton" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+custom_minimum_size = Vector2(180, 40)
+size_flags_horizontal = 0
+size_flags_vertical = 4
+
+[node name="ExplorationOrdinaryColorNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 2
+text = "Color for OpenGoldBox messages in the exploration dialogue."
+
+[node name="ExplorationOriginalColorLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+custom_minimum_size = Vector2(305, 0)
+size_flags_horizontal = 0
+autowrap_mode = 2
+text = "Exploration original text"
+
+[node name="ExplorationOriginalColor" type="ColorPickerButton" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+custom_minimum_size = Vector2(180, 40)
+size_flags_horizontal = 0
+size_flags_vertical = 4
+
+[node name="ExplorationOriginalColorNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 2
+text = "Color for text shown verbatim from the original game."
+
+[node name="ExplorationRollColorLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+custom_minimum_size = Vector2(305, 0)
+size_flags_horizontal = 0
+autowrap_mode = 2
+text = "Exploration dice roll color"
+
+[node name="ExplorationRollColor" type="ColorPickerButton" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+custom_minimum_size = Vector2(180, 40)
+size_flags_horizontal = 0
+size_flags_vertical = 4
+
+[node name="ExplorationRollColorNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 2
+text = "Color for player-visible dice and saving throws."
+
 [node name="MovementGameLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
 custom_minimum_size = Vector2(305, 0)

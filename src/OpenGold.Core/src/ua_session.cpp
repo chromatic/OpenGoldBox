@@ -2,6 +2,7 @@
 #include "opengold/authored_items.h"
 
 #include "archive_io.h"
+#include "script_damage.h"
 #include "ua_event_fields.h"
 #include "opengold/little_endian.h"
 #include "opengold/original_spells.h"
@@ -969,6 +970,8 @@ bool UaSession::step_overland(unsigned facing)
                            7)
                : std::string{};
     snapshot_.dialogue.clear();
+    snapshot_.authored_dialogue.clear();
+    snapshot_.exploration_rolls.clear();
     snapshot_.host_dialogue.clear();
     if (!destination)
     {
@@ -1170,7 +1173,20 @@ void UaSession::damage_member(const EventRecord &event, MemberId member)
         attack.automatic = false;
         attack.original_attack = event[12];
     }
-    (void)party_->hazard_attack(member, attack);
+    if (const auto result = party_->hazard_attack(member, attack))
+    {
+        const auto &name = party_->member(member).character.sheet().name;
+        por::log_hazard_rolls(snapshot_, true, *result, attack, name);
+        if (result->damage > 0)
+        {
+            say_kit({"{name} takes {damage} damage.",
+                     {{"name", name}, {"damage", std::to_string(result->damage)}}});
+        }
+        else
+        {
+            say_kit({"{name} avoids the hazard.", {{"name", name}}});
+        }
+    }
 }
 
 // Every NPC who is up takes its share of a won fight's money first, by the
@@ -1777,6 +1793,8 @@ bool UaSession::camp(RestKind kind)
         (kind == RestKind::short_rest ? rules.short_rest_policy() : rules.long_rest_policy())
             .duration_minutes;
     snapshot_.dialogue.clear();
+    snapshot_.authored_dialogue.clear();
+    snapshot_.exploration_rolls.clear();
     snapshot_.host_dialogue.clear();
     (void)rest_for(minutes);
     return true;

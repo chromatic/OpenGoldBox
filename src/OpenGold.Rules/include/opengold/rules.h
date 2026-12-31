@@ -608,6 +608,9 @@ struct HitDieResult
 struct AbilityCheckRoll
 {
     int die{}, total{};
+    // When the original rules check a variable-sided die, total carries the
+    // outcome for the shared rules interface. These fields describe the roll.
+    unsigned native_sides{}, native_success_faces{};
 };
 
 using EntityId = std::uint32_t;

@@ -6,6 +6,7 @@ const LEGACY := "Dialogue legacy fixture"
 const QUICK := "Quick save"
 const DIARY := "CampaignTown/%Dialogue"
 const OPTION := "GameMenu/Options/Interface/Page/Choices/DialogueHistorySize"
+const GAMEPLAY := "GameMenu/Options/Gameplay/Scroll/Page/Choices"
 const INITIAL := "Read a proclamation.\nMet Éloïse and 日本語."
 const LATER := "Found the City Hall."
 const AFTER_QUICK := "Explored an unsaved alley."
@@ -170,6 +171,48 @@ func run_checks() -> void:
         "A save without snapshot history starts at the loaded campaign passage")
     require(FileAccess.get_file_as_string(legacy_sidecar) == AFTER_QUICK,
         "Loading no longer rewrites old dialogue sidecars")
+    await check_dialogue_display(log_box)
     restore_files()
     print("Exploration dialogue history passed")
     quit(0)
+
+
+func check_dialogue_display(log_box: RichTextLabel) -> void:
+    await press("CampaignTown/%Menu")
+    await press("GameMenu/Menu/Options")
+    var rolls := current_scene.get_node_or_null(GAMEPLAY + "/ShowExplorationRolls") as CheckBox
+    require(rolls != null and rolls.button_pressed, "Exploration dice details are on by default")
+    if rolls == null:
+        return
+    var normal := current_scene.get_node(GAMEPLAY + "/ExplorationOrdinaryColor") as ColorPickerButton
+    var color := current_scene.get_node(GAMEPLAY + "/ExplorationOriginalColor") as ColorPickerButton
+    var dice := current_scene.get_node(GAMEPLAY + "/ExplorationRollColor") as ColorPickerButton
+    require(normal.color == Color.WHITE and color.color == Color("#ffe45c") and dice.color == Color("#59adff"),
+        "Default normal, original and roll colors are independent")
+    var custom := Color("#e19ab4")
+    require(color.get_picker().get_presets().has(Color("#ffe45c")), "Original yellow is in the preset palette")
+    color.color = custom
+    color.color_changed.emit(custom)
+    var settings := ConfigFile.new()
+    require(settings.load(OS.get_environment("OPENGOLD_SETTINGS_FILE")) == OK and
+        settings.get_value("exploration_dialogue", "original_color", "") == "e19ab4" and
+        normal.color == Color.WHITE and dice.color == Color("#59adff"),
+        "The custom RGB value is saved and leaves the other colors alone")
+    var authored := "ORIGINAL WORDS"
+    var engine := "ENGINE WORDS"
+    var roll := "Arden, Dexterity saving throw: d20 14, modifier 1, total 15 vs 13 — success."
+    var passage := authored + "\n" + engine + "\n" + roll
+    log_box.call("reset_history")
+    log_box.call("show_passage", passage, false,
+        [Vector3i(0, authored.length(), 1), Vector3i(authored.length() + engine.length() + 2, roll.length(), 2)])
+    var history: String = log_box.call("history_for_save")
+    require(log_box.get_parsed_text() == passage and history.contains("\u001eOGB:0,14,1\t" + authored)
+        and not history.contains("\t" + engine), "Only original prose and roll results receive annotations")
+    rolls.button_pressed = false
+    require(log_box.get_parsed_text() == authored + "\n" + engine,
+        "Hiding dice removes just the roll while preserving the words and their order")
+    log_box.call("restore_history", history, passage)
+    require(log_box.get_parsed_text() == authored + "\n" + engine,
+        "Reopening the saved text preserves the role of each line")
+    rolls.button_pressed = true
+    require(log_box.get_parsed_text() == passage, "Restoring the toggle shows the retained roll again")

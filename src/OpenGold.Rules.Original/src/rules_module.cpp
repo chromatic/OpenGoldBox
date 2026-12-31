@@ -1898,7 +1898,7 @@ AbilityCheckRoll OriginalModule::roll_ability_check_against(
     const auto [faces, sides] = *door_die;
     const int die = faces && sides > 1 ? roll_die(random_state, static_cast<int>(sides)) : 0;
     const bool opened = faces && die <= static_cast<int>(faces);
-    return {die, opened ? difficulty : difficulty - 1};
+    return {die, opened ? difficulty : difficulty - 1, sides, faces};
 }
 
 // A d20 whose modifier gives the original's chance against the game's usual

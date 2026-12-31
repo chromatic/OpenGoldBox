@@ -114,6 +114,7 @@ struct DoorCheck
     opengold::DoorMethod method{};
     int die{}, total{}, difficulty{};
     bool thieves_tools{}, magic_lock_picks{};
+    unsigned native_sides{}, native_success_faces{};
 };
 
 // A deliberate search roll or a passive discovery for the exploration log.
@@ -129,6 +130,18 @@ struct TourSnapshot
     PartyPose pose;
     TourPhase phase{TourPhase::running};
     std::string dialogue, diagnostic;
+    // Exact spans written by the game's script, plus discrete player-visible
+    // rolls. Engine prose and the consequences of those rolls stay in dialogue.
+    std::vector<std::pair<std::size_t, std::string>> authored_dialogue;
+    std::vector<opengold::rules::Message> exploration_rolls;
+
+    void mark_authored_dialogue(std::size_t start = 0)
+    {
+        if (start < dialogue.size())
+        {
+            authored_dialogue.emplace_back(start, dialogue.substr(start));
+        }
+    }
     // The script's WHO waits for a party member, offered as the choices. The
     // dialogue keeps what the script said, such as the question being asked.
     bool choosing_member{};

@@ -841,6 +841,39 @@ bool save_autosave_interval(int minutes)
     return save("save", "autosave_interval_minutes", String::num_int64(minutes));
 }
 
+namespace
+{
+constexpr std::array dialogue_color_keys{"ordinary_color", "original_color", "roll_color"};
+constexpr std::array dialogue_color_defaults{"ffffff", "ffe45c", "59adff"};
+} // namespace
+
+bool show_exploration_rolls()
+{
+    return read("exploration_dialogue", "rolls").to_lower() != "off";
+}
+
+bool save_show_exploration_rolls(bool enabled)
+{
+    return save("exploration_dialogue", "rolls", enabled ? "on" : "off");
+}
+
+Color exploration_text_color(int kind)
+{
+    if (kind < 0 || static_cast<std::size_t>(kind) >= dialogue_color_keys.size())
+    {
+        return Color(1, 1, 1);
+    }
+    const auto hex = read("exploration_dialogue", dialogue_color_keys[kind]);
+    return Color::html_is_valid(hex) ? Color::html(hex)
+                                     : Color::html(dialogue_color_defaults[kind]);
+}
+
+bool save_exploration_text_color(int kind, Color color)
+{
+    return kind >= 0 && static_cast<std::size_t>(kind) < dialogue_color_keys.size() &&
+           save("exploration_dialogue", dialogue_color_keys[kind], color.to_html(false));
+}
+
 bool warn_before_drop()
 {
     return read("gear", "warn_before_drop").to_lower() != "off";

@@ -1642,6 +1642,7 @@ void RolfTourSession::advance(double seconds)
             auto &request = *result.request;
             if (request.kind == EclRequestKind::text)
             {
+                const auto original_text = request.text;
                 if (game() == GoldBoxGame::gateway_to_the_savage_frontier && request.instruction)
                 {
                     offer_inn_rest(request.instruction->address);
@@ -1657,6 +1658,8 @@ void RolfTourSession::advance(double seconds)
                 if (request.clear)
                 {
                     snapshot_.dialogue = rune_scroll_;
+                    snapshot_.authored_dialogue.clear();
+                    snapshot_.mark_authored_dialogue();
                 }
                 if (campaign_ && game() == GoldBoxGame::pool_of_radiance && current_area_ == 0 &&
                     current_script_ == 0 && request.instruction)
@@ -1682,7 +1685,12 @@ void RolfTourSession::advance(double seconds)
                                 : "The party needs " + std::to_string(fee) + " gp to stay here.";
                     }
                 }
+                const auto start = snapshot_.dialogue.size();
                 snapshot_.dialogue = join_script_text(std::move(snapshot_.dialogue), request.text);
+                if (request.text == original_text)
+                {
+                    snapshot_.mark_authored_dialogue(start);
+                }
                 if (snapshot_.dialogue.size() > 8192)
                 {
                     throw EclError("Tour dialogue exceeds limit");
@@ -1732,7 +1740,9 @@ void RolfTourSession::advance(double seconds)
                 }
                 if (request.vertical && !request.text.empty())
                 {
+                    const auto start = snapshot_.dialogue.size();
                     snapshot_.dialogue += "\n" + request.text;
+                    snapshot_.mark_authored_dialogue(start + 1);
                 }
                 // The later games' journal entries and action menus say their
                 // words first, as Death Knights' and the Buck Rogers games'
@@ -1740,8 +1750,14 @@ void RolfTourSession::advance(double seconds)
                 // a journal entry clears the box for them.
                 else if (!request.text.empty())
                 {
+                    if (request.clear)
+                    {
+                        snapshot_.authored_dialogue.clear();
+                    }
+                    const auto start = request.clear ? 0 : snapshot_.dialogue.size() + 1;
                     snapshot_.dialogue =
                         request.clear ? request.text : snapshot_.dialogue + "\n" + request.text;
+                    snapshot_.mark_authored_dialogue(start);
                 }
                 if (request.instruction && request.instruction->opcode == 44)
                 {

@@ -28,6 +28,32 @@ func _ready() -> void:
     $Tabs/Row/InterfaceTab.set_meta("section", 1)
     _prepare_tab($Tabs/Row/GameplayTab)
     _prepare_tab($Tabs/Row/InterfaceTab)
+    _configure_exploration_dialogue_options()
+
+
+func _configure_exploration_dialogue_options() -> void:
+    var choices := $Gameplay/Scroll/Page/Choices
+    var rolls: CheckBox = choices.get_node("ShowExplorationRolls")
+    rolls.set_pressed_no_signal(GameLifecycle.show_exploration_rolls())
+    rolls.toggled.connect(func(enabled: bool) -> void:
+        if GameLifecycle.save_show_exploration_rolls(enabled):
+            get_tree().call_group("exploration_dialogue", "refresh_display_settings")
+        else:
+            rolls.set_pressed_no_signal(GameLifecycle.show_exploration_rolls()))
+    var controls := ["ExplorationOrdinaryColor", "ExplorationOriginalColor", "ExplorationRollColor"]
+    for kind in controls.size():
+        var button := choices.get_node(controls[kind]) as ColorPickerButton
+        button.edit_alpha = false
+        button.color = GameLifecycle.exploration_text_color(kind)
+        var picker := button.get_picker()
+        picker.color_mode = ColorPicker.MODE_RGB
+        for hex in ["ffffff", "ffe45c", "59adff", "8fe3a4", "ffc2a6", "e4bcff"]:
+            picker.add_preset(Color.html(hex))
+        button.color_changed.connect(func(color: Color) -> void:
+            if GameLifecycle.save_exploration_text_color(kind, color):
+                get_tree().call_group("exploration_dialogue", "refresh_display_settings")
+            else:
+                button.color = GameLifecycle.exploration_text_color(kind))
 
 
 func configure_game_tabs(games: Dictionary) -> void:

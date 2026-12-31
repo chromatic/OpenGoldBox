@@ -158,6 +158,18 @@ def extract():
         for match in re.finditer(rf'\.source\s*=\s*({LITERAL})\s*,\s*\.context\s*=\s*({LITERAL})', content):
             add(ast.literal_eval(match[1]), source, content.count("\n", 0, match.start()) + 1,
                 context=ast.literal_eval(match[2]))
+    # The exploration hosts emit dice as structured messages. The script
+    # source text itself is still supplied by the player at runtime.
+    for name in ("script_damage.cpp", "buck_rogers_host.cpp", "ua_doors.cpp", "ua_session.cpp"):
+        path = ROOT / "src/OpenGold.Core/src" / name
+        content = path.read_text(encoding="utf-8")
+        for match in re.finditer(rf'exploration_rolls\.push_back\(\s*\{{\s*({LITERAL})', content):
+            add(ast.literal_eval(match[1]), path, content.count("\n", 0, match.start()) + 1)
+        if name == "ua_session.cpp":
+            for match in re.finditer(rf'say_kit\(\{{\s*({LITERAL})', content):
+                text = ast.literal_eval(match[1])
+                if text in ("{name} takes {damage} damage.", "{name} avoids the hazard."):
+                    add(text, path, content.count("\n", 0, match.start()) + 1)
     manifest=ROOT / "src/OpenGoldBox/godot/locale/dynamic_sources.json"
     if manifest.exists():
         for source in json.loads(manifest.read_text(encoding="utf-8")):

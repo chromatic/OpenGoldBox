@@ -192,7 +192,10 @@ void UaSession::door_menu(WallKind kind)
                 }
                 if (opened)
                 {
+                    auto checks = std::move(snapshot_.exploration_rolls);
                     step_ahead();
+                    snapshot_.exploration_rolls.insert(snapshot_.exploration_rolls.begin(),
+                                                       checks.begin(), checks.end());
                 }
             });
 }
@@ -208,7 +211,23 @@ bool UaSession::bash_door(WallKind kind)
         const int exceptional = sheet.original ? sheet.original->exceptional_strength : 0;
         const auto chance =
             force_chance(sheet.scores[rules::Ability::strength], exceptional, wizard_locked(kind));
-        if (chance && roll(chance->sides) <= chance->needed)
+        if (!chance)
+        {
+            continue;
+        }
+        const auto die = roll(chance->sides);
+        const bool succeeded = die <= chance->needed;
+        if (kind != WallKind::false_door)
+        {
+            snapshot_.exploration_rolls.push_back(
+                {"{name} tries to force the door using Strength: d{sides} {die}, needs {needed} or less — {outcome}.",
+                 {{"name", sheet.name},
+                  {"sides", std::to_string(chance->sides)},
+                  {"die", std::to_string(die)},
+                  {"needed", std::to_string(chance->needed)},
+                  {"outcome", succeeded ? "success" : "failure", true}}});
+        }
+        if (succeeded)
         {
             forced = true;
             break;
@@ -237,7 +256,15 @@ bool UaSession::pick_lock(WallKind kind)
         const int chance = sheet.original ? original::skill_chance(sheet.original->thief_skills,
                                                                    original::ThiefSkill::open_locks)
                                           : 0;
-        if (static_cast<int>(roll(100)) <= chance)
+        const auto die = static_cast<int>(roll(100));
+        const bool succeeded = die <= chance;
+        snapshot_.exploration_rolls.push_back(
+            {"{name} picks the lock: d100 {die}, needs {needed} or less — {outcome}.",
+             {{"name", sheet.name},
+              {"die", std::to_string(die)},
+              {"needed", std::to_string(chance)},
+              {"outcome", succeeded ? "success" : "failure", true}}});
+        if (succeeded)
         {
             return true;
         }

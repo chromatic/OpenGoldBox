@@ -388,6 +388,28 @@ func check_passive_secret_door() -> void:
                     "A failed passive check leaves the wall concealed and gives no hint")
 
 
+func check_issued_saving_throw() -> void:
+    await open_fixture(fixture.get_base_dir().path_join("kovel-save-roll.ogs"),
+        "Kovel poison save")
+    INPUT.tap(root, KEY_UP)
+    var log_box: RichTextLabel = town().get_node("%Dialogue")
+    var save := RegEx.create_from_string(r"Paralysis, Poison or Death saving throw: d20 (\d+), modifier (-?\d+), total (-?\d+) vs (\d+) — (success|failure)\.")
+    for frame in 240:
+        if save.search(log_box.get_parsed_text()) != null:
+            break
+        var next: Button = town().get_node("%Continue")
+        if next.is_visible_in_tree() and not next.disabled:
+            next.pressed.emit()
+        await process_frame
+    var matched := save.search(log_box.get_parsed_text())
+    require(matched != null and matched.get_string(1).to_int() + matched.get_string(2).to_int() ==
+        matched.get_string(3).to_int(), "The real poison trap reports the member's save: " + log_box.get_parsed_text())
+    var history: String = log_box.call("history_for_save")
+    require(RegEx.create_from_string(r"\x1eOGB:0,\d+,1\tTHE PARTY HEARS THE CRACKING OF GLASS").search(history) != null and
+        RegEx.create_from_string(r"\x1eOGB:0,\d+,2\t[^\n]+ saving throw: d20").search(history) != null,
+        "The actual script text and saving throw have separate display colors: " + history)
+
+
 func wall_view(art_style: int) -> Image:
     OS.set_environment("OPENGOLD_NEW_ART_DIR", "")
     require(PACKS.set_enabled(art_folder, art_style == 0), "Change the pack's enabled state")
@@ -559,6 +581,10 @@ func check_secret_door() -> void:
         and passage().contains("Arden searches for a secret door")
         and town().tour_visuals()["wall_image"].get_data() == hidden_view.get_data(),
         "The failed search leaves the map and first-person wall unchanged")
+    var history: String = town().get_node("%Dialogue").call("history_for_save")
+    require(passage().contains("or less — failure.") and
+        RegEx.create_from_string("\\x1eOGB:0,[0-9]+,2\\tArden searches for a secret door: d6").search(history) != null,
+        "Active Search logs the exact d6, required result and failure as a visible roll")
     await press("CampaignTown/%Look")
     require((map_edges(outside, 3) & door_bit) != 0 and passage().contains("You find a secret door")
         and town().tour_visuals()["wall_image"].get_data() != hidden_view.get_data(),
@@ -601,6 +627,7 @@ func run_checks() -> void:
         quit(0)
         return
     await check_kuto_secret_door()
+    await check_issued_saving_throw()
     await open_fixture(fixture, SAVE_NAME)
     await check_secret_door()
     var saved_gold := displayed_gold()

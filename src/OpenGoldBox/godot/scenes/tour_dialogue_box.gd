@@ -203,12 +203,27 @@ func _fit_height() -> void:
     custom_minimum_size.y = ceilf(preferred)
 
 
-func show_passage(passage: String, new_entry := false) -> void:
-    _dialogue.call("show_passage", passage, new_entry)
+func show_passage(passage: String, new_entry := false, styles: Array = []) -> void:
+    _dialogue.call("show_passage", passage, new_entry, styles)
     if _looting:
-        _loot_log.call("show_passage", passage, new_entry)
+        _loot_log.call("show_passage", passage, new_entry, styles)
     if _choosing:
-        _prompt.text = passage
+        _prompt.clear()
+        var cursor := 0
+        for span: Vector3i in styles:
+            var hidden := span.z == 2 and not GameLifecycle.show_exploration_rolls()
+            var before := passage.substr(cursor, span.x - cursor)
+            _prompt.push_color(GameLifecycle.exploration_text_color(0))
+            _prompt.add_text(before.trim_suffix("\n") if hidden else before)
+            _prompt.pop()
+            if not hidden:
+                _prompt.push_color(GameLifecycle.exploration_text_color(span.z))
+                _prompt.add_text(passage.substr(span.x, span.y))
+                _prompt.pop()
+            cursor = span.x + span.y
+        _prompt.push_color(GameLifecycle.exploration_text_color(0))
+        _prompt.add_text(passage.substr(cursor))
+        _prompt.pop()
 
 
 func _fit_modal() -> void:
@@ -228,7 +243,7 @@ func _fit_modal() -> void:
     var line := _choices.get_theme_font("font").get_height(font_size)
     var available := maximum.y * 0.65
     _prompt.size.x = inner_width
-    _prompt.visible = not _prompt.text.is_empty()
+    _prompt.visible = not _prompt.get_parsed_text().is_empty()
     _prompt.custom_minimum_size.y = minf(ceilf(_prompt.get_content_height()) + 4, available * 0.42)
     if has_choices:
         _choices.force_update_list_size()

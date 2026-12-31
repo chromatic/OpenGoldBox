@@ -314,10 +314,26 @@ void harm_to_the_whole_party_weighs_each_save()
         const auto party = new_party(form.game);
         const auto before = hit_points(*party);
         load_dice(*party, {natural_20, natural_1, natural_20});
-        (void)run_damage(party, form.game, {special | whole_party | form.flags, 0, 0, harm, 0});
+        const auto event =
+            run_damage(party, form.game, {special | whole_party | form.flags, 0, 0, harm, 0});
         check(lost_since(before, *party) ==
                   HitPoints{form.when_saved, form.when_failed, form.when_saved},
               describe(form, "the party"));
+        const auto &rolls = event.snapshot().exploration_rolls;
+        if (form.flags == 0)
+        {
+            check(rolls.size() == 3,
+                  describe(form, "the party") + " names each member's rolled save");
+        }
+        if (rolls.size() == 3)
+        {
+            const auto failed = rules::english(rolls[1]);
+            check(failed.find("Paralysis, Poison or Death saving throw: d20 1, modifier ") !=
+                          std::string::npos &&
+                      failed.ends_with("failure.") &&
+                      rules::english(rolls[0]).ends_with("success."),
+                  "An original hazard reports exact dice and outcomes, including a failed save");
+        }
     }
 }
 
@@ -468,10 +484,20 @@ void an_srd_member_saves_with_the_categorys_ability()
             {
                 set_vitals(*party, 0, healthy);
                 load_dice(*party, {{20, face}});
-                (void)run_damage(party, game, {special, 0, 0, harm, chosen | (category + 1)});
+                const auto event =
+                    run_damage(party, game, {special, 0, 0, harm, chosen | (category + 1)});
                 const int lost =
                     healthy.hit_points - party->member(id_at(*party, 0)).vitals.hit_points;
                 const bool saves = face + bonus(abilities.at(category)) >= difficulty;
+                const auto &rolls = event.snapshot().exploration_rolls;
+                check(rolls.size() == 1 &&
+                          rules::english(rolls.front())
+                                  .find("d20 " + std::to_string(face) + ", modifier " +
+                                        std::to_string(bonus(abilities.at(category))) + ", total " +
+                                        std::to_string(face + bonus(abilities.at(category))) +
+                                        " vs 13") != std::string::npos &&
+                          rules::english(rolls.front()).ends_with(saves ? "success." : "failure."),
+                      "The SRD hazard reports the actual die, ability modifier, total and outcome");
                 check(lost == (saves ? none : full),
                       std::string(game_title(game)) + "'s save " + std::to_string(category) +
                           " on a " + std::to_string(face) + " costs " + std::to_string(lost));

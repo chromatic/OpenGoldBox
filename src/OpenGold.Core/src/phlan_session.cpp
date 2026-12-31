@@ -320,28 +320,6 @@ std::uint64_t door_edge_key(unsigned area, const GeoMap &map, const Edge &edge)
 // The Pyramid's poisoned rivers open once its sorcerer is beaten.
 constexpr EclAddress pyramid_valley_healed{0x4AA2};
 
-// " (2d6: 3 + 4, + 1 = 8)": the dice behind a hazard's damage, before resistance.
-std::string damage_dice_shown(const rules::HazardAttackResult &result, unsigned sides)
-{
-    if (result.damage_dice.empty())
-    {
-        return {};
-    }
-    std::string text =
-        " (" + std::to_string(result.damage_dice.size()) + "d" + std::to_string(sides) + ":";
-    int sum = 0;
-    for (std::size_t n = 0; n < result.damage_dice.size(); ++n)
-    {
-        text += (n ? " + " : " ") + std::to_string(result.damage_dice[n]);
-        sum += result.damage_dice[n];
-    }
-    if (const int added = result.damage_rolled - sum)
-    {
-        text += std::string(added > 0 ? ", + " : ", - ") + std::to_string(std::abs(added));
-    }
-    return text + " = " + std::to_string(result.damage_rolled) + ")";
-}
-
 // The cells of a Curse member's record that its scripts read beyond Pool of
 // Radiance's, by their offsets (eclmenu.pas, SpecialReadZ1): its class, its
 // thief skills from 0xA5 (picking pockets first), its magic-user level, and
@@ -1639,6 +1617,8 @@ void RolfTourSession::begin_event(EventTrigger trigger, std::optional<std::size_
     snapshot_.door_checks.clear();
     snapshot_.door_opened = false;
     snapshot_.secret_door_searches.clear();
+    snapshot_.exploration_rolls.clear();
+    snapshot_.authored_dialogue.clear();
     snapshot_.secret_door_found = false;
     snapshot_.camp_offered = false;
     // Keep the entrance through a paid rest started by the inn dialog.
@@ -2894,7 +2874,8 @@ void DoorHost::try_locked_door(TourHost &tour, DoorMethod method)
         tour.screen().door_checks.push_back(
             {tour.campaign()->member(attempt.member).character.sheet().name, method,
              attempt.roll.die, attempt.roll.total, attempt.difficulty, attempt.thieves_tools,
-             attempt.magic_lock_picks});
+             attempt.magic_lock_picks, attempt.roll.native_sides,
+             attempt.roll.native_success_faces});
     }
     if (attempts.empty() || attempts.back().roll.total < attempts.back().difficulty)
     {
@@ -3292,30 +3273,14 @@ std::string RolfTourSession::shoot_arrows(unsigned arrows, std::string_view miss
         const auto &result = hit->result;
         const auto &member = campaign_->member(hit->target);
         const auto &name = member.character.sheet().name;
-        const auto roll = result.natural
-                              ? " (d20 " + std::to_string(result.natural) + ", modifier " +
-                                    std::to_string(result.total - result.natural) + ", total " +
-                                    std::to_string(result.total) + " vs AC " +
-                                    std::to_string(result.armor_class) + ")"
-                              : std::string();
         if (!result.hit)
         {
-            report += article + " misses " + name + roll + ".";
+            log_hazard_rolls(snapshot_, plays_original_records(), result, arrow, name);
+            report += article + " misses " + name + ".";
             continue;
         }
-        report += article + (result.critical ? " critically hits " : " hits ") + name + roll +
-                  " for " + std::to_string(result.damage) + " damage" +
-                  damage_dice_shown(result, arrow.sides) + ".";
-        if (member.vitals.dead)
-        {
-            report += " " + name + " dies.";
-        }
-        else if (!result.death_saves.empty())
-        {
-            report += " " + name +
-                      (member.vitals.hit_points ? " falls, then regains 1 HP."
-                                                : " falls unconscious and is stable.");
-        }
+        report += article + (result.critical ? " critically hits " : " hits ") + name +
+                  hurt(hit, arrow, false);
     }
     return report;
 }
@@ -3341,9 +3306,14 @@ void RolfTourSession::defeat_party()
     ++snapshot_.revision;
 }
 
-// A DAMAGE call's harm to one member: the saving throw that avoided it, or
-// the damage taken.
-std::string RolfTourSession::hurt(const std::optional<HazardHit> &hit, unsigned sides) const
+std::string RolfTourSession::hurt(const std::optional<HazardHit> &hit,
+                                  const rules::HazardAttack &hazard)
+{
+    return hurt(hit, hazard, true);
+}
+
+std::string RolfTourSession::hurt(const std::optional<HazardHit> &hit,
+                                  const rules::HazardAttack &hazard, bool standalone)
 {
     if (!hit)
     {
@@ -3352,23 +3322,17 @@ std::string RolfTourSession::hurt(const std::optional<HazardHit> &hit, unsigned 
     const auto &result = hit->result;
     const auto &member = campaign_->member(hit->target);
     const auto &name = member.character.sheet().name;
-    const auto save = result.save_natural
-                          ? " (saving throw d20 " + std::to_string(result.save_natural) +
-                                ", modifier " +
-                                std::to_string(result.save_total - result.save_natural) +
-                                ", total " + std::to_string(result.save_total) + " vs DC " +
-                                std::to_string(result.save_target) + ")"
-                          : std::string();
+    log_hazard_rolls(snapshot_, plays_original_records(), result, hazard, name);
     if (result.saved && result.damage == 0)
     {
-        return "\n" + name + " avoids it" + save + ".";
+        return "\n" + name + " avoids it.";
     }
-    // A save that only halves the damage (the 256-color engine's) still hurts.
-    const auto saving = result.saved          ? " saves" + save + " but"
-                        : result.save_natural ? " fails to avoid it" + save + " and"
-                                              : std::string();
-    auto report = "\n" + name + saving + " takes " + std::to_string(result.damage) + " damage" +
-                  damage_dice_shown(result, sides) + ".";
+    if (!result.hit)
+    {
+        return "\nThe hazard misses " + name + ".";
+    }
+    const auto damage = std::to_string(result.damage) + " damage.";
+    auto report = standalone ? "\n" + name + " takes " + damage : " for " + damage;
     if (member.vitals.dead)
     {
         report += " " + name + " dies.";
@@ -3581,10 +3545,14 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
             if (snapshot_.dialogue.find_first_not_of(" \n") == std::string::npos)
             {
                 snapshot_.dialogue = request.arguments.at(0).text();
+                snapshot_.authored_dialogue.clear();
+                snapshot_.mark_authored_dialogue();
             }
             else
             {
+                const auto start = snapshot_.dialogue.size();
                 snapshot_.dialogue += "\n" + request.arguments.at(0).text();
+                snapshot_.mark_authored_dialogue(start + 1);
             }
             ++snapshot_.revision;
             return true;
@@ -4468,7 +4436,9 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
         // PROTECTION: a line of rune glyphs at the operand's address, which the
         // original's code wheel translated; shown translated (SOKAL-1).
         const auto line = rune_text(machine_, address_arg(0));
+        const auto start = snapshot_.dialogue.size();
         snapshot_.dialogue += line;
+        snapshot_.mark_authored_dialogue(start);
         rune_scroll_ += line + "\n";
         break;
     }
@@ -4623,10 +4593,7 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
                 for (unsigned blow = 0; blow < arg(0); ++blow)
                 {
                     const auto hit = strike_current(volley_attack);
-                    if (hit && hit->result.hit)
-                    {
-                        snapshot_.dialogue += hurt(hit, arg(2));
-                    }
+                    snapshot_.dialogue += hurt(hit, volley_attack);
                 }
             }
             else
@@ -4670,9 +4637,8 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
                             harm.dice = 0;
                             harm.damage_bonus = result->damage_rolled;
                         }
-                        snapshot_.dialogue +=
-                            hurt(result ? std::optional<HazardHit>{{id, *result}} : std::nullopt,
-                                 harm.sides);
+                        snapshot_.dialogue += hurt(
+                            result ? std::optional<HazardHit>{{id, *result}} : std::nullopt, harm);
                     }
                 }
             }
@@ -4682,9 +4648,8 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
                 harm.save_dc = original_save_dc - save_modifier;
                 harm.original_save = static_cast<int>(arg(4) & 7);
                 harm.original_save_modifier = save_modifier;
-                snapshot_.dialogue +=
-                    hurt(from_current ? strike_current(harm) : campaign_->hazard_attack(harm),
-                         harm.sides);
+                snapshot_.dialogue += hurt(
+                    from_current ? strike_current(harm) : campaign_->hazard_attack(harm), harm);
             }
             else
             {
@@ -4696,7 +4661,7 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
                     harm.original_save = static_cast<int>(save);
                     harm.original_save_modifier = save_modifier;
                 }
-                snapshot_.dialogue += hurt(strike_current(harm), harm.sides);
+                snapshot_.dialogue += hurt(strike_current(harm), harm);
             }
         }
         finish_damage(request.id);
@@ -4859,7 +4824,10 @@ bool RolfTourSession::handle_town_host(const EclRequest &request)
             // party leaves it (the game's option, on by default).
             if (curse && trains_after_win_)
             {
-                snapshot_.dialogue = story + "The party may now train in any class.";
+                snapshot_.dialogue = story;
+                snapshot_.authored_dialogue.clear();
+                snapshot_.mark_authored_dialogue();
+                snapshot_.dialogue += "The party may now train in any class.";
                 win_training_pending_ = true;
                 await_continue(request.id);
                 return true;

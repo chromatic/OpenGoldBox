@@ -10,6 +10,12 @@
 
 namespace opengold::por
 {
+struct TourSnapshot;
+
+void log_hazard_rolls(TourSnapshot &snapshot, bool original,
+                      const rules::HazardAttackResult &result, const rules::HazardAttack &hazard,
+                      const std::string &name);
+
 // The original's saving throws (paralysis, poison or death; petrification or
 // polymorph; rod, staff or wand; breath weapon; spell) as SRD abilities, and
 // the DC of one with no bonus (MENDOR-1).

@@ -38,6 +38,8 @@ void UaSession::run_events(unsigned n)
     rerun_square_ = false;
     loop_step_ = LoopStep::outer;
     snapshot_.dialogue.clear();
+    snapshot_.authored_dialogue.clear();
+    snapshot_.exploration_rolls.clear();
     snapshot_.choices.clear();
     snapshot_.host_dialogue.clear();
     snapshot_.host_choices.clear();
@@ -381,7 +383,9 @@ void UaSession::say(const std::string &words)
     {
         snapshot_.dialogue += '\n';
     }
+    const auto start = snapshot_.dialogue.size();
     snapshot_.dialogue += words;
+    snapshot_.mark_authored_dialogue(start);
 }
 
 void UaSession::wait_for_return(std::function<void()> then)
@@ -436,6 +440,8 @@ bool UaSession::answer(std::uint64_t ticket, Wait wait, std::size_t choice, std:
     pending_ = {};
     snapshot_.phase = TourPhase::running;
     snapshot_.dialogue.clear();
+    snapshot_.authored_dialogue.clear();
+    snapshot_.exploration_rolls.clear();
     snapshot_.choices.clear();
     snapshot_.host_dialogue.clear();
     snapshot_.host_choices.clear();

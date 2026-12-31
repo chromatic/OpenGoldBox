@@ -1,5 +1,6 @@
 #ifndef OPENGOLDBOX_APPLICATION_SETTINGS_H
 #define OPENGOLDBOX_APPLICATION_SETTINGS_H
+#include <godot_cpp/variant/color.hpp>
 #include "display_units.h"
 #include "game_rules.h"
 #include "opengold/difficulty.h"
@@ -185,6 +186,10 @@ bool save_timed_autosave(bool enabled);
 bool save_autosave_interval(int minutes);
 bool warn_before_drop();
 bool save_warn_before_drop(bool enabled);
+bool show_exploration_rolls();
+bool save_show_exploration_rolls(bool enabled);
+godot::Color exploration_text_color(int kind);
+bool save_exploration_text_color(int kind, godot::Color color);
 bool auto_equip();
 bool skip_unidentified_magic();
 bool save_auto_equip(bool on);

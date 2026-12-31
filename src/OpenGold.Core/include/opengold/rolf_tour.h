@@ -791,7 +791,9 @@ class RolfTourSession final : private TourHost
     // A DAMAGE call's report line for one member: the damage taken, or the
     // saving throw against `save_dc` that avoided it.
     [[nodiscard]] std::string hurt(const std::optional<HazardHit> &hit,
-                                   unsigned sides) const override;
+                                   const rules::HazardAttack &hazard) override;
+    [[nodiscard]] std::string hurt(const std::optional<HazardHit> &hit,
+                                   const rules::HazardAttack &hazard, bool standalone);
     void publish_pose();
     void pause_for_script_choice(std::uint64_t request);
     void handle_host(const EclRequest &request);

@@ -78,6 +78,15 @@ void GameLifecycle::_bind_methods()
                                 &settings::warn_before_drop);
     ClassDB::bind_static_method("GameLifecycle", D_METHOD("save_warn_before_drop", "enabled"),
                                 &settings::save_warn_before_drop);
+    ClassDB::bind_static_method("GameLifecycle", D_METHOD("show_exploration_rolls"),
+                                &settings::show_exploration_rolls);
+    ClassDB::bind_static_method("GameLifecycle", D_METHOD("save_show_exploration_rolls", "enabled"),
+                                &settings::save_show_exploration_rolls);
+    ClassDB::bind_static_method("GameLifecycle", D_METHOD("exploration_text_color", "kind"),
+                                &settings::exploration_text_color);
+    ClassDB::bind_static_method("GameLifecycle",
+                                D_METHOD("save_exploration_text_color", "kind", "color"),
+                                &settings::save_exploration_text_color);
     // For the asset pack installer (asset_jobs.gd), which runs from startup on.
     ClassDB::bind_static_method("GameLifecycle", D_METHOD("asset_pack_root"),
                                 &settings::asset_pack_root);
