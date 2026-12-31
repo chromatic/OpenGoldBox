@@ -953,7 +953,8 @@ AttackModifiers Session::weapon_modifiers(const Fighter &attacker, const Fighter
     return modifiers;
 }
 
-void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind, bool ranged)
+void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind, bool ranged,
+                          bool swept)
 {
     // The original counts its rounds from 0, so this round's is one less.
     fight_end_round_ = round_ - 1 + rounds_without_attacks;
@@ -965,17 +966,18 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
         return;
     }
     const auto missile = ranged ? missile_kind(attacker) : rules::Missile::none;
-    const auto show_projectile = [&](bool hit)
+    const auto show_contact = [&](bool hit)
     {
-        if (missile != rules::Missile::none)
+        if (swept || missile != rules::Missile::none)
         {
             const bool dead =
                 defender.condition == Condition::dead || defender.condition == Condition::gone;
             const int hp =
                 defender.condition == Condition::dying ? -defender.overkill : defender.hit_points;
-            projectile_cues_.push_back({attacker.id, defender.id, missile, attacker.cell,
-                                        defender.cell, attacker.footprint, defender.footprint, hit,
-                                        hp, defender.able(), dead, log_->size()});
+            auto &cues = swept ? sweep_cues_ : projectile_cues_;
+            cues.push_back({attacker.id, defender.id, missile, attacker.cell, defender.cell,
+                            attacker.footprint, defender.footprint, hit, hp, defender.able(), dead,
+                            log_->size()});
         }
     };
     const bool later_backstab = treasures() || kit() || native_weighs_spells();
@@ -992,7 +994,7 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
     if (defender.helpless())
     {
         slay_helpless(attacker, defender);
-        show_projectile(true);
+        show_contact(true);
         return;
     }
     if (backstab)
@@ -1040,7 +1042,7 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
                     miss.arguments.push_back({"melee_attacker", std::to_string(attacker.id)});
                 }
                 log(std::move(miss));
-                show_projectile(false);
+                show_contact(false);
                 continue;
             }
             // A Secret creature that swallows whole does so on a natural 20,
@@ -1048,7 +1050,7 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
             if (attacker.has(effect::swallows_whole) && natural == 20)
             {
                 swallow_whole(attacker, defender);
-                show_projectile(true);
+                show_contact(true);
                 continue;
             }
             std::vector<int> rolled;
@@ -1156,7 +1158,7 @@ void Session::make_attack(Fighter &attacker, Fighter &defender, bool from_behind
                 nonweapon_damage(defender, fire, 2, saved, 9, attacker.numbers.level, 0, false);
             }
 
-            show_projectile(true);
+            show_contact(true);
 
             // Native MakeAttack stops the remaining blows of a disabled
             // attacker. The triggering hit still lands after retaliation;
@@ -1578,7 +1580,7 @@ bool Session::sweep(Fighter &attacker, Fighter &defender)
         note_attack(attacker, *target);
         attacker.attacks_left = {1, 0};
         attacker.attack_phase = 0;
-        make_attack(attacker, *target, false);
+        make_attack(attacker, *target, false, /*ranged=*/false, /*swept=*/true);
     }
     end_actions(attacker);
     return true;
@@ -10095,6 +10097,7 @@ bool Session::submit(const rules::Command &command)
     forget_snapshot();
     movement_cues_.clear();
     projectile_cues_.clear();
+    sweep_cues_.clear();
     spell_cues_.clear();
     if (command.verb == "continue_battle")
     {

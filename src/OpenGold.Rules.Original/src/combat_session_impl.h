@@ -926,6 +926,11 @@ class Session final : public rules::CombatSession
         return projectile_cues_;
     }
 
+    [[nodiscard]] std::span<const rules::AttackCue> sweep_cues() const noexcept override
+    {
+        return sweep_cues_;
+    }
+
     [[nodiscard]] std::span<const rules::SpellCue> spell_cues() const noexcept override
     {
         return spell_cues_;
@@ -996,6 +1001,7 @@ class Session final : public rules::CombatSession
     std::shared_ptr<rules::SharedLog::Lines> log_ = std::make_shared<rules::SharedLog::Lines>();
     std::vector<rules::MovementCue> movement_cues_;
     std::vector<rules::ProjectileCue> projectile_cues_;
+    std::vector<rules::AttackCue> sweep_cues_;
     std::vector<rules::SpellCue> spell_cues_;
     // The encounter's morale, 0 to 100, which the opposition's whole strength
     // is weighed against (the script's MORALE_THRESHOLD).
@@ -1405,7 +1411,8 @@ class Session final : public rules::CombatSession
                         const std::string &weapon, std::string dice = {}, bool melee = false);
     [[nodiscard]] static std::string damage_roll_detail(std::span<const int> rolls, int sides,
                                                         int modifier);
-    void make_attack(Fighter &attacker, Fighter &defender, bool from_behind, bool ranged = false);
+    void make_attack(Fighter &attacker, Fighter &defender, bool from_behind, bool ranged = false,
+                     bool swept = false);
 
     [[nodiscard]] bool can_target(const Fighter &attacker, const Fighter &target) const
     {

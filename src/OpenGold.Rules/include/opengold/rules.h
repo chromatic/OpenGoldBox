@@ -1564,9 +1564,8 @@ struct MovementCue
     bool facing_left{};
 };
 
-// The visible facts of an individual shot, including shots that happened
-// within a single command for a whole computer-controlled turn.
-struct ProjectileCue
+// The visible facts of an individual attack in a volley or sweep.
+struct AttackCue
 {
     EntityId shooter{}, target{};
     Missile missile{};
@@ -1579,6 +1578,8 @@ struct ProjectileCue
     bool target_conscious{}, target_dead{};
     std::size_t log_end{};
 };
+
+using ProjectileCue = AttackCue;
 
 // A spell as it went off, whoever's command brought it about: one with a
 // casting time goes off as its caster's turn comes up again.
@@ -1690,6 +1691,11 @@ class CombatSession
     // A successful command replaces the last command's cues. They are
     // transient and never part of a saved encounter.
     [[nodiscard]] virtual std::span<const ProjectileCue> projectile_cues() const noexcept
+    {
+        return {};
+    }
+
+    [[nodiscard]] virtual std::span<const AttackCue> sweep_cues() const noexcept
     {
         return {};
     }

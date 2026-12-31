@@ -3293,8 +3293,26 @@ const char *missile_name(Missile missile)
 }
 } // namespace
 
+namespace
+{
+constexpr double sweep_contact_seconds = 0.18;
+constexpr double sweep_pose_seconds = 0.32;
+constexpr double sweep_strike_seconds = 0.56;
+} // namespace
+
 void CombatView::queue_projectile(const rules::ProjectileCue &cue, const Snapshot &before)
 {
+    const double start = missile_flights_.empty()
+                             ? 0.0
+                             : missile_flights_.back().elapsed - missile_flights_.back().seconds;
+    if (cue.missile == Missile::none)
+    {
+        const auto from = footprint_center(cue.from, cue.shooter_size);
+        const auto aim = footprint_center(cue.aim, cue.target_size);
+        missile_flights_.push_back({cue.shooter, cue.missile, from, aim, aim, std::min(0.0, start),
+                                    sweep_strike_seconds, cue, true});
+        return;
+    }
     const auto [from, aim] =
         projectile_line(before, cue.from, cue.shooter_size, cue.aim, cue.target_size);
     const auto line = aim - from;
@@ -3312,9 +3330,6 @@ void CombatView::queue_projectile(const rules::ProjectileCue &cue, const Snapsho
         return;
     }
     const auto contact = from.distance_squared_to(to) < from.distance_squared_to(aim) ? to : aim;
-    const double start = missile_flights_.empty()
-                             ? 0.0
-                             : missile_flights_.back().elapsed - missile_flights_.back().seconds;
     missile_flights_.push_back(
         {cue.shooter, cue.missile, from, to, contact, std::min(0.0, start),
          std::max(missile_shortest_seconds,
@@ -3324,6 +3339,10 @@ void CombatView::queue_projectile(const rules::ProjectileCue &cue, const Snapsho
 
 bool CombatView::MissileFlight::reached_target() const
 {
+    if (missile == Missile::none)
+    {
+        return elapsed >= sweep_contact_seconds;
+    }
     return elapsed >= seconds * from.distance_to(target) / from.distance_to(to);
 }
 
@@ -3360,7 +3379,8 @@ Array CombatView::missiles_in_flight() const
     Array flights;
     for (const auto &flight : missile_flights_)
     {
-        if (flight.elapsed < 0 || flight.elapsed >= flight.seconds)
+        if (flight.missile == Missile::none || flight.elapsed < 0 ||
+            flight.elapsed >= flight.seconds)
         {
             continue;
         }
@@ -3978,6 +3998,10 @@ void CombatView::present_action(const Command &command, const Snapshot &before,
     {
         queue_projectile(cue, before);
     }
+    for (const auto &cue : demo_->combat().sweep_cues())
+    {
+        queue_projectile(cue, before);
+    }
     const bool launched = missile_flights_.size() > flights_before;
     if (launched && !cast)
     {
@@ -4028,7 +4052,8 @@ void CombatView::present_action(const Command &command, const Snapshot &before,
             if (const auto *drawn = combatant_of(after, shooter->id))
             {
                 shooter->cell = drawn->cell;
-                shooter->facing_left = drawn->facing_left;
+                shooter->facing_left =
+                    first.missile == Missile::none ? first.to.x < first.from.x : drawn->facing_left;
                 shooter->weapon_set_shown = drawn->weapon_set_shown;
                 shooter->weapon_in_hand = drawn->weapon_in_hand;
                 shooter->weapon_in_hand_name = drawn->weapon_in_hand_name;
@@ -6271,7 +6296,8 @@ Dictionary CombatView::battlefield_visuals()
     Array missiles;
     for (const auto &flight : missile_flights_)
     {
-        if (flight.elapsed < 0 || flight.elapsed >= flight.seconds)
+        if (flight.missile == Missile::none || flight.elapsed < 0 ||
+            flight.elapsed >= flight.seconds)
         {
             continue;
         }
@@ -6315,10 +6341,27 @@ void CombatView::release_shots()
             continue;
         }
         flight.awaits_release = false;
-        action_seconds_[flight.actor] = 1.0;
-        if (attack_sound_)
+        if (flight.missile == Missile::none)
         {
-            play_effect(*attack_sound_, release_sound);
+            action_seconds_[flight.actor] = sweep_pose_seconds;
+            if (before_projectile_impact_)
+            {
+                auto &figures = before_projectile_impact_->combatants;
+                if (const auto attacker =
+                        std::ranges::find(figures, flight.actor, &CombatantView::id);
+                    attacker != figures.end())
+                {
+                    attacker->facing_left = flight.to.x < flight.from.x;
+                }
+            }
+        }
+        else
+        {
+            action_seconds_[flight.actor] = 1.0;
+            if (attack_sound_)
+            {
+                play_effect(*attack_sound_, release_sound);
+            }
         }
     }
 }
@@ -6339,7 +6382,12 @@ void CombatView::advance_projectiles()
             continue;
         }
         const auto contact = *std::exchange(flight.impact, std::nullopt);
-        struck |= contact.hit;
+        const bool sweep = contact.missile == Missile::none;
+        if (sweep && attack_sound_)
+        {
+            play_effect(*attack_sound_, contact.hit ? hit_sound : 9);
+        }
+        struck |= !sweep && contact.hit;
         const auto target =
             std::ranges::find(visible.combatants, contact.target, &CombatantView::id);
         if (target != visible.combatants.end())
@@ -6350,7 +6398,7 @@ void CombatView::advance_projectiles()
             target->dead = contact.target_dead;
             defeated |= has_fallen(visible, previous, visible, *target);
         }
-        projectile_defeat_pending_ |= defeated;
+        projectile_defeat_pending_ |= !sweep && defeated;
         const auto visible_end = visible.log_entries_discarded + visible.log_entries.size();
         const auto first = std::max(visible_end, resolved.log_entries_discarded);
         const auto last =
@@ -6375,7 +6423,13 @@ void CombatView::advance_projectiles()
     {
         play_effect(*effect_sound_, hit_sound);
     }
-    const bool arrived = std::ranges::all_of(missile_flights_, &MissileFlight::reached_target);
+    const bool arrived = std::ranges::all_of(missile_flights_,
+                                             [](const MissileFlight &flight)
+                                             {
+                                                 return flight.missile == Missile::none
+                                                            ? flight.elapsed >= flight.seconds
+                                                            : flight.reached_target();
+                                             });
     // A lethal impact starts its defeat cue in refresh(). Keep the visible
     // result until that cue has finished, then publish the remaining log.
     const bool defeat_playing = projectile_defeat_pending_ &&

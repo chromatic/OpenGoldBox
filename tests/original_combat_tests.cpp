@@ -14394,6 +14394,42 @@ void write_planned_cast_fixtures(const std::filesystem::path &folder)
     write("enemy_sleep.save", sleep);
 }
 
+void write_fighter_sweep_fixture(const std::filesystem::path &folder)
+{
+    auto fighter = creature(100, 4);
+    fighter.attack_level = 4;
+    fighter.initiative_bonus = 20;
+    fighter.thac0 = 0;
+    fighter.attacks[0] = {1, 1, 1, 30};
+    auto goblin = creature(1, 0);
+    goblin.movement = 0;
+    auto evasive = goblin;
+    evasive.armor_class = -30;
+    for (unsigned seed = 1; seed < 40; ++seed)
+    {
+        const auto fight = arrange({{"Fighter", rules::Side::party, {3, 3}, fighter},
+                                    {"Goblin East", rules::Side::opposition, {4, 3}, goblin},
+                                    {"Goblin West", rules::Side::opposition, {2, 3}, goblin},
+                                    {"Goblin North", rules::Side::opposition, {3, 2}, evasive},
+                                    {"Lookout", rules::Side::opposition, {6, 6}, creature(50)}},
+                                   seed);
+        const auto checkpoint = fight.session->save();
+        auto &session = *fight.session;
+        check(actor_name(session) == "Fighter" &&
+                  session.submit(order(session, "melee", "Goblin East")),
+              "The fourth-level fighter can attack the nearest goblin");
+        if (logged(session, "{attacker} hits {name} for {damage}.", "Fighter") == 2 &&
+            logged(session, "{attacker} misses {name}.", "Fighter") == 1)
+        {
+            std::ofstream out(folder / "fighter_sweep.save", std::ios::binary);
+            out << checkpoint;
+            check(bool(out), "Write the fighter's sweep before the three strikes");
+            return;
+        }
+    }
+    check(false, "A fourth-level sweep has two casualties and a miss");
+}
+
 void write_lightning_bolt_fixtures(const std::filesystem::path &folder)
 {
     auto mage = caster(ClassSlot::magic_user, 5, {51});
@@ -14561,6 +14597,7 @@ void write_view_fixture()
     check(bool(fireball_fixture), "Write the view's pending Fireball fixture");
     write_planned_cast_fixtures(folder);
     write_lightning_bolt_fixtures(folder);
+    write_fighter_sweep_fixture(folder);
     write_composite_bow_fixture(folder);
     write_wall_aim_fixtures(folder);
     write_sleep_recipient_fixtures(folder);

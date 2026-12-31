@@ -64,6 +64,56 @@ func move_dots() -> Array:
     return current_scene.battlefield_visuals()["overlays"].filter(
         func(mark): return mark["kind"] in ["move_only", "move_attack"])
 
+func living_goblins(combat: Control) -> int:
+    var actors: Array = combat.battlefield_visuals()["actors"]
+    return actors.filter(func(actor): return actor.id in [2, 3, 4] and actor.hit_points > 0).size()
+
+func check_fighter_sweep() -> void:
+    var combat := current_scene
+    require(combat.load_original_check(fixtures.path_join("fighter_sweep.save"), 0),
+        "Load a fourth-level fighter surrounded by three eligible goblins")
+    await settle()
+    var target := Vector2i(4, 3)
+    combat.get_node("CombatLayout").center_on(target, combat.battlefield_visuals()["zoom"])
+    await settle()
+    var canvas: Control = combat.get_node("BattlefieldScroll/Canvas")
+    for down in [true, false]:
+        var click := InputEventMouseButton.new()
+        click.button_index = MOUSE_BUTTON_LEFT
+        click.pressed = down
+        click.position = canvas.get_global_transform_with_canvas() * ((Vector2(target) + Vector2(0.5, 0.5)) * combat.cell_pixels())
+        root.push_input(click, true)
+    var history: RichTextLabel = combat.get_node("%Log")
+    require(living_goblins(combat) == 3 and not history.get_parsed_text().contains("Fighter hits"),
+        "A single sweep starts with all three goblins standing")
+    combat.set_process(true)
+    var visible_strikes := 0
+    var poses := 0
+    var was_swinging := false
+    var sweep_deadline := Time.get_ticks_msec() + 3500
+    while Time.get_ticks_msec() < sweep_deadline:
+        var log := history.get_parsed_text()
+        var hits := log.count("Fighter hits Goblin")
+        var misses := log.count("Fighter misses Goblin")
+        var strikes := hits + misses
+        var swinging: bool = combat.attack_pose_active(1)
+        if swinging and not was_swinging:
+            poses += 1
+        was_swinging = swinging
+        require(strikes <= visible_strikes + 1 and living_goblins(combat) == 3 - hits,
+            "Each sweep strike publishes only its own result and casualty")
+        if strikes == 1:
+            require(log.contains("Fighter hits Goblin East"), "The selected goblin is struck first")
+        visible_strikes = strikes
+        if strikes == 3:
+            require(poses == 3 and hits == 2 and misses == 1 and not log.contains("Fighter hits Lookout"),
+                "Each of the three swings is shown and only the two hit goblins fall")
+            combat.set_process(false)
+            return
+        await process_frame
+    require(false, "The sweep completes its individual strikes")
+
+
 func check_tactics() -> void:
     var combat := current_scene
     for action in [["Guard", KEY_G], ["Delay", KEY_L]]:
@@ -265,6 +315,7 @@ func run_checks() -> void:
     TranslationServer.set_locale("en")
     await check_finish_casting()
     await check_downed_sprite_order()
+    await check_fighter_sweep()
     require(current_scene.load_original_check(fixtures.path_join("enemy_hit.save"), 0),
             "Load the combat log of an original enemy attack")
     await settle()
