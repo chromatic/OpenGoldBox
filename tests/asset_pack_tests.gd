@@ -206,8 +206,36 @@ func run() -> void:
     view.call("open_packs", folder, "", {"POOLRAD": "Pool of Radiance", "COK": "Champions of Krynn"},
         "POOLRAD", false, false, false)
     await process_frame
+    for size_percent in [100, 200]:
+        root.get_node("DisplayLayout").set_text_size(size_percent)
+        for frame in 4:
+            await process_frame
+        var title := view.get_node("Frame/Top/Title") as Label
+        var surface := view.get_theme_stylebox("panel") as StyleBoxFlat
+        check(title.get_line_count() == 1 and surface.draw_center and surface.bg_color.a == 1.0,
+            "The full title sits over an opaque panel at text size %d%%" % size_percent)
+        for name in ["Browse", "Order", "Refresh", "Back"]:
+            var button := view.get_node("%" + name) as Button
+            check(view.get_global_rect().encloses(button.get_global_rect()),
+                "%s remains within the manager at text size %d%%" % [name, size_percent])
+    root.get_node("DisplayLayout").set_text_size(100)
     view.get_node("%Order").pressed.emit()
-    view.get_node("%Rows").get_child(1).pressed.emit()
+    for frame in 5:
+        await process_frame
+    var rows := view.get_node("%Rows")
+    var higher := (rows.get_child(0) as Control).get_global_rect()
+    var lower := (rows.get_child(1) as Control).get_global_rect()
+    await drag_pack(lower.get_center(), Vector2(higher.get_center().x, higher.position.y + 8))
+    check(view.get("library").in_use(ART) == update.folder
+        and enabled_in(folder) == [update.folder, second.folder],
+        "Dragging the lower pack above the first saves the order and changes the artwork provider")
+    view.get_node("%Back").pressed.emit()
+    view.call("open_packs", folder, "", {"POOLRAD": "Pool of Radiance", "COK": "Champions of Krynn"},
+        "POOLRAD", false, false, false)
+    check(view.get("browsing"), "Opening the manager starts on Browse")
+    view.get_node("%Order").pressed.emit()
+    check(view.get("library").in_use(ART) == update.folder, "Reopening restores the saved drag order")
+    view.get_node("%Down").pressed.emit()
     view.get_node("%Up").pressed.emit()
     check(view.get("selected").folder == update.folder and view.get("library").in_use(ART) == update.folder,
         "Move keeps selection and changes provider")
@@ -222,6 +250,29 @@ func run() -> void:
     server.listener.stop()
     print("Asset pack checks passed")
     quit(0)
+
+
+func drag_pack(from: Vector2, to: Vector2) -> void:
+    var down := InputEventMouseButton.new()
+    down.button_index = MOUSE_BUTTON_LEFT
+    down.position = from
+    down.global_position = from
+    down.pressed = true
+    root.push_input(down, true)
+    for at in [from + Vector2(0, -16), to]:
+        var motion := InputEventMouseMotion.new()
+        motion.position = at
+        motion.global_position = at
+        motion.relative = at - from
+        motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+        root.push_input(motion, true)
+        await process_frame
+    var up := InputEventMouseButton.new()
+    up.button_index = MOUSE_BUTTON_LEFT
+    up.position = to
+    up.global_position = to
+    root.push_input(up, true)
+    await process_frame
 
 
 # Uninstalling deletes what the game installed and nothing else.

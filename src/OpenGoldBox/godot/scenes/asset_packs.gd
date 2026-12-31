@@ -24,6 +24,29 @@ var _original := ""
 @onready var jobs := get_node("/root/ApplicationLifecycle/AssetPackJobs")
 
 
+class PackRow extends Button:
+    var manager: Panel
+    var path: String
+
+    func _get_drag_data(_position: Vector2) -> Variant:
+        if path.is_empty() or disabled:
+            return null
+        var preview := Label.new()
+        preview.text = text.get_slice("\n", 0)
+        preview.theme_type_variation = &"LabelText16"
+        set_drag_preview(preview)
+        return {"manager": manager, "pack": path}
+
+    func _can_drop_data(position: Vector2, data: Variant) -> bool:
+        return not path.is_empty() and not disabled and data is Dictionary \
+            and data.get("manager") == manager \
+            and manager.drop_delta(data["pack"], path, position.y >= size.y * 0.5) != 0
+
+    func _drop_data(position: Vector2, data: Variant) -> void:
+        var source: String = data["pack"]
+        manager.change_order(source, manager.drop_delta(source, path, position.y >= size.y * 0.5))
+
+
 func _ready() -> void:
     set_process(false)
     %Back.pressed.connect(back)
@@ -53,8 +76,6 @@ func _ready() -> void:
 func _layout() -> void:
     if is_visible_in_tree():
         var compact := get_window().size.x <= 1200
-        anchor_top = 0.015 if compact else 0.05
-        anchor_bottom = 1.0 - anchor_top
         %Body.vertical = compact or get_theme_default_font_size() >= 32
         %Pictures.custom_minimum_size.y = 250 if %Body.vertical else 340
 
@@ -70,6 +91,7 @@ func open_packs(root: String, legacy: String, games: Dictionary, active: String,
     _legacy = legacy
     _active = active
     _changed = false
+    browsing = true
     library.root = root
     library.hidden = []
     var labels := PackedStringArray()
@@ -118,7 +140,8 @@ func _tab(browse: bool, keep := "") -> void:
     %Order.set_pressed_no_signal(not browse)
     %Refresh.visible = browse
     %Heading.text = tr("Available packs") if browse else tr("Enabled")
-    %Hint.text = _original if browse else tr("Priority 1 wins.")
+    %Hint.text = _original if browse else tr("Priority 1 wins. Drag packs to reorder.")
+    %Hint.visible = not %Hint.text.is_empty()
     %Scroll.scroll_vertical = 0
     _rows(keep)
 
@@ -144,7 +167,9 @@ func _rows(keep := "") -> void:
     %DisabledTitle.visible = not browsing and not library.disabled.is_empty()
     if not %Rows.get_child_count():
         var empty := Label.new()
-        empty.text = tr("No packs available for this game.") if browsing else tr("No packs enabled.")
+        empty.text = tr("No packs enabled.")
+        if browsing:
+            empty.text = tr("Refreshing catalog…") if _refreshing else tr("No packs available for this game.")
         empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
         %Rows.add_child(empty)
     if _selected_row:
@@ -154,8 +179,11 @@ func _rows(keep := "") -> void:
 
 
 func _row(info: Dictionary, choose: bool) -> void:
-    var row := Button.new()
+    var row := PackRow.new()
     var enabled: bool = not browsing and info.folder in library.enabled
+    if enabled:
+        row.manager = self
+        row.path = info.folder
     var box: VBoxContainer = %Rows if browsing or enabled else %Disabled
     box.add_child(row)
     row.custom_minimum_size.y = 96
@@ -205,6 +233,7 @@ func _select(row: Button, info: Dictionary) -> void:
 
 
 func _details() -> void:
+    %Download.visible = browsing and not selected.is_empty()
     %Details.visible = not selected.is_empty()
     %Actions.visible = not browsing and not selected.is_empty()
     if not selected:
@@ -353,8 +382,21 @@ func _busy() -> void:
         %Remove.disabled = busy
 
 
+func drop_delta(source: String, target: String, after: bool) -> int:
+    var from := library.enabled.find(source)
+    var to := library.enabled.find(target)
+    if from < 0 or to < 0:
+        return 0
+    var at := to + int(after)
+    return at - int(from < at) - from
+
+
 func change(delta: int) -> void:
-    var path: String = selected.folder
+    if not selected.is_empty():
+        change_order(selected.folder, delta)
+
+
+func change_order(path: String, delta: int) -> void:
     if not library.change(path, delta):
         %Status.text = tr("Cannot save the load order.")
         return
@@ -421,6 +463,8 @@ func refresh() -> void:
     _refreshing = true
     %Status.text = tr("Refreshing catalog…")
     %Request.body_size_limit = Library.MAX_CATALOG
+    if browsing and catalog.is_empty():
+        _rows()
     if %Request.request(Library.CATALOG) != OK:
         _completed(HTTPRequest.RESULT_CANT_CONNECT, 0, PackedStringArray(), PackedByteArray())
     _busy()
@@ -433,10 +477,10 @@ func _completed(result: int, code: int, _headers: PackedStringArray, body: Packe
         catalog = checked
         %Status.text = _original if Pack.save(library.root.path_join("catalog.json"), body) \
             else tr("Cannot save the offline catalog.")
-        if browsing:
-            _rows(selected.get("id", ""))
     else:
         %Status.text = tr("Could not verify the online catalog. Local packs still work.")
+    if browsing:
+        _rows(selected.get("id", ""))
     _busy()
 
 
