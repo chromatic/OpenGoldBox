@@ -345,6 +345,7 @@ void GameMenuView::open_options()
         .select(static_cast<int>(settings::design_difficulty()));
     show_party_spell_limits();
     configure_options_tabs();
+    movement_game_ = application_settings(*this).chosen_game();
     const auto language = application_settings(*this).language();
     auto &units = required_node<OptionButton>(*this, "Options/Interface/Page/Choices/Units");
     units.select(static_cast<int>(settings::units()));
@@ -425,8 +426,6 @@ constexpr std::array game_switches{
     GameSwitch{"CourseFlown", settings::course_flown, settings::save_course_flown, true},
     GameSwitch{"ShipPictureShrinks", settings::ship_picture_shrinks,
                settings::save_ship_picture_shrinks, true},
-    GameSwitch{"OriginalMovement", settings::original_movement, settings::save_original_movement,
-               false},
     GameSwitch{"RingSpells", settings::ring_spells_forgotten, settings::save_ring_spells_forgotten,
                false},
     GameSwitch{"NpcGifts", settings::gifts_to_npcs, settings::save_gifts_to_npcs, false}};
@@ -445,7 +444,10 @@ constexpr std::array game_only_rows{
     std::pair{"CurseWinTraining", GoldBoxGame::curse_of_the_azure_bonds},
 };
 
-constexpr std::array time_rows{"StepTime", "SearchStepTime"};
+bool original_options_for(GoldBoxGame game, GoldBoxGame current, bool srd)
+{
+    return game != current || !srd || opengold::is_buck_rogers(game);
+}
 
 bool has_game_row(const GameSwitch &row, GoldBoxGame game, bool original)
 {
@@ -454,7 +456,7 @@ bool has_game_row(const GameSwitch &row, GoldBoxGame game, bool original)
     {
         return buck;
     }
-    return original && (!buck || std::string_view(row.node) == "OriginalMovement");
+    return original && !buck;
 }
 
 bool has_game_row(std::string_view node, GoldBoxGame game, GoldBoxGame title, bool original)
@@ -477,13 +479,12 @@ void GameMenuView::configure_options_tabs()
     Dictionary tabs;
     for (const auto game : opengold::gold_box_games)
     {
-        const bool original = game != current || !srd_rules_ || opengold::is_buck_rogers(game);
-        auto count = static_cast<std::int64_t>(time_rows.size());
-        count += std::ranges::count_if(game_switches,
-                                       [game, original](const GameSwitch &row)
-                                       {
-                                           return has_game_row(row, game, original);
-                                       });
+        const bool original = original_options_for(game, current, srd_rules_);
+        auto count = std::ranges::count_if(game_switches,
+                                           [game, original](const GameSwitch &row)
+                                           {
+                                               return has_game_row(row, game, original);
+                                           });
         count +=
             std::ranges::count_if(game_only_rows,
                                   [game, original](const auto &row)
@@ -492,7 +493,7 @@ void GameMenuView::configure_options_tabs()
                                   });
         Dictionary tab;
         tab["title"] = i18n::text(opengold::game_title(game));
-        tab["rows"] = count;
+        tab["rows"] = static_cast<std::int64_t>(count);
         tab["section"] = first_game_tab + static_cast<std::int64_t>(game);
         tabs[presentation::gs(opengold::game_folder(game))] = tab;
     }
@@ -522,10 +523,7 @@ void GameMenuView::show_section(std::int64_t section)
         {
             show_option_row(grid, node, false);
         }
-        for (const auto *node : time_rows)
-        {
-            show_option_row(grid, node, false);
-        }
+        show_movement_options(movement_game_);
         show_unidentified_magic(settings::auto_equip());
         show_srd_balance();
         required_node<Control>(*this, "Options/Gameplay/Note").show();
@@ -600,6 +598,20 @@ void GameMenuView::build_options()
         choice.connect("item_selected", presentation::guarded(this, selected));
     }
     auto &gameplay = required_node<Control>(*this, "Options/Gameplay/Scroll/Page/Choices");
+    auto &movement_game = required_node<OptionButton>(gameplay, "MovementGame");
+    for (const auto game : opengold::gold_box_games)
+    {
+        movement_game.add_item(i18n::text(opengold::game_title(game)), static_cast<int>(game));
+        movement_game.set_item_metadata(movement_game.get_item_count() - 1,
+                                        presentation::gs(opengold::game_folder(game)));
+    }
+    movement_game.connect("item_selected",
+                          presentation::guarded(this, &GameMenuView::movement_game_selected));
+    auto &original_movement = required_node<OptionButton>(gameplay, "OriginalMovement");
+    original_movement.add_item(i18n::text(N_("On")));
+    original_movement.add_item(i18n::text(N_("Off")));
+    original_movement.connect(
+        "item_selected", presentation::guarded(this, &GameMenuView::original_movement_selected));
     for (std::size_t option = 0; option < game_switches.size(); ++option)
     {
         auto &choice = required_node<OptionButton>(gameplay, game_switches[option].node);
@@ -1007,15 +1019,15 @@ void GameMenuView::curse_win_training_selected(std::int64_t index)
 
 void GameMenuView::step_time_selected(std::int64_t index)
 {
-    settings::save_step_time(options_game_, std::chrono::seconds{settings::step_time_choices.at(
-                                                static_cast<std::size_t>(index))});
+    settings::save_step_time(movement_game_, std::chrono::seconds{settings::step_time_choices.at(
+                                                 static_cast<std::size_t>(index))});
 }
 
 void GameMenuView::search_step_time_selected(std::int64_t index)
 {
-    settings::save_search_step_time(
-        options_game_, std::chrono::seconds{
-                           settings::search_step_time_choices.at(static_cast<std::size_t>(index))});
+    settings::save_search_step_time(movement_game_,
+                                    std::chrono::seconds{settings::search_step_time_choices.at(
+                                        static_cast<std::size_t>(index))});
 }
 
 void GameMenuView::design_difficulty_selected(std::int64_t index)
@@ -1028,11 +1040,45 @@ void GameMenuView::game_switch_selected(std::int64_t index, std::int64_t option)
     game_switches.at(static_cast<std::size_t>(option)).save(options_game_, index == 0);
 }
 
+void GameMenuView::movement_game_selected(std::int64_t index)
+{
+    const auto &picker =
+        required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/MovementGame");
+    const auto id = picker.get_item_id(static_cast<int>(index));
+    if (const auto game = opengold::game_numbered(static_cast<unsigned>(id)))
+    {
+        show_movement_options(*game);
+    }
+}
+
+void GameMenuView::original_movement_selected(std::int64_t index)
+{
+    settings::save_original_movement(movement_game_, index == 0);
+}
+
+void GameMenuView::show_movement_options(GoldBoxGame game)
+{
+    movement_game_ = game;
+    auto &grid = required_node<Control>(*this, "Options/Gameplay/Scroll/Page/Choices");
+    auto &picker = required_node<OptionButton>(grid, "MovementGame");
+    picker.select(picker.get_item_index(static_cast<int>(game)));
+    picker.set_tooltip_text(i18n::text(opengold::game_title(game)));
+    show_option_row(
+        grid, "OriginalMovement",
+        original_options_for(game, application_settings(*this).chosen_game(), srd_rules_));
+    required_node<OptionButton>(grid, "OriginalMovement")
+        .select(settings::original_movement(game) ? 0 : 1);
+    required_node<OptionButton>(grid, "StepTime")
+        .select(choice_index(settings::step_time_choices, settings::step_time(game)));
+    required_node<OptionButton>(grid, "SearchStepTime")
+        .select(choice_index(settings::search_step_time_choices, settings::search_step_time(game)));
+}
+
 void GameMenuView::show_game_options(GoldBoxGame game)
 {
     options_game_ = game;
-    const bool original = game != application_settings(*this).chosen_game() || !srd_rules_ ||
-                          opengold::is_buck_rogers(game);
+    const bool original =
+        original_options_for(game, application_settings(*this).chosen_game(), srd_rules_);
     auto &page = required_node<Control>(*this, "Options/Gameplay/Scroll/Page");
     auto &grid = required_node<Control>(page, "Choices");
     for (int n = 0; n < page.get_child_count(); ++n)
@@ -1060,14 +1106,6 @@ void GameMenuView::show_game_options(GoldBoxGame game)
             required_node<OptionButton>(grid, row.node).select(row.read(game) ? 0 : 1);
         }
     }
-    for (const auto *node : time_rows)
-    {
-        show_option_row(grid, node, true);
-    }
-    required_node<OptionButton>(grid, "StepTime")
-        .select(choice_index(settings::step_time_choices, settings::step_time(game)));
-    required_node<OptionButton>(grid, "SearchStepTime")
-        .select(choice_index(settings::search_step_time_choices, settings::search_step_time(game)));
 }
 
 // Each limit as a percentage, the party's weight as it is.

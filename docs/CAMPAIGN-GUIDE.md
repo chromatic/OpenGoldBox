@@ -1543,9 +1543,9 @@ win does; the game is won and the winning party saved as the party leaves
 it. `off` wins and saves at once ([Deviations from the original game](PROJECT-REFERENCE.md#docs-deviations)). The game
 takes it as a game starts or loads and as the Options screen closes.
 
-`[step_time]` and `[search_step_time]`, by game folder, are the Options
-screen's Step time and Searching step time (the user, 2026-12-02), shown for
-every game: how long a step forward in a dungeon or a town takes, and a step
+`[step_time]` and `[search_step_time]`, by game folder, are **Step time** and
+**Searching step time** under **Options → Gameplay**. Select a game in
+**Game for movement settings**. The settings control how long a step forward in a dungeon or a town takes, and a step
 in Search mode, in seconds. Step time is one of 6, 60 (the default), 120, 300
 and 600; Searching step time one of 60, 600 (the default), 1200 and 1800. The
 defaults are every original's, *Unlimited Adventures* included: a minute, ten
@@ -2603,7 +2603,7 @@ original does, from *Pool of Radiance*'s combat units (`combat.pas`,
   only at the squares stepped onto). The computer steps only while the step
   leaves it some movement, except in *Pool* (`combatai.pas`, AiCanStep), and
   a single half-move left as the move menu closes is lost (`combat.pas`).
-  This is the Options screen's **Original movement** (`[original_movement]`,
+  This is **Original movement** under **Options → Gameplay** (`[original_movement]`,
   per game, on by default; [Deviations from the original game](PROJECT-REFERENCE.md#docs-deviations)): off, a fight
   moves as OpenGoldBox did before, every walkable square one step, no corner
   passed, a large creature paying for its dearest square, the computer

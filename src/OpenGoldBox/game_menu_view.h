@@ -89,6 +89,9 @@ class GameMenuView : public godot::Control
     void ai_movement_pause_changed(double value);
     void always_show_position_selected(std::int64_t index);
     void pool_paladins_selected(std::int64_t index);
+    void movement_game_selected(std::int64_t index);
+    void original_movement_selected(std::int64_t index);
+    void show_movement_options(opengold::GoldBoxGame game);
     // How long this game's steps take, and its steps in Search mode
     // (settings::step_time_choices, search_step_time_choices).
     void step_time_selected(std::int64_t index);
@@ -126,6 +129,7 @@ class GameMenuView : public godot::Control
     void configure_options_tabs();
     void show_game_options(opengold::GoldBoxGame game);
     opengold::GoldBoxGame options_game_{opengold::GoldBoxGame::pool_of_radiance};
+    opengold::GoldBoxGame movement_game_{opengold::GoldBoxGame::pool_of_radiance};
     // "Do not equip unidentified magic items" is offered only while auto-equip is on.
     void show_unidentified_magic(bool shown);
     bool may_change_art_{};

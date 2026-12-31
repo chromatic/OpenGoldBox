@@ -160,21 +160,18 @@ visible = false
 theme_type_variation = &"LabelGoldText27"
 text = "Options"
 
-[node name="Tabs" type="ScrollContainer" parent="Options"]
-follow_focus = true
-vertical_scroll_mode = 0
+[node name="Tabs" type="Control" parent="Options"]
+mouse_filter = 2
 
-[node name="Row" type="HBoxContainer" parent="Options/Tabs"]
-theme_type_variation = &"HBoxContainerGap8"
+[node name="Row" type="Control" parent="Options/Tabs"]
+mouse_filter = 2
 
 [node name="GameplayTab" type="Button" parent="Options/Tabs/Row"]
-custom_minimum_size = Vector2(180, 44)
 toggle_mode = true
 text = "Gameplay"
 metadata/button_key = "G"
 
 [node name="InterfaceTab" type="Button" parent="Options/Tabs/Row"]
-custom_minimum_size = Vector2(180, 44)
 toggle_mode = true
 text = "Interface"
 metadata/button_key = "I"
@@ -481,6 +478,27 @@ autowrap_mode = 3
 theme_type_variation = &"LabelMuted"
 text = "On by default. Adds the First Edition Paladin to Original Rules character creation, a departure from the 1988 game. Off keeps existing Paladins playable."
 
+[node name="MovementGameLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+custom_minimum_size = Vector2(305, 0)
+size_flags_horizontal = 0
+autowrap_mode = 2
+text = "Game for movement settings"
+
+[node name="MovementGame" type="OptionButton" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+custom_minimum_size = Vector2(180, 40)
+size_flags_horizontal = 3
+size_flags_vertical = 4
+clip_text = true
+fit_to_longest_item = false
+
+[node name="MovementGameNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
+size_flags_horizontal = 3
+autowrap_mode = 3
+theme_type_variation = &"LabelMuted"
+text = "Each game keeps its own movement settings."
+
 [node name="StepTimeLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
 custom_minimum_size = Vector2(305, 0)
@@ -520,6 +538,29 @@ size_flags_horizontal = 3
 autowrap_mode = 3
 theme_type_variation = &"LabelMuted"
 text = "This game's: how long a step takes in Search mode. The original's is ten minutes."
+
+[node name="OriginalMovementLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+custom_minimum_size = Vector2(305, 0)
+size_flags_horizontal = 0
+autowrap_mode = 2
+visible = false
+text = "Original movement"
+
+[node name="OriginalMovement" type="OptionButton" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+custom_minimum_size = Vector2(180, 40)
+size_flags_horizontal = 0
+size_flags_vertical = 4
+visible = false
+
+[node name="OriginalMovementNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 3
+visible = false
+theme_type_variation = &"LabelMuted"
+text = "Original rules. On, as in the original: rough ground costs its terrain's price, a diagonal step may pass a wall's corner, a creature the computer plays needs more movement than a step costs, a large creature pays for its top-left square, and a move ends with less than 2 half-moves left. Off: every walkable square costs one step."
 
 [node name="OriginalShopsLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
@@ -799,29 +840,6 @@ size_flags_horizontal = 3
 autowrap_mode = 3
 theme_type_variation = &"LabelMuted"
 text = "Unlimited Adventures. The design's: the kit's five levels change the party's to-hit and the monsters' Hit Points. OpenGoldBox's: the difficulty table changes the monsters' to-hit, Hit Points and Armor Class. Both: the kit's levels, with the table's to-hit and Armor Class for the monsters."
-
-[node name="OriginalMovementLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
-layout_mode = 2
-custom_minimum_size = Vector2(305, 0)
-size_flags_horizontal = 0
-autowrap_mode = 2
-visible = false
-text = "Original movement"
-
-[node name="OriginalMovement" type="OptionButton" parent="Options/Gameplay/Scroll/Page/Choices"]
-layout_mode = 2
-custom_minimum_size = Vector2(180, 40)
-size_flags_horizontal = 0
-size_flags_vertical = 4
-visible = false
-
-[node name="OriginalMovementNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
-layout_mode = 2
-size_flags_horizontal = 3
-autowrap_mode = 3
-visible = false
-theme_type_variation = &"LabelMuted"
-text = "Original rules. On, as in the original: rough ground costs its terrain's price, a diagonal step may pass a wall's corner, a creature the computer plays needs more movement than a step costs, a large creature pays for its top-left square, and a move ends with less than 2 half-moves left. Off: every walkable square costs one step."
 
 [node name="RingSpellsLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2

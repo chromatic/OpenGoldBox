@@ -245,7 +245,9 @@ func activate(button: Button, by_keyboard: bool) -> void:
 			form_host = form_host.get_parent()
 		if form_host:
 			form_host.get_node("LargeTextForm").reveal(button)
-		var point := Vector2(button.get_window().position) + button.get_global_rect().get_center()
+		var point := button.get_global_rect().get_center()
+		if button.get_window() != root:
+			point += Vector2(button.get_window().position)
 		var motion := InputEventMouseMotion.new()
 		motion.position = point
 		motion.global_position = point
@@ -316,7 +318,7 @@ func run_checks() -> void:
 		"Opening Options from the title fills the game viewport: %s" % [options_page.get_global_rect()])
 	var gameplay: Control = options.get_node("Options/Gameplay/Scroll/Page")
 	require(not gameplay.get_node("Choices/OriginalShops").visible
-		and not gameplay.get_node("Choices/OriginalMovement").visible
+		and gameplay.get_node("Choices/OriginalMovement").visible
 		and not gameplay.get_node("Choices/Challenge").visible and not gameplay.get_node("Abilities").visible
 		and gameplay.get_node("Choices/CombatSpeed").visible,
 		"Shared Gameplay shows common settings and leaves title settings to their own tabs")
@@ -760,7 +762,8 @@ func check_downed_monster_option(gameplay: Control) -> void:
 # Secret's folder.
 func check_options_tabs(options: Control, gameplay: Control) -> void:
 	var page := options.get_node("Options") as Control
-	var tabs := page.get_node("Tabs/Row") as HBoxContainer
+	var tabs := page.get_node("Tabs/Row") as Control
+	await check_tab_rows(page, tabs)
 	require(not tabs.has_node("AudioTab") and not tabs.has_node("DisplayTab"),
 		"Empty Audio and Display pages do not create tabs")
 	var registered: Dictionary = page.get("_game_tabs").duplicate()
@@ -791,6 +794,10 @@ func check_options_tabs(options: Control, gameplay: Control) -> void:
 	shops.item_selected.emit(1 - prior)
 	await press_option_tab(options, "SECRET")
 	check_secret_mines(gameplay)
+	require(not gameplay.get_node("Choices/StepTime").visible,
+		"A game tab has just its game-specific settings")
+	await press_option_tab(options, "Gameplay")
+	await select_movement_game(gameplay, "SECRET")
 	var time: OptionButton = gameplay.get_node("Choices/StepTime")
 	var old_time := time.selected
 	time.select(4)
@@ -799,7 +806,11 @@ func check_options_tabs(options: Control, gameplay: Control) -> void:
 	config.load(OS.get_environment("OPENGOLD_SETTINGS_FILE"))
 	require(config.get_value("step_time", "SECRET", 0) == 600
 		and not config.has_section_key("step_time", "POOLRAD"),
-		"A setting edited under Secret writes only Secret's preference")
+		"Selecting Secret in Gameplay writes only Secret's preference")
+	await select_movement_game(gameplay, "POOLRAD")
+	require(time.selected != 4, "Reading Pool's gameplay settings doesn't show Secret's step time")
+	await select_movement_game(gameplay, "SECRET")
+	require(time.selected == 4, "Switching back reads Secret's updated value")
 	time.select(old_time)
 	time.item_selected.emit(old_time)
 	await press_option_tab(options, "GATEWAY")
@@ -809,6 +820,79 @@ func check_options_tabs(options: Control, gameplay: Control) -> void:
 	shops.select(prior)
 	shops.item_selected.emit(prior)
 	await press_option_tab(options, "Gameplay")
+
+
+func select_movement_game(gameplay: Control, game: String) -> void:
+	var list := gameplay.get_node("Choices/MovementGame") as OptionButton
+	require(list.is_visible_in_tree(), "Gameplay lets the player pick a game for movement settings")
+	for row in list.item_count:
+		if list.get_item_metadata(row) == game:
+			list.select(row)
+			list.item_selected.emit(row)
+			await settle()
+			return
+	require(false, "The movement game list includes " + game)
+
+
+func check_tab_rows(page: Control, tabs: Control) -> void:
+	require(not (page.get_node("Tabs") is ScrollContainer), "Options tabs do not have a scrollbar")
+	var titles: Array[String] = []
+	for tab: Button in tabs.get_children().slice(2):
+		titles.append(tab.text)
+	var ordered := titles.duplicate()
+	ordered.sort_custom(func(a: String, b: String) -> bool:
+		return a.trim_prefix("The ").nocasecmp_to(b.trim_prefix("The ")) < 0)
+	require(ordered == titles and titles.has("The Dark Queen of Krynn"),
+		"Game tabs follow alphabetic title order with leading The ignored")
+	var previous_size := root.size
+	var display := root.get_node("DisplayLayout")
+	var registered: Dictionary = page.get("_game_tabs").duplicate(true)
+	for example in [[Vector2i(1920, 1080), 100, "en"], [Vector2i(1120, 800), 200, "fr"]]:
+		TranslationServer.set_locale(example[2])
+		var translated := registered.duplicate(true)
+		for info: Dictionary in translated.values():
+			info["title"] = TranslationServer.translate(info["title"])
+		page.call("configure_game_tabs", translated)
+		root.size = example[0]
+		require(display.set_text_size(example[1]), "Set the tab test's text scale")
+		await settle()
+		await settle()
+		var old_positions := {}
+		var row_y: Array[float] = []
+		for tab: Button in tabs.get_children():
+			var bounds := tab.get_global_rect()
+			require(bounds.size.x > 0 and page.get_global_rect().encloses(bounds),
+				"Every Options tab fits at %s: %s" % [example, tab.text])
+			var caption := tab.get_node("Caption") as Label
+			require(caption.is_visible_in_tree() and caption.get_line_count() > 0
+				and caption.get_visible_line_count() == caption.get_line_count(),
+				"Every line of the tab label is visible at %s: %s" % [example, tab.text])
+			old_positions[tab] = tab.position
+			if tab.position.y not in row_y:
+				row_y.append(tab.position.y)
+		require(row_y.size() == 2, "All tabs are visible across exactly two rows")
+		row_y.sort()
+		var upper: Button
+		for tab: Button in tabs.get_children():
+			if tab.position.y == row_y[0]:
+				upper = tab
+				break
+		var pane_top: float = page.get_node("Gameplay/Scroll").get_global_rect().position.y
+		await activate(upper, example[1] == 200)
+		require(upper.button_pressed and upper.has_focus() and upper.position.y == row_y[1],
+			"Selecting the upper row moves the selected and focused tab next to its pane")
+		for tab: Button in tabs.get_children():
+			var before: Vector2 = old_positions[tab]
+			require(tab.position.x == before.x and tab.position.y != before.y,
+				"Swapping rows keeps the tab order within each row")
+		require(page.get_node("Gameplay/Scroll").get_global_rect().position.y == pane_top,
+			"The settings pane stays in place when the rows swap")
+		await capture_screen("options-tabs-" + str(example[2]))
+	TranslationServer.set_locale("en")
+	page.call("configure_game_tabs", registered)
+	root.size = previous_size
+	display.set_text_size(100)
+	await settle()
 
 
 func press_option_tab(menu: Control, name: String) -> void:
@@ -863,7 +947,7 @@ func check_buck_rogers() -> void:
 	var options := {"CommandEveryRound": ["command_every_round", 1],
 		"EmptyHelmDodges": ["empty_helm_dodges", 1], "BoardingFuel": ["boarding_fuel", 0],
 		"DirectFlight": ["direct_flight", 0], "CourseFlown": ["course_flown", 1],
-		"OriginalMovement": ["original_movement", 0], "ShipPictureShrinks": ["ship_picture_shrinks", 0]}
+		"ShipPictureShrinks": ["ship_picture_shrinks", 0]}
 	for folder in ["buck-rogers-countdown-to-doomsday", "buck-rogers-matrix-cubed"]:
 		if StartupView.game_folder(folder).is_empty():
 			print("Skipped: the Buck Rogers games' files are not here.")
@@ -916,7 +1000,14 @@ func check_buck_rogers() -> void:
 		difficulty_config.load(OS.get_environment("OPENGOLD_SETTINGS_FILE"))
 		require(difficulty_config.get_value("game", "difficulty", "") == "normal",
 			"Trooper restores the original default difficulty")
+		await select_movement_game(gameplay, folder)
+		var movement := gameplay.get_node("Choices/OriginalMovement") as OptionButton
+		require(movement.is_visible_in_tree() and movement.selected == 0,
+			"Original movement defaults to On in Gameplay for " + folder)
+		movement.select(1)
+		movement.item_selected.emit(1)
 		await press_option_tab(current_scene.get_node("Options"), folder)
+		require(not movement.is_visible_in_tree(), "Original movement is shared across games")
 		for name in options:
 			var choice: OptionButton = gameplay.get_node("Choices/" + name)
 			require(choice.visible and gameplay.get_node("Choices/" + name + "Label").visible and choice.item_count == 2
@@ -927,6 +1018,8 @@ func check_buck_rogers() -> void:
 			choice.item_selected.emit(other)
 		var config := ConfigFile.new()
 		config.load(OS.get_environment("OPENGOLD_SETTINGS_FILE"))
+		require(config.get_value("original_movement", folder, "") == "off",
+			"Gameplay saves the selected game's Original movement preference")
 		for name in options:
 			var saved: String = config.get_value(options[name][0], folder, "")
 			require(saved == ("on" if options[name][1] == 1 else "off"),
@@ -935,6 +1028,9 @@ func check_buck_rogers() -> void:
 		game_menu.get_node("Buttons/Options").pressed.emit()
 		await settle()
 		gameplay = current_scene.get_node("Options/Options/Gameplay/Scroll/Page")
+		movement = gameplay.get_node("Choices/OriginalMovement") as OptionButton
+		require(movement.is_visible_in_tree() and movement.selected == 1,
+			"Reopening Gameplay retains the selected game's Original movement preference")
 		await press_option_tab(current_scene.get_node("Options"), folder)
 		for name in options:
 			require((gameplay.get_node("Choices/" + name) as OptionButton).selected == 1 - options[name][1],
@@ -1185,7 +1281,8 @@ func check_ua() -> void:
 	# The step times (docs/CAMPAIGN-GUIDE.md, step_time): the original's minute,
 	# ten searching, by default, marked as the original's; a choice is saved
 	# under the game.
-	await press_option_tab(menu_options, "UA")
+	await press_option_tab(menu_options, "Gameplay")
+	await select_movement_game(gameplay, "UA")
 	var step_time: OptionButton = current_scene.get_node("GameMenu/Options/Gameplay/Scroll/Page/Choices/StepTime")
 	var search_step_time: OptionButton = current_scene.get_node("GameMenu/Options/Gameplay/Scroll/Page/Choices/SearchStepTime")
 	require(step_time.is_visible_in_tree() and step_time.selected == 1
