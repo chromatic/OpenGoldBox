@@ -1,7 +1,7 @@
 extends SceneTree
-# Delayed spells of the original rules on the combat screen (#1251): their
-# target is chosen as they begin, others act, and they go off by themselves
-# with their result, look and sound. The fights are original_combat_tests's.
+# Pool of Radiance delayed spells on the combat screen: others act while
+# they are casting, then the target is chosen and the spell resolves.
+# The fights are original_combat_tests's.
 # Run with --original-fixtures=<folder of planned_fireball.save>; --sounds
 # also listens, where a game's own sounds are found.
 const TURN_BUTTONS := ["%Guard", "%Delay", "%End", "%Quick"]
@@ -73,53 +73,48 @@ func choose_spell(spell: String) -> void:
             return
     require(false, spell + " is in the Cast dialog")
 
+func cast_option(label: String) -> void:
+    current_scene.get_node("%Cast").pressed.emit()
+    var choices: ItemList = current_scene.get_node("CombatChoices").get_node("%Choices")
+    for index in range(choices.item_count):
+        if choices.get_item_text(index) == label:
+            choices.select(index)
+            choices.item_activated.emit(index)
+            await settle()
+            return
+    require(false, label + " is offered at spell completion")
+
 func load_turn(fixture: String, caster: String) -> void:
     require(current_scene.load_original_check(fixtures.path_join(fixture), 0), "Load " + fixture)
     await settle()
     require(heading().contains(caster + " turn") and ordinary_turn(), caster + " has a turn: " + heading())
 
-# Chooses the spell and its target, first showing that it can still be left.
-func begin(caster: String, spell: String, target: Vector2i) -> void:
-    for cancel in [KEY_ESCAPE, MOUSE_BUTTON_RIGHT]:
-        await choose_spell(spell)
-        require(heading().contains("Cast %s. Click a highlighted target." % spell) and not ordinary_turn(),
-            "The target is asked for first, without the turn's controls: " + heading())
-        require(current_scene.battlefield_visuals()["overlays"].has({"cell": target, "kind": "target"}),
-            "The target is highlighted")
-        if cancel is int and cancel == KEY_ESCAPE:
-            for down in [true, false]:
-                var key := InputEventKey.new()
-                key.keycode = KEY_ESCAPE
-                key.pressed = down
-                root.push_input(key)
-            await settle()
-        else:
-            await click_square(target, MOUSE_BUTTON_RIGHT)
-        require(ordinary_turn() and heading().contains(caster + " turn") and not log_text().contains("begins casting"),
-            "Escape and a right-click give the turn back, nothing cast: " + heading())
+func begin(caster: String, spell: String) -> void:
     await choose_spell(spell)
-    await click_square(target)
     require(log_text().contains("%s begins casting %s." % [caster, spell]) and
-        not log_text().contains("%s casts" % caster), "One click on the target begins the spell: " + log_text())
+        not log_text().contains("%s casts" % caster),
+        "Choosing %s starts the delayed spell without requesting a target: %s\n%s" % [spell, heading(), log_text()])
 
-# The others act, the party members ending their turns, until the log says so.
-func wait_for(ending: String, caster: String) -> void:
+func wait_for_state(caster: String, reached: Callable, description: String) -> int:
     var others := 0
     for frame in range(1800):
         for spell in current_scene.spell_effects_in_play():
             if spell not in seen: seen.append(spell)
-        if log_text().contains(ending):
-            require(others > 0, "Someone else acts while the spell is being cast")
-            return
-        require(not heading().contains("Finish casting"), "The target is not asked for again: " + heading())
+        if reached.call(): return others
         if ordinary_turn():
             require(not heading().contains(caster + " turn"), caster + " gets no second turn: " + heading())
             others += 1
             current_scene.get_node("AttackAudio").stream = null
-            # The training scene hides End turn; a campaign's fight shows it.
             current_scene.get_node("%End").pressed.emit()
         await process_frame
-    require(false, "The log never says: %s\n%s\n%s" % [ending, heading(), log_text()])
+    require(false, "Never reached %s\n%s\n%s" % [description, heading(), log_text()])
+    return others
+
+func wait_for_target(caster: String, spell: String) -> int:
+    var prompt := "Finish casting " + spell
+    var others := await wait_for_state(caster, func(): return heading().contains(prompt), prompt)
+    require(not ordinary_turn(), "Only spell completion is offered at the casting initiative")
+    return others
 
 func watch_the_spell() -> void:
     var audio: AudioStreamPlayer = current_scene.get_node("AttackAudio")
@@ -139,9 +134,13 @@ func check_goes_off(fixture: String, caster: String, spell: String, target: Vect
     heard = false
     await load_turn(fixture, caster)
     var round_begun := round_shown()
-    await begin(caster, spell, target)
-    await wait_for("%s casts %s." % [caster, spell], caster)
-    require(round_shown() == round_begun, "It goes off in the round it was begun: " + heading())
+    await begin(caster, spell)
+    var others := await wait_for_target(caster, spell)
+    require(others > 0 and round_shown() == round_begun,
+        "Another character acts before the target is requested in the same round: " + heading())
+    require(current_scene.battlefield_visuals()["overlays"].has({"cell": target, "kind": "target"}),
+        "The due spell highlights its target")
+    await click_square(target)
     await watch_the_spell()
     require(log_text().count("%s casts %s." % [caster, spell]) == 1 and log_text().contains(result),
         "It goes off once, with its result: " + log_text())
@@ -154,16 +153,47 @@ func check_goes_off(fixture: String, caster: String, spell: String, target: Vect
 func check_lost_to_a_blow() -> void:
     seen.clear()
     await load_turn("lost_fireball.save", "Mage")
-    await begin("Mage", "Fireball", Vector2i(2, 2))
-    await wait_for("Mage loses a spell.", "Mage")
+    var round_begun := round_shown()
+    await begin("Mage", "Fireball")
+    await wait_for_state("Mage", func(): return (log_text().contains("Mage loses a spell.") and
+        heading().contains("Mage turn") and ordinary_turn()), "the interrupted Mage's turn")
+    require(round_shown() == round_begun and not heading().contains("Finish casting"),
+        "The surviving caster returns to ordinary actions only after the interruption")
+    current_scene.get_node("%Cast").pressed.emit()
+    var dialog: Window = current_scene.get_node("CombatChoices")
+    var choices: ItemList = dialog.get_node("%Choices")
+    require(choices.item_count == 1 and choices.get_item_text(0) == "Magic Missile (unavailable)" and
+        choices.is_item_disabled(0), "The blow spends Fireball and prevents casting the other spell this round")
+    dialog.hide()
     await watch_the_spell()
     require(not log_text().contains("Mage casts Fireball.") and seen.is_empty(),
         "A spell lost to a blow never goes off nor shows: %s %s" % [seen, log_text()])
 
+func check_abort_at_completion() -> void:
+    await load_turn("planned_cure.save", "Cleric")
+    var round_begun := round_shown()
+    await begin("Cleric", "Cure Light Wounds")
+    await wait_for_target("Cleric", "Cure Light Wounds")
+    await cast_option("Abort the spell")
+    require(log_text().contains("Cleric aborts the spell.") and not log_text().contains("Friend is healed.") and
+        heading().contains("Rear Guard turn") and round_shown() == round_begun,
+        "Aborting the due spell consumes the cleric's action and advances initiative")
+
+func check_instant_spell() -> void:
+    await load_turn("enemy_sleep.save", "Mage")
+    await choose_spell("Magic Missile")
+    var target := Vector2i(4, 3)
+    require(not ordinary_turn() and not log_text().contains("begins casting") and
+        current_scene.battlefield_visuals()["overlays"].has({"cell": target, "kind": "target"}),
+        "An immediate spell offers targets as soon as it is selected")
+    await click_square(target)
+    require(log_text().contains("Mage casts Magic Missile."), "The immediate spell resolves on targeting")
+
 func check_wall_impact() -> void:
     await load_turn("fireball_wall.save", "Mage")
-    await begin("Mage", "Fireball", Vector2i(6, 2))
-    await wait_for("Mage casts Fireball.", "Mage")
+    await begin("Mage", "Fireball")
+    await wait_for_target("Mage", "Fireball")
+    await click_square(Vector2i(6, 2))
     var visuals: Dictionary = current_scene.battlefield_visuals()
     var effects: Array = visuals["spell_effects"]
     require(effects.size() == 1 and effects[0]["to"] == Vector2(4, 2.5),
@@ -194,6 +224,7 @@ func check_wall_aim(fixture: String, spell: String, expected: Array[Vector2i] = 
     var wall := Vector2i(3, 2)
     await load_turn(fixture, "Caster")
     await choose_spell(spell)
+    await wait_for_target("Caster", spell)
     var combat := current_scene
     var overlays: Array = combat.battlefield_visuals()["overlays"]
     require(overlays.has({"cell": wall, "kind": "target"}) and
@@ -239,6 +270,7 @@ func check_wall_aim(fixture: String, spell: String, expected: Array[Vector2i] = 
 func check_sleep_recipients(susceptible: bool) -> void:
     await load_turn("sleep_recipient.save" if susceptible else "sleep_resisted.save", "Mage")
     await choose_spell("Sleep")
+    await wait_for_target("Mage", "Sleep")
     await click_square(Vector2i(4, 3))
     var combat := current_scene
     var shown := effect_recipients(combat.battlefield_visuals())
@@ -282,6 +314,7 @@ func check_enemy_sleep() -> void:
         "Adjacent Magic Missile and Sleep rows show distinct spell effects")
     dialog.hide()
     await choose_spell("Sleep")
+    await wait_for_target("Mage", "Sleep")
     await click_square(target)
     for frame in range(1200):
         if ordinary_turn():
@@ -316,6 +349,8 @@ func run_checks() -> void:
     await check_goes_off("planned_fireball.save", "Mage", "Fireball", Vector2i(6, 2), "fireball", "Orc")
     await check_goes_off("planned_cure.save", "Cleric", "Cure Light Wounds", Vector2i(2, 2), "cure_wounds", "Friend is healed.")
     await check_lost_to_a_blow()
+    await check_abort_at_completion()
+    await check_instant_spell()
     await check_wall_impact()
     await check_wall_aim("wall_bless.save", "Bless", [Vector2i(1, 2), Vector2i(2, 2)])
     await check_wall_aim("wall_bless_clear.save", "Bless", [Vector2i(1, 2), Vector2i(2, 2), Vector2i(3, 3)])
@@ -324,5 +359,5 @@ func run_checks() -> void:
     await check_sleep_recipients(true)
     await check_sleep_recipients(false)
     await check_enemy_sleep()
-    print("Due spells passed: a chosen target waits, the spell goes off once with its look and sound, and a blow still loses it.")
+    print("Due spells passed: aiming waits until casting completes, with one result, animation and sound.")
     quit(0)

@@ -2619,14 +2619,14 @@ void Session::begin_cast(Fighter &caster, int spell_number)
     actor_ = 0;
 }
 
-// Choosing a delayed spell's target as it begins, which the original leaves
-// until it goes off: the player then need not come back to it (#1251). Fire
-// Shield's flames are still chosen as it goes off.
+// Pool of Radiance uses the DOS timing: the delayed spell asks for its target
+// when it comes due (#1383). The other campaigns can still aim ahead (#1251).
 bool Session::may_plan_cast(const Fighter &caster, int spell_number) const
 {
     const auto &known = *game_spell(spell_number);
     const int area = known.area & 0x0F;
-    if (known.casting_time / 3 == 0 || area == 0 || spell_number == fire_shield)
+    if (game_ == GoldBoxGame::pool_of_radiance || known.casting_time / 3 == 0 || area == 0 ||
+        spell_number == fire_shield)
     {
         return false;
     }
