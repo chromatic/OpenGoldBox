@@ -17,6 +17,7 @@ bundled with the game: the packaging step fails if a package contains new art
 
 ## Contents
 
+- [Create your own asset pack](CREATE-ASSET-PACKS.md)
 - [Where the code is](#asset-packs-code)
 - [Overview](#asset-packs-overview)
 - [Files on disk](#asset-packs-files)
@@ -478,6 +479,9 @@ describes. A ZIP the player chose from their own disk is never deleted.
 
 <a id="asset-packs-local-folder"></a>
 ## Adding a local folder
+
+See [Create your own asset pack](CREATE-ASSET-PACKS.md) for a complete
+player walkthrough, including a working example.
 
 **Add local pack** opens a file dialog that accepts a `.zip` file or a
 folder. A ZIP goes through the installer above. A folder goes to `add_folder`,
