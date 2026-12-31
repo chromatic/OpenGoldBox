@@ -77,12 +77,23 @@ class PortraitCatalog
     // the catalog lacks it.
     [[nodiscard]] std::string shown_file(const opengold::por::CharacterAppearance &appearance,
                                          const opengold::rules::CharacterDraft &draft) const;
-    // The portrait the character shows, or a Buck Rogers character's body
+    enum class View
+    {
+        record,
+        creation
+    };
+    // Creation can preview recommendations. Existing party members keep the
+    // portrait saved in their record, or show the outline while a choice is due.
+    // A Buck Rogers character shows its body
     // icon (buck_rogers_icons.h). The most recently used textures are
     // kept, so a picture shown again is not read again.
     [[nodiscard]] godot::Ref<godot::ImageTexture>
     texture(const opengold::por::CharacterAppearance &appearance,
-            const opengold::rules::CharacterDraft &draft);
+            const opengold::rules::CharacterDraft &draft, View view = View::record);
+    [[nodiscard]] bool has_pack_portraits();
+    [[nodiscard]] godot::Ref<godot::ImageTexture> outline();
+    [[nodiscard]] static bool is_outline(const godot::Ref<godot::Texture2D> &texture);
+    [[nodiscard]] static godot::String guidance();
     // The character's original head-and-body portrait.
     [[nodiscard]] godot::Ref<godot::ImageTexture>
     original(const opengold::por::CharacterAppearance &appearance);

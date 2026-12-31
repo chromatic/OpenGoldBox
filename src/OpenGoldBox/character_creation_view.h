@@ -37,6 +37,7 @@ struct BuckRogersTraining;
 } // namespace opengold::por
 
 class RolfTourView;
+class TownSheetDialog;
 
 namespace presentation
 {
@@ -61,6 +62,7 @@ class CharacterCreationView : public godot::Control
     // Shows a failed handler's error; called by presentation::run_guarded.
     void report_failure(const std::exception &failure);
     void save_before_exit();
+    void edit_record_portrait(opengold::MemberId member, TownSheetDialog &record);
 #ifndef PRODUCTION_BUILD
     bool admin_shortcut(const godot::InputEventKey &key);
 #endif
@@ -154,6 +156,22 @@ class CharacterCreationView : public godot::Control
     void load_portraits();
     void fill_portrait_filters(PortraitCatalog catalog);
     void refresh_portraits();
+
+    struct RecordPortrait
+    {
+        opengold::MemberId member{};
+        TownSheetDialog *record{};
+        std::vector<std::pair<godot::StringName, bool>> controls;
+    };
+
+    std::optional<RecordPortrait> record_portrait_;
+    void refresh_record_portrait();
+    void return_to_character_record();
+    [[nodiscard]] const opengold::rules::CharacterDraft &portrait_draft() const;
+    [[nodiscard]] const opengold::por::CharacterAppearance &portrait_appearance() const;
+    [[nodiscard]] bool portrait_uses_pack();
+    void apply_portrait(opengold::por::CharacterAppearance appearance, bool original);
+
     void match_portrait_filters();
     void portrait_filter_selected(std::int64_t index);
 

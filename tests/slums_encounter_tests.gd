@@ -120,10 +120,10 @@ func check_leader() -> void:
     # The SRD rules also count a feature's uses, which are no condition.
     var hover_lines: PackedStringArray = second.get_tooltip(Vector2.ONE).split("\n")
     require(hover_lines.size() == 3 and hover_lines[0].begins_with("HP ")
-        and hover_lines[1] == "Left-click to open Character Record"
+        and hover_lines[1] == record_hint(second)
         and hover_lines[2] == "Right-click to open Inventory"
         and second.get_node("Status").text.is_empty(),
-        "A healthy member's tooltip has its HP and click hints, with a blank status line")
+        "A healthy member's tooltip has its HP and click hints, with a blank status line: %s" % [hover_lines])
     var sheet: Window = current_scene.get_node("TownSheet")
     for pressed in [true, false]:
         var click := InputEventMouseButton.new()

@@ -358,7 +358,8 @@ void CharacterCreationView::layout()
 {
     auto &form = required_node<Node>(*this, "LargeTextForm");
     const bool stacked = bool(form.call("handles_layout"));
-    const bool on_alignment = creator_ && creator_->step() == CreationStep::alignment;
+    const bool on_alignment =
+        !record_portrait_ && creator_ && creator_->step() == CreationStep::alignment;
     if (stacked)
     {
         required_node<Node>(*this, "CreationLayout").call("stop", true);
@@ -371,7 +372,7 @@ void CharacterCreationView::layout()
         creation_layout.call("play", "normal");
         creation_layout.call("advance", 0);
 
-        if (creator_)
+        if (creator_ && !record_portrait_)
         {
             if (creator_->step() == CreationStep::race)
             {
@@ -442,22 +443,17 @@ void CharacterCreationView::original_body(std::int64_t direction)
 void CharacterCreationView::step_original_part(presentation::OriginalPart part,
                                                std::int64_t direction)
 {
-    if (added_to_party_)
+    if (added_to_party_ && !record_portrait_)
     {
         return;
     }
     perform(
         [&]
         {
-            const auto a = presentation::stepped_original_part(creator_->appearance(),
+            apply_portrait(presentation::stepped_original_part(portrait_appearance(),
                                                                portraits_->original_art(),
-                                                               creator_->draft(), part, direction);
-            creator_->appearance(a);
-            if (completed_)
-            {
-                completed_->appearance(a);
-            }
-            original_chosen_ = true;
+                                                               portrait_draft(), part, direction),
+                           true);
         });
 }
 
@@ -505,7 +501,7 @@ void CharacterCreationView::show_race_portrait(bool again)
     auto a = creator_->appearance();
     a.portrait =
         portraits_->of_race_and_gender(d, static_cast<std::uint32_t>(UtilityFunctions::randi()));
-    race_portrait_ = portraits_->texture(a, d);
+    race_portrait_ = portraits_->texture(a, d, PortraitCatalog::View::creation);
     race_portrait_of_ = d.race;
     race_portrait_gender_ = d.gender;
     race_portrait_file_ = a.portrait;
@@ -585,7 +581,7 @@ void CharacterCreationView::refresh_art()
     {
         return;
     }
-    images_[0] = portraits_->texture(a, creator_->draft());
+    images_[0] = portraits_->texture(a, creator_->draft(), PortraitCatalog::View::creation);
     images_[1] =
         presentation::image_texture(art_->equipped_icon(a, equipment_body, por::IconPose::ready));
     images_[2] =
@@ -601,6 +597,11 @@ void CharacterCreationView::refresh()
         return;
     }
     const presentation::ScopedFlag refreshing(refreshing_);
+    if (record_portrait_)
+    {
+        refresh_record_portrait();
+        return;
+    }
     if (training_open_)
     {
         refresh_buck_rogers_training();
@@ -1409,7 +1410,9 @@ void CharacterCreationView::report_failure(const std::exception &failure)
 
 void CharacterCreationView::draw_view()
 {
-    const auto step = creator_ ? creator_->step() : CreationStep::race;
+    const auto step = record_portrait_ ? CreationStep::portrait
+                      : creator_       ? creator_->step()
+                                       : CreationStep::race;
     required_node<Control>(*this, "CreationCanvas")
         .call("set_images", images_[1], images_[2],
               creator_ && step == CreationStep::attributes && !rolls_in_place(),
@@ -1560,6 +1563,11 @@ void CharacterCreationView::next()
 
 void CharacterCreationView::back()
 {
+    if (record_portrait_)
+    {
+        return_to_character_record();
+        return;
+    }
     perform(
         [&]
         {

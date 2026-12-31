@@ -27,11 +27,14 @@ foreach(variable HOME APPDATA XDG_DATA_HOME)
 endforeach()
 set(ENV{OPENGOLD_SETTINGS_FILE} "${WORK}/home/settings.cfg")
 set(ENV{OPENGOLD_LANG} en)
+if(NOT DEFINED FIXTURE_NAME)
+    set(FIXTURE_NAME sheet)
+endif()
 execute_process(
     COMMAND "${CMAKE_COMMAND}" "-DGODOT=${GODOT}" "-DPROJECT=${PROJECT}"
     "-DSCRIPT=${CMAKE_CURRENT_LIST_DIR}/${SCRIPT}.gd"
     "-DEXPECTED=${EXPECTED}" -DTEST_TIMEOUT=400
-    "-DARGS=--sheet-fixture=${WORK}/fixtures/sheet.ogs"
+    "-DARGS=--sheet-fixture=${WORK}/fixtures/${FIXTURE_NAME}.ogs"
     -P "${CMAKE_CURRENT_LIST_DIR}/run_godot_test.cmake"
     RESULT_VARIABLE result)
 if(NOT result STREQUAL "0")

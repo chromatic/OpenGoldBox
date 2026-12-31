@@ -733,28 +733,31 @@ func check_portrait_change() -> void:
 		await settle(10)
 		var card: Node = town().get_node("%PartyList/Rows/Member0")
 		var before := portrait_name(card.get("_card")["portrait"])
-		if before.begins_with("original-head-") != original:
-			bug("a party card does not show the " + mode + " portrait", "'" + before + "'")
+		if original and not before.begins_with("original-head-") or \
+				not original and before != "choose-portrait":
+			bug("the party card does not show the expected portrait state", "'" + before + "'")
 		card.emit_signal("opened")
 		await settle(10)
 		var sheet: Window = creation.get_node("TownSheet")
 		sheet.get_node("ChangePortrait").pressed.emit()
 		await settle(10)
-		var dialog: Window = sheet.get_node("PortraitDialog")
-		if not dialog.visible or dialog.get_node("%NewArt").visible == original or \
-				dialog.get_node("%Original").visible != original:
+		var preview: TextureRect = creation.get_node("PortraitPreview")
+		var grid: Control = creation.get_node("PortraitScroll/PortraitSheet")
+		var parts: Control = creation.get_node("OriginalParts")
+		if not preview.visible or sheet.visible or grid.is_visible_in_tree() == original or parts.visible != original:
 			bug("Change portrait does not offer the " + mode + " portrait", "")
 		if original:
-			dialog.get_node("%Original/HeadNext").pressed.emit()
-			dialog.get_node("%Original/BodyNext").pressed.emit()
+			parts.get_node("HeadNext").pressed.emit()
+			parts.get_node("BodyNext").pressed.emit()
 		else:
-			dialog.get_node("%Next").pressed.emit()
+			grid.portrait_chosen.emit(0)
 		await settle(10)
-		var after := portrait_name(dialog.get_node("%Preview").texture)
+		var after := portrait_name(preview.texture)
+		creation.get_node("Back").pressed.emit()
+		await settle(10)
 		var shown := portrait_name(card.get("_card")["portrait"])
 		if after == before or shown != after:
 			bug("a " + mode + " portrait change does not show on the party card", before + " -> " + after + ", card " + shown)
-		dialog.get_node("%Close").pressed.emit()
 		sheet.get_node("Close").pressed.emit()
 		await settle(10)
 	if not packs.remove(art):

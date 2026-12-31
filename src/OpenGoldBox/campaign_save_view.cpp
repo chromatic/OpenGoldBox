@@ -626,7 +626,9 @@ void CharacterCreationView::load_campaign_bytes(const std::string &bytes,
     replacement->gifts_raise_npc_morale(settings::gifts_to_npcs(game));
     for (const auto &m : replacement->state().roster)
     {
-        art_->validate(m.character.appearance());
+        // Portrait art can be missing on this installation. Keep its saved
+        // references so the shared picker can replace it or a pack can restore it.
+        opengold::por::validate_character_appearance(m.character.appearance());
         (void)replacement->profile(m.id);
     }
     std::optional<PortraitCatalog> next_portraits;

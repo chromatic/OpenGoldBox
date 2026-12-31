@@ -1506,6 +1506,33 @@ void write_view_fixture(const std::filesystem::path &folder)
         encode_campaign(*party, nullptr, campaign_asset_identity(pool_files.original_game)));
 }
 
+// An existing half-elf with a saved DOS portrait and another character whose
+// saved parts are missing from the installed game.
+void write_portrait_fixture(const std::filesystem::path &folder)
+{
+    auto party = pool_party();
+    auto first = fighter(original::Race::half_elf, 1, 0);
+    first.name = "Rowan";
+    auto half_elf = test::sheet_character(*party, first);
+    auto art = por::CharacterArt::load(pool_files.original_game);
+    auto appearance = half_elf.appearance();
+    por::choose_original_portrait(appearance, art, "half-elf", first.gender, 0);
+    half_elf.appearance(appearance);
+    party->add_pc(std::move(half_elf));
+
+    auto second = fighter(original::Race::human, 1, 0);
+    second.name = "Morgan";
+    auto human = test::sheet_character(*party, second);
+    appearance.portrait_head = 255;
+    appearance.portrait_body = 255;
+    human.appearance(appearance);
+    party->add_pc(std::move(human));
+
+    write_campaign_file(
+        folder / "portrait.ogs",
+        encode_campaign(*party, nullptr, campaign_asset_identity(pool_files.original_game)));
+}
+
 // A save for the status line's and the sheet's checks: Mira under six
 // effects, a downed member who is also blinded, a dead one, and one with
 // nothing on him.
@@ -1552,6 +1579,7 @@ int main()
         if (const char *fixtures = std::getenv("OPENGOLD_SHEET_FIXTURES"))
         {
             write_view_fixture(fixtures);
+            write_portrait_fixture(fixtures);
             write_effects_fixture(fixtures);
             std::cout << "Character sheet fixtures written\n";
             return 0;

@@ -108,7 +108,10 @@ func _get_tooltip(_at_position: Vector2) -> String:
 
 func _hover_text() -> String:
     var lines := PackedStringArray([_card.get("vitals", "")])
-    if _card.get("record_click", true):
+    var hint: String = _card.get("portrait_hint", "")
+    if not hint.is_empty():
+        lines.append(hint)
+    elif _card.get("record_click", true):
         lines.append(tr("Left-click to open Character Record"))
     if _card.get("inventory_click", true):
         lines.append(tr("Right-click to open Inventory"))

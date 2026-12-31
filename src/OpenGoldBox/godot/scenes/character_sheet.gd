@@ -688,12 +688,26 @@ func _art(top: Control) -> void:
         if portrait and _data.has("vitals"):
             art.set_script(MemberPortrait)
             art.vitals = _data.vitals
+            art.portrait_hint = _data.get("portrait_hint", "")
             art.mouse_filter = MOUSE_FILTER_PASS if action.is_empty() else MOUSE_FILTER_STOP
         if not portrait and _data.get("combat_icon_editable", false):
             art.gui_input.connect(_combat_icon_input.bind(art))
         art.custom_minimum_size = Vector2(side, side) * entry[2]
         art.size_flags_vertical = SIZE_SHRINK_BEGIN if entry[2] == 1.0 else SIZE_SHRINK_CENTER
-        top.add_child(art)
+        var caption: String = _data.get("portrait_caption", "") if portrait else ""
+        if caption.is_empty():
+            top.add_child(art)
+            continue
+        var column := VBoxContainer.new()
+        top.add_child(column)
+        column.add_child(art)
+        var prompt := Label.new()
+        prompt.name = "PortraitPrompt"
+        prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        prompt.autowrap_mode = TextServer.AUTOWRAP_WORD
+        prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        prompt.text = caption
+        column.add_child(prompt)
 
 
 func _picture(texture: Texture2D) -> TextureRect:

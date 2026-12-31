@@ -14,7 +14,7 @@
 #include "inventory_label.h"
 #include "localization.h"
 #include "party_card.h"
-#include "portrait_dialog.h"
+#include "character_creation_view.h"
 #include "opengold/buck_rogers_characters.h"
 #include "opengold/buck_rogers_upkeep.h"
 #include "opengold/original_game.h"
@@ -60,8 +60,6 @@ void TownSheetDialog::connect_controls()
         .connect("pressed", presentation::guarded(this, &TownSheetDialog::change_portrait));
     required_node<Button>(*this, "LevelUp")
         .connect("pressed", presentation::guarded(this, &TownSheetDialog::level_up));
-    presentation::attach_child(*this, presentation::instantiate_control<PortraitDialog>(
-                                          "res://scenes/portrait_dialog.tscn"));
     required_node<Button>(*this, "Close")
         .connect("pressed", presentation::guarded(this, &TownSheetDialog::close));
     // In the order of opengold::GearPreference.
@@ -75,6 +73,9 @@ void TownSheetDialog::connect_controls()
     sheet.connect("item_activated", presentation::guarded(this, &TownSheetDialog::toggle_item));
     sheet.connect("portrait_activated",
                   presentation::guarded(this, &TownSheetDialog::change_portrait));
+    required_node<RichTextLabel>(*this, "Text")
+        .connect("portrait_activated",
+                 presentation::guarded(this, &TownSheetDialog::change_portrait));
     sheet.connect("combat_icon_edit_requested",
                   presentation::guarded(this, &TownSheetDialog::open_combat_appearance));
     setup_combat_appearance();
@@ -365,9 +366,7 @@ void TownSheetDialog::forget_portraits()
         return;
     }
 
-    // Read again in place: the portrait dialog keeps a pointer to them.
     portraits_ = PortraitCatalog::load(application_settings(*this));
-    required_node<PortraitDialog>(*this, "PortraitDialog").catalog_reloaded();
 }
 
 void TownSheetDialog::report_failure(const std::exception &failure)
@@ -708,6 +707,7 @@ void TownSheetDialog::show_sheet(const presentation::ItemNotice &notice)
     }
     const auto portrait =
         portraits_->texture(m.character.appearance(), m.character.creation_data());
+    const bool outline = PortraitCatalog::is_outline(portrait);
     const bool character_sheet = has_character_sheet(campaign);
     const auto native =
         opengold::is_buck_rogers(opengold::original::game_of(campaign.identity()))
@@ -750,7 +750,16 @@ void TownSheetDialog::show_sheet(const presentation::ItemNotice &notice)
         data["vitals"] = presentation::member_vitals(campaign, m.id, combatant);
         if (!read_only_)
         {
-            data["portrait_action"] = i18n::text(N_("Change portrait"));
+            data["portrait_action"] =
+                i18n::text(outline ? N_("Select new character portrait") : N_("Change portrait"));
+        }
+        if (outline)
+        {
+            data["portrait_hint"] = PortraitCatalog::guidance();
+            if (!read_only_)
+            {
+                data["portrait_caption"] = data["portrait_action"];
+            }
         }
         // Settings switch auto-equip on; each member keeps its own strategy.
         if (settings::auto_equip() && !read_only_)
@@ -767,15 +776,23 @@ void TownSheetDialog::show_sheet(const presentation::ItemNotice &notice)
     {
         const auto sections = presentation::sheet_sections(application_settings(*this), campaign, m,
                                                            !inventory_dialog, combatant);
+        auto vitals = presentation::member_vitals(campaign, m.id, combatant);
+        if (outline)
+        {
+            vitals += "\n" + PortraitCatalog::guidance();
+        }
         text.call("render_with_portrait", portrait, sections.beside_portrait,
-                  sections.below_portrait, presentation::member_vitals(campaign, m.id, combatant));
+                  sections.below_portrait, vitals, !read_only_ && !native);
     }
     auto &make_leader = required_node<Button>(*this, "MakeLeader");
     make_leader.set_disabled(read_only_ || m.id == campaign.leader());
     required_node<Button>(*this, "Spells")
         .set_visible(
             presentation::has_spell_preparation(campaign.rule_module(), campaign.sheet_as_worn(m)));
-    required_node<Button>(*this, "ChangePortrait").set_visible(!character_sheet && !read_only_);
+    auto &change = required_node<Button>(*this, "ChangePortrait");
+    change.set_visible(!character_sheet && !read_only_);
+    change.set_text(
+        i18n::text(outline ? N_("Select new character portrait") : N_("Change portrait…")));
     // The character sheet's members, under the original rules, gain levels
     // only at a training hall.
     required_node<Button>(*this, "LevelUp")
@@ -816,21 +833,23 @@ void TownSheetDialog::make_leader()
     party_changed_();
 }
 
-// Opens the member's portrait to change; each change redraws the sheet and
-// the party.
 void TownSheetDialog::change_portrait()
 {
-    if (!member_ || !portraits_)
+    if (!member_ || !portraits_ || read_only_)
     {
         return;
     }
-    required_node<PortraitDialog>(*this, "PortraitDialog")
-        .open(campaign_, member_, *portraits_,
-              [this]
-              {
-                  show_sheet();
-                  party_changed_();
-              });
+    if (auto *creation = Object::cast_to<CharacterCreationView>(get_parent()))
+    {
+        creation->edit_record_portrait(member_, *this);
+    }
+}
+
+void TownSheetDialog::return_from_portrait()
+{
+    party_changed_();
+    show_sheet();
+    present();
 }
 
 void TownSheetDialog::toggle_item(std::int64_t item)

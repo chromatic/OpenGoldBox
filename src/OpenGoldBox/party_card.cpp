@@ -1,3 +1,4 @@
+#include "portrait_catalog.h"
 #include "party_card.h"
 #include "character_sheet_model.h"
 #include "character_sheet_text.h"
@@ -152,6 +153,10 @@ Dictionary party_card(const CampaignParty &party, MemberId id, const Ref<Texture
     Dictionary card;
     card["name"] = gs(sheet.name);
     card["portrait"] = portrait;
+    if (PortraitCatalog::is_outline(portrait))
+    {
+        card["portrait_hint"] = PortraitCatalog::guidance();
+    }
     card["armor_class"] = i18n::format("AC {ac}", {{"ac", vitals.armor_class}});
     card["hp"] = vitals.hit_points;
     card["maximum"] = vitals.maximum;

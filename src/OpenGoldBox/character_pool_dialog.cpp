@@ -125,12 +125,6 @@ void CharacterPoolDialog::open()
     }
     read_saved(campaign_());
     mark_added(campaign_());
-    for (auto &c : pool_)
-    {
-        auto a = c.appearance();
-        a.portrait = portraits_->recommended(c.creation_data());
-        c.appearance(a);
-    }
     auto *list = &required_node<ItemList>(*this, "List");
     list->clear();
     for (const auto &character : pool_)

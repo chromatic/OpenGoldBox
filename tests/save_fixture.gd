@@ -75,3 +75,10 @@ func make_roster_leader() -> void:
             await process_frame
             return
     require(false, "The Member menu offers Make leader")
+
+
+func record_hint(card: Button) -> String:
+    var portrait: Texture2D = card.get("_card").get("portrait")
+    if portrait != null and portrait.get_name() == "choose-portrait":
+        return "Open the Character Record to choose a portrait."
+    return "Left-click to open Character Record"

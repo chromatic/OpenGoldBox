@@ -797,12 +797,16 @@ void CharacterCreationView::refresh_party()
         portrait.set_texture(
             portraits_->texture(m.character.appearance(), m.character.creation_data()));
         portrait.set("vitals", presentation::member_vitals(*campaign_, m.id));
+        portrait.set("portrait_hint", PortraitCatalog::is_outline(portrait.get_texture())
+                                          ? PortraitCatalog::guidance()
+                                          : String());
     }
     else
     {
         auto &portrait = required_node<TextureRect>(*this, "PartyPanel/Portrait");
         portrait.set_texture({});
         portrait.set("vitals", String());
+        portrait.set("portrait_hint", String());
     }
     show_party_sheet(character_sheet, gs(sheet));
     required_node<Label>(*this, "PartyPanel/Status")
@@ -889,11 +893,16 @@ void CharacterCreationView::show_party_sheet(bool character_sheet, const String 
     }
     const auto &m = campaign_->state().roster[roster_index_];
     const auto frames = por::party_combat_icons(m, *art_, looks_or_none(body_catalog_));
+    const auto portrait =
+        portraits_->texture(m.character.appearance(), m.character.creation_data());
     auto data = presentation::character_sheet_data(
-        presentation::character_sheet::member_sheet(*campaign_, m),
-        portraits_->texture(m.character.appearance(), m.character.creation_data()),
+        presentation::character_sheet::member_sheet(*campaign_, m), portrait,
         presentation::image_texture(frames.ready), presentation::image_texture(frames.action));
     data["vitals"] = presentation::member_vitals(*campaign_, m.id);
+    if (PortraitCatalog::is_outline(portrait))
+    {
+        data["portrait_hint"] = PortraitCatalog::guidance();
+    }
     // The same member again keeps the sheet's place and the keyboard's.
     sheet.call(party_sheet_member_ == m.id ? "refresh" : "present", data);
     party_sheet_member_ = m.id;

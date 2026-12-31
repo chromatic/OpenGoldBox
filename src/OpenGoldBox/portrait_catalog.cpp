@@ -6,6 +6,7 @@
 #include "game_resources.h"
 #include "godot_images.h"
 #include "godot_path.h"
+#include "localization.h"
 #include "unloadable_art.h"
 #include <godot_cpp/classes/dir_access.hpp>
 #include <godot_cpp/classes/file_access.hpp>
@@ -225,15 +226,66 @@ bool PortraitCatalog::shows_new(const opengold::por::CharacterAppearance &appear
 }
 
 Ref<ImageTexture> PortraitCatalog::texture(const opengold::por::CharacterAppearance &appearance,
-                                           const opengold::rules::CharacterDraft &draft)
+                                           const opengold::rules::CharacterDraft &draft, View view)
 {
     // A Buck Rogers character has no portrait: it shows its body icon.
     if (const auto record = opengold::original::buck_rogers_record_of(draft.rules_data))
     {
         return presentation::buck_rogers_body_icon(*settings_, record->creature.icon).ready;
     }
-    return shows_new(appearance, draft) ? new_texture(shown_file(appearance, draft))
-                                        : original(appearance);
+    if (view == View::creation)
+    {
+        return shows_new(appearance, draft) ? new_texture(shown_file(appearance, draft))
+                                            : original(appearance);
+    }
+    if (has_pack_portraits())
+    {
+        auto chosen = new_texture(appearance.portrait);
+        return chosen.is_valid() ? chosen : outline();
+    }
+    const auto &art = original_art();
+    return art.heads().contains(appearance.portrait_head) &&
+                   art.bodies().contains(appearance.portrait_body)
+               ? original(appearance)
+               : outline();
+}
+
+bool PortraitCatalog::has_pack_portraits()
+{
+    return std::ranges::any_of(portraits_,
+                               [this](const Portrait &portrait)
+                               {
+                                   return new_texture(portrait.filename).is_valid();
+                               });
+}
+
+Ref<ImageTexture> PortraitCatalog::outline()
+{
+    constexpr auto name = "choose-portrait";
+    if (auto texture = kept(name); texture.is_valid())
+    {
+        return texture;
+    }
+    const Ref<Texture2D> resource =
+        ResourceLoader::get_singleton()->load("res://art/portrait_outline.png");
+    if (resource.is_null())
+    {
+        throw std::runtime_error("Missing character portrait outline.");
+    }
+    auto texture = ImageTexture::create_from_image(resource->get_image());
+    texture->set_name(name);
+    keep(name, texture);
+    return texture;
+}
+
+bool PortraitCatalog::is_outline(const Ref<Texture2D> &texture)
+{
+    return texture.is_valid() && texture->get_name() == "choose-portrait";
+}
+
+String PortraitCatalog::guidance()
+{
+    return i18n::text(N_("Open the Character Record to choose a portrait."));
 }
 
 String PortraitCatalog::small_copy(const String &file)

@@ -4,6 +4,8 @@
 #include "localization.h"
 #include "guarded_handlers.h"
 #include "godot_nodes.h"
+#include "town_sheet_dialog.h"
+#include <godot_cpp/classes/label.hpp>
 #include <godot_cpp/classes/option_button.hpp>
 #include <godot_cpp/variant/callable_method_pointer.hpp>
 #include <algorithm>
@@ -66,7 +68,7 @@ void CharacterCreationView::fill_portrait_filters(PortraitCatalog catalog)
 // character's gender and race, of every class.
 void CharacterCreationView::match_portrait_filters()
 {
-    const auto &draft = creator_->draft();
+    const auto &draft = portrait_draft();
     const std::array<std::pair<const char *, const std::string *>, 3> filters{
         {{"PortraitGender", &draft.gender},
          {"PortraitClass", nullptr},
@@ -88,21 +90,31 @@ void CharacterCreationView::match_portrait_filters()
 
 void CharacterCreationView::refresh_portraits()
 {
-    const bool on_page = creator_->step() == opengold::CreationStep::portrait;
+    const bool on_page = record_portrait_ || creator_->step() == opengold::CreationStep::portrait;
     if (on_page && !on_portrait_page_)
     {
         match_portrait_filters();
     }
     on_portrait_page_ = on_page;
+    if (on_page)
+    {
+        for (const char *name : {"PortraitGender", "PortraitClass", "PortraitRace"})
+        {
+            auto &filter = required_node<OptionButton>(*this, name);
+            filter.set_meta("form_widest_text",
+                            filter.get_item_text(filter.get_selected()) + "   ");
+        }
+    }
     filtered_portraits_.clear();
-    const auto &appearance = creator_->appearance();
-    if (!portraits_->shows_new(appearance, creator_->draft()))
+    const auto &appearance = portrait_appearance();
+    const auto &draft = portrait_draft();
+    if (!portrait_uses_pack())
     {
         required_node<Control>(*this, "PortraitPreview")
-            .call("show_texture", portraits_->original(appearance));
+            .call("show_texture", record_portrait_ ? portraits_->texture(appearance, draft)
+                                                   : portraits_->original(appearance));
         presentation::show_original_parts(required_node<Node>(*this, "OriginalParts"),
-                                          portraits_->original_art(), creator_->draft(),
-                                          appearance);
+                                          portraits_->original_art(), draft, appearance);
         return;
     }
     const auto matches = [&](const char *node, const std::string &value)
@@ -118,7 +130,12 @@ void CharacterCreationView::refresh_portraits()
                              {"class", i18n::text(p.klass)},
                              {"gender", i18n::text(p.gender)}});
     };
-    const auto &current = creator_->appearance().portrait;
+    const auto &current = appearance.portrait;
+    if (record_portrait_)
+    {
+        required_node<Control>(*this, "PortraitPreview")
+            .call("show_texture", portraits_->texture(appearance, draft));
+    }
     int selected = -1;
     PackedStringArray files, captions;
     for (std::size_t i = 0; i < portraits_->entries().size(); ++i)
@@ -126,7 +143,9 @@ void CharacterCreationView::refresh_portraits()
         const auto &p = portraits_->entries()[i];
         if (p.filename == current)
         {
-            const auto texture = portraits_->texture(creator_->appearance(), creator_->draft());
+            const auto texture = portraits_->texture(
+                appearance, draft,
+                record_portrait_ ? PortraitCatalog::View::record : PortraitCatalog::View::creation);
             required_node<Control>(*this, "PortraitPreview")
                 .call("show_portrait", portraits_->file_path(p.filename), caption(p), texture);
         }
@@ -144,7 +163,7 @@ void CharacterCreationView::refresh_portraits()
         captions.push_back(caption(p));
     }
     required_node<Control>(*this, "PortraitScroll/PortraitSheet")
-        .call("show_portraits", files, captions, selected, !added_to_party_,
+        .call("show_portraits", files, captions, selected, record_portrait_ || !added_to_party_,
               portraits_->fallback_paths());
 }
 
@@ -178,7 +197,7 @@ void CharacterCreationView::portrait_part(int direction)
 
 void CharacterCreationView::portrait_selected(std::int64_t index)
 {
-    if (refreshing_ || added_to_party_)
+    if (refreshing_ || (added_to_party_ && !record_portrait_))
     {
         return;
     }
@@ -189,13 +208,114 @@ void CharacterCreationView::portrait_selected(std::int64_t index)
             {
                 throw std::runtime_error("Invalid portrait selection");
             }
-            auto a = creator_->appearance();
+            auto a = portrait_appearance();
             a.portrait = portraits_->entries().at(filtered_portraits_[index]).filename;
-            creator_->appearance(a);
-            if (completed_)
-            {
-                completed_->appearance(a);
-            }
-            portrait_chosen_ = true;
+            apply_portrait(std::move(a), false);
         });
+}
+
+const opengold::rules::CharacterDraft &CharacterCreationView::portrait_draft() const
+{
+    return record_portrait_ ? campaign_->member(record_portrait_->member).character.creation_data()
+                            : creator_->draft();
+}
+
+const opengold::por::CharacterAppearance &CharacterCreationView::portrait_appearance() const
+{
+    return record_portrait_ ? campaign_->member(record_portrait_->member).character.appearance()
+                            : creator_->appearance();
+}
+
+bool CharacterCreationView::portrait_uses_pack()
+{
+    return record_portrait_ ? portraits_->has_pack_portraits()
+                            : portraits_->shows_new(portrait_appearance(), portrait_draft());
+}
+
+void CharacterCreationView::apply_portrait(opengold::por::CharacterAppearance appearance,
+                                           bool original)
+{
+    if (record_portrait_)
+    {
+        campaign_->set_appearance(record_portrait_->member, std::move(appearance));
+        return;
+    }
+    creator_->appearance(appearance);
+    if (completed_)
+    {
+        completed_->appearance(appearance);
+    }
+    (original ? original_chosen_ : portrait_chosen_) = true;
+}
+
+void CharacterCreationView::edit_record_portrait(opengold::MemberId member, TownSheetDialog &record)
+{
+    if (record_portrait_)
+    {
+        return;
+    }
+    auto &edit = record_portrait_.emplace();
+    edit.member = member;
+    edit.record = &record;
+    for (int i = 0; i < get_child_count(); ++i)
+    {
+        if (auto *control = Object::cast_to<Control>(get_child(i)))
+        {
+            edit.controls.emplace_back(control->get_name(), control->is_visible());
+            control->hide();
+        }
+    }
+    record.hide();
+    for (const auto *name : {"CreationCanvas", "PortraitPreview", "PortraitIdentity", "PageTitle",
+                             "Instructions", "Status", "Back", "LargeTextForm"})
+    {
+        required_node<Control>(*this, name).show();
+    }
+    auto &back = required_node<Button>(*this, "Back");
+    back.set_text(i18n::text(N_("Back")));
+    back.set_disabled(false);
+    required_node<Label>(*this, "Status").set_text("");
+    on_portrait_page_ = false;
+    required_node<Node>(*this, "LargeTextForm").call("show_top");
+    refresh();
+    draw_view();
+    back.grab_focus();
+}
+
+void CharacterCreationView::refresh_record_portrait()
+{
+    const bool pack = portrait_uses_pack();
+    for (const auto *name :
+         {"PortraitFilters", "PortraitGender", "PortraitClass", "PortraitRace", "PortraitScroll"})
+    {
+        required_node<Control>(*this, name).set_visible(pack);
+    }
+    required_node<Control>(*this, "OriginalParts").set_visible(!pack);
+    for (const auto *name :
+         {"PortraitGender", "PortraitClass", "PortraitRace", "OriginalParts/HeadPrevious",
+          "OriginalParts/HeadNext", "OriginalParts/BodyPrevious", "OriginalParts/BodyNext"})
+    {
+        required_node<Button>(*this, name).set_disabled(false);
+    }
+    required_node<Label>(*this, "PageTitle")
+        .set_text(i18n::text(N_("Select new character portrait")));
+    required_node<Label>(*this, "PortraitIdentity").set_text(gs(portrait_draft().name));
+    required_node<Label>(*this, "Instructions")
+        .set_text(i18n::text(pack ? N_("Choose a portrait. Change a filter to see others.")
+                                  : N_("Choose a head and a body for your portrait.")));
+    refresh_portraits();
+    layout();
+}
+
+void CharacterCreationView::return_to_character_record()
+{
+    auto edit = std::move(*record_portrait_);
+    record_portrait_.reset();
+    for (const auto &[name, visible] : edit.controls)
+    {
+        required_node<Control>(*this, NodePath(String(name))).set_visible(visible);
+    }
+    on_portrait_page_ = false;
+    draw_view();
+    edit.record->return_from_portrait();
 }

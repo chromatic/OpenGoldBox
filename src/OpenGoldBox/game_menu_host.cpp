@@ -68,6 +68,23 @@ void CharacterCreationView::respond_to_unhandled_key(const Ref<InputEvent> &even
         return;
     }
     const auto keycode = key->get_keycode();
+    if (record_portrait_)
+    {
+        if (keycode == Key::KEY_ESCAPE)
+        {
+            auto &zoom = required_node<Control>(*this, "PortraitZoom");
+            if (zoom.is_visible())
+            {
+                zoom.hide();
+            }
+            else
+            {
+                return_to_character_record();
+            }
+        }
+        get_viewport()->set_input_as_handled();
+        return;
+    }
     if (keycode != Key::KEY_ESCAPE && keycode != Key::KEY_F5 && keycode != Key::KEY_F9)
     {
         return;
@@ -132,7 +149,8 @@ bool CharacterCreationView::may_load() const
     // Defeat keeps its last frame visible after the fight has ended. During
     // exploration the same checkpoint rule covers the street and post-battle Loot.
     const bool defeated = campaign_defeated_ && campaign_ && !campaign_->in_combat();
-    return !training_open_ && (defeated || (!play.fighting && play.checkpoint));
+    return !record_portrait_ && !training_open_ &&
+           (defeated || (!play.fighting && play.checkpoint));
 }
 
 void CharacterCreationView::open_game_menu()

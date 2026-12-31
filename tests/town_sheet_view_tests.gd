@@ -448,8 +448,8 @@ func check_cursed() -> void:
 # style, which a click, Enter or Space opens the portraits from.
 func check_portrait() -> void:
 	var picture := portrait()
-	var portraits: Window = dialog().get_node("PortraitDialog")
-	require(picture != null and picture.focus_mode == Control.FOCUS_ALL and picture.tooltip_text == "Change portrait",
+	var picker: Control = current_scene.get_node("PortraitPreview")
+	require(picture != null and picture.focus_mode == Control.FOCUS_ALL and picture.tooltip_text in ["Change portrait", "Select new character portrait"],
 		"The portrait is a control named by its tooltip")
 	var hover: String = picture.get_tooltip(picture.size / 2)
 	require(member(0).get_tooltip(Vector2.ONE).begins_with(hover + "\n"),
@@ -459,21 +459,17 @@ func check_portrait() -> void:
 		"The sheet's portrait has the card's tooltip")
 	tooltip.free()
 	await click(picture)
-	require(portraits.visible, "A click on the portrait opens the portraits")
-	# An asset pack enabled while the portraits are open reads their catalog
-	# again: the dialog stays open, lists the same portraits and reports nothing.
-	var choice: OptionButton = portraits.get_node("%Choice")
-	var offered := choice.item_count
-	current_scene.asset_pack_enabled("POOLRAD"); await settle()
-	require(portraits.visible and choice.item_count == offered and portraits.get_node("%Problem").text.is_empty(),
-		"The portraits stay open and listed when the art changes under them")
-	portraits.hide(); await settle()
+	require(picker.visible and not dialog().visible, "A click on the portrait opens the shared picker")
+	await press("Back")
+	require(dialog().visible and not picker.visible, "Back returns to the record")
 	for key in [KEY_ENTER, KEY_SPACE]:
 		portrait().grab_focus(); await settle()
 		require(focused() == portrait(), "The portrait takes the keyboard")
 		await tap(key)
-		require(portraits.visible, OS.get_keycode_string(key) + " on the portrait opens the portraits")
-		portraits.hide(); await settle()
+		require(picker.visible and not dialog().visible,
+			OS.get_keycode_string(key) + " on the portrait opens the shared picker")
+		await tap(KEY_ESCAPE)
+		require(dialog().visible and not picker.visible, "Escape returns to the record")
 	dialog().get_node("Close").grab_focus(); await settle()
 
 func combat_icon() -> TextureButton:

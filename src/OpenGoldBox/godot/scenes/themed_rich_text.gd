@@ -1,16 +1,22 @@
 extends RichTextLabel
 
+signal portrait_activated
+
 # The portrait, beside and below text of the last render_with_portrait(), laid
 # out again when the label's width changes; empty after a plain render().
 const MemberTooltip := preload("res://scenes/member_tooltip.gd")
 var portrait_sections: Array = []
 # What hovering the portrait tells: the member's hit points and conditions.
 var _vitals := ""
+var _portrait_action := false
 var _plain_source := ""
 
 
 func _ready() -> void:
     resized.connect(_on_resized)
+    meta_clicked.connect(func(meta):
+        if meta == "choose-portrait":
+            portrait_activated.emit())
     theme_changed.connect(_refresh_text, CONNECT_DEFERRED)
 
 
@@ -22,8 +28,10 @@ func render(source: String) -> void:
 
 # The portrait at the top right with `beside` in a column to its left and
 # `below` under both, scrolling together like the rest of the text.
-func render_with_portrait(portrait: Texture2D, beside: String, below: String, vitals: String) -> void:
+func render_with_portrait(portrait: Texture2D, beside: String, below: String, vitals: String,
+        portrait_action := false) -> void:
     _vitals = vitals
+    _portrait_action = portrait_action
     portrait_sections = [portrait, beside, below]
     lay_out_portrait()
 
@@ -48,7 +56,11 @@ func lay_out_portrait() -> void:
     pop()
     push_cell()
     set_cell_padding(Rect2(gap, 0, 0, 0))
+    if _portrait_action:
+        push_meta("choose-portrait", META_UNDERLINE_NEVER)
     add_image(portrait, side, side, Color.WHITE, INLINE_ALIGNMENT_CENTER, Rect2(), null, false, _vitals)
+    if _portrait_action:
+        pop()
     pop()
     pop()
     append_text(themed(portrait_sections[2]))

@@ -30,6 +30,7 @@ class TownSheetDialog : public godot::Window
 {
     GDCLASS(TownSheetDialog, godot::Window)
   public:
+    void return_from_portrait();
     void _ready() override;
     enum class CrewAction
     {

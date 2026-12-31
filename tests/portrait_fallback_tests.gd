@@ -1,154 +1,201 @@
-extends SceneTree
+extends "town_sheet_view_tests.gd"
 
-# Graphical integration using the real character pool and campaign handoff,
-# with the new art folder chosen on the Options screen as a player does.
-# Requires OPENGOLD_GAME_DIR, and OPENGOLD_NEW_ART_DIR naming the repository's
-# new art (the check clears it so the Options screen's choice counts).
-var real_art := OS.get_environment("OPENGOLD_NEW_ART_DIR")
-var broken_art := ProjectSettings.globalize_path("user://broken-new-art")
-var not_art := ProjectSettings.globalize_path("user://not-new-art")
-
-func _initialize() -> void:
-    call_deferred("run_checks")
-
-func require(ok: bool, message: String) -> void:
-    if not ok:
-        push_error(message)
-        quit(1)
-        assert(ok, message)
-
-func settle() -> void:
-    for frame in range(4):
-        await process_frame
-
-# A new art folder whose Goliath portraits are listed but cannot be read.
-func make_broken_art() -> void:
-    DirAccess.make_dir_recursive_absolute(broken_art.path_join("portraits"))
-    DirAccess.make_dir_recursive_absolute(not_art)
-    var manifest := FileAccess.open(broken_art.path_join("asset-pack.json"), FileAccess.WRITE)
-    manifest.store_string(FileAccess.get_file_as_string(real_art.path_join("asset-pack.json")))
-    manifest.close()
-    var catalog: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(real_art.path_join("portraits/portraits.json")))
-    var goliaths := {}
-    for file in catalog:
-        if String(file).begins_with("goliath-"):
-            goliaths[file] = catalog[file]
-            var junk := FileAccess.open(broken_art.path_join("portraits").path_join(file), FileAccess.WRITE)
-            junk.store_string("not a png")
-            junk.close()
-    require(not goliaths.is_empty(), "The new art has Goliath portraits")
-    var listed := FileAccess.open(broken_art.path_join("portraits/portraits.json"), FileAccess.WRITE)
-    listed.store_string(JSON.stringify(goliaths))
-    listed.close()
-
-func open_asset_packs(creation: Control) -> Control:
-    var escape := InputEventKey.new()
-    escape.keycode = KEY_ESCAPE
-    escape.pressed = true
-    Input.parse_input_event(escape)
-    await settle()
-    creation.get_node("GameMenu/Menu/Options").pressed.emit()
-    await settle()
-    var choose: Button = creation.get_node("GameMenu/Options/Interface/Page/Choices/NewArtChoose")
-    require(not choose.disabled, "The new art folder can be chosen on the party screen")
-    # The background installer asks the same question before it enables a pack.
-    require(creation.is_in_group("asset_pack_hosts") and creation.may_change_art(),
-        "The art may change on the party screen")
-    creation.asset_pack_enabled("POOLRAD")
-    creation.get_node("GameMenu/Options/Tabs/Row/InterfaceTab").pressed.emit()
-    await settle()
-    var interface := creation.get_node("GameMenu/Options/Interface/Page/Choices")
-    require(not interface.has_node("PortraitArt") and not interface.has_node("CombatArt")
-        and not interface.has_node("WallArt"), "Asset Packs is the only artwork selector")
-    var description := interface.get_node_or_null("NewArtDescription") as Label
-    var status := interface.get_node_or_null("../NewArtStatus") as Label
-    require(description != null and description.text.contains("optional artwork")
-        and status != null and status.text.contains(" enabled"),
-        "Interface always shows the pack description and the separate status")
-    var button_bounds := choose.get_global_rect()
-    var description_bounds := description.get_global_rect()
-    var status_top := status.get_global_rect().position.y
-    require(description_bounds.position.x >= button_bounds.end.x
-        and description_bounds.position.y <= button_bounds.end.y
-        and description_bounds.end.y >= button_bounds.position.y
-        and status_top > maxf(button_bounds.end.y, description_bounds.end.y),
-        "Pack status sits below the description row: %s, %s, %s" %
-        [button_bounds, description_bounds, status.get_global_rect()])
-    var packs := creation.get_node("GameMenu/AssetPacks")
-    packs.set("_next_refresh", int(Time.get_unix_time_from_system()) + 86400)
-    choose.pressed.emit()
-    require(packs.is_visible_in_tree(), "Manage asset packs opens from Interface")
-    return packs
+const PROFILE := preload("asset_pack_test_support.gd")
+const OUTLINE := "choose-portrait"
+var pack_folder := ""
 
 
-func close_asset_packs(creation: Control, packs: Control) -> void:
-    packs.get_node("%Back").pressed.emit()
-    require(creation.get_node("GameMenu/Options/Interface/Page/Choices/NewArtChoose").has_focus(),
-        "Back restores focus")
-    await settle()
-    creation.get_node("GameMenu/Options/Close").pressed.emit()
-    creation.get_node("GameMenu/Menu/Resume").pressed.emit()
-    await settle()
+func test_pack() -> String:
+    var published := OS.get_environment("OPENGOLD_TEST_PORTRAIT_PACK")
+    if not published.is_empty():
+        return published
+    var folder := OS.get_environment("OPENGOLD_SETTINGS_FILE").get_base_dir().path_join("test-portraits")
+    var art := folder.path_join("portraits")
+    require(DirAccess.make_dir_recursive_absolute(art) == OK, "Create a local portrait pack")
+    var manifest := {"format": "opengold-asset-pack-v1", "name": "Test portraits",
+        "id": "test-portraits", "games": ["POOLRAD"]}
+    var index := {}
+    for entry in [["man.png", "Male", Color.DARK_CYAN], ["woman.png", "Female", Color.ORANGE_RED]]:
+        var image := Image.create_empty(64, 64, false, Image.FORMAT_RGB8)
+        image.fill(entry[2])
+        require(image.save_png(art.path_join(entry[0])) == OK, "Write the test portrait")
+        index[entry[0]] = {"Race": "Human", "Class": "Fighter", "Gender": entry[1]}
+    require(FileAccess.open(folder.path_join("asset-pack.json"), FileAccess.WRITE)
+        .store_string(JSON.stringify(manifest)), "Write the pack manifest")
+    require(FileAccess.open(art.path_join("portraits.json"), FileAccess.WRITE)
+        .store_string(JSON.stringify(index)), "Write the portrait index with no half-elf")
+    return folder
 
 
-func choose_new_art(creation: Control, folder: String) -> void:
-    var packs := await open_asset_packs(creation)
-    packs.get_node("%File").dir_selected.emit(folder)
-    if folder == not_art:
-        require(packs.get_node("%Status").text.contains("asset-pack.json"), "Invalid folder explained")
-    await close_asset_packs(creation, packs)
+func switch_pack(enabled: bool) -> void:
+    require(PROFILE.set_enabled(pack_folder, enabled), "Change the enabled pack")
+    current_scene.asset_pack_enabled("POOLRAD")
+    await settle(20)
 
-func shown_portrait(creation: Control) -> String:
-    var shown: Texture2D = creation.get_node("PartyPanel/Portrait").texture
-    return "none" if shown == null else shown.resource_name
 
-func run_checks() -> void:
-    require(not real_art.is_empty(), "OPENGOLD_NEW_ART_DIR names the new art")
-    make_broken_art()
-    OS.set_environment("OPENGOLD_NEW_ART_DIR", "")
+func load_party(slot: String, source := "") -> void:
+    var file := save_path(slot)
+    if not source.is_empty():
+        DirAccess.make_dir_recursive_absolute(file.get_base_dir())
+        remember(file)
+        require(FileAccess.open(file, FileAccess.WRITE)
+            .store_buffer(FileAccess.get_file_as_bytes(source)), "Write the existing party's save")
     change_scene_to_file("res://scenes/character_creation.tscn")
     await settle()
-    var creation := current_scene as Control
-    require(creation.has_node("PartyPanel"), "Original character assets load")
-    await choose_new_art(creation, broken_art)
-    var folder: Label = creation.get_node("GameMenu/Options/Interface/Page/NewArtStatus")
-    require(folder.text.begins_with("1 enabled"), "Options shows the enabled count: " + folder.text)
-    creation.get_node("Party").pressed.emit()
-    creation.get_node("PartyPanel/Pool").pressed.emit()
-    var choices: ItemList = creation.get_node("PoolModal/List")
-    var selected := false
-    for index in range(choices.item_count):
-        choices.select(index)
-        choices.item_selected.emit(index)
-        if creation.get_node("PoolModal/Text").text.contains("Goliath"):
-            selected = true
-            break
-    require(selected, "Pool supplies a Goliath")
-    creation.get_node("PoolModal/Add").pressed.emit()
-    creation.get_node("PoolModal/Close").pressed.emit()
-    # A Goliath portrait that cannot load shows the original head and body,
-    # composed with the Goliath's own head, on the party panel and in a fight.
-    creation.get_node("PartyPanel/Roster").item_selected.emit(creation.get_node("PartyPanel/Roster").item_count - 1)
+    await press("Party")
+    await load_fixture_slot(slot)
+    await press("PartyPanel/ActionRow2/Explore")
+    await settle(20)
+    # The player can change packs after dismissing Rolf's arrival event.
+    var town := current_scene.get_node("CampaignTown")
+    var proceed: Button = town.get_node("%Continue")
+    var choices: ItemList = town.get_node("%Choices")
+    var save: Button = current_scene.get_node("GameMenu/Menu/QuickSave")
+    var deadline := Engine.get_process_frames() + 5 * 60 * 60
+    await press("CampaignTown/%Menu")
+    while save.disabled and Engine.get_process_frames() < deadline:
+        await press("GameMenu/Menu/Resume")
+        if proceed.is_visible_in_tree() and not proceed.disabled:
+            if choices.is_visible_in_tree() and choices.item_count == 2:
+                choices.select(1)
+                choices.item_selected.emit(1)
+            proceed.pressed.emit()
+        await settle()
+        await press("CampaignTown/%Menu")
+    require(not save.disabled, "The arrival event finishes")
+    await press("GameMenu/Menu/Resume")
+
+
+func save_path(slot: String) -> String:
+    return ProjectSettings.globalize_path("user://saves/" + slot.to_utf8_buffer().hex_encode() + ".ogs")
+
+
+func remember(file: String) -> void:
+    for suffix in ["", ".bak"]:
+        if not originals.has(file + suffix):
+            originals[file + suffix] = FileAccess.get_file_as_bytes(file + suffix) \
+                if FileAccess.file_exists(file + suffix) else null
+
+
+func shown() -> String:
+    return (portrait() as TextureButton).texture_normal.resource_name
+
+
+func open_picker(using_pack: bool) -> void:
+    await click(portrait())
+    require(not dialog().visible and not current_scene.get_node("CampaignTown").visible,
+        "The shared picker opens over the game and the record")
+    var back: Button = current_scene.get_node("Back")
+    require(back.is_visible_in_tree() and not current_scene.get_node("Next").is_visible_in_tree()
+        and not current_scene.get_node("Restart").is_visible_in_tree(),
+        "The record picker offers Back without wizard navigation")
+    require(current_scene.get_node("PortraitScroll").is_visible_in_tree() == using_pack
+        and current_scene.get_node("OriginalParts").is_visible_in_tree() != using_pack,
+        "The shared page shows the expected portrait choices")
+
+
+func enter_pack_options() -> void:
+    await tap(KEY_ESCAPE)
+    await press("GameMenu/Menu/Options")
+    await press("GameMenu/Options/Tabs/Row/InterfaceTab")
+    var packs: Control = current_scene.get_node("GameMenu/AssetPacks")
+    packs.set("_next_refresh", int(Time.get_unix_time_from_system()) + 86400)
+    await press("GameMenu/Options/Interface/Page/Choices/NewArtChoose")
+    require(packs.visible, "Manage asset packs opens from Interface")
+    packs.get_node("%Local").pressed.emit()
     await settle()
-    require(shown_portrait(creation).begins_with("original-head-"),
-            "A portrait that cannot load shows the original head and body: " + shown_portrait(creation))
-    creation.call("start_check_fight")
+    packs.get_node("%File").dir_selected.emit(pack_folder)
+    packs.get_node("%File").hide()
     await settle()
-    require(creation.has_node("CampaignCombat"), "Combat opens when a Goliath portrait must be composed")
-    creation.get_node("CampaignCombat").queue_free()
+    packs.get_node("%Back").pressed.emit()
     await settle()
-    # A folder that is not the new art is refused with its reason.
-    await choose_new_art(creation, not_art)
-    require(folder.text.begins_with("1 enabled"), "Invalid folder preserves the previous order")
-    # The real new art shows the new portrait at once.
-    await choose_new_art(creation, real_art)
-    require(shown_portrait(creation).ends_with(".png"),
-            "Choosing the new art folder shows its portrait at once: " + shown_portrait(creation))
-    var packs := await open_asset_packs(creation)
-    packs.call("_tab", false, real_art)
-    packs.get_node("%Disable").pressed.emit()
-    await close_asset_packs(creation, packs)
-    require(shown_portrait(creation).begins_with("original-head-"),
-        "Disabling the working pack restores the original portrait: " + shown_portrait(creation))
-    print("Portrait fallback checks passed: original portraits for art that cannot load, the new art folder chosen in Options")
+    await press("GameMenu/Options/Close")
+    await press("GameMenu/Menu/Resume")
+
+
+func run_checks() -> void:
+    require(not fixture.is_empty(), "--sheet-fixture required")
+    OS.set_environment("OPENGOLD_NEW_ART_DIR", "")
+    root.gui_embed_subwindows = true
+    pack_folder = test_pack()
+    await load_party("Portrait fixture", fixture)
+    require((await open(0)).contains("Half-Elf"), "The saved member is a half-elf")
+    var original := shown()
+    require(original.begins_with("original-head-"), "The half-elf starts with their saved original art")
+    await close()
+    await open(1)
+    require(shown() == OUTLINE, "A missing saved original shows the outline with no pack")
+    await close()
+
+    await enter_pack_options()
+    await open(0)
+    require(shown() == OUTLINE, "Activating a pack must not assign a half-elf a portrait")
+    require(shows_label("Select new character portrait"), "The record shows the outline's invitation")
+    var hover: String = portrait().get_tooltip(Vector2.ONE)
+    require(hover.contains("Open the Character Record to choose a portrait.")
+        and hover.begins_with(member(0).get("_card")["vitals"]),
+        "The outline explains the next step and keeps the character status")
+    await open_picker(true)
+    for name in ["PortraitGender", "PortraitClass", "PortraitRace"]:
+        var filter: OptionButton = current_scene.get_node(name)
+        filter.select(0)
+        filter.item_selected.emit(0)
+    await settle()
+    var grid := current_scene.get_node("PortraitScroll/PortraitSheet")
+    var count := 2 if OS.get_environment("OPENGOLD_TEST_PORTRAIT_PACK").is_empty() else 972
+    require(grid.get("_files").size() == count, "The shared grid browses every available portrait")
+    await press("Back")
+    require(dialog().visible and shown() == OUTLINE, "Back returns to the same outline after filtering")
+    await open_picker(true)
+    for name in ["PortraitGender", "PortraitRace"]:
+        var filter: OptionButton = current_scene.get_node(name)
+        filter.select(0)
+        filter.item_selected.emit(0)
+    await settle()
+    var file: String = grid.get("_files")[0]
+    grid.portrait_chosen.emit(0)
+    await settle()
+    await tap(KEY_ESCAPE)
+    require(dialog().visible and shown() == file.get_file(), "Escape keeps the explicitly chosen portrait")
+    await close()
+    await open(1)
+    require(shown() == OUTLINE, "The other member has not selected a pack portrait")
+    await close()
+
+    await switch_pack(false)
+    await open(0)
+    require(shown() == original, "Disabling the pack restores the half-elf's own DOS portrait")
+    await open_picker(false)
+    await press("OriginalParts/BodyNext")
+    await tap(KEY_ESCAPE)
+    require(dialog().visible and shown().begins_with("original-head-") and shown() != original,
+        "Original head/body changes use the shared picker")
+    original = shown()
+    await close()
+    await open(1)
+    require(shown() == OUTLINE, "An unavailable original falls back to the outline")
+    await open_picker(false)
+    await press("Back")
+    require(dialog().visible and shown() == OUTLINE, "Closing the original picker leaves the outline")
+    await close()
+
+    await switch_pack(true)
+    await open(0)
+    require(shown() == file.get_file(), "Re-enabling restores the chosen pack portrait")
+    await close()
+    var quick := save_path("Quick save")
+    remember(quick)
+    var previous := FileAccess.get_file_as_bytes(quick) if FileAccess.file_exists(quick) else PackedByteArray()
+    await tap(KEY_F5)
+    require(await SAVE_COMPLETION.wait_for_write(self, quick, previous), "The campaign saves both choices")
+    await load_party("Quick save")
+    await open(0)
+    require(shown() == file.get_file(), "The pack portrait survived reload")
+    await close()
+    await switch_pack(false)
+    await open(0)
+    require(shown() == original, "The updated original portrait also survived reload")
+    await close()
+    restore_files()
+    print("Portrait fallback checks passed")
     quit(0)

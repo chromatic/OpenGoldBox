@@ -207,7 +207,7 @@ func check_party_screen() -> void:
     var card: Button = roster().call("card_at", 2)
     var hover := roster()._get_tooltip(card.get_rect().get_center())
     require(hover == card.get_tooltip(Vector2.ZERO) and hover.contains("Dead")
-        and hover.contains("Left-click to open Character Record"),
+        and hover.contains(record_hint(card)),
         "The roster hover includes the selected member's state and record shortcut: " + hover)
 
 
