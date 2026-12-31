@@ -125,6 +125,11 @@ func run_checks() -> void:
     await close()
     await open(1)
     require(shown() == OUTLINE, "A missing saved original shows the outline with no pack")
+    var silhouette := (portrait() as TextureButton).texture_normal.get_image()
+    var center := Vector2i(Vector2(silhouette.get_size()) * 0.5)
+    require(silhouette.get_pixel(0, 0).a == 0.0
+        and silhouette.get_pixelv(center).a > 0.9,
+        "The fallback portrait has a silhouette on a transparent background")
     await close()
 
     await enter_pack_options()
@@ -175,6 +180,8 @@ func run_checks() -> void:
     await open(1)
     require(shown() == OUTLINE, "An unavailable original falls back to the outline")
     await open_picker(false)
+    require(current_scene.get_node("PortraitIdentity").text == "Morgan - Human - Fighter",
+        "The portrait picker heading shows one class for a single-class character")
     await press("Back")
     require(dialog().visible and shown() == OUTLINE, "Closing the original picker leaves the outline")
     await close()

@@ -1509,11 +1509,11 @@ msgstr "All Weapons"
 msgid "All artwork is hidden by higher priority packs."
 msgstr "All artwork is hidden by higher priority packs."
 
-#: src/OpenGoldBox/portrait_picker.cpp:50
+#: src/OpenGoldBox/portrait_picker.cpp:51
 msgid "All classes"
 msgstr "All classes"
 
-#: src/OpenGoldBox/portrait_picker.cpp:50
+#: src/OpenGoldBox/portrait_picker.cpp:51
 msgid "All genders"
 msgstr "All genders"
 
@@ -1521,7 +1521,7 @@ msgstr "All genders"
 msgid "All general"
 msgstr "All general"
 
-#: src/OpenGoldBox/portrait_picker.cpp:50
+#: src/OpenGoldBox/portrait_picker.cpp:51
 msgid "All races"
 msgstr "All races"
 
@@ -2118,7 +2118,7 @@ msgstr "Available"
 msgid "Available after this character joins a party."
 msgstr "Available after this character joins a party."
 
-#: src/OpenGoldBox/character_creation_view.cpp:825 src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/asset_packs.tscn:169 src/OpenGoldBox/godot/scenes/character_creation.tscn:453 src/OpenGoldBox/godot/scenes/game_menu.tscn:1346 src/OpenGoldBox/godot/scenes/level_up_dialog.tscn:128 src/OpenGoldBox/godot/scenes/startup.tscn:230 src/OpenGoldBox/level_up_dialog.cpp:104 src/OpenGoldBox/portrait_picker.cpp:275 src/OpenGoldBox/ship_combat_view.cpp:994
+#: src/OpenGoldBox/character_creation_view.cpp:825 src/OpenGoldBox/godot/locale/dynamic_sources.json:1 src/OpenGoldBox/godot/scenes/asset_packs.tscn:169 src/OpenGoldBox/godot/scenes/character_creation.tscn:453 src/OpenGoldBox/godot/scenes/game_menu.tscn:1346 src/OpenGoldBox/godot/scenes/level_up_dialog.tscn:128 src/OpenGoldBox/godot/scenes/startup.tscn:230 src/OpenGoldBox/level_up_dialog.cpp:104 src/OpenGoldBox/portrait_picker.cpp:276 src/OpenGoldBox/ship_combat_view.cpp:994
 msgid "Back"
 msgstr "Back"
 
@@ -3718,7 +3718,7 @@ msgstr "Choose a design's folder: its name ends in .DSN."
 msgid "Choose a dying ally to stabilize."
 msgstr "Choose a dying ally to stabilize."
 
-#: src/OpenGoldBox/character_creation_view.cpp:1093 src/OpenGoldBox/portrait_picker.cpp:305
+#: src/OpenGoldBox/character_creation_view.cpp:1093 src/OpenGoldBox/portrait_picker.cpp:309
 msgid "Choose a head and a body for your portrait."
 msgstr "Choose a head and a body for your portrait."
 
@@ -3735,7 +3735,7 @@ msgstr "Choose a listed replacement"
 msgid "Choose a one-handed weapon"
 msgstr "Choose a one-handed weapon"
 
-#: src/OpenGoldBox/character_creation_view.cpp:1092 src/OpenGoldBox/portrait_picker.cpp:304
+#: src/OpenGoldBox/character_creation_view.cpp:1092 src/OpenGoldBox/portrait_picker.cpp:308
 msgid "Choose a portrait. Change a filter to see others."
 msgstr "Choose a portrait. Change a filter to see others."
 
@@ -13404,7 +13404,7 @@ msgstr "Race limit reached"
 msgid "Race's level limit"
 msgstr "Race's level limit"
 
-#: src/OpenGoldBox/portrait_picker.cpp:128
+#: src/OpenGoldBox/portrait_picker.cpp:129
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "Race: {race}\nClass: {class}\nGender: {gender}"
 msgstr "Race: {race}\nClass: {class}\nGender: {gender}"
@@ -15379,7 +15379,7 @@ msgstr "Select an item first."
 msgid "Select an option, then continue."
 msgstr "Select an option, then continue."
 
-#: src/OpenGoldBox/portrait_picker.cpp:301 src/OpenGoldBox/town_sheet_dialog.cpp:754 src/OpenGoldBox/town_sheet_dialog.cpp:795
+#: src/OpenGoldBox/portrait_picker.cpp:302 src/OpenGoldBox/town_sheet_dialog.cpp:754 src/OpenGoldBox/town_sheet_dialog.cpp:795
 msgid "Select new character portrait"
 msgstr "Select new character portrait"
 

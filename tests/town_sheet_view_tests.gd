@@ -461,6 +461,8 @@ func check_portrait() -> void:
 	tooltip.free()
 	await click(picture)
 	require(picker.visible and not dialog().visible, "A click on the portrait opens the shared picker")
+	require(current_scene.get_node("PortraitIdentity").text == "Mira Nightfall - Elf - Fighter/Magic-User/Thief",
+		"The portrait picker heading shows the character's name, race and every class")
 	await press("Back")
 	require(dialog().visible and not picker.visible, "Back returns to the record")
 	for key in [KEY_ENTER, KEY_SPACE]:

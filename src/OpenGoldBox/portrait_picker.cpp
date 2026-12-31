@@ -1,4 +1,5 @@
 #include "godot_text.h"
+#include "class_text.h"
 #include "game_lifecycle.h"
 #include "character_creation_view.h"
 #include "localization.h"
@@ -299,7 +300,10 @@ void CharacterCreationView::refresh_record_portrait()
     }
     required_node<Label>(*this, "PageTitle")
         .set_text(i18n::text(N_("Select new character portrait")));
-    required_node<Label>(*this, "PortraitIdentity").set_text(gs(portrait_draft().name));
+    const auto &sheet = campaign_->member(record_portrait_->member).character.sheet();
+    required_node<Label>(*this, "PortraitIdentity")
+        .set_text(gs(sheet.name) + " - " + i18n::text(sheet.race) + " - " +
+                  i18n::class_summary(sheet, true));
     required_node<Label>(*this, "Instructions")
         .set_text(i18n::text(pack ? N_("Choose a portrait. Change a filter to see others.")
                                   : N_("Choose a head and a body for your portrait.")));
