@@ -2329,12 +2329,15 @@ void RolfTourView::give_up_item(bool sell)
         const auto item = picked.item.id;
         const auto label = inventory_label(m, picked.item);
         const auto name = String::utf8(m.character.sheet().name.c_str());
-        if (!sell && drop_warned_ != item)
+        if (!sell && settings::warn_before_drop() &&
+            (drop_warned_ != item ||
+             !required_node<Control>(*this, "InventoryPanel/%IgnoreDropWarning").is_visible()))
         {
             drop_warned_ = item;
-            set_inventory_status(
-                i18n::format(N_("{item} will be gone for good. Press Drop again to drop it."),
-                             {{"item", label}}));
+            required_node<Control>(*this, "InventoryPanel")
+                .call("show_drop_warning",
+                      i18n::format(N_("{item} will be gone for good. Press Drop again to drop it."),
+                                   {{"item", label}}));
             return;
         }
         String done;
@@ -3173,6 +3176,14 @@ void RolfTourView::respond_to_input(const Ref<InputEvent> &event)
     const bool inventory_open = required_node<Control>(*this, "InventoryPanel").is_visible();
     if (inventory_open && required_node<Window>(*this, "InventoryPanel/%TradePopup").is_visible())
     {
+        return;
+    }
+    if (inventory_open && key->get_keycode() == Key::KEY_ESCAPE &&
+        required_node<Control>(*this, "InventoryPanel/%IgnoreDropWarning").is_visible())
+    {
+        drop_warned_.reset();
+        set_inventory_status(String());
+        get_viewport()->set_input_as_handled();
         return;
     }
     // Escape closes the inventory or the spell list first; with neither open

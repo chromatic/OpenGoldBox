@@ -40,6 +40,8 @@ func _ready() -> void:
     %Drop.pressed.connect(_request_drop)
     %DropConfirmation.confirmed.connect(_confirm_drop)
     %DropConfirmation.canceled.connect(func(): _drop_candidate = 0)
+    %IgnoreDropWarning.toggled.connect(_ignore_drop_warning)
+    %IgnoreCombatDropWarning.toggled.connect(_ignore_drop_warning)
     %Halve.pressed.connect(_request_pack_action.bind(PackAction.HALVE))
     %Join.pressed.connect(_request_pack_action.bind(PackAction.JOIN))
     %Split.pressed.connect(_request_split)
@@ -117,6 +119,14 @@ func show_load(summary: String) -> void:
 func show_status(message: String) -> void:
     %Status.text = message
     %Status.visible = not message.is_empty()
+    %StatusRow.visible = %Status.visible
+    %IgnoreDropWarning.hide()
+
+
+func show_drop_warning(message: String) -> void:
+    show_status(message)
+    %IgnoreDropWarning.set_pressed_no_signal(false)
+    %IgnoreDropWarning.show()
 
 
 func select_inventory_id(id: int) -> void:
@@ -135,6 +145,7 @@ func reset_inventory() -> void:
     _member = 0
     _drop_candidate = 0
     %DropConfirmation.hide()
+    %IgnoreDropWarning.hide()
     _split_candidate = 0
     %SplitConfirmation.hide()
 
@@ -198,10 +209,26 @@ func _update_action() -> void:
 func _request_drop() -> void:
     if not _pack_actions or %Drop.disabled:
         return
+    if not GameLifecycle.warn_before_drop():
+        _request_pack_action(PackAction.DROP)
+        return
     var line: Dictionary = _items.selected_entry()
     _drop_candidate = line.id
+    %IgnoreCombatDropWarning.set_pressed_no_signal(false)
     %DropConfirmation.dialog_text = tr("Drop {item} forever?").format({"item": line.name})
     %DropConfirmation.popup_centered()
+
+
+func _ignore_drop_warning(opt_out: bool) -> void:
+    if not opt_out:
+        return
+    if not GameLifecycle.save_warn_before_drop(false):
+        var choice: CheckBox = %IgnoreCombatDropWarning if %DropConfirmation.visible else %IgnoreDropWarning
+        choice.set_pressed_no_signal(false)
+        return
+    _drop_candidate = 0
+    %DropConfirmation.hide()
+    show_status("")
 
 
 func _confirm_drop() -> void:

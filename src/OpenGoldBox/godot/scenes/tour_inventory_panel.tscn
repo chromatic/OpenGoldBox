@@ -43,12 +43,25 @@ theme_type_variation = &"LabelText18"
 horizontal_alignment = 2
 autowrap_mode = 3
 
-[node name="Status" type="Label" parent="Margin/Rows"]
+[node name="StatusRow" type="HBoxContainer" parent="Margin/Rows"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"HBoxContainerGap8"
+
+[node name="Status" type="Label" parent="Margin/Rows/StatusRow"]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(0, 68)
 layout_mode = 2
+size_flags_horizontal = 3
 autowrap_mode = 2
+
+[node name="IgnoreDropWarning" type="CheckBox" parent="Margin/Rows/StatusRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+text = "Don't show again"
 
 [node name="OriginalActions" type="HFlowContainer" parent="Margin/Rows"]
 unique_name_in_owner = true
@@ -200,6 +213,10 @@ unique_name_in_owner = true
 title = "Drop"
 ok_button_text = "Drop"
 
+
+[node name="IgnoreCombatDropWarning" type="CheckBox" parent="DropConfirmation"]
+unique_name_in_owner = true
+text = "Don't show again"
 
 [node name="SplitConfirmation" type="ConfirmationDialog" parent="."]
 unique_name_in_owner = true

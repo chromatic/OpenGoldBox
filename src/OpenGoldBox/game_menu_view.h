@@ -83,6 +83,7 @@ class GameMenuView : public godot::Control
     void open_asset_packs();
     // Changes are applied together on return, while reloading is safe.
     void close_asset_packs(bool changed);
+    void warn_before_drop_selected(std::int64_t index);
     void auto_equip_selected(std::int64_t index);
     void unidentified_magic_selected(std::int64_t index);
     void keep_quick_selected(std::int64_t index);

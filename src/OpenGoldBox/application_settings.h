@@ -193,6 +193,8 @@ AutosaveSettings autosave_settings();
 bool save_map_autosave(bool enabled);
 bool save_timed_autosave(bool enabled);
 bool save_autosave_interval(int minutes);
+bool warn_before_drop();
+bool save_warn_before_drop(bool enabled);
 bool auto_equip();
 bool skip_unidentified_magic();
 bool save_auto_equip(bool on);

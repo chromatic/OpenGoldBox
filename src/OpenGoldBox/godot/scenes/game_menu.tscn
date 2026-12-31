@@ -281,6 +281,23 @@ size_flags_vertical = 4
 layout_mode = 2
 size_flags_horizontal = 3
 
+[node name="WarnBeforeDropLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+custom_minimum_size = Vector2(305, 0)
+size_flags_horizontal = 0
+autowrap_mode = 2
+text = "Warn before dropping items"
+
+[node name="WarnBeforeDrop" type="OptionButton" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+custom_minimum_size = Vector2(180, 40)
+size_flags_horizontal = 0
+size_flags_vertical = 4
+
+[node name="WarnBeforeDropNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
+layout_mode = 2
+size_flags_horizontal = 3
+
 [node name="KeepQuickLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
 custom_minimum_size = Vector2(305, 0)

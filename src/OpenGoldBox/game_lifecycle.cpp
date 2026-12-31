@@ -73,6 +73,10 @@ void GameLifecycle::_bind_methods()
                                 &settings::text_size_percent);
     ClassDB::bind_static_method("GameLifecycle", D_METHOD("save_text_size", "percent"),
                                 &settings::save_text_size);
+    ClassDB::bind_static_method("GameLifecycle", D_METHOD("warn_before_drop"),
+                                &settings::warn_before_drop);
+    ClassDB::bind_static_method("GameLifecycle", D_METHOD("save_warn_before_drop", "enabled"),
+                                &settings::save_warn_before_drop);
     // For the asset pack installer (asset_jobs.gd), which runs from startup on.
     ClassDB::bind_static_method("GameLifecycle", D_METHOD("asset_pack_root"),
                                 &settings::asset_pack_root);

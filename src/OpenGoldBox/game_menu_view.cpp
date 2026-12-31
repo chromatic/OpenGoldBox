@@ -321,6 +321,8 @@ void GameMenuView::open_options()
     required_node<OptionButton>(*this, "Options/Interface/Page/Choices/PortraitArt")
         .select(settings::original_portraits() ? 1 : 0);
     show_asset_packs();
+    required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/WarnBeforeDrop")
+        .select(settings::warn_before_drop() ? 0 : 1);
     required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/AutoEquip")
         .select(settings::auto_equip() ? 0 : 1);
     required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/UnidentifiedMagic")
@@ -572,6 +574,8 @@ void GameMenuView::build_options()
     for (const auto &[path, selected] :
          {std::pair{"Options/Gameplay/Scroll/Page/Choices/AutoEquip",
                     &GameMenuView::auto_equip_selected},
+          std::pair{"Options/Gameplay/Scroll/Page/Choices/WarnBeforeDrop",
+                    &GameMenuView::warn_before_drop_selected},
           std::pair{"Options/Gameplay/Scroll/Page/Choices/UnidentifiedMagic",
                     &GameMenuView::unidentified_magic_selected},
           std::pair{"Options/Gameplay/Scroll/Page/Choices/KeepQuick",
@@ -958,6 +962,11 @@ void GameMenuView::close_asset_packs(bool changed)
     {
         emit_signal("new_art_changed");
     }
+}
+
+void GameMenuView::warn_before_drop_selected(std::int64_t index)
+{
+    settings::save_warn_before_drop(index == 0);
 }
 
 void GameMenuView::auto_equip_selected(std::int64_t index)

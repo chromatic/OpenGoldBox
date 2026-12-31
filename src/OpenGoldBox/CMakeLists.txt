@@ -1338,7 +1338,8 @@ if(OPENGOLD_BUILD_TESTS)
     endforeach()
     opengold_settings_check(original_shop_trade original_inventory_controls_tests
         "Original shop trade passed"
-        "-DARGS=--game=POOLRAD\;--rules=original\;--shop-trade\;--inventory-fixtures=${CMAKE_BINARY_DIR}/original-inventory-fixtures")
+        "-DARGS=--game=POOLRAD\;--rules=original\;--shop-trade\;--inventory-fixtures=${CMAKE_BINARY_DIR}/original-inventory-fixtures"
+        "-DRESTART_ARGS=--drop-warning-restart" "-DRESTART_EXPECTED=Drop warning preference restored")
     set_tests_properties(opengold_godot_original_shop_trade PROPERTIES
         FIXTURES_REQUIRED "godot_project;original_inventory_controls"
         SKIP_REGULAR_EXPRESSION "Skipped: |Original inventory controls skipped")

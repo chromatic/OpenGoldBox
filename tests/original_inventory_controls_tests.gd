@@ -9,6 +9,7 @@ var fixture_dir := ""
 var game := ""
 var scribe := false
 var shop_trade := false
+var drop_warning_restart := false
 var ua_design := ""
 
 func _initialize() -> void:
@@ -16,6 +17,7 @@ func _initialize() -> void:
         if arg.begins_with("--inventory-fixtures="): fixture_dir = arg.trim_prefix("--inventory-fixtures=")
         if arg == "--scribe": scribe = true
         if arg == "--shop-trade": shop_trade = true
+        if arg == "--drop-warning-restart": drop_warning_restart = true
         if arg.begins_with("--ua-design="): ua_design = arg.trim_prefix("--ua-design=")
         if arg.begins_with("--game="): game = arg.trim_prefix("--game=")
     call_deferred("run_checks")
@@ -30,6 +32,11 @@ func press(button: Button) -> void:
     await settle()
 
 func run_checks() -> void:
+    if drop_warning_restart:
+        require(not GameLifecycle.warn_before_drop(), "The saved Off preference survives a restart")
+        print("Drop warning preference restored")
+        quit(0)
+        return
     var source := fixture_dir.path_join(game + ("-shop-trade" if shop_trade else "") + ".ogs")
     if not FileAccess.file_exists(source):
         print("Original inventory controls skipped: ", game, " is not installed")
@@ -225,9 +232,7 @@ func check_shop_trade(town: Node, rows: Node) -> void:
             items.select(row)
             items.item_selected.emit(row)
             break
-    var drop: Button = panel.get_node("%Drop")
-    await press(drop)
-    await press(drop)
+    await check_drop_warning(panel, items, menu)
     require(items.item_count == 15 and mage_summary.text.begins_with("Carried 16.5 lb") and
         not mage_summary.text.contains("Encumbered") and not mage_summary.text.contains("carry 0 lb more"),
         "Dropping the heavy item frees capacity and removes the movement penalty: " + mage_summary.text)
@@ -266,6 +271,52 @@ func check_shop_trade(town: Node, rows: Node) -> void:
         return pack.get_item_metadata(row).name).filter(func(name: String) -> bool:
         return name.begins_with("Dart"))
     require(bundles == ["Dart ×60"], "The reopened post-Join save has a single sixty-dart stack: " + str(bundles))
+
+func check_drop_warning(panel: Control, items: ItemList, menu: Node) -> void:
+    var drop: Button = panel.get_node("%Drop")
+    var status: Label = panel.get_node("%Status")
+    var count := items.item_count
+    var row := items.get_selected_items()[0]
+    await press(drop)
+    require(status.text.contains("Press Drop again"), "The Drop button warns by default")
+    var opt_out := panel.get_node_or_null("%IgnoreDropWarning") as CheckBox
+    require(opt_out != null and opt_out.is_visible_in_tree() and not opt_out.button_pressed,
+        "The warning has an unchecked opt-out box")
+    EXPLORATION_INPUT.tap(root, KEY_ESCAPE)
+    await settle()
+    require(panel.visible and not opt_out.visible and items.item_count == count, "Escape cancels the warning")
+    EXPLORATION_INPUT.tap(root, KEY_D)
+    await settle()
+    require(opt_out.visible, "D opens the same warning")
+    opt_out.button_pressed = true
+    await settle()
+    require(not opt_out.visible and not status.visible and items.item_count == count and items.is_selected(row),
+        "Checking the box dismisses the warning and retains the selected item")
+    var persisted := ConfigFile.new()
+    require(persisted.load(OS.get_environment("OPENGOLD_SETTINGS_FILE")) == OK and
+        persisted.get_value("gear", "warn_before_drop") == "off",
+        "The global opt-out is saved to disk immediately")
+    EXPLORATION_INPUT.tap(root, KEY_D)
+    await settle()
+    require(not opt_out.visible and items.item_count == count - 1, "One D drops the item")
+    var setting: OptionButton = menu.get_node("Options/Gameplay/Scroll/Page/Choices/WarnBeforeDrop")
+    setting.select(0)
+    setting.item_selected.emit(0)
+    for index in items.item_count:
+        items.select(index)
+        items.item_selected.emit(index)
+        if not drop.disabled:
+            break
+    await press(drop)
+    require(opt_out.visible, "Re-enabling it in Gameplay restores the warning")
+    EXPLORATION_INPUT.tap(root, KEY_ESCAPE)
+    await settle()
+    require(not opt_out.visible and items.item_count == count - 1, "Cancel keeps the next item")
+    await press(drop)
+    opt_out.button_pressed = true
+    await settle()
+    require(not opt_out.visible and items.item_count == count - 1, "Opt out again for the restart check")
+
 
 func check_split(panel: Control, items: ItemList) -> void:
     var split: Button = panel.get_node("%Split")
@@ -365,7 +416,7 @@ func check_full_pack_layout(panel: Control, member: Button) -> void:
         require(status.is_visible_in_tree() and status.text.contains("Press Drop again") and
             status.get_global_rect().end.y <= actions.get_global_rect().position.y and
             root.get_visible_rect().grow(1).encloses(drop.get_global_rect()),
-            "Drop confirmation stays readable and the actions fit at %s%% text" % view[1])
+            "Drop confirmation and actions fit at %s%%: %s" % [view[1], [status.get_global_rect(), actions.get_global_rect(), drop.get_global_rect(), root.get_visible_rect(), status.text]])
         var next_row := 1 if items.get_selected_items()[0] == 0 else 0
         items.select(next_row)
         items.item_selected.emit(next_row)

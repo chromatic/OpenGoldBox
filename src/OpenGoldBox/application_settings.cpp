@@ -871,6 +871,16 @@ bool save_autosave_interval(int minutes)
     return save("save", "autosave_interval_minutes", String::num_int64(minutes));
 }
 
+bool warn_before_drop()
+{
+    return read("gear", "warn_before_drop").to_lower() != "off";
+}
+
+bool save_warn_before_drop(bool enabled)
+{
+    return save("gear", "warn_before_drop", enabled ? "on" : "off");
+}
+
 bool auto_equip()
 {
     return read("gear", "auto_equip").to_lower() != "off";
