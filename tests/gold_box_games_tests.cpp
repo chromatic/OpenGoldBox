@@ -18302,11 +18302,23 @@ bool CensusWalk::run(GoldBoxGame game) const
         [](const opengold::rules::CombatSession &battle, bool magic, opengold::Searching searching)
     {
         const auto offered = battle.legal_commands();
-        const std::string_view verb = magic ? "quick_magic" : "quick";
-        if (const auto command = std::ranges::find(offered, verb, &opengold::rules::Command::verb);
-            command != offered.end())
+        // A spell already being aimed offers the native "quick" command
+        // even with magic enabled. Finish it with the same tactics as the
+        // rest of the route; the player Quick commands have their own tests.
+        if (magic)
         {
-            return *command;
+            if (const auto cast =
+                    std::ranges::find(offered, "quick_magic", &opengold::rules::Command::verb);
+                cast != offered.end())
+            {
+                return *cast;
+            }
+        }
+        if (const auto native =
+                std::ranges::find(offered, "quick", &opengold::rules::Command::verb);
+            native != offered.end())
+        {
+            return *native;
         }
         return opengold::choose_quick_command(battle, magic, searching);
     };

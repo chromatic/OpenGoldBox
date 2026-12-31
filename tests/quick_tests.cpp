@@ -260,7 +260,7 @@ void magic_off_casts_nothing()
     }
 }
 
-void quick_chooses_accuracy_or_adjacent_melee()
+void quick_chooses_the_more_accurate_attack()
 {
     for (const bool melee_more_accurate : {false, true})
     {
@@ -284,11 +284,12 @@ void quick_chooses_accuracy_or_adjacent_melee()
             }
             check(battle->snapshot().actor == 1, "The player acts first");
             const auto first = choose_quick_command(*battle, false);
-            const std::string_view expected = adjacent              ? "melee"
-                                              : melee_more_accurate ? "move"
-                                                                    : "ranged";
-            check(first.verb == expected,
-                  "SRD Quick prefers adjacent melee or the greater hit chance: got " + first.verb);
+            const std::string_view expected =
+                melee_more_accurate ? (adjacent ? "melee" : "move") : "ranged";
+            check(
+                first.verb == expected,
+                "SRD Quick chooses the higher hit chance after accounting for ranged disadvantage: got " +
+                    first.verb);
             check(battle->submit(first), "The chosen weapon action or approach is legal");
             if (first.verb == "move")
             {
@@ -347,7 +348,7 @@ int main()
         blocked_monster_goes_around();
         magic_off_casts_nothing();
         quick_plays_at_the_highest_level();
-        quick_chooses_accuracy_or_adjacent_melee();
+        quick_chooses_the_more_accurate_attack();
         std::cout << "Quick combat tests passed\n";
     }
     catch (const std::exception &e)

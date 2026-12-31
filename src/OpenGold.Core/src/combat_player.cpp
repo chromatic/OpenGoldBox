@@ -2251,7 +2251,8 @@ Command choose_quick_command(const CombatSession &session, bool magic, Searching
     }
     const auto picked = choose_from(state, offered, searching, quick_difficulty, &session);
     if (picked.verb == "move" || picked.verb == "weapon_select" || picked.verb == "melee" ||
-        picked.verb == "ranged" || picked.verb == "shoot" || picked.verb == "throw")
+        picked.verb == "ranged" || picked.verb == "shoot" || picked.verb == "throw" ||
+        picked.verb == "end" || picked.verb == "guard")
     {
         if (auto weapon = session.quick_weapon_choice(offered))
         {

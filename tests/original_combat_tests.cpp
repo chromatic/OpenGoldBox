@@ -14001,7 +14001,7 @@ void quick_ranks_original_weapons_by_accuracy()
 void quick_magic_user_readies_darts_when_melee_is_unreachable()
 {
     namespace bit = por::item_property;
-    constexpr std::uint8_t dart_type = 9;
+    constexpr std::uint8_t dagger_type = 6, dart_type = 9;
     auto record = kobold_record();
     record.race = 6;
     record.character_class = static_cast<std::uint8_t>(original::Profession::magic_user);
@@ -14019,28 +14019,51 @@ void quick_magic_user_readies_darts_when_melee_is_unreachable()
     dart.rate_of_fire = 6;
     dart.properties = bit::thrown | bit::dexterity_missile;
     dart.small_medium_damage = dart.large_damage = {1, 3, 0};
+    auto &dagger = types[dagger_type];
+    dagger.hands = 1;
+    dagger.class_restrictions = 255;
+    dagger.small_medium_damage = dagger.large_damage = {1, 4, 0};
+    por::ItemRecord blade;
+    blade.type = dagger_type;
+    blade.stack_size = 1;
+    blade.readied_raw = 1;
+    blade.write_item_fields();
     por::ItemRecord bundle;
     bundle.type = dart_type;
     bundle.stack_size = 4;
     bundle.write_item_fields();
 
-    auto mage = original::combatant_from_record(record);
+    const std::array<original::CarriedItem, 1> gear{{{blade, dagger}}};
+    auto mage = original::combatant_from_record(record, gear);
+    mage.movement = 0;
+    auto ally = creature(100);
+    ally.movement = 0;
+    const std::vector<rules::Cell> pocket{{1, 1}, {1, 2}, {1, 3}, {2, 1}, {2, 3}, {3, 1}, {3, 3}};
     mage.initiative_bonus = 20;
     for (const bool walled : {false, true})
     {
+        auto walls = pocket;
+        if (walled)
+        {
+            walls.push_back({4, 2});
+        }
         auto fight = arrange(
             {{"Magic-User", rules::Side::party, {2, 2}, mage},
+             {"Ally", rules::Side::party, {3, 2}, ally},
              {"Orc", rules::Side::opposition, {5, 2}, creature(100)}},
-            4, walled ? std::vector<rules::Cell>{{3, 2}} : std::vector<rules::Cell>{}, 100,
-            GoldBoxGame::pool_of_radiance, false, false,
+            4, walls, 100, GoldBoxGame::pool_of_radiance, false, false,
             [&](rules::Encounter &battle)
             {
                 auto &member = battle.participants.front();
                 member.character_record = original::encode_fight_record(record);
-                member.inventory = {{7, por::original_item_key(bundle), 4, -1, "Dart"}};
+                member.inventory = {{7, por::original_item_key(bundle), 4, -1, "Dart"},
+                                    {8, por::original_item_key(blade), 1, 0, "Dagger"}};
             },
             types);
         until_turn_of(*fight.session, "Magic-User");
+        check(view_of(fight.session->snapshot(), "Magic-User").weapon_in_hand ==
+                  por::original_item_key(blade),
+              "The magic-user has a melee weapon readied before starting Quick");
         if (!walled)
         {
             const auto folder =
@@ -14072,7 +14095,7 @@ void quick_magic_user_readies_darts_when_melee_is_unreachable()
                                                      launch.missile == rules::Missile::dart;
                                           }) &&
                       user.remaining_item_uses(7) == 1U,
-                  "Quick readies the magic-user's only weapon and throws three darts at the orc");
+                  "Quick puts away the dagger and throws three darts at the orc");
         }
     }
 }
@@ -14364,6 +14387,31 @@ void write_planned_cast_fixtures(const std::filesystem::path &folder)
               fireball_seed(orc_beside_the_mage, "{name} loses a spell.", pool_campaign),
               pool_campaign, false, true));
     write("planned_cure.save", fight_before_a_cure(cure_seed(pool_campaign), pool_campaign));
+
+    for (const auto &[number, already_blessed, name] :
+         {std::tuple{1, false, "quick_spell_blocked.save"},
+          std::tuple{1, true, "quick_spell_already_active.save"},
+          std::tuple{2, false, "quick_spell_debuff.save"}})
+    {
+        auto cleric = caster(ClassSlot::cleric, 5, {number, number});
+        cleric.initiative_bonus = 20;
+        cleric.movement = 0;
+        auto friend_in_front = victim(100);
+        friend_in_front.movement = 0;
+        if (already_blessed)
+        {
+            cleric.effects.push_back({1, 20, 1, false});
+            friend_in_front.effects.push_back({1, 20, 1, false});
+        }
+        auto enemy = creature(100);
+        enemy.movement = 0;
+        const auto fight = arrange({{"Cleric", rules::Side::party, {1, 2}, cleric},
+                                    {"Friend", rules::Side::party, {2, 2}, friend_in_front},
+                                    {"Orc", rules::Side::opposition, {6, 2}, enemy}},
+                                   4, {{0, 1}, {0, 2}, {0, 3}, {1, 1}, {1, 3}, {2, 1}, {2, 3}});
+        check(actor_name(*fight.session) == "Cleric", "The blocked cleric takes the first turn");
+        write(name, fight);
+    }
 
     auto saving_mage = caster(ClassSlot::magic_user, 5, {fireball_spell});
     saving_mage.initiative_bonus = 20;

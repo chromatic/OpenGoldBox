@@ -304,6 +304,43 @@ func check_lethal_fireball() -> void:
     require(false, "Combat reaches Victory after the lethal Fireball: " + heading() + "\n" + log_text())
 
 
+func check_blocked_quick_uses_magic(enabled: bool, already_blessed: bool, debuff := false) -> void:
+    var fixture := "quick_spell_already_active.save" if already_blessed else (
+        "quick_spell_debuff.save" if debuff else "quick_spell_blocked.save")
+    var spell := "Curse" if debuff else "Bless"
+    var effect := "Orc is affected by Curse." if debuff else "Friend is affected by Bless."
+    await load_turn(fixture, "Cleric")
+    current_scene.set_process(false)
+    current_scene.get_node("%TakeControl").pressed.emit()
+    current_scene.get_node("%Quick").pressed.emit()
+    var magic: Button = current_scene.get_node("%QuickMagic")
+    require(magic.is_visible_in_tree(), "Quick exposes its magic toggle")
+    if magic.text.ends_with("On") != enabled:
+        magic.pressed.emit()
+    require(magic.text.ends_with("On") == enabled, "The requested Quick magic setting is active")
+    current_scene.set_process(true)
+    var can_help := enabled and not already_blessed
+    for frame in range(420):
+        var log := log_text()
+        if log.contains(effect):
+            break
+        if ordinary_turn():
+            if heading().contains("Friend turn") and not log.contains("Cleric begins casting " + spell + "."):
+                break
+            current_scene.get_node("%End").pressed.emit()
+        await process_frame
+    if can_help:
+        require(log_text().contains("Cleric begins casting " + spell + ".") and
+            log_text().contains("Cleric casts " + spell + ".") and log_text().contains(effect),
+            "Blocked Quick cleric casts a useful spell on its intended side: " + log_text())
+    else:
+        require(heading().contains("Friend turn") and not log_text().contains("Cleric begins casting " + spell + ".") and
+            not log_text().contains("Cleric casts " + spell + "."),
+            "Quick hands off the turn without spending a disabled or redundant buff: " + log_text())
+    current_scene.get_node("%TakeControl").pressed.emit()
+    current_scene.set_process(true)
+
+
 func check_visible_saving_throws() -> void:
     await load_turn("fireball_saving_throws.save", "Mage")
     await begin("Mage", "Fireball")
@@ -541,6 +578,10 @@ func run_checks() -> void:
     await check_lightning_bolt(true)
     await check_lethal_fireball()
     await check_visible_saving_throws()
+    await check_blocked_quick_uses_magic(true, false)
+    await check_blocked_quick_uses_magic(false, false)
+    await check_blocked_quick_uses_magic(true, true)
+    await check_blocked_quick_uses_magic(true, false, true)
     await check_wall_impact()
     await check_wall_aim("wall_bless.save", "Bless", [Vector2i(1, 2), Vector2i(2, 2)])
     await check_wall_aim("wall_bless_clear.save", "Bless", [Vector2i(1, 2), Vector2i(2, 2), Vector2i(3, 3)])

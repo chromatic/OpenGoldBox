@@ -86,8 +86,7 @@ std::optional<Command> Session::quick_weapon_choice(const std::vector<Command> &
         return std::nullopt;
     }
     std::optional<Command> best;
-    bool can_swing = false, can_shoot = false;
-    std::tuple<bool, int, bool, bool> best_rank{};
+    std::tuple<int, bool, bool, bool> best_rank{};
     const auto weigh = [&](const Actor &armed, std::span<const Command> attacks,
                            const Command *preparation, bool moved, bool current_loadout)
     {
@@ -106,15 +105,13 @@ std::optional<Command> Session::quick_weapon_choice(const std::vector<Command> &
             {
                 continue;
             }
-            can_swing |= melee;
-            can_shoot |= !melee;
             const bool adjacent = melee && !moved && distance(fighter, *target) <= 5;
             const auto range = melee ? AttackRange::melee : AttackRange::ranged;
             const int chance =
                 draw ? weapon_hit_chance(armed_for_attack(armed, attack), *target, range)
                      : weapon_hit_chance(armed, *target, range);
             const auto rank =
-                std::tuple{adjacent, chance, current_loadout && attack.equipped_attack, !moved};
+                std::tuple{chance, adjacent, current_loadout && attack.equipped_attack, !moved};
             if (!best || rank > best_rank)
             {
                 best = preparation ? *preparation : attack;
@@ -129,10 +126,6 @@ std::optional<Command> Session::quick_weapon_choice(const std::vector<Command> &
     armed.movement = 0;
     const auto weigh_moves = [&](const Command *swap)
     {
-        if (std::get<0>(best_rank))
-        {
-            return;
-        }
         for (const auto &move : offered)
         {
             if (move.verb != "move" || move.actor != fighter.source.id)
@@ -177,7 +170,7 @@ std::optional<Command> Session::quick_weapon_choice(const std::vector<Command> &
             weigh_moves(&swap);
         }
     }
-    return can_swing && can_shoot ? best : std::nullopt;
+    return best;
 }
 
 std::uint64_t Session::bow_taken_up(const Actor &a) const

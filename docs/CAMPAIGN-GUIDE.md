@@ -3558,9 +3558,13 @@ Sleep, Stinking Cloud, Dispel Magic, Fireball, Lightning Bolt, Slow, a
 Javelin of Lightning, a Necklace of Missiles, Entangle, Confusion, Fear, Ice
 Storm, Cloudkill, Cone of Cold, a blast, Blade Barrier, Death Spell, Delayed
 Blast Fireball, Mass Charm, Power Word Blind, Meteor Swarm and Power Word
-Kill. A spell aimed at creatures the caster picks (Hold Person, Charm
-Monsters, Magic Missile) only ever takes enemies, and keeps the original's
-AI.
+Kill. For other spells, Quick looks for legal recipients who would benefit
+from a buff or suffer a new harmful effect. It considers memorized combat
+spells in tactical priority order, favoring a shorter cast at equal priority
+and checking targets again when a delayed spell completes. When Quick Magic
+is off or no spell would help, Quick can ready a ranged weapon for a clear shot
+or move into melee reach. If both sorts of attack are possible, it compares
+their hit chances after weapon, range, and target modifiers.
 
 **What the caster may know.** Its own side's Hit Points, saves, magic
 resistance, immunities and spell effects, as they are. An enemy's Hit Points

@@ -40,9 +40,10 @@ void Session::ai_turn(Fighter &f, bool magic, bool accurate_weapons)
     {
         return;
     }
+    const bool party_quick = accurate_weapons && f.side == Side::party && !f.ground;
     if (f.aiming)
     {
-        if (!ai_aim(f))
+        if (!(party_quick ? aim_quick_spell(f) : ai_aim(f)))
         {
             lose_spell(f);
             end_actions(f);
@@ -70,7 +71,7 @@ void Session::ai_turn(Fighter &f, bool magic, bool accurate_weapons)
         turn_undead(f);
         return;
     }
-    if (ai_cast(f, magic))
+    if (party_quick ? magic && quick_cast(f) : ai_cast(f, magic))
     {
         return;
     }
@@ -94,8 +95,8 @@ void Session::ai_turn(Fighter &f, bool magic, bool accurate_weapons)
         {
             return;
         }
-        // The chosen enemy fell. Its approach square is no longer useful.
-        attack_from.reset();
+        // A new target may give the character a better shot or require a different weapon.
+        attack_from = party_quick ? equip_for_quick(f) : std::nullopt;
     }
 }
 
@@ -857,6 +858,183 @@ bool Session::ai_cast(Fighter &f, bool magic)
         }
     }
     return false;
+}
+
+// Once a spell is offered, use the same target search at cast time and
+// again when a delayed spell comes due.
+std::optional<SpellAim> Session::quick_spell_aim(const Fighter &f, int number) const
+{
+    const auto &known = *game_spell(number);
+    const int area = known.area & 15;
+    if (weighs_area_spell(f, number))
+    {
+        const auto aim = party_area_aim(f, number);
+        if (!aim)
+        {
+            return std::nullopt;
+        }
+        return SpellAim{*aim, area >= 8 && area <= 14 ? within(*aim, area & 7)
+                                                      : std::vector<EntityId>{standing_at(*aim)}};
+    }
+    constexpr int bless = 1, curse = 2, cure_light = 3, missile = 15, prayer = 42,
+                  cure_serious = 158, cure_critical = 171, heal = 236, druid_cure = 298;
+    constexpr int shield_effect = 17;
+    const int level = caster_level(f, known, game_);
+    // If even the most favorable resistance roll blocks an effect, it is
+    // pointless to spend the spell. This check consumes no combat dice.
+    auto best_roll = [](int sides)
+    {
+        return sides;
+    };
+    const auto useful = [&](const Fighter &target)
+    {
+        if ((target.side != f.side) != known.offensive || refuses_spell(target, number) ||
+            (known.effect &&
+             (target.has(known.effect) ||
+              refuses_effect(target, known.effect, 0, level, &known, best_roll, known.offensive))))
+        {
+            return false;
+        }
+        switch (number)
+        {
+        case bless:
+            return target.able() && !target.has(effect::bless) && !enemy_next_to(target);
+        case prayer:
+            return target.able() && !f.has(effect::prayer);
+        case cure_light:
+        case cure_serious:
+        case cure_critical:
+        case heal:
+        case druid_cure:
+            return (target.able() || target.downed()) && !target.has(effect::rot) &&
+                   target.hit_points < target.numbers.max_hit_points;
+        case missile:
+            return target.able() && !target.has(shield_effect) &&
+                   (game_ != GoldBoxGame::pool_of_radiance || level >= 2);
+        default:
+            break;
+        }
+        if (!target.able())
+        {
+            return false;
+        }
+        if (weighs_spells() || native_weighs_spells() || kit())
+        {
+            return treasures_spell_rating(f, target, number) > 0;
+        }
+        const bool disables =
+            std::ranges::find(helpless_effects, known.effect) != helpless_effects.end();
+        return !(known.offensive && target.helpless() && disables);
+    };
+
+    if (area == 0)
+    {
+        return useful(f) ? std::optional<SpellAim>{{f.cell, {f.id}}} : std::nullopt;
+    }
+    if (area >= 8 && area <= 14)
+    {
+        const int range = spell_range(known, level);
+        std::optional<SpellAim> best;
+        int best_count = 0;
+        for (const auto &anchor : fighters_)
+        {
+            if (!anchor.able() || (anchor.side != f.side) != known.offensive ||
+                !can_aim_at_ground(board_, f.cell, anchor.cell, range))
+            {
+                continue;
+            }
+            auto targets = within(anchor.cell, area & 7);
+            if (known.offensive && number != curse &&
+                std::ranges::any_of(fighters_,
+                                    [&](const Fighter &ally)
+                                    {
+                                        return ally.side == f.side &&
+                                               (ally.able() || ally.downed()) &&
+                                               in_burst(burst_gap(anchor.cell, ally),
+                                                        std::max(known.ai_radius, area & 7));
+                                    }))
+            {
+                continue;
+            }
+            const auto count = std::ranges::count_if(targets,
+                                                     [&](EntityId id)
+                                                     {
+                                                         return useful(*find(id));
+                                                     });
+            if (count > best_count)
+            {
+                best_count = static_cast<int>(count);
+                best = SpellAim{anchor.cell, std::move(targets)};
+            }
+        }
+        return best;
+    }
+
+    const int picks = area <= 7 ? (area & 3) + 1 : 1;
+    std::vector<EntityId> targets;
+    for (const auto &target : fighters_)
+    {
+        if (reachable_by_spell(f, target, number) && useful(target))
+        {
+            targets.push_back(target.id);
+            if (targets.size() == static_cast<std::size_t>(picks))
+            {
+                break;
+            }
+        }
+    }
+    return targets.empty()
+               ? std::nullopt
+               : std::optional<SpellAim>{{find(targets.front())->cell, std::move(targets)}};
+}
+
+bool Session::quick_cast(Fighter &f)
+{
+    if (f.fleeing || !has_able_foe(f))
+    {
+        return false;
+    }
+    std::vector<int> ranked;
+    for (const auto &command : legal_commands())
+    {
+        if (command.verb == "cast" && game_spell(static_cast<int>(command.item))->ai_priority > 0)
+        {
+            ranked.push_back(static_cast<int>(command.item));
+        }
+    }
+    std::ranges::stable_sort(ranked, std::greater{},
+                             [this](int number)
+                             {
+                                 const auto &known = *game_spell(number);
+                                 return std::pair{known.ai_priority, -(known.casting_time / 3)};
+                             });
+    for (const int number : ranked)
+    {
+        const auto aim = quick_spell_aim(f, number);
+        if (!aim)
+        {
+            continue;
+        }
+        begin_cast(f, number);
+        if (f.aiming)
+        {
+            resolve_spell(f, aim->targets, aim->cell);
+        }
+        return true;
+    }
+    return false;
+}
+
+bool Session::aim_quick_spell(Fighter &f)
+{
+    const auto aim = quick_spell_aim(f, f.aiming);
+    if (!aim)
+    {
+        log({"{name} aborts the spell.", {{"name", f.name}}});
+        return false;
+    }
+    resolve_spell(f, aim->targets, aim->cell);
+    return true;
 }
 
 // Treasures' computer casts (its combatai.pas, SelectSpellToCast and

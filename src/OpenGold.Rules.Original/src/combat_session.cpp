@@ -2879,7 +2879,7 @@ void Session::start_aiming(Fighter &caster, int spell_number)
     if (std::ranges::none_of(choices,
                              [](const auto &c)
                              {
-                                 return c.verb != "quick" && c.verb != "abort";
+                                 return !c.verb.starts_with("quick") && c.verb != "abort";
                              }))
     {
         abort_cast(caster);
@@ -2999,6 +2999,12 @@ std::vector<rules::Command> Session::aiming_commands(const Fighter &caster) cons
     if (caster.aiming != treasures_jump)
     {
         commands.push_back(command("quick"));
+        if (!caster.planning_cast && caster.side == Side::party &&
+            caster.numbers.morale < non_player && !caster.ground)
+        {
+            commands.push_back(command("quick_accurate"));
+            commands.push_back(command("quick_accurate_magic"));
+        }
     }
     return commands;
 }
