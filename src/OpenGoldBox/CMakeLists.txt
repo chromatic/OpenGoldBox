@@ -232,6 +232,11 @@ if(OPENGOLD_BUILD_TESTS)
     target_link_libraries(opengold_creation_alignment_tests PRIVATE opengold_core opengold_rules_srd5
         opengold_rules_original)
     add_test(NAME opengold_creation_alignment_tests COMMAND opengold_creation_alignment_tests)
+    add_executable(opengold_campaign_save_worker_tests
+        "${PROJECT_SOURCE_DIR}/tests/campaign_save_worker_tests.cpp" campaign_save_worker.cpp)
+    target_include_directories(opengold_campaign_save_worker_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(opengold_campaign_save_worker_tests PRIVATE opengold_core)
+    add_test(NAME opengold_campaign_save_worker_tests COMMAND opengold_campaign_save_worker_tests)
     add_executable(opengold_cached_combat_tests "${PROJECT_SOURCE_DIR}/tests/cached_combat_tests.cpp")
     target_link_libraries(opengold_cached_combat_tests PRIVATE opengold_rules_srd5 opengold_core)
     target_compile_definitions(opengold_cached_combat_tests PRIVATE OPENGOLD_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
@@ -1172,6 +1177,10 @@ if(OPENGOLD_BUILD_TESTS)
         "-DARGS=--game=POOLRAD\;--rules=srd\;--default-party")
     opengold_settings_check(quick_save_curse quick_save_tests "Quick save passed: CURSE"
         "-DARGS=--game=CURSE\;--rules=original\;--default-party")
+    # The checks' save wait ends when the game has finished a save, not when
+    # the save's file changes.
+    opengold_settings_check(save_wait save_wait_tests "Save wait passed"
+        "-DARGS=--game=POOLRAD\;--rules=srd\;--default-party\;--save-worker-check")
     # The town on its own, which needs Pool of Radiance's files: Enter, Space
     # and V open its member sheet, Escape closes it.
     opengold_settings_check(tour_sheet_keys tour_sheet_keys_tests "Tour sheet keys passed")
