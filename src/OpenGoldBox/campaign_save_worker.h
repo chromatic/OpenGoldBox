@@ -45,6 +45,8 @@ class CampaignSaveWorker
     ~CampaignSaveWorker();
     void enqueue(CampaignSaveJob job);
     [[nodiscard]] std::deque<CampaignSaveResult> completed();
+    // Whether a save that waits or is being written rewrites `path`: its own
+    // file or that file's previous version.
     [[nodiscard]] bool pending(const std::filesystem::path &path) const;
     [[nodiscard]] bool busy() const;
     // The UI regression holds jobs before compression without relying on CPU speed.

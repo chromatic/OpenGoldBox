@@ -1,4 +1,5 @@
 #include "campaign_save_worker.h"
+#include "opengold/save_file.h"
 #include <algorithm>
 #include <exception>
 #include <utility>
@@ -39,12 +40,18 @@ std::deque<CampaignSaveResult> CampaignSaveWorker::completed()
 
 bool CampaignSaveWorker::pending(const std::filesystem::path &path) const
 {
+    // A save rewrites the previous version of its file as well as the file.
+    const auto writes = [&](const std::filesystem::path &saved)
+    {
+        return saved == path || opengold::save_backup_path(saved) == path;
+    };
     const std::lock_guard lock(mutex_);
-    return writing_ == path || std::ranges::any_of(queue_,
-                                                   [&](const CampaignSaveJob &job)
-                                                   {
-                                                       return job.target.path == path;
-                                                   });
+    return (writing_ && writes(*writing_)) ||
+           std::ranges::any_of(queue_,
+                               [&](const CampaignSaveJob &job)
+                               {
+                                   return writes(job.target.path);
+                               });
 }
 
 bool CampaignSaveWorker::busy() const

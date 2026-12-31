@@ -1,5 +1,6 @@
 #include "campaign_save_worker.h"
 #include "opengold/campaign_save.h"
+#include "opengold/save_file.h"
 #include "temporary_directory.h"
 #include "test_support.h"
 
@@ -8,13 +9,25 @@
 #include <exception>
 #include <filesystem>
 #include <iostream>
+#include <string>
 #include <thread>
+#include <utility>
 
 namespace
 {
 using opengold::test::check;
+using opengold::test::TemporaryDirectory;
+using presentation::CampaignSaveJob;
 using presentation::CampaignSaveKind;
 using presentation::CampaignSaveWorker;
+
+constexpr std::uint64_t saving_view = 7;
+
+[[nodiscard]] CampaignSaveJob save_of(std::filesystem::path path, CampaignSaveKind kind,
+                                      std::string state)
+{
+    return {{std::move(path), kind, saving_view}, std::move(state), {}};
+}
 
 // Waits on the worker's wall clock, as the game does from frame to frame.
 template <class Condition> [[nodiscard]] bool reached(Condition condition)
@@ -32,48 +45,89 @@ template <class Condition> [[nodiscard]] bool reached(Condition condition)
 
     return true;
 }
-} // namespace
 
 // The game quits, and the Godot checks go on after a save, once busy() is
 // false. It must stay true from the moment a save is queued until the game has
 // collected the save's result: the file is in place before that, and a wait
 // that ended there left the game still reporting "Saving campaign..." (pull
 // request 1406).
+void a_save_keeps_the_worker_busy_until_its_result_is_collected()
+{
+    const TemporaryDirectory folder("opengold-save-worker");
+    const auto slot = folder.path() / "slot.ogs";
+    CampaignSaveWorker saves;
+    check(!saves.busy() && !saves.pending(slot), "A worker with no save is idle");
+
+    saves.hold_for_check(true);
+    saves.enqueue(save_of(slot, CampaignSaveKind::quick, "campaign state"));
+    check(saves.busy() && saves.pending(slot), "A queued save is pending, and the worker is busy");
+    check(!std::filesystem::exists(slot) && saves.completed().empty(),
+          "A held worker writes nothing and reports nothing");
+
+    saves.hold_for_check(false);
+    check(reached(
+              [&]
+              {
+                  return !saves.pending(slot);
+              }),
+          "A released worker writes the save");
+    check(opengold::read_campaign_file(slot) == "campaign state",
+          "The save is in its file once it is no longer pending");
+    check(saves.busy(), "A written save keeps the worker busy until its result is collected");
+
+    const auto results = saves.completed();
+    check(results.size() == 1 && results.front().error.empty() &&
+              results.front().target.path == slot && results.front().target.owner == saving_view,
+          "The result names the save and its owner, with no error");
+    check(!saves.busy() && saves.completed().empty(),
+          "Collecting the result leaves the worker idle");
+}
+
+// A save rewrites its file's previous version as well as the file. A load of
+// either is refused while the save is pending, so neither is read half-written.
+void a_save_holds_its_previous_version_too()
+{
+    const TemporaryDirectory folder("opengold-save-worker");
+    const auto slot = folder.path() / "slot.ogs";
+    const auto previous = opengold::save_backup_path(slot);
+    check(previous == folder.path() / "slot.ogs.bak",
+          "A save's previous version is its file's name with .bak added");
+    CampaignSaveWorker saves;
+    saves.hold_for_check(true);
+    saves.enqueue(save_of(slot, CampaignSaveKind::manual, "first"));
+    check(saves.pending(previous), "A queued save's previous version is pending too");
+    check(!saves.pending(folder.path() / "other.ogs.bak"),
+          "Another save's previous version is not pending");
+
+    saves.hold_for_check(false);
+    check(reached(
+              [&]
+              {
+                  return !saves.pending(slot);
+              }),
+          "The worker writes the save");
+    check(!saves.pending(previous), "A written save's previous version is no longer pending");
+
+    saves.enqueue(save_of(slot, CampaignSaveKind::manual, "second"));
+    check(reached(
+              [&]
+              {
+                  return !saves.pending(slot);
+              }),
+          "The worker writes the save again");
+    check(opengold::read_campaign_file(previous) == "first",
+          "The file a save replaces is kept as its previous version");
+    check(saves.completed().size() == 2, "Each save reports its result");
+}
+
+} // namespace
+
 int main()
 {
     try
     {
-        const opengold::test::TemporaryDirectory folder("opengold-save-worker");
-        const auto slot = folder.path() / "slot.ogs";
-        constexpr std::uint64_t owner = 7;
-        CampaignSaveWorker saves;
-        check(!saves.busy() && !saves.pending(slot), "A worker with no save is idle");
-
-        saves.hold_for_check(true);
-        saves.enqueue({{slot, CampaignSaveKind::quick, owner}, "campaign state", {}});
-        check(saves.busy() && saves.pending(slot),
-              "A queued save is pending, and the worker is busy");
-        check(!std::filesystem::exists(slot) && saves.completed().empty(),
-              "A held worker writes nothing and reports nothing");
-
-        saves.hold_for_check(false);
-        check(reached(
-                  [&]
-                  {
-                      return !saves.pending(slot);
-                  }),
-              "A released worker writes the save");
-        check(opengold::read_campaign_file(slot) == "campaign state",
-              "The save is in its file once it is no longer pending");
-        check(saves.busy(), "A written save keeps the worker busy until its result is collected");
-
-        const auto results = saves.completed();
-        check(results.size() == 1 && results.front().error.empty() &&
-                  results.front().target.path == slot && results.front().target.owner == owner,
-              "The result names the save and its owner, with no error");
-        check(!saves.busy() && saves.completed().empty(),
-              "Collecting the result leaves the worker idle");
-
+        a_save_keeps_the_worker_busy_until_its_result_is_collected();
+        a_save_holds_its_previous_version_too();
         std::cout << "Campaign save worker tests passed\n";
         return 0;
     }

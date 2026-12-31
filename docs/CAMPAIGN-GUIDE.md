@@ -4334,7 +4334,9 @@ Version 70 can include the exploration passage and bounded scrollback in the
 same file. An optional state-length line separates the checked campaign state
 from the two UTF-8 text records, each compressed with Zstandard level 22.
 Manual saves, Quick Save, autosaves, and exit saves all capture one snapshot
-and commit it atomically through the same background writer. If a save lacks
+and commit it atomically through the same background writer. While a save
+waits or is written, neither its file nor that file's previous version can be
+loaded. If a save lacks
 usable dialogue, exploration displays the passage supplied by the loaded
 campaign. Older dialogue sidecars are left on disk because they cannot be
 matched reliably to the saved state.

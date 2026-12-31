@@ -159,6 +159,13 @@ std::string read_save_file(const std::filesystem::path &path, std::size_t limit)
     return bytes;
 }
 
+std::filesystem::path save_backup_path(const std::filesystem::path &path)
+{
+    auto backup = path;
+    backup += ".bak";
+    return backup;
+}
+
 void write_save_file(const std::filesystem::path &path, std::string_view bytes, std::size_t limit)
 {
     require(bytes.size() <= limit, "Save file too large");
@@ -168,8 +175,7 @@ void write_save_file(const std::filesystem::path &path, std::string_view bytes, 
         static_cast<std::uint64_t>(std::chrono::steady_clock::now().time_since_epoch().count())};
     auto temporary = path;
     temporary += ".tmp." + std::to_string(sequence.fetch_add(1, std::memory_order_relaxed));
-    auto backup = path;
-    backup += ".bak";
+    const auto backup = save_backup_path(path);
     TemporaryFile file(std::move(temporary));
     write_temporary(file, bytes);
     require(read_save_file(file.path(), limit) == bytes, "Save verification failed");
