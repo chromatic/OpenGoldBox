@@ -153,36 +153,28 @@ text = "Escape: back to the game"
 script = ExtResource("3_options")
 anchor_right = 1
 anchor_bottom = 1
-offset_left = 64
-offset_right = -64
-offset_top = 90
-offset_bottom = -70
-theme_type_variation = &"PanelInventory"
+theme_type_variation = &"DialogSurface"
 visible = false
-mouse_filter = 0
 
 [node name="Header" type="Label" parent="Options"]
-offset_left = 20
-offset_top = 18
-offset_right = 320
-offset_bottom = 62
-theme_type_variation = &"LabelText24"
+theme_type_variation = &"LabelGoldText27"
 text = "Options"
 
-[node name="GameplayTab" type="Button" parent="Options"]
-offset_left = 340
-offset_top = 18
-offset_right = 520
-offset_bottom = 58
+[node name="Tabs" type="ScrollContainer" parent="Options"]
+follow_focus = true
+vertical_scroll_mode = 0
+
+[node name="Row" type="HBoxContainer" parent="Options/Tabs"]
+theme_type_variation = &"HBoxContainerGap8"
+
+[node name="GameplayTab" type="Button" parent="Options/Tabs/Row"]
+custom_minimum_size = Vector2(180, 44)
 toggle_mode = true
 text = "Gameplay"
 metadata/button_key = "G"
 
-[node name="InterfaceTab" type="Button" parent="Options"]
-offset_left = 530
-offset_top = 18
-offset_right = 710
-offset_bottom = 58
+[node name="InterfaceTab" type="Button" parent="Options/Tabs/Row"]
+custom_minimum_size = Vector2(180, 44)
 toggle_mode = true
 text = "Interface"
 metadata/button_key = "I"
@@ -215,15 +207,16 @@ theme_override_constants/v_separation = 12
 
 [node name="DifficultyLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(305, 0)
 size_flags_horizontal = 0
-autowrap_mode = 3
+autowrap_mode = 2
 text = "Difficulty"
 
 [node name="Difficulty" type="OptionButton" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
 custom_minimum_size = Vector2(180, 40)
 size_flags_horizontal = 0
+size_flags_vertical = 4
 
 [node name="DifficultyNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
@@ -234,15 +227,16 @@ text = "From Hard: monsters use their potions, wands and scrolls, and temples ca
 
 [node name="ChallengeLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(305, 0)
 size_flags_horizontal = 0
-autowrap_mode = 3
+autowrap_mode = 2
 text = "Encounter challenge"
 
 [node name="Challenge" type="SpinBox" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
 custom_minimum_size = Vector2(180, 40)
 size_flags_horizontal = 0
+size_flags_vertical = 4
 max_value = 200.0
 suffix = "%"
 
@@ -255,15 +249,16 @@ text = "How large an original encounter may be: a share of the SRD's Moderate XP
 
 [node name="AutoEquipLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(305, 0)
 size_flags_horizontal = 0
-autowrap_mode = 3
+autowrap_mode = 2
 text = "Automatically equip items better than currently equipped items"
 
 [node name="AutoEquip" type="OptionButton" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
 custom_minimum_size = Vector2(180, 40)
 size_flags_horizontal = 0
+size_flags_vertical = 4
 
 [node name="AutoEquipNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
@@ -271,15 +266,16 @@ size_flags_horizontal = 3
 
 [node name="UnidentifiedMagicLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(305, 0)
 size_flags_horizontal = 0
-autowrap_mode = 3
+autowrap_mode = 2
 text = "Do not equip unidentified magic items"
 
 [node name="UnidentifiedMagic" type="OptionButton" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
 custom_minimum_size = Vector2(180, 40)
 size_flags_horizontal = 0
+size_flags_vertical = 4
 
 [node name="UnidentifiedMagicNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
@@ -287,15 +283,16 @@ size_flags_horizontal = 3
 
 [node name="KeepQuickLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(305, 0)
 size_flags_horizontal = 0
-autowrap_mode = 3
+autowrap_mode = 2
 text = "Keep Quick after a fight"
 
 [node name="KeepQuick" type="OptionButton" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
 custom_minimum_size = Vector2(180, 40)
 size_flags_horizontal = 0
+size_flags_vertical = 4
 
 [node name="KeepQuickNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
@@ -306,15 +303,16 @@ text = "Off: when a fight ends, every character on Quick is back under your cont
 
 [node name="DownedMonstersBlockLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(305, 0)
 size_flags_horizontal = 0
-autowrap_mode = 3
+autowrap_mode = 2
 text = "Downed monsters block movement"
 
 [node name="DownedMonstersBlock" type="OptionButton" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
 custom_minimum_size = Vector2(180, 40)
 size_flags_horizontal = 0
+size_flags_vertical = 4
 
 [node name="DownedMonstersBlockNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
@@ -325,15 +323,16 @@ text = "Off: a monster's square flashes red when it goes down, then the square i
 
 [node name="CombatSpeedLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(305, 0)
 size_flags_horizontal = 0
-autowrap_mode = 3
+autowrap_mode = 2
 text = "Combat speed"
 
 [node name="CombatSpeed" type="SpinBox" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
 custom_minimum_size = Vector2(180, 40)
 size_flags_horizontal = 0
+size_flags_vertical = 4
 max_value = 9.0
 value = 1.0
 
@@ -346,14 +345,15 @@ text = "How long a fight waits after each action of a monster or a character on 
 
 [node name="ExitOnlySaveLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(305, 0)
 size_flags_horizontal = 0
-autowrap_mode = 3
+autowrap_mode = 2
 text = "Exit-Only Save"
 
 [node name="ExitOnlySave" type="CheckBox" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
 size_flags_horizontal = 0
+size_flags_vertical = 4
 accessibility_name = "Exit-Only Save"
 
 [node name="ExitOnlySaveNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
@@ -365,14 +365,15 @@ text = "Save the campaign only when exiting the game."
 
 [node name="MapAutosaveLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(305, 0)
 size_flags_horizontal = 0
-autowrap_mode = 3
+autowrap_mode = 2
 text = "Autosave when changing maps"
 
 [node name="MapAutosave" type="CheckBox" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
 size_flags_horizontal = 0
+size_flags_vertical = 4
 accessibility_name = "Autosave when changing maps"
 
 [node name="MapAutosaveNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
@@ -384,14 +385,15 @@ text = "Save after arriving on a new map."
 
 [node name="TimedAutosaveLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(305, 0)
 size_flags_horizontal = 0
-autowrap_mode = 3
+autowrap_mode = 2
 text = "Autosave at a time interval"
 
 [node name="TimedAutosave" type="CheckBox" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
 size_flags_horizontal = 0
+size_flags_vertical = 4
 accessibility_name = "Autosave at a time interval"
 
 [node name="TimedAutosaveNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
@@ -403,14 +405,15 @@ text = "Count time spent exploring."
 
 [node name="AutosaveIntervalLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(305, 0)
 size_flags_horizontal = 0
-autowrap_mode = 3
+autowrap_mode = 2
 text = "Autosave interval"
 
 [node name="AutosaveInterval" type="OptionButton" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
 size_flags_horizontal = 0
+size_flags_vertical = 4
 custom_minimum_size = Vector2(180, 40)
 
 [node name="AutosaveIntervalNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
@@ -421,15 +424,16 @@ theme_type_variation = &"LabelMuted"
 
 [node name="AIMovementPauseLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(305, 0)
 size_flags_horizontal = 0
-autowrap_mode = 3
+autowrap_mode = 2
 text = "AI movement pause (ms)"
 
 [node name="AIMovementPause" type="SpinBox" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
 custom_minimum_size = Vector2(180, 40)
 size_flags_horizontal = 0
+size_flags_vertical = 4
 max_value = 2000.0
 value = 150.0
 
@@ -442,15 +446,16 @@ text = "Time between squares for enemies and party members on Quick. Set to 0 fo
 
 [node name="AlwaysShowPositionLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(305, 0)
 size_flags_horizontal = 0
-autowrap_mode = 3
+autowrap_mode = 2
 text = "Always show the position"
 
 [node name="AlwaysShowPosition" type="OptionButton" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
 custom_minimum_size = Vector2(180, 40)
 size_flags_horizontal = 0
+size_flags_vertical = 4
 
 [node name="AlwaysShowPositionNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
@@ -461,15 +466,16 @@ text = "On by default. Keeps the minimap and party coordinates visible in areas 
 
 [node name="PoolPaladinsLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(305, 0)
 size_flags_horizontal = 0
-autowrap_mode = 3
+autowrap_mode = 2
 text = "Enable Paladins in Pool of Radiance"
 
 [node name="PoolPaladins" type="OptionButton" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
 custom_minimum_size = Vector2(180, 40)
 size_flags_horizontal = 0
+size_flags_vertical = 4
 
 [node name="PoolPaladinsNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
@@ -480,15 +486,16 @@ text = "On by default. Adds the First Edition Paladin to Original Rules characte
 
 [node name="StepTimeLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(305, 0)
 size_flags_horizontal = 0
-autowrap_mode = 3
+autowrap_mode = 2
 text = "Step time"
 
 [node name="StepTime" type="OptionButton" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
 custom_minimum_size = Vector2(180, 40)
 size_flags_horizontal = 0
+size_flags_vertical = 4
 
 [node name="StepTimeNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
@@ -499,15 +506,16 @@ text = "This game's: how long a step forward in a dungeon or a town takes. The o
 
 [node name="SearchStepTimeLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(305, 0)
 size_flags_horizontal = 0
-autowrap_mode = 3
+autowrap_mode = 2
 text = "Searching step time"
 
 [node name="SearchStepTime" type="OptionButton" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
 custom_minimum_size = Vector2(180, 40)
 size_flags_horizontal = 0
+size_flags_vertical = 4
 
 [node name="SearchStepTimeNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
@@ -518,15 +526,16 @@ text = "This game's: how long a step takes in Search mode. The original's is ten
 
 [node name="OriginalShopsLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(305, 0)
 size_flags_horizontal = 0
-autowrap_mode = 3
+autowrap_mode = 2
 text = "Original shops"
 
 [node name="OriginalShops" type="OptionButton" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
 custom_minimum_size = Vector2(180, 40)
 size_flags_horizontal = 0
+size_flags_vertical = 4
 
 [node name="OriginalShopsNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
@@ -537,15 +546,16 @@ text = "On: Pool of Radiance's shops sell what the original sold, at its prices.
 
 [node name="TreasuresMoneyLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(305, 0)
 size_flags_horizontal = 0
-autowrap_mode = 3
+autowrap_mode = 2
 text = "Gateway's money"
 
 [node name="TreasuresMoney" type="OptionButton" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
 custom_minimum_size = Vector2(180, 40)
 size_flags_horizontal = 0
+size_flags_vertical = 4
 
 [node name="TreasuresMoneyNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
@@ -556,15 +566,16 @@ text = "Treasures of the Savage Frontier. On: a character brought from Gateway k
 
 [node name="GatewayGhoulsLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(305, 0)
 size_flags_horizontal = 0
-autowrap_mode = 3
+autowrap_mode = 2
 text = "Gateway's ghouls"
 
 [node name="GatewayGhouls" type="OptionButton" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
 custom_minimum_size = Vector2(180, 40)
 size_flags_horizontal = 0
+size_flags_vertical = 4
 
 [node name="GatewayGhoulsNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
@@ -575,15 +586,16 @@ text = "Gateway to the Savage Frontier. On, as the AD&D 2nd edition rule has it:
 
 [node name="GatewayGolemLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(305, 0)
 size_flags_horizontal = 0
-autowrap_mode = 3
+autowrap_mode = 2
 text = "Gateway's stone golem"
 
 [node name="GatewayGolem" type="OptionButton" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
 custom_minimum_size = Vector2(180, 40)
 size_flags_horizontal = 0
+size_flags_vertical = 4
 
 [node name="GatewayGolemNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
@@ -594,15 +606,16 @@ text = "Gateway to the Savage Frontier. On: only a weapon of +2 or better harms 
 
 [node name="DarknessGazesLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(305, 0)
 size_flags_horizontal = 0
-autowrap_mode = 3
+autowrap_mode = 2
 text = "Darkness's gazes"
 
 [node name="DarknessGazes" type="OptionButton" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
 custom_minimum_size = Vector2(180, 40)
 size_flags_horizontal = 0
+size_flags_vertical = 4
 
 [node name="DarknessGazesNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
@@ -613,15 +626,16 @@ text = "Pools of Darkness. On: the gaze spider's paralyzing gaze and the vampire
 
 [node name="SecretMinesLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(305, 0)
 size_flags_horizontal = 0
-autowrap_mode = 3
+autowrap_mode = 2
 text = "Secret's mines"
 
 [node name="SecretMines" type="OptionButton" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
 custom_minimum_size = Vector2(180, 40)
 size_flags_horizontal = 0
+size_flags_vertical = 4
 
 [node name="SecretMinesNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
@@ -632,9 +646,9 @@ text = "Secret of the Silver Blades. On: the mines stay safe after the mayor tha
 
 [node name="CommandEveryRoundLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(305, 0)
 size_flags_horizontal = 0
-autowrap_mode = 3
+autowrap_mode = 2
 visible = false
 text = "COMMAND every round"
 
@@ -642,6 +656,7 @@ text = "COMMAND every round"
 layout_mode = 2
 custom_minimum_size = Vector2(180, 40)
 size_flags_horizontal = 0
+size_flags_vertical = 4
 visible = false
 
 [node name="CommandEveryRoundNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
@@ -654,9 +669,9 @@ text = "Ship combat. On: any crew member may take COMMAND once a round, even wit
 
 [node name="EmptyHelmDodgesLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(305, 0)
 size_flags_horizontal = 0
-autowrap_mode = 3
+autowrap_mode = 2
 visible = false
 text = "Empty helm dodges"
 
@@ -664,6 +679,7 @@ text = "Empty helm dodges"
 layout_mode = 2
 custom_minimum_size = Vector2(180, 40)
 size_flags_horizontal = 0
+size_flags_vertical = 4
 visible = false
 
 [node name="EmptyHelmDodgesNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
@@ -676,9 +692,9 @@ text = "Ship combat. On: with no one at the helm, the ship dodges a ram by its o
 
 [node name="BoardingFuelLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(305, 0)
 size_flags_horizontal = 0
-autowrap_mode = 3
+autowrap_mode = 2
 visible = false
 text = "Fuel from a boarded ship"
 
@@ -686,6 +702,7 @@ text = "Fuel from a boarded ship"
 layout_mode = 2
 custom_minimum_size = Vector2(180, 40)
 size_flags_horizontal = 0
+size_flags_vertical = 4
 visible = false
 
 [node name="BoardingFuelNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
@@ -698,9 +715,9 @@ text = "Ship combat. On: a boarded ship's fuel is transferred to yours, as the R
 
 [node name="DirectFlightLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(305, 0)
 size_flags_horizontal = 0
-autowrap_mode = 3
+autowrap_mode = 2
 visible = false
 text = "Fly at once"
 
@@ -708,6 +725,7 @@ text = "Fly at once"
 layout_mode = 2
 custom_minimum_size = Vector2(180, 40)
 size_flags_horizontal = 0
+size_flags_vertical = 4
 visible = false
 
 [node name="DirectFlightNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
@@ -720,9 +738,9 @@ text = "Solar map. On: the pad and the arrow keys fly the rocket at once. Off: M
 
 [node name="CourseFlownLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(305, 0)
 size_flags_horizontal = 0
-autowrap_mode = 3
+autowrap_mode = 2
 visible = false
 text = "Course flown"
 
@@ -730,6 +748,7 @@ text = "Course flown"
 layout_mode = 2
 custom_minimum_size = Vector2(180, 40)
 size_flags_horizontal = 0
+size_flags_vertical = 4
 visible = false
 
 [node name="CourseFlownNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
@@ -743,14 +762,15 @@ text = "Solar map. On: dots mark the cells the rocket has flown since it left po
 [node name="ShipPictureShrinksLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
 size_flags_horizontal = 0
-custom_minimum_size = Vector2(220, 0)
-autowrap_mode = 3
+custom_minimum_size = Vector2(305, 0)
+autowrap_mode = 2
 visible = false
 text = "Ship picture by range"
 
 [node name="ShipPictureShrinks" type="OptionButton" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
 size_flags_horizontal = 0
+size_flags_vertical = 4
 custom_minimum_size = Vector2(180, 40)
 visible = false
 
@@ -765,15 +785,16 @@ text = "Ship combat. On: the enemy ship's picture grows smaller the farther away
 
 [node name="DesignDifficultyLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(305, 0)
 size_flags_horizontal = 0
-autowrap_mode = 3
+autowrap_mode = 2
 text = "Design difficulty"
 
 [node name="DesignDifficulty" type="OptionButton" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
 custom_minimum_size = Vector2(180, 40)
 size_flags_horizontal = 0
+size_flags_vertical = 4
 
 [node name="DesignDifficultyNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
@@ -784,9 +805,9 @@ text = "Unlimited Adventures. The design's: the kit's five levels change the par
 
 [node name="OriginalMovementLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(305, 0)
 size_flags_horizontal = 0
-autowrap_mode = 3
+autowrap_mode = 2
 visible = false
 text = "Original movement"
 
@@ -794,6 +815,7 @@ text = "Original movement"
 layout_mode = 2
 custom_minimum_size = Vector2(180, 40)
 size_flags_horizontal = 0
+size_flags_vertical = 4
 visible = false
 
 [node name="OriginalMovementNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
@@ -806,9 +828,9 @@ text = "Original rules. On, as in the original: rough ground costs its terrain's
 
 [node name="RingSpellsLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(305, 0)
 size_flags_horizontal = 0
-autowrap_mode = 3
+autowrap_mode = 2
 visible = false
 text = "Ring of Wizardry's spells"
 
@@ -816,6 +838,7 @@ text = "Ring of Wizardry's spells"
 layout_mode = 2
 custom_minimum_size = Vector2(180, 40)
 size_flags_horizontal = 0
+size_flags_vertical = 4
 visible = false
 
 [node name="RingSpellsNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
@@ -828,9 +851,9 @@ text = "Original rules. On, as in the original: taking off a Ring of Wizardry fo
 
 [node name="NpcGiftsLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(305, 0)
 size_flags_horizontal = 0
-autowrap_mode = 3
+autowrap_mode = 2
 visible = false
 text = "Gifts to NPCs"
 
@@ -838,6 +861,7 @@ text = "Gifts to NPCs"
 layout_mode = 2
 custom_minimum_size = Vector2(180, 40)
 size_flags_horizontal = 0
+size_flags_vertical = 4
 visible = false
 
 [node name="NpcGiftsNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
@@ -850,9 +874,9 @@ text = "Original rules. Off, as in the original: what you give an NPC does not c
 
 [node name="CurseWinTrainingLabel" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
 layout_mode = 2
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(305, 0)
 size_flags_horizontal = 0
-autowrap_mode = 3
+autowrap_mode = 2
 visible = false
 text = "Training after the win"
 
@@ -860,6 +884,7 @@ text = "Training after the win"
 layout_mode = 2
 custom_minimum_size = Vector2(180, 40)
 size_flags_horizontal = 0
+size_flags_vertical = 4
 visible = false
 
 [node name="CurseWinTrainingNote" type="Label" parent="Options/Gameplay/Scroll/Page/Choices"]
@@ -1040,26 +1065,11 @@ horizontal_scroll_mode = 0
 size_flags_horizontal = 3
 
 [node name="Note" type="Label" parent="Options/Gameplay"]
-anchor_right = 1
 autowrap_mode = 3
-anchor_top = 1
-anchor_bottom = 1
-offset_left = 20
-offset_right = -440
-offset_top = -78
-offset_bottom = -22
 theme_type_variation = &"LabelMuted"
 text = "Saved at once; they take effect from the next fight."
 
 [node name="Defaults" type="Button" parent="Options/Gameplay"]
-anchor_left = 1
-anchor_right = 1
-anchor_top = 1
-anchor_bottom = 1
-offset_left = -420
-offset_right = -220
-offset_top = -62
-offset_bottom = -22
 text = "Restore defaults"
 metadata/button_key = "R"
 
@@ -1242,16 +1252,32 @@ value = 100.0
 [node name="MusicPercent" type="Label" parent="Options/Interface/Page/Volume"]
 theme_type_variation = &"LabelMuted"
 
-[node name="Close" type="Button" parent="Options"]
-anchor_left = 1
+[node name="Audio" type="ScrollContainer" parent="Options"]
 anchor_right = 1
-anchor_top = 1
 anchor_bottom = 1
-offset_left = -200
+offset_left = 20
 offset_right = -20
-offset_top = -62
-offset_bottom = -22
-text = "Close"
+visible = false
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="Page" type="VBoxContainer" parent="Options/Audio"]
+size_flags_horizontal = 3
+
+[node name="Display" type="ScrollContainer" parent="Options"]
+anchor_right = 1
+anchor_bottom = 1
+offset_left = 20
+offset_right = -20
+visible = false
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="Page" type="VBoxContainer" parent="Options/Display"]
+size_flags_horizontal = 3
+
+[node name="Close" type="Button" parent="Options"]
+text = "Back"
 metadata/key_hint = "Esc"
 
 [node name="LargeTextForm" type="Control" parent="Menu"]

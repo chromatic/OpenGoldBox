@@ -99,6 +99,8 @@ func set_option(option: String, on: bool) -> void:
 	var menu: Control = current_scene.get_node("GameMenu")
 	var gameplay: Control = menu.get_node("Options/Gameplay/Scroll/Page")
 	require(menu.visible and menu.get_node("Options").visible, "Change opens the Options")
+	var tab := menu.get_node("Options/Tabs/Row/" + FOLDER + "Tab") as Button
+	require(tab.button_pressed and tab.has_focus(), "Change opens the active game's settings tab")
 	var choice: OptionButton = gameplay.get_node("Choices/" + option)
 	require(choice.visible, option + " shows on the Options while Countdown plays")
 	var index := 0 if on else 1

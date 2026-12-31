@@ -57,7 +57,7 @@ func choose_new_art(creation: Control, folder: String) -> void:
     require(creation.is_in_group("asset_pack_hosts") and creation.may_change_art(),
         "The art may change on the party screen")
     creation.asset_pack_enabled("POOLRAD")
-    creation.get_node("GameMenu/Options/InterfaceTab").pressed.emit()
+    creation.get_node("GameMenu/Options/Tabs/Row/InterfaceTab").pressed.emit()
     var packs := creation.get_node("GameMenu/AssetPacks")
     packs.set("_next_refresh", int(Time.get_unix_time_from_system()) + 86400)
     choose.pressed.emit()

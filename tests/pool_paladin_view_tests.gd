@@ -17,6 +17,7 @@ func run_checks() -> void:
 	await pick("POOLRAD")
 	await press_key()
 	await press("GameMenu/Buttons/Options")
+	await press_option_tab(current_scene.get_node("Options"), "POOLRAD")
 	var option: OptionButton = current_scene.get_node(PALADINS)
 	require(option.is_visible_in_tree() and option.selected == int(restart),
 		"Pool enables the Paladin by default and retains an explicit Off on restart")
@@ -50,6 +51,7 @@ func run_checks() -> void:
 	await pick("POOLRAD")
 	await press_key()
 	await press("GameMenu/Buttons/Options")
+	await press_option_tab(current_scene.get_node("Options"), "POOLRAD")
 	var gameplay: OptionButton = current_scene.get_node(PALADINS)
 	gameplay.select(1)
 	gameplay.item_selected.emit(1)

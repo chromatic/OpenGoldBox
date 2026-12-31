@@ -111,7 +111,7 @@ func run_checks() -> void:
 
     await press("CampaignTown/%Menu")
     await press("GameMenu/Menu/Options")
-    await press("GameMenu/Options/InterfaceTab")
+    await press("GameMenu/Options/Tabs/Row/InterfaceTab")
     var option: OptionButton = current_scene.get_node(OPTION)
     require(option.item_count == 5 and option.selected == 0, "The five doubling sizes start at 512 KiB")
     option.select(2)

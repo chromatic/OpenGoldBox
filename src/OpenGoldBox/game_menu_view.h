@@ -1,5 +1,6 @@
 #ifndef OPENGOLDBOX_GAME_MENU_VIEW_H
 #define OPENGOLDBOX_GAME_MENU_VIEW_H
+#include "opengold/gold_box_game.h"
 #include <godot_cpp/classes/control.hpp>
 #include <godot_cpp/classes/input_event.hpp>
 #include <cstdint>
@@ -123,9 +124,9 @@ class GameMenuView : public godot::Control
     void show_party_spell_limits();
     void party_spell_limit_changed(double value, std::int64_t row);
 
-    // A Buck Rogers game shows its ship-combat options where the other games'
-    // own options stand.
-    void show_game_options();
+    void configure_options_tabs();
+    void show_game_options(opengold::GoldBoxGame game);
+    opengold::GoldBoxGame options_game_{opengold::GoldBoxGame::pool_of_radiance};
     // "Do not equip unidentified magic items" is offered only while auto-equip is on.
     void show_unidentified_magic(bool shown);
     bool may_change_art_{};

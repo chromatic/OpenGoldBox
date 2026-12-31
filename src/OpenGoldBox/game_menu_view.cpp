@@ -28,6 +28,8 @@ using presentation::required_node;
 
 namespace
 {
+constexpr std::int64_t first_game_tab = 4;
+
 // Each volume's slider, by settings::SoundKind.
 constexpr std::array<const char *, 2> volume_sliders{"Options/Interface/Page/Volume/SoundEffects",
                                                      "Options/Interface/Page/Volume/Music"};
@@ -103,12 +105,8 @@ void GameMenuView::connect_controls()
         .connect("pressed", presentation::guarded(this, &GameMenuView::open_asset_packs));
     required_node<Button>(*this, "Options/Gameplay/Defaults")
         .connect("pressed", presentation::guarded(this, &GameMenuView::restore_ability_defaults));
-    for (std::int64_t section : {0, 1})
-    {
-        required_node<Button>(*this, section ? "Options/InterfaceTab" : "Options/GameplayTab")
-            .connect("pressed",
-                     presentation::guarded(this, &GameMenuView::show_section).bind(section));
-    }
+    required_node<Control>(*this, "Options")
+        .connect("section_selected", presentation::guarded(this, &GameMenuView::show_section));
     build_options();
 }
 
@@ -162,6 +160,10 @@ void GameMenuView::open(Allowed allowed)
 void GameMenuView::show_options()
 {
     open_options();
+    const auto game = application_settings(*this).chosen_game();
+    const auto section = first_game_tab + static_cast<std::int64_t>(game);
+    show_section(section);
+    required_node<Control>(*this, "Options").call("focus_section", section);
 }
 
 void GameMenuView::open_options_alone()
@@ -342,11 +344,6 @@ void GameMenuView::open_options()
         .select(settings::downed_monsters_block() ? 0 : 1);
     required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/AlwaysShowPosition")
         .select(settings::always_show_position() ? 0 : 1);
-    const auto game = application_settings(*this).chosen_game();
-    required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/StepTime")
-        .select(choice_index(settings::step_time_choices, settings::step_time(game)));
-    required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/SearchStepTime")
-        .select(choice_index(settings::search_step_time_choices, settings::search_step_time(game)));
     required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/OriginalShops")
         .select(settings::original_shops(opengold::GoldBoxGame::pool_of_radiance) ? 0 : 1);
     required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/TreasuresMoney")
@@ -364,7 +361,7 @@ void GameMenuView::open_options()
     required_node<OptionButton>(*this, "Options/Gameplay/Scroll/Page/Choices/DesignDifficulty")
         .select(static_cast<int>(settings::design_difficulty()));
     show_party_spell_limits();
-    show_game_options();
+    configure_options_tabs();
     const auto language = application_settings(*this).language();
     auto &units = required_node<OptionButton>(*this, "Options/Interface/Page/Choices/Units");
     units.select(static_cast<int>(settings::units()));
@@ -401,11 +398,10 @@ void GameMenuView::open_options()
                         ? static_cast<int>(i18n::ability_from_names.size()) - 1
                         : static_cast<int>(*opengold::parse_difficulty(value.utf8().get_data())));
     }
-    show_srd_balance();
     show_section(0);
     required_node<Control>(*this, "Menu").hide();
     required_node<Control>(*this, "Options").show();
-    required_node<Button>(*this, "Options/GameplayTab").grab_focus();
+    required_node<Control>(*this, "Options").call("focus_gameplay");
 }
 
 void GameMenuView::close_options()
@@ -419,14 +415,6 @@ void GameMenuView::close_options()
     required_node<Control>(*this, "Options").hide();
     required_node<Control>(*this, "Menu").show();
     required_node<Button>(*this, "Menu/Options").grab_focus();
-}
-
-void GameMenuView::show_section(std::int64_t section)
-{
-    required_node<Control>(*this, "Options/Gameplay").set_visible(section == 0);
-    required_node<Control>(*this, "Options/Interface").set_visible(section == 1);
-    required_node<Button>(*this, "Options/GameplayTab").set_pressed_no_signal(section == 0);
-    required_node<Button>(*this, "Options/InterfaceTab").set_pressed_no_signal(section == 1);
 }
 
 namespace
@@ -459,7 +447,116 @@ constexpr std::array game_switches{
     GameSwitch{"RingSpells", settings::ring_spells_forgotten, settings::save_ring_spells_forgotten,
                false},
     GameSwitch{"NpcGifts", settings::gifts_to_npcs, settings::save_gifts_to_npcs, false}};
+
+using opengold::GoldBoxGame;
+
+constexpr std::array game_only_rows{
+    std::pair{"PoolPaladins", GoldBoxGame::pool_of_radiance},
+    std::pair{"OriginalShops", GoldBoxGame::pool_of_radiance},
+    std::pair{"TreasuresMoney", GoldBoxGame::treasures_of_the_savage_frontier},
+    std::pair{"GatewayGhouls", GoldBoxGame::gateway_to_the_savage_frontier},
+    std::pair{"GatewayGolem", GoldBoxGame::gateway_to_the_savage_frontier},
+    std::pair{"DarknessGazes", GoldBoxGame::pools_of_darkness},
+    std::pair{"SecretMines", GoldBoxGame::secret_of_the_silver_blades},
+    std::pair{"DesignDifficulty", GoldBoxGame::unlimited_adventures},
+    std::pair{"CurseWinTraining", GoldBoxGame::curse_of_the_azure_bonds},
+};
+
+constexpr std::array time_rows{"StepTime", "SearchStepTime"};
+
+bool has_game_row(const GameSwitch &row, GoldBoxGame game, bool original)
+{
+    const bool buck = opengold::is_buck_rogers(game);
+    if (row.buck_rogers_only)
+    {
+        return buck;
+    }
+    return original && (!buck || std::string_view(row.node) == "OriginalMovement");
+}
+
+bool has_game_row(std::string_view node, GoldBoxGame game, GoldBoxGame title, bool original)
+{
+    return game == title && (original || (node != "PoolPaladins" && node != "CurseWinTraining"));
+}
+
+void show_option_row(Control &grid, const char *name, bool visible)
+{
+    for (const char *suffix : {"Label", "", "Note"})
+    {
+        required_node<Control>(grid, String(name) + suffix).set_visible(visible);
+    }
+}
 } // namespace
+
+void GameMenuView::configure_options_tabs()
+{
+    const auto current = application_settings(*this).chosen_game();
+    Dictionary tabs;
+    for (const auto game : opengold::gold_box_games)
+    {
+        const bool original = game != current || !srd_rules_ || opengold::is_buck_rogers(game);
+        auto count = static_cast<std::int64_t>(time_rows.size());
+        count += std::ranges::count_if(game_switches,
+                                       [game, original](const GameSwitch &row)
+                                       {
+                                           return has_game_row(row, game, original);
+                                       });
+        count +=
+            std::ranges::count_if(game_only_rows,
+                                  [game, original](const auto &row)
+                                  {
+                                      return has_game_row(row.first, game, row.second, original);
+                                  });
+        Dictionary tab;
+        tab["title"] = i18n::text(opengold::game_title(game));
+        tab["rows"] = count;
+        tab["section"] = first_game_tab + static_cast<std::int64_t>(game);
+        tabs[presentation::gs(opengold::game_folder(game))] = tab;
+    }
+    required_node<Control>(*this, "Options").call("configure_game_tabs", tabs);
+}
+
+void GameMenuView::show_section(std::int64_t section)
+{
+    auto &options = required_node<Control>(*this, "Options");
+    if (section == 0)
+    {
+        auto &page = required_node<Control>(*this, "Options/Gameplay/Scroll/Page");
+        auto &grid = required_node<Control>(page, "Choices");
+        for (int n = 0; n < page.get_child_count(); ++n)
+        {
+            Object::cast_to<Control>(page.get_child(n))->show();
+        }
+        for (int n = 0; n < grid.get_child_count(); ++n)
+        {
+            Object::cast_to<Control>(grid.get_child(n))->show();
+        }
+        for (const auto &row : game_switches)
+        {
+            show_option_row(grid, row.node, false);
+        }
+        for (const auto &[node, title] : game_only_rows)
+        {
+            show_option_row(grid, node, false);
+        }
+        for (const auto *node : time_rows)
+        {
+            show_option_row(grid, node, false);
+        }
+        show_unidentified_magic(settings::auto_equip());
+        show_srd_balance();
+        required_node<Control>(*this, "Options/Gameplay/Note").show();
+    }
+    else if (section >= first_game_tab)
+    {
+        if (const auto game =
+                opengold::game_numbered(static_cast<unsigned>(section - first_game_tab)))
+        {
+            show_game_options(*game);
+        }
+    }
+    options.call("select_section", section);
+}
 
 void GameMenuView::build_options()
 {
@@ -685,22 +782,8 @@ void GameMenuView::show_srd_balance()
         required_node<Control>(gameplay, name).set_visible(srd_balance);
     }
     required_node<Control>(*this, "Options/Gameplay/Defaults").set_visible(srd_balance);
-    for (const char *name : {"OriginalMovementLabel", "OriginalMovement", "OriginalMovementNote"})
-    {
-        required_node<Control>(gameplay, NodePath(String("Choices/") + name))
-            .set_visible(!srd_balance);
-    }
-    // The party's area spells weigh their risks under the original rules,
-    // whose spells a Buck Rogers game has none of.
+    // Party spell risk limits are used by Original rules with fantasy magic.
     const bool party_spells = !srd_balance && !buck_rogers;
-    // So do the Ring of Wizardry's spells, under the original rules only.
-    for (const char *name :
-         {"NpcGiftsLabel", "NpcGifts", "NpcGiftsNote", "RingSpellsLabel", "RingSpells",
-          "RingSpellsNote", "CurseWinTrainingLabel", "CurseWinTraining", "CurseWinTrainingNote"})
-    {
-        required_node<Control>(gameplay, NodePath(String("Choices/") + name))
-            .set_visible(party_spells);
-    }
     required_node<Control>(gameplay, "PartyLimits").set_visible(party_spells);
     required_node<Control>(gameplay, "PartySpellsHeader").set_visible(party_spells);
     required_node<Control>(gameplay, "PartySpellsNote").set_visible(party_spells);
@@ -723,7 +806,7 @@ void GameMenuView::show_srd_balance()
             : application_settings(*this).chosen_game() ==
                     opengold::GoldBoxGame::unlimited_adventures
                 ? i18n::text(N_(
-                      "In this design, the difficulty plays as Design difficulty below sets it."))
+                      "In this design, difficulty follows Design difficulty on the Unlimited Adventures tab."))
                 : i18n::text(N_(
                       "Under the original rules, Normal plays as the original game did; the other levels change only the monsters' to-hit, Hit Points and Armor Class.")));
 }
@@ -970,16 +1053,15 @@ void GameMenuView::curse_win_training_selected(std::int64_t index)
 
 void GameMenuView::step_time_selected(std::int64_t index)
 {
-    settings::save_step_time(
-        application_settings(*this).chosen_game(),
-        std::chrono::seconds{settings::step_time_choices.at(static_cast<std::size_t>(index))});
+    settings::save_step_time(options_game_, std::chrono::seconds{settings::step_time_choices.at(
+                                                static_cast<std::size_t>(index))});
 }
 
 void GameMenuView::search_step_time_selected(std::int64_t index)
 {
-    settings::save_search_step_time(application_settings(*this).chosen_game(),
-                                    std::chrono::seconds{settings::search_step_time_choices.at(
-                                        static_cast<std::size_t>(index))});
+    settings::save_search_step_time(
+        options_game_, std::chrono::seconds{
+                           settings::search_step_time_choices.at(static_cast<std::size_t>(index))});
 }
 
 void GameMenuView::design_difficulty_selected(std::int64_t index)
@@ -989,48 +1071,49 @@ void GameMenuView::design_difficulty_selected(std::int64_t index)
 
 void GameMenuView::game_switch_selected(std::int64_t index, std::int64_t option)
 {
-    game_switches.at(static_cast<std::size_t>(option))
-        .save(application_settings(*this).chosen_game(), index == 0);
+    game_switches.at(static_cast<std::size_t>(option)).save(options_game_, index == 0);
 }
 
-void GameMenuView::show_game_options()
+void GameMenuView::show_game_options(GoldBoxGame game)
 {
-    const auto game = application_settings(*this).chosen_game();
-    const bool buck_rogers = opengold::is_buck_rogers(game);
-    auto &gameplay = required_node<Control>(*this, "Options/Gameplay/Scroll/Page/Choices");
-    const bool pool = game == opengold::GoldBoxGame::pool_of_radiance && !srd_rules_;
-    for (const char *name : {"PoolPaladinsLabel", "PoolPaladins", "PoolPaladinsNote"})
+    options_game_ = game;
+    const bool original = game != application_settings(*this).chosen_game() || !srd_rules_ ||
+                          opengold::is_buck_rogers(game);
+    auto &page = required_node<Control>(*this, "Options/Gameplay/Scroll/Page");
+    auto &grid = required_node<Control>(page, "Choices");
+    for (int n = 0; n < page.get_child_count(); ++n)
     {
-        required_node<Control>(gameplay, name).set_visible(pool);
+        auto &control = *Object::cast_to<Control>(page.get_child(n));
+        control.set_visible(&control == &grid);
     }
-    required_node<OptionButton>(gameplay, "PoolPaladins").select(settings::pool_paladins() ? 0 : 1);
-    // Unlimited Adventures' Design difficulty steps aside too, for the solar
-    // map's rows.
-    for (const char *name : {"OriginalShopsLabel",    "OriginalShops",    "OriginalShopsNote",
-                             "TreasuresMoneyLabel",   "TreasuresMoney",   "TreasuresMoneyNote",
-                             "GatewayGhoulsLabel",    "GatewayGhouls",    "GatewayGhoulsNote",
-                             "GatewayGolemLabel",     "GatewayGolem",     "GatewayGolemNote",
-                             "DarknessGazesLabel",    "DarknessGazes",    "DarknessGazesNote",
-                             "SecretMinesLabel",      "SecretMines",      "SecretMinesNote",
-                             "DesignDifficultyLabel", "DesignDifficulty", "DesignDifficultyNote"})
+    for (int n = 0; n < grid.get_child_count(); ++n)
     {
-        required_node<Control>(gameplay, name).set_visible(!buck_rogers);
+        Object::cast_to<Control>(grid.get_child(n))->hide();
     }
+    required_node<Control>(*this, "Options/Gameplay/Defaults").hide();
+    required_node<Control>(*this, "Options/Gameplay/Note").hide();
+    for (const auto &[node, title] : game_only_rows)
+    {
+        show_option_row(grid, node, has_game_row(node, game, title, original));
+    }
+    required_node<OptionButton>(grid, "PoolPaladins").select(settings::pool_paladins() ? 0 : 1);
     for (const auto &row : game_switches)
     {
-        if (row.buck_rogers_only)
+        const bool visible = has_game_row(row, game, original);
+        show_option_row(grid, row.node, visible);
+        if (visible)
         {
-            for (const char *suffix : {"Label", "", "Note"})
-            {
-                required_node<Control>(gameplay, String(row.node) + suffix)
-                    .set_visible(buck_rogers);
-            }
-        }
-        if (buck_rogers || !row.buck_rogers_only)
-        {
-            required_node<OptionButton>(gameplay, row.node).select(row.read(game) ? 0 : 1);
+            required_node<OptionButton>(grid, row.node).select(row.read(game) ? 0 : 1);
         }
     }
+    for (const auto *node : time_rows)
+    {
+        show_option_row(grid, node, true);
+    }
+    required_node<OptionButton>(grid, "StepTime")
+        .select(choice_index(settings::step_time_choices, settings::step_time(game)));
+    required_node<OptionButton>(grid, "SearchStepTime")
+        .select(choice_index(settings::search_step_time_choices, settings::search_step_time(game)));
 }
 
 // Each limit as a percentage, the party's weight as it is.

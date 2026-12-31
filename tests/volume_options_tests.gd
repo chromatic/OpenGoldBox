@@ -82,7 +82,7 @@ func run_checks() -> void:
 
 	# Both sliders stand at their top until moved, a percentage beside each.
 	var menu: Node = await open_options(creation)
-	menu.get_node("Options/InterfaceTab").pressed.emit()
+	menu.get_node("Options/Tabs/Row/InterfaceTab").pressed.emit()
 	await settle()
 	var language: OptionButton = menu.get_node("Options/Interface/Page/Choices/Language")
 	require(language.get_item_text(2) == "Français" and language.get_item_metadata(2) == "fr", "Options offers French by its native name")

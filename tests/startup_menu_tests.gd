@@ -290,21 +290,17 @@ func run_checks() -> void:
 	var options: Control = current_scene.get_node("Options")
 	require(options.visible and options.get_node("Options").visible and not options.get_node("Menu").visible,
 		"Options must open without the in-game menu")
-	# Pool of Radiance, the game until another is chosen, shows its own and
-	# the other games' options, not the Buck Rogers games' ship combat.
+	var options_page := options.get_node("Options") as Control
+	require(options_page.get_global_rect().is_equal_approx(root.get_visible_rect()),
+		"Opening Options from the title fills the game viewport: %s" % [options_page.get_global_rect()])
 	var gameplay: Control = options.get_node("Options/Gameplay/Scroll/Page")
-	require(gameplay.get_node("Choices/OriginalMovement").visible
-		and not gameplay.get_node("Choices/Challenge").visible and not gameplay.get_node("Abilities").visible,
-		"Pregame Options show Original movement and hide SRD balance settings")
-	require(gameplay.get_node("Choices/OriginalShops").visible and gameplay.get_node("Choices/DarknessGazes").visible
-		and gameplay.get_node("Choices/SecretMines").visible and gameplay.get_node("Choices/GatewayGhouls").visible
-		and gameplay.get_node("Choices/GatewayGolem").visible
-		and not gameplay.get_node("Choices/CommandEveryRound").visible and not gameplay.get_node("Choices/EmptyHelmDodges").visible
-		and not gameplay.get_node("Choices/BoardingFuel").visible,
-		"Another game's Options leave out the ship-combat options")
+	require(not gameplay.get_node("Choices/OriginalShops").visible
+		and not gameplay.get_node("Choices/OriginalMovement").visible
+		and not gameplay.get_node("Choices/Challenge").visible and not gameplay.get_node("Abilities").visible
+		and gameplay.get_node("Choices/CombatSpeed").visible,
+		"Shared Gameplay shows common settings and leaves title settings to their own tabs")
 	require(not menu.visible, "The menu steps aside for Options")
-	check_secret_mines(gameplay)
-	check_gateway_options(gameplay)
+	await check_options_tabs(options, gameplay)
 	check_vaults(gameplay)
 	await check_speed_and_position(gameplay)
 	check_downed_monster_option(gameplay)
@@ -762,6 +758,66 @@ func check_downed_monster_option(gameplay: Control) -> void:
 # Secret's mines (docs/CAMPAIGN-GUIDE.md): Off by default, as the original's
 # mines turn dangerous again after the mayor's thanks; On is saved under
 # Secret's folder.
+func check_options_tabs(options: Control, gameplay: Control) -> void:
+	var page := options.get_node("Options") as Control
+	var tabs := page.get_node("Tabs/Row") as HBoxContainer
+	require(not tabs.has_node("AudioTab") and not tabs.has_node("DisplayTab"),
+		"Empty Audio and Display pages do not create tabs")
+	var registered: Dictionary = page.get("_game_tabs").duplicate()
+	var with_empty := registered.duplicate()
+	with_empty["empty-game"] = {"rows": 0, "title": "Empty Game", "section": 100}
+	page.call("configure_game_tabs", with_empty)
+	require(not tabs.has_node("empty-gameTab"), "A title without settings has no tab")
+	var audio_page := page.get_node("Audio/Page")
+	var test_option := CheckBox.new()
+	test_option.text = "Test audio option"
+	audio_page.add_child(test_option)
+	page.call("refresh_available_tabs")
+	require(tabs.has_node("AudioTab") and not tabs.has_node("DisplayTab"),
+		"An Audio tab appears when a setting is assigned")
+	await activate(tabs.get_node("AudioTab"), true)
+	require(test_option.is_visible_in_tree(), "Keyboard navigation opens the populated Audio section")
+	audio_page.remove_child(test_option)
+	test_option.free()
+	page.call("configure_game_tabs", registered)
+	await activate(tabs.get_node("POOLRADTab"), true)
+	require(gameplay.get_node("Choices/OriginalShops").visible
+		and not gameplay.get_node("Choices/CombatSpeed").visible
+		and not gameplay.get_node("Choices/CurseWinTraining").visible,
+		"Pool's tab shows Original Shops and excludes shared and other titles' settings")
+	var shops: OptionButton = gameplay.get_node("Choices/OriginalShops")
+	var prior := shops.selected
+	shops.select(1 - prior)
+	shops.item_selected.emit(1 - prior)
+	await press_option_tab(options, "SECRET")
+	check_secret_mines(gameplay)
+	var time: OptionButton = gameplay.get_node("Choices/StepTime")
+	var old_time := time.selected
+	time.select(4)
+	time.item_selected.emit(4)
+	var config := ConfigFile.new()
+	config.load(OS.get_environment("OPENGOLD_SETTINGS_FILE"))
+	require(config.get_value("step_time", "SECRET", 0) == 600
+		and not config.has_section_key("step_time", "POOLRAD"),
+		"A setting edited under Secret writes only Secret's preference")
+	time.select(old_time)
+	time.item_selected.emit(old_time)
+	await press_option_tab(options, "GATEWAY")
+	check_gateway_options(gameplay)
+	await press_option_tab(options, "POOLRAD")
+	require(shops.selected == 1 - prior, "Switching tabs preserves the stored Pool shop option")
+	shops.select(prior)
+	shops.item_selected.emit(prior)
+	await press_option_tab(options, "Gameplay")
+
+
+func press_option_tab(menu: Control, name: String) -> void:
+	var tab := menu.get_node("Options/Tabs/Row/" + name + "Tab") as Button
+	require(tab.is_visible_in_tree(), "The populated options tab is visible for " + name)
+	tab.pressed.emit()
+	await settle()
+
+
 func check_secret_mines(gameplay: Control) -> void:
 	var mines: OptionButton = gameplay.get_node("Choices/SecretMines")
 	require(mines.item_count == 2 and mines.get_item_text(0) == "On" and mines.selected == 1,
@@ -860,6 +916,7 @@ func check_buck_rogers() -> void:
 		difficulty_config.load(OS.get_environment("OPENGOLD_SETTINGS_FILE"))
 		require(difficulty_config.get_value("game", "difficulty", "") == "normal",
 			"Trooper restores the original default difficulty")
+		await press_option_tab(current_scene.get_node("Options"), folder)
 		for name in options:
 			var choice: OptionButton = gameplay.get_node("Choices/" + name)
 			require(choice.visible and gameplay.get_node("Choices/" + name + "Label").visible and choice.item_count == 2
@@ -878,6 +935,7 @@ func check_buck_rogers() -> void:
 		game_menu.get_node("Buttons/Options").pressed.emit()
 		await settle()
 		gameplay = current_scene.get_node("Options/Options/Gameplay/Scroll/Page")
+		await press_option_tab(current_scene.get_node("Options"), folder)
 		for name in options:
 			require((gameplay.get_node("Choices/" + name) as OptionButton).selected == 1 - options[name][1],
 				name + " shows the saved choice again for " + folder)
@@ -1073,13 +1131,19 @@ func check_ua() -> void:
 	# The in-game Options: a design plays the Difficulty as Design difficulty
 	# says, Both by default, and a choice is kept for Unlimited Adventures.
 	await press("GameMenu/Menu/Options")
-	var gameplay: Control = current_scene.get_node("GameMenu/Options/Gameplay/Scroll/Page")
+	var menu_options := current_scene.get_node("GameMenu") as Control
+	var settings_page := menu_options.get_node("Options") as Control
+	require(settings_page.get_global_rect().is_equal_approx(root.get_visible_rect()),
+		"Opening Options from the pause menu fills the viewport")
+	var gameplay: Control = menu_options.get_node("Options/Gameplay/Scroll/Page")
+	require((gameplay.get_node("Choices/DifficultyNote") as Label).text.contains("Design difficulty"),
+		"Shared Difficulty points to Design difficulty under Unlimited Adventures")
+	await check_party_spell_limits(gameplay)
+	await press_option_tab(menu_options, "UA")
 	var design_difficulty: OptionButton = gameplay.get_node("Choices/DesignDifficulty")
 	require(design_difficulty.is_visible_in_tree() and design_difficulty.item_count == 3
 		and design_difficulty.get_item_text(0) == "The design's" and design_difficulty.selected == 2,
 		"Options offer Design difficulty, Both chosen")
-	require((gameplay.get_node("Choices/DifficultyNote") as Label).text.contains("Design difficulty"),
-		"The Difficulty's note sends a design's player to Design difficulty")
 	await capture_screen("ua-options")
 	design_difficulty.select(0)
 	design_difficulty.item_selected.emit(0)
@@ -1087,7 +1151,6 @@ func check_ua() -> void:
 	config.load(OS.get_environment("OPENGOLD_SETTINGS_FILE"))
 	require(config.get_value("design_difficulty", "UA", "") == "design",
 		"The design's own difficulty is saved for Unlimited Adventures")
-	await check_party_spell_limits(gameplay)
 	# The Ring of Wizardry's spells (docs/CAMPAIGN-GUIDE.md, ring_spells), shown
 	# under the original rules: On by default, a choice saved under the game.
 	var ring: OptionButton = current_scene.get_node("GameMenu/Options/Gameplay/Scroll/Page/Choices/RingSpells")
@@ -1110,6 +1173,7 @@ func check_ua() -> void:
 	gifts.item_selected.emit(1)
 	# Curse's Training after the win (docs/CAMPAIGN-GUIDE.md, win_training):
 	# shown under the original rules, On by default, a choice saved for Curse.
+	await press_option_tab(menu_options, "CURSE")
 	var training: OptionButton = current_scene.get_node("GameMenu/Options/Gameplay/Scroll/Page/Choices/CurseWinTraining")
 	require(training.is_visible_in_tree() and training.selected == 0, "Curse's win opens its training by default")
 	training.select(1)
@@ -1121,6 +1185,7 @@ func check_ua() -> void:
 	# The step times (docs/CAMPAIGN-GUIDE.md, step_time): the original's minute,
 	# ten searching, by default, marked as the original's; a choice is saved
 	# under the game.
+	await press_option_tab(menu_options, "UA")
 	var step_time: OptionButton = current_scene.get_node("GameMenu/Options/Gameplay/Scroll/Page/Choices/StepTime")
 	var search_step_time: OptionButton = current_scene.get_node("GameMenu/Options/Gameplay/Scroll/Page/Choices/SearchStepTime")
 	require(step_time.is_visible_in_tree() and step_time.selected == 1
@@ -1138,7 +1203,13 @@ func check_ua() -> void:
 	step_time.item_selected.emit(1)
 	search_step_time.select(1)
 	search_step_time.item_selected.emit(1)
-	await press("GameMenu/Options/Close")
+	var back_key := InputEventKey.new()
+	back_key.keycode = KEY_ESCAPE
+	back_key.pressed = true
+	Input.parse_input_event(back_key)
+	await settle()
+	require(menu_options.get_node("Menu").visible and not settings_page.visible,
+		"Escape returns to the pause menu that opened Options")
 	await press("GameMenu/Menu/Save")
 	var slots: Window = current_scene.get_node("SaveSlots")
 	require(slots.visible, "Save game opens the save slots for a design")

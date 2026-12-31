@@ -23,7 +23,7 @@ func run_checks() -> void:
 	await settle()
 	var combat := creation.get_node("CampaignCombat")
 	var menu: Node = await open_options(creation)
-	menu.get_node("Options/InterfaceTab").pressed.emit()
+	menu.get_node("Options/Tabs/Row/InterfaceTab").pressed.emit()
 	await settle()
 	var picker: OptionButton = menu.get_node(CHOICES + "Units")
 	var moves: CheckBox = menu.get_node(CHOICES + "ShowMoves")

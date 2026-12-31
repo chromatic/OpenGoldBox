@@ -30,7 +30,7 @@ func clock() -> String:
 func select_format(index: int, expected: String) -> void:
     await press("CampaignTown/%Menu")
     await press("GameMenu/Menu/Options")
-    await press("GameMenu/Options/InterfaceTab")
+    await press("GameMenu/Options/Tabs/Row/InterfaceTab")
     var format: OptionButton = current_scene.get_node(CLOCK_OPTION)
     require(format.get_item_count() == 3, "Interface offers all three clock formats")
     format.select(index)
