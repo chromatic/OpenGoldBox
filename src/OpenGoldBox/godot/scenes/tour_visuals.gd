@@ -1,5 +1,6 @@
 extends Control
 
+const MINIMAP_EDGES := preload("minimap_edges.gd")
 const TAVERN_INTERIOR := preload("res://art/locations/tavern.png")
 
 # C++ supplies map state and decoded art. The Godot scene and theme own every
@@ -139,7 +140,7 @@ func _draw_map(view: Control, data: Dictionary) -> void:
         return
     var flags: Array = data["cells"]
     var landmarks: Dictionary = data.get("landmarks", {})
-    var symbols := ["S", "T", "C", "I", "V", "H", "G"]
+    var symbols := ["S", "T", "C", "I", "V", "H", "G", "F", "O"]
     var inset := _metric("tour_map_grid_inset_tenths") / 10.0
     for i in flags.size():
         var entry: int = flags[i]
@@ -177,16 +178,9 @@ func _draw_map(view: Control, data: Dictionary) -> void:
                 draw_line(first, second, _color("map_wall"),
                     _metric("tour_map_wall_width_tenths") / 10.0)
             if entry & (1 << (5 + direction)):
-                draw_line(first.lerp(second, _metric("tour_map_door_start_percent") / 100.0),
-                    first.lerp(second, _metric("tour_map_door_end_percent") / 100.0),
-                    _color("gold"), _metric("tour_map_door_width"))
+                MINIMAP_EDGES.draw_edge(self, first, second, false)
             if entry & (1 << (9 + direction)):
-                var inset_fraction := _metric("tour_map_portal_inset_percent") / 100.0
-                var gap_start := _metric("tour_map_portal_gap_start_percent") / 100.0
-                draw_multiline(PackedVector2Array([
-                    first.lerp(second, inset_fraction), first.lerp(second, gap_start),
-                    second.lerp(first, inset_fraction), second.lerp(first, gap_start),
-                ]), _color("map_portal"), _metric("tour_map_door_width"))
+                MINIMAP_EDGES.draw_edge(self, first, second, true)
     var pose: Vector2i = data["pose"]
     var center := bounds.position + (Vector2(pose) + Vector2.ONE * 0.5) * cell
     var directions := [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]

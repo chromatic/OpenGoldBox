@@ -412,6 +412,11 @@ layout_mode = 2
 theme_override_styles/normal = SubResource("RankHeadingPadding")
 theme_type_variation = &"LabelText16"
 autowrap_mode = 3
+clip_text = true
+text_overrun_behavior = 3
+mouse_filter = 1
+script = ExtResource("wrapped_tooltip")
+use_label_text = true
 
 [node name="MapBounds" type="Control" parent="Layout/Page/Body/Main/Top/Side"]
 unique_name_in_owner = true
@@ -421,10 +426,16 @@ mouse_filter = 1
 script = ExtResource("16_minimap_tooltip")
 metadata/aspect = 1.0
 
-[node name="MinimapLegend" type="Container" parent="Layout/Page/Body/Main/Top/Side"]
+[node name="MapKey" type="ScrollContainer" parent="Layout/Page/Body/Main/Top/Side"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="MinimapLegend" type="Container" parent="Layout/Page/Body/Main/Top/Side/MapKey"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
 mouse_filter = 2
 theme_type_variation = &"MinimapLegendGap"
 script = ExtResource("15_minimap_legend")
@@ -446,6 +457,11 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"LabelGoldText16"
 autowrap_mode = 3
+clip_text = true
+text_overrun_behavior = 3
+mouse_filter = 1
+script = ExtResource("wrapped_tooltip")
+use_label_text = true
 
 [node name="MapTitle" type="Label" parent="Layout/Page/Body/Main/Top/Side"]
 unique_name_in_owner = true
@@ -537,10 +553,21 @@ autowrap_mode = 3
 text = "Quest items"
 metadata/button_key = "Q"
 
-[node name="Movement" type="Label" parent="Layout/Page/Body/Main/Top/Side"]
+[node name="MapStatus" type="Control" parent="Layout/Page/Body/Main/Top/Side"]
 unique_name_in_owner = true
 layout_mode = 2
+mouse_filter = 2
+
+[node name="Movement" type="Label" parent="Layout/Page/Body/Main/Top/Side/MapStatus"]
+unique_name_in_owner = true
+anchor_right = 1
+anchor_bottom = 1
 theme_type_variation = &"LabelMuted"
+clip_text = true
+text_overrun_behavior = 3
+mouse_filter = 1
+script = ExtResource("wrapped_tooltip")
+use_label_text = true
 
 [node name="SolarFlight" type="HBoxContainer" parent="Layout/Page/Body/Main/Top/Side"]
 unique_name_in_owner = true

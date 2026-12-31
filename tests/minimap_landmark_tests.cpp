@@ -70,7 +70,8 @@ void landmarks_tell_their_services()
 void landmarks_respect_discovery()
 {
     const auto catalog = load_shop_data(std::filesystem::path(OPENGOLD_SOURCE_DIR) / "data/shops");
-    const por::GeoMap map;
+    por::GeoMap map;
+    map.cells[5 * 16 + 3].event_raw = 0x88;
     por::MapKnowledge visited, seen;
     const auto cell = [](unsigned x, unsigned y)
     {
@@ -113,6 +114,23 @@ void landmarks_respect_discovery()
           "The visited temple reveals a floor tile without a trigger or duplicated marker");
     check(!found[cell(10, 4)] && !found[cell(9, 5)],
           "Unknown temple tiles and the adjacent street are not highlighted");
+
+    check(!landmarks(20)[cell(3, 5)], "A Slums fortune-teller does not appear before the visit");
+    visited.set(cell(3, 5));
+    const auto fortune = landmarks(20)[cell(3, 5)];
+    check(fortune && fortune->name == "Fortune-teller",
+          "Entering the fortune-teller's room discloses a Slums landmark");
+    check(!landmarks(0)[cell(3, 5)], "The Slums discovery does not carry into New Phlan");
+
+    seen.set(cell(1, 15));
+    check(!landmarks(18)[cell(1, 15)],
+          "Podol's hidden temple is absent from the key until its room is visited");
+    visited.set(cell(1, 15));
+    const auto temple = landmarks(18)[cell(1, 15)];
+    check(temple && temple->name == "Hidden Temple of Ilmater" &&
+              temple->category == LandmarkCategory::temple,
+          "Entering Podol's hidden temple discloses the Temple category on that map");
+    check(!landmarks(20)[cell(1, 15)], "The Podol landmark does not appear in the Slums");
 
     visited.set();
     found = landmarks(0);

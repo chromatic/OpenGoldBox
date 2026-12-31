@@ -98,14 +98,10 @@ minimap_landmarks(unsigned area, const por::GeoMap &map, const por::MapKnowledge
         }
     };
     using enum LandmarkCategory;
-    if (area != 0)
-    {
-        return tiles;
-    }
-
+    // Pool of Radiance identifies each area by a unique map record across disks.
     for (const auto &site : shops)
     {
-        if (site.archive == "GEO3.DAX" && site.record == 0)
+        if (site.record == area)
         {
             for (const auto &[x, y] : site.markers)
             {
@@ -117,13 +113,38 @@ minimap_landmarks(unsigned area, const por::GeoMap &map, const por::MapKnowledge
     }
     for (const auto &site : temples)
     {
-        if (site.archive == "GEO3.DAX" && site.record == 0)
+        if (site.record == area)
         {
             for (const auto &[x, y] : site.markers)
             {
                 put(x, y, {temple, site.name, {}, false});
             }
         }
+    }
+    if (area != 0)
+    {
+        for (std::size_t i = 0; i < tiles.size(); ++i)
+        {
+            if (!visited.test(i))
+            {
+                tiles[i].reset();
+                continue;
+            }
+            if (area == 20)
+            {
+                // GEO2:20, events 8 (fortune-teller) and 3 (Ohlo's audience).
+                const auto event = map.cells[i].event_number();
+                if (event == 8)
+                {
+                    tiles[i] = Landmark{fortune_teller, "Fortune-teller", {}, true};
+                }
+                else if (event == 3)
+                {
+                    tiles[i] = Landmark{ohlo, "Ohlo", {}, true};
+                }
+            }
+        }
+        return tiles;
     }
 
     // The other services in GEO3:0 use common scripts. Group the cells

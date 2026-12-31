@@ -24,96 +24,87 @@ func check_minimap_legend(scene: Control, grow_text: bool) -> void:
     var funds := scene.get_node_or_null("%MapFunds") as Control
     if funds == null:
         return fail("The minimap legend needs a divider and party gold balance")
-    legend.show()
+    var key: ScrollContainer = scene.get_node("%MapKey")
+    key.show()
     funds.show()
     var gold: Label = scene.get_node("%MapGold")
     gold.text = "Party gold 842 gp"
     var cards := range(6).map(func(slot: int) -> Button: return scene.get_node("%PartyList/Rows/Member" + str(slot)))
     for card: Button in cards:
         card.show()
-    var colors := ["40F676", "BB70FF", "4693FF", "FF9B3D", "FF4F83", "F6E437", "31E5F2"]
-    for index in colors.size():
-        var swatch := legend.get_child(index).get_child(0) as ColorRect
-        if not swatch.color.is_equal_approx(Color(colors[index])):
-            return fail("Minimap legend color %d must match its approved swatch" % index)
     var display := root.get_node("DisplayLayout")
     if grow_text:
         display.set_text_size(200)
     await settle()
     scene.get_node("Layout").call("fit_party_columns")
     await settle()
-    var letters := ["S", "T", "C", "I", "V", "H", "G"]
-    var names := ["Shops", "Temples", "Civic", "Inns", "Taverns", "Training", "Travel"]
+    var map := rect(scene, "MapBounds")
+    var roster_columns: int = scene.get_node("%PartyList/Rows").columns
+    if legend.get_child_count() != 0:
+        return fail("The undiscovered minimap starts with an empty key")
+    var synthetic_landmarks := {}
+    for category in 9:
+        synthetic_landmarks[category] = {"category": category, "show_symbol": true}
+    synthetic_landmarks[20] = {"category": 1, "show_symbol": true}
+    legend.set_discoveries({"known_edges": 0x1fe0, "landmarks": synthetic_landmarks})
+    await settle()
+    if not rect(scene, "MapBounds").is_equal_approx(map):
+        return fail("Adding discovered categories changes the minimap viewport")
+    var categories: Array[int] = []
     var places: Array[Rect2] = []
-    for index in legend.get_child_count():
-        var entry := legend.get_child(index) as HBoxContainer
+    for entry: Control in legend.get_children():
+        categories.append(entry.get_meta("category"))
         var bounds := entry.get_global_rect()
-        var swatch: ColorRect = entry.get_child(0)
-        var label: Label = entry.get_child(1)
-        if not bounds.encloses(swatch.get_global_rect()) or not bounds.encloses(label.get_global_rect()) \
+        var swatch := entry.get_child(0) as Control
+        var label := entry.get_child(1) as Label
+        if not bounds.grow(0.5).encloses(swatch.get_global_rect()) \
+                or not bounds.grow(0.5).encloses(label.get_global_rect()) \
                 or swatch.get_global_rect().end.x >= label.get_global_rect().position.x \
                 or label.size.x < label.get_minimum_size().x:
             return fail("Each minimap legend entry must keep its swatch and label together")
-        if label.text != "%s %s" % [letters[index], names[index]]:
-            return fail("Minimap legend entry %d reads %s" % [index, label.text])
-        if not legend.get_global_rect().grow(1).encloses(bounds) or not root.get_visible_rect().encloses(bounds):
-            return fail("Minimap legend entry %s leaves the key: %s" % [label.text, bounds])
+        if bounds.end.x > key.get_global_rect().end.x + 1.0:
+            return fail("Minimap legend entry %s leaves the key horizontally: %s" % [label.text, bounds])
         for place in places:
             if place.intersects(bounds):
                 return fail("Minimap legend entry %s covers another: %s %s" % [label.text, bounds, place])
         places.append(bounds)
-    var row_bottom := places[0].end.y
-    var row_gaps := 0
-    for index in range(1, places.size()):
-        var place := places[index]
-        var previous := places[index - 1]
-        if is_equal_approx(place.position.y, previous.position.y):
-            if place.position.x - previous.end.x < 10.0:
-                return fail("Minimap legend swatches need space from the preceding entry")
-            row_bottom = maxf(row_bottom, place.end.y)
-        else:
-            if absf(place.position.y - row_bottom) > 0.5:
-                return fail("Minimap legend rows should meet with no vertical gap: %s %s" % [row_bottom, place])
-            row_bottom = place.end.y
-            row_gaps += 1
-    if not grow_text and row_gaps != 2:
-        return fail("The minimap legend must have three rows at the reference text size")
-    var map := rect(scene, "MapBounds")
-    var legend_rect := legend.get_global_rect()
+    if categories != [10, 9, 6, 1, 0, 3, 5, 2, 7]:
+        return fail("The nine-entry cap prioritizes navigation in a stable order: %s" % [categories])
+    var portal: Label = legend.get_child(0).get_child(1)
+    var door: Label = legend.get_child(1).get_child(1)
+    if portal.text != "Portal" or door.text != "Door":
+        return fail("The opening and door have distinct labels")
     var divider := rect(scene, "MapFundsDivider")
     var gold_rect := gold.get_global_rect()
-    if absf(divider.position.x - legend_rect.position.x) > 1.0 \
-            or absf(divider.end.x - legend_rect.end.x) > 1.0 \
-            or divider.position.y < legend_rect.end.y or gold_rect.position.y < divider.end.y \
+    var key_rect := key.get_global_rect()
+    if absf(divider.position.x - key_rect.position.x) > 1.0 \
+            or absf(divider.end.x - key_rect.end.x) > 1.0 \
+            or divider.position.y < key_rect.end.y or gold_rect.position.y < divider.end.y \
             or not root.get_visible_rect().encloses(gold_rect):
-        return fail("Gold layout at %s: legend %s, divider %s, balance %s, viewport %s" % [
-            "enlarged text" if grow_text else "normal text", legend_rect, divider, gold_rect,
-            root.get_visible_rect()])
-    funds.hide()
+        return fail("Gold layout at %s: key %s, divider %s, balance %s" % [
+            "enlarged text" if grow_text else "normal text", key_rect, divider, gold_rect])
     var widest: float = places.map(func(place: Rect2) -> float: return place.size.x).max()
-    var column_span: float = 3 * widest + 2 * float(legend.get_theme_constant("h_separation"))
-    if grow_text:
-        var layout := "map=%s legend=%s minimum=%s column span=%s entries=%s" % [
-            map, legend.get_global_rect(), legend.get_combined_minimum_size(), column_span, places]
-        display.set_text_size(100)
-        await settle()
-        if is_equal_approx(places[2].position.y, places[0].position.y):
-            return fail("Large minimap legend text should wrap at the narrow window size: " + layout)
-    elif map.size.x >= column_span:
-        for index in places.size():
-            if not is_equal_approx(places[index].position.x, places[index % 3].position.x) \
-                    or not is_equal_approx(places[index].position.y, places[index - index % 3].position.y):
-                return fail("The minimap legend must stand in three columns: %s" % [places])
-        var middle := places[1].merge(places[4])
-        if absf(places[0].position.x - map.position.x) > 1.0 \
-                or absf(middle.get_center().x - map.get_center().x) > 1.0 \
-                or absf(places[5].end.x - map.end.x) > 1.0:
-            return fail("The minimap legend columns must align with the map's left, center and right: %s %s" % [map, places])
-        if (scene.get_node("%PartyList/Rows") as GridContainer).columns != 2:
-            return fail("The minimap legend must leave the party two columns")
+    var gap: float = legend.get_theme_constant("h_separation")
+    if minf(legend.size.x, map.size.x) >= 3.0 * widest + 2.0 * gap:
+        var rightmost := maxf(places[2].end.x, maxf(places[5].end.x, places[8].end.x))
+        var right_edge := legend.get_global_rect().position.x + minf(legend.size.x, map.size.x)
+        if not is_equal_approx(places[0].position.y, places[2].position.y) \
+                or absf(places[0].position.x - map.position.x) > 1.0 \
+                or absf(rightmost - right_edge) > 1.0:
+            return fail("The key spans the map in three columns when the names fit: %s" % [places])
+    if grow_text and not key.get_v_scroll_bar().visible:
+        return fail("At large text size the key scrolls within the fixed viewport")
+    if (scene.get_node("%PartyList/Rows") as GridContainer).columns != roster_columns:
+        return fail("Adding key entries cannot change the roster columns")
+    legend.set_discoveries({})
+    await settle()
+    if legend.get_child_count() != 0 or not rect(scene, "MapBounds").is_equal_approx(map):
+        return fail("Loading a different discovery set clears the old categories and keeps the map in place")
+    display.set_text_size(100)
+    funds.hide()
     for card: Button in cards:
         card.hide()
-    legend.hide()
+    key.hide()
 
 func check_ranks(scene: Control) -> void:
     var rows: GridContainer = scene.get_node("%PartyList/Rows")

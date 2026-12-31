@@ -20,7 +20,9 @@ enum class LandmarkCategory
     inn,
     tavern,
     training,
-    travel
+    travel,
+    fortune_teller,
+    ohlo
 };
 
 struct Landmark
@@ -46,7 +48,7 @@ struct LandmarkServices
 // The room footprint includes its service tiles and the floor between them.
 [[nodiscard]] bool in_new_phlan_tavern(unsigned area, unsigned x, unsigned y);
 
-// Discovered New Phlan landmarks and their revealed interior squares.
+// Discovered landmarks and their revealed interior squares.
 // Map knowledge already belongs to the campaign save.
 [[nodiscard]] std::vector<std::optional<Landmark>>
 minimap_landmarks(unsigned area, const por::GeoMap &map, const por::MapKnowledge &visited,

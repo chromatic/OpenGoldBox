@@ -23,9 +23,9 @@ func _ready() -> void:
     tools.resized.connect(_fit_controls, CONNECT_DEFERRED)
     theme_changed.connect(_fit_controls, CONNECT_DEFERRED)
     _fit_controls.call_deferred()
+    theme_changed.connect(_fit_minimap_readouts, CONNECT_DEFERRED)
+    _fit_minimap_readouts.call_deferred()
     var actions: HFlowContainer = get_node("%ExplorationActions")
-    for button: Button in actions.get_children():
-        button.visibility_changed.connect(_fit_action_buttons, CONNECT_DEFERRED)
     actions.resized.connect(_fit_action_buttons, CONNECT_DEFERRED)
     actions.get_parent().get_parent().resized.connect(_fit_action_buttons, CONNECT_DEFERRED)
     theme_changed.connect(_fit_action_buttons, CONNECT_DEFERRED)
@@ -41,11 +41,33 @@ func _ready() -> void:
     _fit_upper_area.call_deferred()
 
 
+func _fit_minimap_readouts() -> void:
+    if not is_inside_tree():
+        return
+    var display := get_node_or_null("/root/DisplayLayout")
+    var large: bool = display != null and display.percent > 125
+    var lines := 2 if large else 1
+    for label: Label in [get_node("%Coordinates"), get_node("%MapGold")]:
+        label.max_lines_visible = lines
+        label.custom_minimum_size.y = _readout_height(label, lines)
+    var status: Control = get_node("%MapStatus")
+    status.custom_minimum_size.y = _readout_height(get_node("%Movement"), 1)
+
+
+func _readout_height(label: Label, lines: int) -> float:
+    var font := label.get_theme_font("font")
+    var font_size := label.get_theme_font_size("font_size")
+    return ceilf(font.get_height(font_size) * lines) \
+        + label.get_theme_stylebox("normal").get_minimum_size().y \
+        + label.get_theme_constant("line_spacing") * (lines - 1)
+
+
 func _fit_action_buttons() -> void:
     var actions: HFlowContainer = get_node("%ExplorationActions")
     # Menu stands on its own line under the actions, at their size.
-    var buttons: Array[Node] = actions.get_children().filter(func(button: Button) -> bool:
-        return button.visible)
+    # A dialogue can hide the exploration buttons. Size the column for the
+    # same controls throughout so the roster and map stay in place.
+    var buttons := actions.get_children()
     buttons.append(get_node("%Menu"))
     var width := 0.0
     for button: Button in buttons:
@@ -231,7 +253,7 @@ func fit_party_columns() -> void:
         if shown[index].get_index() != index:
             rows.move_child(shown[index], index)
     var coordinates: Label = get_node("%Coordinates")
-    front.custom_minimum_size.y = coordinates.get_minimum_size().y
+    front.custom_minimum_size.y = coordinates.get_combined_minimum_size().y
     for index in members.size():
         var card := members[index]
         card.focus_previous = card.get_path_to(members[index - 1]) if index > 0 else NodePath()

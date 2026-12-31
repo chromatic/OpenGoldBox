@@ -68,7 +68,7 @@ namespace
 {
 // A Godot check runs this binary only for the save fixtures its environment
 // names; once each is written, the rest of the expedition need not run.
-constexpr std::array<const char *, 15> fixture_variables{
+constexpr std::array<const char *, 16> fixture_variables{
     "OPENGOLD_SHOP_FIXTURE",          "OPENGOLD_HALL_FIXTURE",
     "OPENGOLD_ORIGINAL_HALL_FIXTURE", "OPENGOLD_REST_CHOICE_FIXTURE",
     "OPENGOLD_OHLO_FIXTURE",          "OPENGOLD_OHLO_ACCEPTED_FIXTURE",
@@ -76,7 +76,7 @@ constexpr std::array<const char *, 15> fixture_variables{
     "OPENGOLD_KUTO_NORRIS_FIXTURE",   "OPENGOLD_GATE_FIXTURE",
     "OPENGOLD_WHOLE_MAP_FIXTURE",     "OPENGOLD_TOWN_SERVICE_FIXTURES",
     "OPENGOLD_SLUMS_EVENT_FIXTURES",  "OPENGOLD_SLUMS_TREASURE_FIXTURE",
-    "OPENGOLD_ROPE_GUILD_FIXTURE"};
+    "OPENGOLD_ROPE_GUILD_FIXTURE",    "OPENGOLD_FORTUNE_FIXTURE"};
 std::set<std::string, std::less<>> written_fixtures;
 
 bool requested_fixtures_written()
@@ -4588,7 +4588,12 @@ void podol_temple(Expedition &trip)
     party->recruit("test:knock-wizard", knock_wizard());
     auto offerings = original_temple_offerings();
     offerings.at(2).price_gp = 90; // Ilmater's Cure Light Wounds, in its own record
-    town.temples({{"GEO1.DAX", 18, {{1, 15}}, offerings, "shops/temple-ilmater.png"}});
+    town.temples({{"GEO1.DAX",
+                   18,
+                   {{1, 15}},
+                   offerings,
+                   "shops/temple-ilmater.png",
+                   "Hidden Temple of Ilmater"}});
     walk_to(town, party, 2, 13);
     face(town, party, 3);
     const auto knock_door = [&](std::string_view method)
@@ -4628,6 +4633,14 @@ void podol_temple(Expedition &trip)
     walk_to(town, party, 1, 14);
     face(town, party, 2);
     const auto approach = town.snapshot().pose;
+    const auto temple_mark = [&]
+    {
+        const auto &view = town.snapshot();
+        return minimap_landmarks(view.area_id, town.map(), view.visited, view.seen, town.shops(),
+                                 town.temples(), {})[15 * town.map().width + 1];
+    };
+    check(!temple_mark(),
+          "The hidden Temple of Ilmater is absent before entering its service square");
     check(route_explore(town, por::ExplorationCommand::forward), "Enter Ilmater's service square");
     settle(town, party,
            [&](const por::TourSnapshot &s) -> std::size_t
@@ -4678,6 +4691,10 @@ void podol_temple(Expedition &trip)
     check(town.snapshot().pose ==
               por::PartyPose{approach.x, approach.y, por::reversed(approach.facing)},
           "Leave returns to the temple approach facing away");
+    const auto found_temple = temple_mark();
+    check(found_temple && found_temple->category == LandmarkCategory::temple &&
+              found_temple->name == "Hidden Temple of Ilmater",
+          "The actual temple visit discloses its category on Podol Plaza's map");
     // The healer says the party may rest here as long as it likes.
     opengold::test::TourAccess::place(town, {1, 15, approach.facing});
     for (unsigned rest = 0; rest < 3; ++rest)
@@ -11730,6 +11747,21 @@ void installed_first_expedition(const std::filesystem::path &executable,
     {
         write_campaign_file(fixture, after_return);
         written_fixtures.insert("OPENGOLD_GATE_FIXTURE");
+        if (requested_fixtures_written())
+        {
+            return;
+        }
+    }
+    if (const auto *fixture = std::getenv("OPENGOLD_FORTUNE_FIXTURE"))
+    {
+        auto fortune = load_expedition(save, directory);
+        step(fortune.town, fortune.party, 3);
+        const auto bash = prefer({"Bash"});
+        check(
+            walk_to_door(fortune.town, fortune.party, 3, 5, "fortune-teller", bash, true, true, 2),
+            "Walk to the fortune-teller's door");
+        write_campaign_file(fixture, encode_campaign(*fortune.party, &fortune.town, assets));
+        written_fixtures.insert("OPENGOLD_FORTUNE_FIXTURE");
         if (requested_fixtures_written())
         {
             return;

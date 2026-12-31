@@ -11,13 +11,16 @@ const EXPLORATION_INPUT = preload("exploration_test_input.gd")
 # back, checking the district, square and facing after each crossing, and saves.
 # opengold_expedition_tests --verify-gate-crossing checks the written save.
 const FIXTURE_SLOT = "Gate crossing fixture"
+const FORTUNE_SLOT = "Slums fortune-teller fixture"
 const CROSSED_SLOT = "Gate crossing returned"
 var fixture := ""
 var output := ""
+var fortune_fixture := ""
 
 func _initialize() -> void:
     for arg in OS.get_cmdline_user_args():
         if arg.begins_with("--gate-fixture="): fixture = arg.trim_prefix("--gate-fixture=")
+        if arg.begins_with("--fortune-fixture="): fortune_fixture = arg.trim_prefix("--fortune-fixture=")
         if arg.begins_with("--gate-output="): output = arg.trim_prefix("--gate-output=")
     call_deferred("run_checks")
 
@@ -38,6 +41,14 @@ func press(path: String) -> void:
 
 func town() -> Control:
     return current_scene.get_node("CampaignTown")
+
+func legend_labels() -> Array[String]:
+    var legend: Control = town().get_node("%MinimapLegend")
+    var labels: Array[String] = []
+    if legend.is_visible_in_tree():
+        for entry in legend.get_children():
+            labels.append((entry.get_child(1) as Label).text)
+    return labels
 
 func label(name: String) -> String:
     return town().get_node("%" + name).text
@@ -93,13 +104,14 @@ func check_turn_around() -> void:
 func in_combat() -> bool:
     return current_scene.has_node("CampaignCombat") and current_scene.get_node("CampaignCombat").is_visible_in_tree()
 
-func explore_fixture() -> void:
+func explore_fixture(slot := FIXTURE_SLOT) -> void:
     change_scene_to_file("res://scenes/character_creation.tscn"); await settle()
     await press("Party")
-    await press("PartyPanel/Load"); await open_slot(FIXTURE_SLOT)
+    await press("PartyPanel/Load"); await open_slot(slot)
     await press("PartyPanel/ActionRow2/Explore")
     require(town().visible, "Explore shows the saved town")
-    require_at("New Phlan", "0, 4", "East")
+    if slot == FIXTURE_SLOT:
+        require_at("New Phlan", "0, 4", "East")
 
 func require_at(district: String, coordinates: String, direction: String) -> void:
     if town().get_node("%Speaker").is_visible_in_tree():
@@ -110,28 +122,44 @@ func require_at(district: String, coordinates: String, direction: String) -> voi
 func run_checks() -> void:
     require(not fixture.is_empty() and not output.is_empty(), "--gate-fixture and --gate-output required")
     DirAccess.make_dir_recursive_absolute(output)
-    for slot in [FIXTURE_SLOT, CROSSED_SLOT]:
+    for slot in [FIXTURE_SLOT, FORTUNE_SLOT, CROSSED_SLOT]:
         var path := slot_path(slot)
         DirAccess.make_dir_recursive_absolute(path.get_base_dir())
         for suffix in ["", ".bak"]:
             originals[path + suffix] = FileAccess.get_file_as_bytes(path + suffix) if FileAccess.file_exists(path + suffix) else null
             if FileAccess.file_exists(path + suffix): DirAccess.remove_absolute(path + suffix)
-    var f := FileAccess.open(slot_path(FIXTURE_SLOT), FileAccess.WRITE); f.store_buffer(FileAccess.get_file_as_bytes(fixture)); f.close()
+    for source in [[FIXTURE_SLOT, fixture], [FORTUNE_SLOT, fortune_fixture]]:
+        var bytes := FileAccess.get_file_as_bytes(source[1])
+        require(not bytes.is_empty(), "The campaign fixture exists for " + source[0])
+        var file := FileAccess.open(slot_path(source[0]), FileAccess.WRITE)
+        file.store_buffer(bytes)
+        file.close()
     root.gui_embed_subwindows = true
     TranslationServer.set_locale("en")
     # Entering the Slums may meet wandering monsters. That fight is not what
     # this check is about, so it loads the fixture again, with new dice.
+    var town_key: Array[String]
+    var map_bounds: Rect2
     var crossed := false
     for attempt in range(8):
         await explore_fixture()
         if attempt == 0: await check_turn_around()
         await face("West")
+        town_key = legend_labels()
+        require(town_key.has("Portal"), "The New Phlan west gate has a Portal legend entry: " + str(town_key))
+        map_bounds = (town().get_node("%MapBounds") as Control).get_global_rect()
         crossed = await step_forward()
         if crossed: break
         print("Wandering monsters met the party in the Slums; loading the fixture again")
     require(crossed, "The party enters the Slums without a wandering fight")
     require_at("Slums", "15, 4", "West")
     require(not town().get_node("%MapTitle").visible, "The Slums map shares the main location heading")
+
+    var slums_key := legend_labels()
+    require(slums_key.has("Portal") and not slums_key.has("G Travel"),
+        "The Slums east gate has a Portal entry and the key drops New Phlan's landmark categories: " + str(slums_key))
+    require((town().get_node("%MapBounds") as Control).get_global_rect().is_equal_approx(map_bounds),
+        "Crossing into the Slums leaves the square minimap in place")
 
     # No fight can start on the way back, so it needs no second try: a turn runs
     # no script, the Slums' step off the map goes straight to New Phlan's script,
@@ -140,7 +168,42 @@ func run_checks() -> void:
     require(await step_forward(), "The party walks back to New Phlan")
     require_at("New Phlan", "0, 4", "East")
     require(not town().get_node("%MapTitle").visible, "The town map shares the main location heading")
+    require(legend_labels() == town_key, "Returning to New Phlan restores its own key")
     await save_as(CROSSED_SLOT, "crossed.ogs")
+    await check_fortune_teller()
     restore_files()
     print("Area crossing route passed")
     quit(0)
+
+
+func check_fortune_teller() -> void:
+    root.size = Vector2i(1120, 800)
+    root.get_node("DisplayLayout").set_text_size(200)
+    await explore_fixture(FORTUNE_SLOT)
+    require_at("Slums", "3, 4", "South")
+    require(not legend_labels().has("F Fortune-teller"), "An unvisited fortune-teller stays out of the key")
+    var map := town().get_node("%MapBounds") as Control
+    var bounds := map.get_global_rect()
+    for attempt in 8:
+        await press("CampaignTown/%Forward")
+        for frame in 900:
+            var choices := town().get_node("%Choices") as ItemList
+            var go := town().get_node("%Continue") as Button
+            if not go.disabled:
+                var passage: String = town().get_node("%Dialogue").call("current_passage")
+                if passage.to_upper().contains("RAGGED OLD WOMAN"):
+                    require(legend_labels().has("F Fortune-teller"), "The paid encounter adds Fortune-teller to the key")
+                    require(map.get_global_rect().is_equal_approx(bounds),
+                        "Discovering a landmark keeps the minimap in place at 200%% text: %s -> %s" % [
+                            bounds, map.get_global_rect()])
+                    return
+                for option in choices.item_count:
+                    if choices.get_item_text(option) == "Bash":
+                        choices.select(option)
+                        break
+                await press("CampaignTown/%Continue")
+            elif not town().get_node("%Forward").disabled:
+                break
+            else:
+                await process_frame
+    require(false, "Entering the fortune-teller's room reaches the original scripted encounter")

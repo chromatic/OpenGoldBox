@@ -204,7 +204,7 @@ func check_archway() -> void:
 
 
 # Sample both end marks and the middle of the actual rendered map edge.
-func edge_pixels(cell: Vector2i, direction: Vector2) -> Array[Color]:
+func edge_pixels(cell: Vector2i, direction: Vector2, end_fraction := 0.28) -> Array[Color]:
     var map: Control = town().get_node("%MapBounds")
     var view: Dictionary = town().tour_visuals()
     var step := minf(map.size.x / view["columns"], map.size.y / view["rows"])
@@ -216,7 +216,7 @@ func edge_pixels(cell: Vector2i, direction: Vector2) -> Array[Color]:
     RenderingServer.force_draw(false)
     var image := root.get_texture().get_image()
     var pixels: Array[Color] = []
-    for fraction: float in [-0.28, 0.0, 0.28]:
+    for fraction: float in [-end_fraction, 0.0, end_fraction]:
         var at := root.get_final_transform() * (middle + along * fraction)
         pixels.append(image.get_pixelv(Vector2i(at)))
     return pixels
@@ -288,7 +288,10 @@ func check_portal_colors() -> void:
                 "The portal at %s has two blue end marks and a clear center at %s: %s" %
                 [edge[1], screen, pixels])
             if edge[2] == Vector2.UP:
-                for pixel: Color in edge_pixels(edge[1], Vector2.RIGHT):
+                require(map_edges(edge[1], 1) == 0, "The ordinary passage has no wall, door, or portal flags")
+                # On a small map a pixel near the corner can belong to the
+                # adjacent horizontal marker. Sample within the vertical edge.
+                for pixel: Color in edge_pixels(edge[1], Vector2.RIGHT, 0.18):
                     require(not matches_marker(pixel, blue) and not matches_marker(pixel, gold),
                         "The ordinary passage beside the portal has no marker")
 

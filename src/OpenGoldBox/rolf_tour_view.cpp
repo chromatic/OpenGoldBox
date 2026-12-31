@@ -4157,8 +4157,8 @@ void RolfTourView::refresh()
     const bool show_pool_map = loaded && !map_hidden && campaign_ &&
                                game == opengold::GoldBoxGame::pool_of_radiance &&
                                session_->area_map();
-    required_node<Control>(*this, "%MinimapLegend")
-        .set_visible(show_pool_map && (s.area_id == 0 || s.area_id == 8 || s.area_id == 11));
+    required_node<Control>(*this, "%MapKey")
+        .set_visible(loaded && !map_hidden && session_->area_map());
     if (show_pool_map)
     {
         required_node<Label>(*this, "%MapGold")
@@ -4890,6 +4890,7 @@ Dictionary RolfTourView::tour_visuals()
                                    : std::span<const unsigned>{};
     Array cells;
     cells.resize(map->cells.size());
+    int known_edges = 0;
     for (unsigned y = 0; y < map->height; ++y)
     {
         for (unsigned x = 0; x < map->width; ++x)
@@ -4919,6 +4920,10 @@ Dictionary RolfTourView::tour_visuals()
                 }
             }
             cells[index] = flags;
+            if (state.seen.test(index))
+            {
+                known_edges |= flags;
+            }
         }
     }
     if (campaign_ && campaign && campaign->game() == opengold::GoldBoxGame::pool_of_radiance)
@@ -4933,9 +4938,9 @@ Dictionary RolfTourView::tour_visuals()
              },
              .sokal_keep_free =
                  campaign->script_variable(opengold::por::ecl_sokal_keep_commission) >= 254});
-        static constexpr std::array categories{N_("Shops"), N_("Temples"), N_("Civic"),
-                                               N_("Inns"),  N_("Taverns"), N_("Training"),
-                                               N_("Travel")};
+        static constexpr std::array categories{N_("Shops"),  N_("Temples"),        N_("Civic"),
+                                               N_("Inns"),   N_("Taverns"),        N_("Training"),
+                                               N_("Travel"), N_("Fortune-teller"), N_("Ohlo")};
         for (std::size_t tile = 0; tile < landmarks.size(); ++tile)
         {
             if (const auto &place = landmarks[tile])
@@ -4954,6 +4959,7 @@ Dictionary RolfTourView::tour_visuals()
         data["landmarks"] = places;
     }
     data["cells"] = cells;
+    data["known_edges"] = known_edges;
     data["columns"] = map->width;
     data["rows"] = map->height;
     const auto origin = session_->map_origin();

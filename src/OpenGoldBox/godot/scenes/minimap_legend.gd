@@ -1,145 +1,178 @@
 extends Container
 
-# The minimap's key: a color swatch, a letter and a name for each kind of
-# place, in three equal columns across the map. A name of several words
-# breaks between them when that makes room. If the map is too narrow for
-# three equal columns, the entries fill each line in turn.
-const SYMBOLS := ["S", "T", "C", "I", "V", "H", "G"]
-const COLUMNS := 3
-# Limit how wide the legend can make the sidebar so party cards can stay two to a row.
-const MOST_WIDTH := 475.0
+const EDGES := preload("minimap_edges.gd")
+const SYMBOLS := ["S", "T", "C", "I", "V", "H", "G", "F", "O"]
+const DOOR := 9
+const PORTAL := 10
+const MAX_ENTRIES := 9
+# Navigation and services precede destinations with optional encounters.
+const PRIORITY := [PORTAL, DOOR, 6, 1, 0, 3, 5, 2, 7, 8, 4]
 
-var _names: Array[String] = []
-var _in_columns := true
+var _categories: Array[int] = []
+var _layout_height := 0.0
+
+@onready var _viewport: ScrollContainer = get_parent()
 @onready var _map: Control = %MapBounds
 
 
 func _ready() -> void:
-    for index in SYMBOLS.size():
-        var entry := HBoxContainer.new()
-        entry.mouse_filter = MOUSE_FILTER_IGNORE
-        entry.theme_type_variation = &"HBoxContainerGap6"
-        var swatch := ColorRect.new()
-        swatch.color = get_theme_color("map_landmark_%d" % index, "OpenGoldPalette")
-        swatch.custom_minimum_size = Vector2(10, 10)
-        swatch.size_flags_vertical = SIZE_SHRINK_CENTER
-        swatch.mouse_filter = MOUSE_FILTER_IGNORE
-        entry.add_child(swatch)
-        var caption := Label.new()
-        caption.theme_type_variation = &"LabelText16"
-        # The names are translated already.
-        caption.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-        entry.add_child(caption)
-        add_child(entry)
+    var view := owner
+    if view.has_signal("exploration_refreshed"):
+        view.connect("exploration_refreshed", _refresh)
     _map.resized.connect(queue_sort)
-    _update_labels()
+    _reserve_height()
 
 
 func _notification(what: int) -> void:
-    if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
-        _update_labels()
-    elif what == NOTIFICATION_SORT_CHILDREN:
+    if what == NOTIFICATION_SORT_CHILDREN:
         _place_entries()
     elif is_node_ready():
-        if what == NOTIFICATION_THEME_CHANGED:
-            _fit.call_deferred()
-        elif what == NOTIFICATION_RESIZED:
-            _update_layout()
+        if what == NOTIFICATION_TRANSLATION_CHANGED:
+            _update_labels()
+        elif what == NOTIFICATION_THEME_CHANGED:
+            _reserve_height.call_deferred()
+
+
+func _refresh() -> void:
+    set_discoveries(owner.tour_visuals())
+
+
+func set_discoveries(data: Dictionary) -> void:
+    var known := {}
+    var known_edges: int = data.get("known_edges", 0)
+    if known_edges & EDGES.DOOR_MASK:
+        known[DOOR] = true
+    if known_edges & EDGES.PORTAL_MASK:
+        known[PORTAL] = true
+    for marker: Dictionary in data.get("landmarks", {}).values():
+        if marker.get("show_symbol", true):
+            known[marker["category"]] = true
+    var categories: Array[int] = []
+    for category: int in PRIORITY:
+        if known.has(category):
+            categories.append(category)
+            if categories.size() == MAX_ENTRIES:
+                break
+    if categories == _categories:
+        return
+    _categories = categories
+    for entry in get_children():
+        remove_child(entry)
+        entry.queue_free()
+    for category: int in _categories:
+        _add_entry(category)
+    _update_labels()
+    _viewport.scroll_vertical = 0
+
+
+func _add_entry(category: int) -> void:
+    var entry := HBoxContainer.new()
+    entry.mouse_filter = MOUSE_FILTER_PASS
+    entry.theme_type_variation = &"HBoxContainerGap6"
+    entry.set_meta("category", category)
+    var swatch: Control
+    if category == DOOR or category == PORTAL:
+        swatch = Control.new()
+        swatch.custom_minimum_size = Vector2(16, 10)
+        swatch.draw.connect(func() -> void:
+            var center := swatch.size.y * 0.5
+            EDGES.draw_edge(swatch, Vector2(0, center), Vector2(swatch.size.x, center), category == PORTAL))
+    else:
+        var fill := ColorRect.new()
+        fill.color = get_theme_color("map_landmark_%d" % category, "OpenGoldPalette")
+        fill.custom_minimum_size = Vector2(10, 10)
+        swatch = fill
+    swatch.mouse_filter = MOUSE_FILTER_IGNORE
+    swatch.size_flags_vertical = SIZE_SHRINK_CENTER
+    entry.add_child(swatch)
+    var caption := Label.new()
+    caption.theme_type_variation = &"LabelText16"
+    caption.size_flags_horizontal = SIZE_EXPAND_FILL
+    caption.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+    entry.add_child(caption)
+    add_child(entry)
 
 
 func _update_labels() -> void:
-    _names = [tr("Shops"), tr("Temples"), tr("Civic"), tr("Inns"), tr("Taverns"),
-        tr("Training"), tr("Travel")]
-    _fit()
-
-
-# Three columns of whole names, or else of broken ones, or else lines.
-func _fit() -> void:
-    _in_columns = true
-    for broken: bool in [false, true]:
-        _write_names(broken)
-        if _columns_width() <= MOST_WIDTH:
-            break
-    if _columns_width() > MOST_WIDTH:
-        _in_columns = false
-        _write_names(false)
-    _update_layout()
-
-
-func _update_layout() -> void:
-    update_minimum_size()
+    var names := [tr("Shops"), tr("Temples"), tr("Civic"), tr("Inns"), tr("Taverns"),
+        tr("Training"), tr("Travel"), tr("Fortune-teller"), tr("Ohlo"), tr("Door"), tr("Portal")]
+    for index in _categories.size():
+        var category := _categories[index]
+        var caption := get_child(index).get_child(1) as Label
+        caption.text = "%s %s" % [SYMBOLS[category], names[category]] if category < SYMBOLS.size() else names[category]
     queue_sort()
 
 
-func _write_names(broken: bool) -> void:
-    for index in _names.size():
-        var name := _names[index].replace(" ", "\n") if broken else _names[index]
-        (get_child(index).get_child(1) as Label).text = "%s %s" % [SYMBOLS[index], name]
-
-
-func _gap(axis: String) -> float:
-    return get_theme_constant(axis)
-
-
-func _entry_size(index: int) -> Vector2:
-    return (get_child(index) as Control).get_combined_minimum_size()
-
-
-func _column_widths() -> Array[float]:
-    var widths: Array[float] = [0.0, 0.0, 0.0]
-    for index in get_child_count():
-        widths[index % COLUMNS] = maxf(widths[index % COLUMNS], _entry_size(index).x)
-    return widths
-
-
-func _columns_width() -> float:
-    var widest: float = _column_widths().max()
-    return widest * COLUMNS + _gap("h_separation") * (COLUMNS - 1)
+func _reserve_height() -> void:
+    if not is_inside_tree():
+        return
+    # Key height follows text scale and stays steady as categories change.
+    var font := get_theme_font("font", "LabelText16")
+    var font_size := get_theme_font_size("font_size", "LabelText16")
+    var display := get_node_or_null("/root/DisplayLayout")
+    var lines := 2 if display != null and display.percent > 125 else 3
+    _viewport.custom_minimum_size.y = ceilf(font.get_height(font_size)) * lines
+    queue_sort()
 
 
 func _get_minimum_size() -> Vector2:
-    var width := 0.0
-    var height := 0.0
-    # The sidebar uses this height to size the map. Measure using the
-    # legend's width so the map's height cannot feed back into its own layout.
-    for place: Rect2 in _places(size.x):
-        width = maxf(width, place.size.x)
-        height = maxf(height, place.end.y)
-    return Vector2(_columns_width() if _in_columns else width, height)
-
-
-func _places(available: float) -> Array[Rect2]:
-    var places: Array[Rect2] = []
-    var widths := _column_widths()
-    var gap := _gap("h_separation")
-    var column_width := (available - gap * (COLUMNS - 1)) / COLUMNS
-    var column_starts := [0.0, gap + column_width + (column_width - widths[1]) * 0.5,
-        available - widths[2]]
-    var at := Vector2.ZERO
-    var row_height := 0.0
-    var row_count := 0
-    for index in get_child_count():
-        var entry := _entry_size(index)
-        var column := index % COLUMNS
-        var ends_row := column == 0 if _in_columns else (
-            row_count == 2 or at.x + entry.x > available)
-        if ends_row and index > 0:
-            at = Vector2(0.0, at.y + row_height + _gap("v_separation"))
-            row_height = 0.0
-            row_count = 0
-        if _in_columns:
-            at.x = column_starts[column]
-        places.append(Rect2(at, entry))
-        row_height = maxf(row_height, entry.y)
-        at.x += entry.x + gap
-        row_count += 1
-    return places
+    return Vector2(0, _layout_height)
 
 
 func _place_entries() -> void:
-    var available := size.x
-    if _in_columns and is_instance_valid(_map):
-        available = maxf(_columns_width(), minf(available, _map.size.x))
-    var places := _places(available)
-    for index in places.size():
-        fit_child_in_rect(get_child(index) as Control, places[index])
+    var available := minf(size.x, _map.size.x)
+    var h_gap := float(get_theme_constant("h_separation"))
+    var widest := 0.0
+    var entries: Array[Control] = []
+    var natural_widths: Array[float] = []
+    for entry: Control in get_children():
+        var caption := entry.get_child(1) as Label
+        var font := caption.get_theme_font("font")
+        var font_size := caption.get_theme_font_size("font_size")
+        var width := _swatch_span(entry) + ceilf(font.get_string_size(caption.text,
+            HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
+        widest = maxf(widest, width)
+        natural_widths.append(width)
+        entries.append(entry)
+    var columns := clampi(floori((available + h_gap) / maxf(1.0, widest + h_gap)), 1, 3)
+    if columns == 1:
+        available = size.x
+    var widths: Array[float] = []
+    widths.resize(columns)
+    for index in entries.size():
+        var column := index % columns
+        widths[column] = maxf(widths[column], minf(available, natural_widths[index]))
+    var top := 0.0
+    var row_height := 0.0
+    for index in entries.size():
+        var column := index % columns
+        if column == 0:
+            top += row_height
+            row_height = 0.0
+        var at := 0.0
+        if columns == 3 and column == 1:
+            at = (available - widths[column]) * 0.5
+        elif column > 0:
+            at = available - widths[column]
+        var entry := entries[index]
+        var width := minf(available, natural_widths[index])
+        var caption := entry.get_child(1) as Label
+        var wrap := width < natural_widths[index]
+        caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wrap else TextServer.AUTOWRAP_OFF
+        var text_width := maxf(1.0, width - _swatch_span(entry))
+        var font := caption.get_theme_font("font")
+        var line_bounds := font.get_multiline_string_size(caption.text, HORIZONTAL_ALIGNMENT_LEFT,
+            text_width, caption.get_theme_font_size("font_size"),
+            TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE)
+        var height := ceilf(line_bounds.y if wrap else font.get_height(caption.get_theme_font_size("font_size")))
+        fit_child_in_rect(entry, Rect2(Vector2(at, top), Vector2(width, height)))
+        row_height = maxf(row_height, height)
+    var height := top + row_height
+    if not is_equal_approx(height, _layout_height):
+        _layout_height = height
+        update_minimum_size()
+
+
+func _swatch_span(entry: Control) -> float:
+    var swatch := entry.get_child(0) as Control
+    return swatch.get_combined_minimum_size().x + entry.get_theme_constant("separation")

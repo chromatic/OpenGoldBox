@@ -212,8 +212,12 @@ func check_landmark(x: int, y: int, category: int, name: String, owner := "") ->
 	if not owner.is_empty() and not tooltip.ends_with("\n" + owner):
 		bug("the minimap hover omits the known proprietor", tooltip)
 	var legend: Control = town().get_node("%MinimapLegend")
-	if not legend.is_visible_in_tree() or legend.get_child_count() != 7:
-		bug("the minimap legend does not show its seven categories", str(legend.get_child_count()))
+	var matching := 0
+	for entry: Control in legend.get_children():
+		if entry.get_meta("category", -1) == category:
+			matching += 1
+	if not legend.is_visible_in_tree() or matching != 1:
+		bug("the minimap legend needs one entry for the discovered category", str(category))
 
 # Steps onto a landmark and reads what its tooltip offers (#1262).
 func check_offer(x: int, y: int, category: int, name: String, offer: String) -> void:
@@ -236,17 +240,6 @@ func check_landmark_offer(x: int, y: int, party: String) -> void:
 		Vector2i(6, 1):
 			await check_offer(x, y, 5, "Training Halls",
 				"Trains: Cleric, Druid, Wizard, Sorcerer, Warlock, " + FIGHTERS + ", " + THIEVES)
-			var map: Rect2 = (town().get_node("%MapBounds") as Control).get_global_rect()
-			var legend: Container = town().get_node("%MinimapLegend")
-			var shops: Control = legend.get_child(0)
-			var temples: Control = legend.get_child(1)
-			var taverns: Control = legend.get_child(4)
-			var training: Label = legend.get_child(5).get_child(1)
-			var middle := temples.get_global_rect().merge(taverns.get_global_rect())
-			if training.text != "H Training" or absf(training.get_global_rect().end.x - map.end.x) > 1.0 \
-					or absf(shops.get_global_rect().position.x - map.position.x) > 1.0 \
-					or absf(middle.get_center().x - map.get_center().x) > 1.0:
-				bug("the legend columns do not span New Phlan's minimap evenly", str(map))
 		Vector2i(8, 0): await check_offer(x, y, 5, "Fighters' Hall", "Trains: " + FIGHTERS)
 		Vector2i(9, 0): await check_offer(x, y, 5, "Thieves' Hall", "Trains: " + THIEVES)
 		Vector2i(0, 4): await check_offer(x, y, 6, "West Gate", "Destination: Slums")

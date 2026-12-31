@@ -3,6 +3,11 @@ extends Control
 const TOOLTIP_TEXT := preload("res://scenes/tooltip_text.gd")
 
 @export var measure_full_window := false
+@export var use_label_text := false
+
+
+func _get_tooltip(_at_position: Vector2) -> String:
+    return str(get("text")) if use_label_text else tooltip_text
 
 
 # Godot's default tooltip does not wrap long text.

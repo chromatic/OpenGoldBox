@@ -25,7 +25,7 @@ execute_process(
     COMMAND "${CMAKE_COMMAND}" "-DGODOT=${GODOT}" "-DPROJECT=${PROJECT}"
     "-DSCRIPT=${CMAKE_CURRENT_LIST_DIR}/area_crossing_tests.gd"
     "-DEXPECTED=Area crossing route passed" -DTEST_TIMEOUT=120
-    "-DARGS=--gate-fixture=${fixture};--gate-output=${WORK}/out"
+    "-DARGS=--gate-fixture=${fixture};--gate-output=${WORK}/out;--fortune-fixture=${FIXTURES}/fortune-teller.ogs"
     -P "${CMAKE_CURRENT_LIST_DIR}/run_godot_test.cmake"
     RESULT_VARIABLE result)
 if(NOT result STREQUAL "0")
