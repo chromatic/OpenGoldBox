@@ -12,16 +12,19 @@
 #include "shop_filter.h"
 #include <godot_cpp/classes/button.hpp>
 #include <godot_cpp/classes/check_box.hpp>
+#include <godot_cpp/classes/font.hpp>
 #include <godot_cpp/classes/h_box_container.hpp>
 #include <godot_cpp/classes/item_list.hpp>
 #include <godot_cpp/classes/label.hpp>
 #include <godot_cpp/classes/line_edit.hpp>
 #include <godot_cpp/classes/margin_container.hpp>
 #include <godot_cpp/classes/option_button.hpp>
+#include <godot_cpp/classes/style_box_flat.hpp>
 #include <godot_cpp/classes/v_box_container.hpp>
 #include <algorithm>
 #include <array>
 #include <charconv>
+#include <cmath>
 #include <stdexcept>
 
 using namespace godot;
@@ -167,7 +170,44 @@ void notice(Window &window, const String &message)
     status.set_text(message);
     status.set_visible(!message.is_empty());
 }
+
+void show_party_gold(Window &window, const CampaignParty &party)
+{
+    required_node<Label>(window, "Body/Rows/PartyGold")
+        .set_text(i18n::format(N_("Party gold: {gold} GP"), {{"gold", party.purse_gold()}}));
+}
 } // namespace
+
+void CharacterCreationView::fit_admin_panel(Window *window)
+{
+    const auto font = window->get_theme_font("title_font");
+    const auto font_size = window->get_theme_font_size("title_font_size");
+    const auto height = static_cast<int>(std::ceil(font->get_height(font_size)));
+    if (window->get_theme_constant("title_height") != height)
+    {
+        window->add_theme_constant_override("title_height", height);
+        for (const auto *key : {"embedded_border", "embedded_unfocused_border"})
+        {
+            const Ref<StyleBoxFlat> border = window->get_theme_stylebox(key);
+            if (border.is_valid())
+            {
+                const Ref<StyleBoxFlat> fitted = border->duplicate();
+                fitted->set_expand_margin(SIDE_TOP, static_cast<float>(height));
+                window->add_theme_stylebox_override(key, fitted);
+            }
+        }
+    }
+    const auto content = required_node<Control>(*window, "Body").get_combined_minimum_size();
+    const Vector2i size(content.max(Vector2(620, 0)).ceil());
+    if (window->get_size() != size)
+    {
+        window->set_size(size);
+        if (window->is_visible())
+        {
+            window->move_to_center();
+        }
+    }
+}
 
 void CharacterCreationView::admin_window_input(const Ref<InputEvent> &event, Window *window)
 {
@@ -232,33 +272,41 @@ void CharacterCreationView::open_admin_panel()
             presentation::guarded(this, &CharacterCreationView::admin_window_input).bind(&window));
         auto &rows = dialog_body(window);
         auto &coins = child<HBoxContainer>(rows, "Gold");
-        label(coins, "Label", N_("Party gold"));
         auto &amount = child<LineEdit>(coins, "Amount");
         amount.set_h_size_flags(Control::SIZE_EXPAND_FILL);
         amount.set_placeholder(i18n::text(N_("Gold pieces")));
         button(coins, "AddGold", N_("Add Gold"))
             .connect("pressed",
                      presentation::guarded(this, &CharacterCreationView::admin_add_gold));
+        child<Label>(rows, "PartyGold");
         auto &caster = child<HBoxContainer>(rows, "Spells");
         label(caster, "Label", N_("Character"));
         child<OptionButton>(caster, "Character").set_h_size_flags(Control::SIZE_EXPAND_FILL);
         button(caster, "EnableSpells", N_("Enable All Spells"))
             .connect("pressed",
                      presentation::guarded(this, &CharacterCreationView::admin_enable_spells));
+        button(caster, "LevelUp", N_("Level Up"))
+            .connect("pressed",
+                     presentation::guarded(this, &CharacterCreationView::admin_level_up));
         auto &secret_doors = child<CheckBox>(rows, "ShowAllSecretDoors");
         secret_doors.set_text(i18n::text(N_("Show All Secret Doors")));
+        secret_doors.set_theme_type_variation("PlainCheckBox");
+        secret_doors.set_h_size_flags(Control::SIZE_SHRINK_BEGIN);
         secret_doors.connect(
             "toggled",
             presentation::guarded(this, &CharacterCreationView::admin_preview_secret_doors));
         child<Label>(rows, "Status").set("autowrap_mode", 3);
         auto &footer = child<HBoxContainer>(rows, "Actions");
-        button(footer, "LevelUp", N_("Level Up"))
-            .connect("pressed",
-                     presentation::guarded(this, &CharacterCreationView::admin_level_up));
         button(footer, "Shop", N_("Admin Shop"))
             .connect("pressed",
                      presentation::guarded(this, &CharacterCreationView::open_admin_shop));
         button(footer, "Close", N_("Close")).connect("pressed", Callable(&window, "hide"));
+        // Wrapped feedback learns its height after the window gives it a width.
+        required_node<Control>(window, "Body")
+            .connect(
+                "minimum_size_changed",
+                presentation::guarded(this, &CharacterCreationView::fit_admin_panel).bind(&window),
+                Object::CONNECT_DEFERRED);
     }
     auto &window = required_node<Window>(*this, "AdminPanel");
     auto &amount = required_node<LineEdit>(window, "Body/Rows/Gold/Amount");
@@ -269,16 +317,16 @@ void CharacterCreationView::open_admin_panel()
     secret_doors.set_pressed_no_signal(town && town->previewing_secret_doors());
     secret_doors.set_disabled(fighting || !town);
     for (const auto *path :
-         {"Gold/AddGold", "Spells/EnableSpells", "Actions/LevelUp", "Actions/Shop"})
+         {"Gold/AddGold", "Spells/EnableSpells", "Spells/LevelUp", "Actions/Shop"})
     {
         required_node<Button>(window, String("Body/Rows/") + path).set_disabled(fighting);
     }
     amount.set_editable(!fighting);
-    notice(window, fighting ? i18n::text(N_("Finish combat to use the testing tools."))
-                            : i18n::format(N_("Party balance: {gold} GP"),
-                                           {{"gold", campaign_->purse_gold()}}));
-    const auto content = required_node<Control>(window, "Body").get_combined_minimum_size().ceil();
-    window.popup_centered(Vector2i(content.max(Vector2(620, 250))));
+    show_party_gold(window, *campaign_);
+    notice(window, fighting ? i18n::text(N_("Finish combat to use the testing tools.")) : String{});
+    fit_admin_panel(&window);
+    window.move_to_center();
+    window.popup();
     if (fighting)
     {
         pause_fight_for(window);
@@ -324,8 +372,8 @@ void CharacterCreationView::admin_add_gold()
         campaign_->add_coins(Coin::gold, gold);
         amount.clear();
         admin_refresh_party();
-        notice(window,
-               i18n::format(N_("Party balance: {gold} GP"), {{"gold", campaign_->purse_gold()}}));
+        show_party_gold(window, *campaign_);
+        notice(window, {});
     }
     catch (const std::exception &failure)
     {

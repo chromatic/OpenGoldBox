@@ -276,6 +276,7 @@ class CharacterCreationView : public godot::Control
 #ifndef PRODUCTION_BUILD
     unsigned admin_key_index_{};
     void open_admin_panel();
+    void fit_admin_panel(godot::Window *window);
     void open_admin_shop();
     void admin_window_input(const godot::Ref<godot::InputEvent> &event, godot::Window *window);
     void admin_item_selected(std::int64_t index);

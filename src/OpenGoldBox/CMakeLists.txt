@@ -1177,7 +1177,9 @@ if(OPENGOLD_BUILD_TESTS)
     else()
         foreach(rules original srd)
             opengold_settings_check(admin_panel_${rules} admin_panel_tests "Admin panel checks passed"
-                "-DARGS=--game=POOLRAD\;--rules=${rules}\;--default-party")
+                "-DARGS=--game=POOLRAD\;--rules=${rules}\;--default-party"
+                "-DGRAPHICAL=$<STREQUAL:${rules},original>"
+                "-DGODOT_ARGS=--resolution\;1120x800")
         endforeach()
     endif()
     opengold_settings_check(ally_spell_cancel ally_spell_cancel_tests "Hostile spell cancellation passed"

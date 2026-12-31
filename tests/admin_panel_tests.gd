@@ -41,6 +41,21 @@ func inventory_names(slot: int) -> Array:
     return received
 
 
+func check_panel_fit(panel: Window) -> void:
+    if DisplayServer.get_name() == "headless":
+        return
+    var body: MarginContainer = panel.get_node("Body")
+    var rows: VBoxContainer = body.get_node("Rows")
+    var footer: HBoxContainer = rows.get_node("Actions")
+    var below_footer := float(panel.size.y) - rows.position.y - footer.get_rect().end.y
+    var padding := float(body.get_theme_constant("margin_bottom"))
+    require(absf(below_footer - padding) <= 1.0,
+        "Admin Panel ends one normal margin below its footer, got %s for a margin of %s" %
+        [below_footer, padding])
+    require(rows.get_combined_minimum_size().x <= rows.size.x,
+        "The Admin Panel gives the character actions enough room")
+
+
 func admin_shop(panel: Window) -> void:
     const PANEL := "AdminPanel/Body/Rows/"
     await press(PANEL + "Actions/Shop")
@@ -116,7 +131,8 @@ func admin_shop(panel: Window) -> void:
     await press("AdminPanel/AdminShop/Body/Rows/Actions/Give")
     await press("AdminPanel/AdminShop/Body/Rows/Actions/Close")
     require(not dialog.visible and panel.visible, "Closing Admin Shop returns to Admin Panel")
-    require("5000 GP" in panel.get_node("Body/Rows/Status").text.replace(",", ""), "Giving items did not spend party gold")
+    check_panel_fit(panel)
+    require("5000 GP" in panel.get_node("Body/Rows/PartyGold").text.replace(",", ""), "Giving items did not spend party gold")
     await press(PANEL + "Actions/Close")
     var hilde_names := await inventory_names(1)
     var corvin_names := await inventory_names(3)
@@ -145,14 +161,14 @@ func admin_level_up(panel: Window) -> void:
     var status: Label = panel.get_node("Body/Rows/Status")
     var who: OptionButton = panel.get_node("Body/Rows/Spells/Character")
     await select_option(who, "Hilde Varrow")
-    var actions: HBoxContainer = panel.get_node("Body/Rows/Actions")
-    var level_up: Button = actions.get_node_or_null("LevelUp")
+    var spells: HBoxContainer = panel.get_node("Body/Rows/Spells")
+    var level_up: Button = spells.get_node_or_null("LevelUp")
     require(level_up != null, "The Admin Panel offers Level Up for the selected character")
     if level_up == null:
         return
-    require(level_up.text == "Level Up" and level_up.get_index() + 1 == actions.get_node("Shop").get_index(),
-        "Level Up is directly before Admin Shop")
-    await press(PANEL + "Actions/LevelUp")
+    require(level_up.text == "Level Up" and level_up.get_index() == spells.get_node("EnableSpells").get_index() + 1,
+        "Level Up is directly to the right of Enable All Spells")
+    await press(PANEL + "Spells/LevelUp")
     require(status.text == "Hilde Varrow is now level 2.", "Level Up reports the recipient and new level")
     await press(PANEL + "Actions/Close")
     var after := await character_record(1)
@@ -208,8 +224,9 @@ func check_admin_in_combat(fight: Control, production: bool) -> void:
     if panel == null or not panel.visible:
         return
     require(not fight.is_processing() and not fight.is_processing_input(), "Combat pauses while the panel is open")
-    for action in ["Gold/AddGold", "Spells/EnableSpells", "Actions/LevelUp", "Actions/Shop"]:
+    for action in ["Gold/AddGold", "Spells/EnableSpells", "Spells/LevelUp", "Actions/Shop"]:
         require(panel.get_node("Body/Rows/" + action).disabled, action + " is unavailable during combat")
+    check_panel_fit(panel)
     await admin_key(KEY_LEFT)
     await admin_key(KEY_ESCAPE)
     require(not panel.visible and fight.is_processing() and fight.is_processing_input(),
@@ -351,24 +368,38 @@ func run_checks() -> void:
         return
     require(panel != null and panel.visible and location() == before,
         "The complete shortcut opens the test panel without moving the party")
+    check_panel_fit(panel)
     await admin_key(KEY_ESCAPE)
     require(not panel.visible, "Escape closes the Admin Panel immediately")
     await open_sequence()
     var status: Label = panel.get_node("Body/Rows/Status")
     var amount: LineEdit = panel.get_node("Body/Rows/Gold/Amount")
+    var gold := panel.get_node_or_null("Body/Rows/PartyGold") as Label
+    require(gold != null and gold.visible and gold.text.begins_with("Party gold:") and
+        gold.get_index() == amount.get_parent().get_index() + 1,
+        "The visible Party gold total sits directly below Add Gold")
+    var secret_doors: CheckBox = panel.get_node("Body/Rows/ShowAllSecretDoors")
+    require(secret_doors.get_theme_stylebox("normal") is StyleBoxEmpty and
+        secret_doors.get_theme_icon("unchecked").get_size().x >= 12.0 and
+        secret_doors.size_flags_horizontal == Control.SIZE_SHRINK_BEGIN and
+        secret_doors.focus_mode == Control.FOCUS_ALL,
+        "Secret Doors is a compact plain checkbox with a visible icon and keyboard focus")
     var balance := RegEx.create_from_string(r"([0-9,]+) GP")
-    var prior := int(balance.search(status.text).get_string(1).replace(",", ""))
+    var prior := int(balance.search(gold.text).get_string(1).replace(",", ""))
     amount.text = "-1"
     await press("AdminPanel/Body/Rows/Gold/AddGold")
-    require("positive whole number" in status.text, "A negative amount cannot change the purse")
+    require("positive whole number" in status.text and
+        int(balance.search(gold.text).get_string(1).replace(",", "")) == prior,
+        "A negative amount shows an error and leaves the gold total visible")
+    check_panel_fit(panel)
     amount.text = str(5000 - prior)
     await press("AdminPanel/Body/Rows/Gold/AddGold")
-    require(balance.search(status.text) != null and "5000 GP" in status.text.replace(",", ""),
+    require(balance.search(gold.text) != null and "5000 GP" in gold.text.replace(",", ""),
         "Add Gold credits the shared balance")
     await admin_shop(panel)
     await admin_level_up(panel)
     await open_sequence()
-    require("5000 GP" in status.text.replace(",", ""), "Level Up does not charge the party")
+    require("5000 GP" in gold.text.replace(",", ""), "Level Up does not charge the party")
     await check_spells(panel)
     print("Admin panel checks passed")
     quit(0)
