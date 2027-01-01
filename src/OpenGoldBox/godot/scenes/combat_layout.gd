@@ -46,7 +46,7 @@ func _watch_choice(child: Node) -> void:
 
 
 func _place_choice(choice: Window) -> void:
-    if not choice.visible:
+    if not is_inside_tree() or not choice.visible:
         return
     var bounds := _view().get_viewport_rect()
     var pane := (_view().get_node("LogStack") as Control).get_global_rect()
