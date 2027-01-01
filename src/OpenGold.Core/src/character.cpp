@@ -1,6 +1,7 @@
 #include "opengold/character.h"
 #include <algorithm>
 #include <stdexcept>
+#include <utility>
 
 namespace opengold
 {
@@ -36,7 +37,7 @@ Character Character::recreated(const rules::CharacterRules &creation,
                                const rules::RulesModule &rules, rules::CharacterDraft draft) const
 {
     Character result(creation, std::move(draft), appearance_);
-    result.replay(rules, advancements_, spell_edits_, training_edits_, hall_training_);
+    result.replay(rules, advancements(), spell_edits(), training_edits(), hall_training());
     result.inventory_ = inventory_;
     return result;
 }
@@ -118,7 +119,7 @@ void Character::replay(const rules::RulesModule &rules,
         {
             throw std::runtime_error("Unsupported saved advancement choice");
         }
-        advancements_.push_back(choice);
+        advancements_.own().push_back(choice);
         if (remaining_petitions > 0 && is_petition(choice))
         {
             --remaining_petitions;
@@ -152,7 +153,7 @@ bool Character::advance(const rules::AdvancementRules &rules, rules::VitalState 
     {
         return false;
     }
-    history.push_back(choice);
+    history.own().push_back(choice);
     sheet_ = std::move(sheet);
     state = std::move(vitals);
     advancements_ = std::move(history);
@@ -168,7 +169,7 @@ void Character::choose_spells(const rules::AdvancementRules &rules,
     {
         throw std::runtime_error("Spell choices require a completed Long Rest");
     }
-    if (std::any_of(spell_edits_.begin(), spell_edits_.end(),
+    if (std::any_of(spell_edits().begin(), spell_edits().end(),
                     [&](const auto &edit)
                     {
                         return edit.rest_session >= rest_session;
@@ -178,18 +179,20 @@ void Character::choose_spells(const rules::AdvancementRules &rules,
     }
     auto candidate = sheet_;
     auto history = spell_edits_;
+    auto &entries = history.own();
     rules.apply_spell_choices(candidate, choices, context, completeness);
     // The same spells chosen again at the same level change nothing on
     // replay: the last choice only moves to this rest, so a long game's
     // nightly choices do not grow its save without end.
     const auto level = static_cast<unsigned>(sheet_.level);
-    if (!history.empty() && history.back().level == level && history.back().choices == choices)
+    if (!entries.empty() && entries.back().level == level && entries.back().choices == choices)
     {
-        history.back().rest_session = rest_session;
+        entries.back().rest_session = rest_session;
     }
     else
     {
-        history.push_back({level, rest_session, choices});
+        SpellChoiceEdit edit{level, rest_session, choices};
+        entries.push_back(std::move(edit));
     }
     (void)rules.character_profile(candidate, {});
     sheet_ = std::move(candidate);
@@ -200,7 +203,7 @@ void Character::replace_rest_training(const rules::RulesModule &rules,
                                       std::span<const std::string> selections,
                                       std::uint64_t session)
 {
-    if (!session || std::any_of(training_edits_.begin(), training_edits_.end(),
+    if (!session || std::any_of(training_edits().begin(), training_edits().end(),
                                 [&](const auto &edit)
                                 {
                                     return edit.rest_session >= session;
@@ -216,7 +219,7 @@ void Character::replace_rest_training(const rules::RulesModule &rules,
     auto candidate = sheet_;
     auto history = training_edits_;
     (void)resources->replace_rest_training(candidate, selections);
-    history.push_back(
+    history.own().push_back(
         {static_cast<unsigned>(sheet_.level), session, {selections.begin(), selections.end()}});
     (void)rules.character_profile(candidate, {});
     sheet_ = std::move(candidate);
@@ -228,7 +231,7 @@ void Character::train_at_hall(const rules::AdvancementRules &rules, std::string 
     auto candidate = sheet_;
     auto history = hall_training_;
     rules.train_at_hall(candidate, grant);
-    history.push_back({static_cast<unsigned>(sheet_.level), std::move(grant)});
+    history.own().push_back({static_cast<unsigned>(sheet_.level), std::move(grant)});
     sheet_ = std::move(candidate);
     hall_training_ = std::move(history);
 }
