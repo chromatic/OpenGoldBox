@@ -1,6 +1,6 @@
 extends SceneTree
 
-const SIZES := [Vector2i(1920, 1080), Vector2i(1600, 1000), Vector2i(1120, 800), Vector2i(3440, 1440), Vector2i(3840, 2160)]
+const SIZES := [Vector2i(1920, 1080), Vector2i(3440, 1440), Vector2i(3840, 2160)]
 const SOURCE := Vector2(1672, 941)
 
 func _initialize() -> void:

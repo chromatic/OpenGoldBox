@@ -3,7 +3,7 @@ extends SceneTree
 # The exploration screen's containers at each window size the game supports,
 # exploring and shopping, and in each kind of prompt: nothing overlaps or leaves
 # the window, the view keeps the original's 5:6 shape and the map is square.
-const SIZES := [Vector2i(1120, 800), Vector2i(1440, 900), Vector2i(1600, 900), Vector2i(1600, 1000), Vector2i(1920, 1080)]
+const WINDOW := Vector2i(1920, 1080)
 
 func _initialize() -> void:
     call_deferred("run_checks")
@@ -159,178 +159,175 @@ func check_ranks(scene: Control) -> void:
 
 func run_checks() -> void:
     root.gui_embed_subwindows = true
-    for dimensions in SIZES:
-        root.size = dimensions
-        var scene: Control = load("res://scenes/rolf_tour.tscn").instantiate()
-        root.add_child(scene)
-        await process_frame
-        # The campaign host normally enables Menu on its embedded view.
-        scene.get_node("%Menu").show()
-        # Below zero it would draw under the character creator beneath the town.
-        if (scene.get_node("Backdrop") as Control).z_index < 0:
-            return fail("The town's backdrop draws under the screen it covers")
-        var window := root.get_visible_rect()
-        for shopping in [false, true]:
-            scene.get_node("Layout").call("apply_layout", shopping)
-            await settle()
-            var view := rect(scene, "SceneBounds")
-            var party := rect(scene, "PartyList")
-            var map := rect(scene, "MapBounds")
-            var dialogue := rect(scene, "DialogueBounds")
-            if party.position.x < view.end.x or party.end.x > map.position.x:
-                return fail("The party list covers the view or the map at %s" % dimensions)
-            if dialogue.position.x < view.end.x or dialogue.position.y < maxf(party.end.y, map.end.y) \
-                    or not is_equal_approx(dialogue.position.x, party.position.x) \
-                    or not is_equal_approx(dialogue.end.x, map.end.x) or not window.encloses(dialogue):
-                return fail("Dialogue must span the space below the roster and map at %s: %s" %
-                    [dimensions, dialogue])
-            if absf(view.size.x / view.size.y - 5.0 / 6.0) > 0.01 or absf(map.size.x - map.size.y) > 1.0:
-                return fail("The view is not 5:6 or the map not square at %s: %s %s" % [dimensions, view, map])
-            if absf(map.size.x - (scene.get_node("%MapBounds").get_parent() as Control).size.x) > 1.0:
-                return fail("The map is not as wide as its column at %s" % dimensions)
-            if (scene.get_node("%Footer") as Control).is_visible_in_tree():
-                return fail("Ground exploration must not show the keyboard legend at %s" % dimensions)
-            var toolbar := scene.get_node("%ExplorationActions")
-            var turns := rect(scene, "Turns")
-            var action_row := rect(scene, "ExplorationActions")
-            var menu := rect(scene, "Menu")
-            var gap: int = toolbar.get_parent().get_theme_constant("separation")
-            var bottom_margin: int = scene.get_node("Layout").get_theme_constant("margin_bottom")
-            if (scene.get_node("%Title") as Control).is_visible_in_tree() \
-                    or action_row.end.y > turns.position.y \
-                    or absf(action_row.get_center().x - view.get_center().x) > 1.0 \
-                    or absf(turns.end.y - (window.end.y - bottom_margin)) > 1.0:
-                return fail("Exploration actions must be above the bottom navigation keys: %s %s %s in %s" %
-                    [view, action_row, turns, window])
-            if absf(action_row.position.y - view.end.y - gap) > 1.0:
-                return fail("Exploration actions must stand right under the view at %s: %s %s" % [dimensions, view, action_row])
-            if absf(menu.position.y - action_row.end.y - gap) > 1.0 or absf(menu.get_center().x - view.get_center().x) > 1.0 \
-                    or menu.end.y > turns.position.y or not menu.size.is_equal_approx(rect(scene, "Camp").size):
-                return fail("Menu must have its own line under the actions at %s: %s %s" % [dimensions, action_row, menu])
-            var preceding := Rect2()
-            for action in ["Camp", "Cast", "Look", "Search", "Wait"]:
-                if (scene.get_node("%" + action) as Button).get_parent() != toolbar:
-                    return fail("%s is outside the exploration toolbar" % action)
-                var bounds := rect(scene, action)
-                if not bounds.size.is_equal_approx(rect(scene, "Camp").size):
-                    return fail("%s differs in size from the other exploration actions" % action)
-                if preceding.has_area() and is_equal_approx(bounds.position.y, preceding.position.y) \
-                        and not is_equal_approx(bounds.position.x - preceding.end.x, float(toolbar.get_theme_constant("h_separation"))):
-                    return fail("Exploration action spacing differs before %s" % action)
-                if not window.encloses(bounds) or (preceding.has_area() and
-                        (bounds.position.y < preceding.position.y or
-                        (is_equal_approx(bounds.position.y, preceding.position.y) and
-                        bounds.position.x < preceding.end.x))):
-                    return fail("Exploration action %s precedes %s or leaves the window %s at %s: %s" %
-                        [action, preceding, window, dimensions, bounds])
-                preceding = bounds
-            var menu_button: Button = scene.get_node("%Menu")
-            if menu_button.text != "Menu" or menu_button.tooltip_text.get_slice("\n", 0) != "Key: Esc":
-                return fail("Menu should show Escape in its tooltip")
-            for name in ["Menu", "Continue", "Forward", "Right", "Inventory", "PartyList", "MapBounds"]:
-                if not window.encloses(rect(scene, name)):
-                    return fail("%s leaves the window at %s (shopping %s)" % [name, dimensions, shopping])
-        await check_ranks(scene)
-        scene.get_node("Layout").call("apply_layout", false)
-        await check_minimap_legend(scene, false)
-        if dimensions == SIZES[0]:
-            await check_minimap_legend(scene, true)
-        var box: Node = scene.get_node("%DialogueBounds")
-        var choices: ItemList = scene.get_node("%Choices")
-        choices.add_item("Go")
-        choices.add_item("Stay")
-        choices.visible = true
-        box.call("show_mode", "shopping", true)
+    root.size = WINDOW
+    var scene: Control = load("res://scenes/rolf_tour.tscn").instantiate()
+    root.add_child(scene)
+    await process_frame
+    # The campaign host normally enables Menu on its embedded view.
+    scene.get_node("%Menu").show()
+    # Below zero it would draw under the character creator beneath the town.
+    if (scene.get_node("Backdrop") as Control).z_index < 0:
+        return fail("The town's backdrop draws under the screen it covers")
+    var window := root.get_visible_rect()
+    for shopping in [false, true]:
+        scene.get_node("Layout").call("apply_layout", shopping)
         await settle()
-        var store_list := rect(scene, "Choices")
-        var store_log := rect(scene, "ServiceLog")
-        if store_list.end.y > store_log.position.y or not window.encloses(store_list) \
-                or not window.encloses(store_log) or store_log.position.x >= store_list.position.x:
-            return fail("The shop must have a separate full-width log below its stock at %s: %s %s" %
-                [dimensions, store_list, store_log])
-        box.call("show_mode", "multiple")
-        box.call("show_passage", "The city guard asks the party to leave.")
+        var view := rect(scene, "SceneBounds")
+        var party := rect(scene, "PartyList")
+        var map := rect(scene, "MapBounds")
+        var dialogue := rect(scene, "DialogueBounds")
+        if party.position.x < view.end.x or party.end.x > map.position.x:
+            return fail("The party list covers the view or the map at %s" % WINDOW)
+        if dialogue.position.x < view.end.x or dialogue.position.y < maxf(party.end.y, map.end.y) \
+                or not is_equal_approx(dialogue.position.x, party.position.x) \
+                or not is_equal_approx(dialogue.end.x, map.end.x) or not window.encloses(dialogue):
+            return fail("Dialogue must span the space below the roster and map at %s: %s" %
+                [WINDOW, dialogue])
+        if absf(view.size.x / view.size.y - 5.0 / 6.0) > 0.01 or absf(map.size.x - map.size.y) > 1.0:
+            return fail("The view is not 5:6 or the map not square at %s: %s %s" % [WINDOW, view, map])
+        if absf(map.size.x - (scene.get_node("%MapBounds").get_parent() as Control).size.x) > 1.0:
+            return fail("The map is not as wide as its column at %s" % WINDOW)
+        if (scene.get_node("%Footer") as Control).is_visible_in_tree():
+            return fail("Ground exploration must not show the keyboard legend at %s" % WINDOW)
+        var toolbar := scene.get_node("%ExplorationActions")
+        var turns := rect(scene, "Turns")
+        var action_row := rect(scene, "ExplorationActions")
+        var menu := rect(scene, "Menu")
+        var gap: int = toolbar.get_parent().get_theme_constant("separation")
+        var bottom_margin: int = scene.get_node("Layout").get_theme_constant("margin_bottom")
+        if (scene.get_node("%Title") as Control).is_visible_in_tree() \
+                or action_row.end.y > turns.position.y \
+                or absf(action_row.get_center().x - view.get_center().x) > 1.0 \
+                or absf(turns.end.y - (window.end.y - bottom_margin)) > 1.0:
+            return fail("Exploration actions must be above the bottom navigation keys: %s %s %s in %s" %
+                [view, action_row, turns, window])
+        if absf(action_row.position.y - view.end.y - gap) > 1.0:
+            return fail("Exploration actions must stand right under the view at %s: %s %s" % [WINDOW, view, action_row])
+        if absf(menu.position.y - action_row.end.y - gap) > 1.0 or absf(menu.get_center().x - view.get_center().x) > 1.0 \
+                or menu.end.y > turns.position.y or not menu.size.is_equal_approx(rect(scene, "Camp").size):
+            return fail("Menu must have its own line under the actions at %s: %s %s" % [WINDOW, action_row, menu])
+        var preceding := Rect2()
+        for action in ["Camp", "Cast", "Look", "Search", "Wait"]:
+            if (scene.get_node("%" + action) as Button).get_parent() != toolbar:
+                return fail("%s is outside the exploration toolbar" % action)
+            var bounds := rect(scene, action)
+            if not bounds.size.is_equal_approx(rect(scene, "Camp").size):
+                return fail("%s differs in size from the other exploration actions" % action)
+            if preceding.has_area() and is_equal_approx(bounds.position.y, preceding.position.y) \
+                    and not is_equal_approx(bounds.position.x - preceding.end.x, float(toolbar.get_theme_constant("h_separation"))):
+                return fail("Exploration action spacing differs before %s" % action)
+            if not window.encloses(bounds) or (preceding.has_area() and
+                    (bounds.position.y < preceding.position.y or
+                    (is_equal_approx(bounds.position.y, preceding.position.y) and
+                    bounds.position.x < preceding.end.x))):
+                return fail("Exploration action %s precedes %s or leaves the window %s at %s: %s" %
+                    [action, preceding, window, WINDOW, bounds])
+            preceding = bounds
+        var menu_button: Button = scene.get_node("%Menu")
+        if menu_button.text != "Menu" or menu_button.tooltip_text.get_slice("\n", 0) != "Key: Esc":
+            return fail("Menu should show Escape in its tooltip")
+        for name in ["Menu", "Continue", "Forward", "Right", "Inventory", "PartyList", "MapBounds"]:
+            if not window.encloses(rect(scene, name)):
+                return fail("%s leaves the window at %s (shopping %s)" % [name, WINDOW, shopping])
+    await check_ranks(scene)
+    scene.get_node("Layout").call("apply_layout", false)
+    await check_minimap_legend(scene, false)
+    await check_minimap_legend(scene, true)
+    var box: Node = scene.get_node("%DialogueBounds")
+    var choices: ItemList = scene.get_node("%Choices")
+    choices.add_item("Go")
+    choices.add_item("Stay")
+    choices.visible = true
+    box.call("show_mode", "shopping", true)
+    await settle()
+    var store_list := rect(scene, "Choices")
+    var store_log := rect(scene, "ServiceLog")
+    if store_list.end.y > store_log.position.y or not window.encloses(store_list) \
+            or not window.encloses(store_log) or store_log.position.x >= store_list.position.x:
+        return fail("The shop must have a separate full-width log below its stock at %s: %s %s" %
+            [WINDOW, store_list, store_log])
+    box.call("show_mode", "multiple")
+    box.call("show_passage", "The city guard asks the party to leave.")
+    await settle()
+    var modal: Window = scene.get_node("%ChoiceModal")
+    var modal_rect := Rect2(Vector2(modal.position), Vector2(modal.size))
+    var pane := rect(scene, "DialogueBounds")
+    if not modal.visible or choices.get_window() != modal \
+            or not window.encloses(modal_rect) or not modal_rect.intersects(pane) \
+            or modal_rect.size.x >= pane.size.x:
+        return fail("A content-sized choice modal must open over the dialogue: %s in %s" %
+            [modal_rect, pane])
+    box.call("show_mode", "normal")
+    choices.hide()
+    var history: RichTextLabel = scene.get_node("%Dialogue")
+    for line in range(80):
+        box.call("show_passage", "Dialogue history %d" % line)
+    await settle()
+    var bar := history.get_v_scroll_bar()
+    if modal.visible or not history.get_parsed_text().contains("Dialogue history 0") \
+            or not history.get_parsed_text().ends_with("Dialogue history 79") \
+            or bar.max_value <= bar.page or bar.value < bar.max_value - bar.page - 1:
+        return fail("Dialogue history must survive the choice modal and scroll to the latest line")
+    bar.value = 0
+    box.call("show_passage", "Dialogue history 80")
+    await settle()
+    if bar.value != 0:
+        return fail("New dialogue must preserve the reader's scrollback position")
+    var inventory := scene.get_node("InventoryPanel") as Control
+    inventory.show()
+    inventory.get_node("%OriginalActions").show()
+    await settle()
+    var previous := Rect2()
+    for control in ["Halve", "Join", "Trade"]:
+        var button := inventory.get_node("%" + control) as Button
+        var bounds := button.get_global_rect()
+        if button.focus_mode == Control.FOCUS_NONE or not window.encloses(bounds) or previous.intersects(bounds):
+            return fail("The inventory's %s control is unreachable at %s" % [control, WINDOW])
+        previous = bounds
+    if not inventory.get_node("%TradePopup") is PopupPanel or not inventory.get_node("%TradeRecipients") is ItemList:
+        return fail("Trade needs its recipient menu")
+    inventory.hide()
+    var display := root.get_node("DisplayLayout")
+    display.set_text_size(200)
+    await settle()
+    var controls: Rect2 = scene.get_node("%ExplorationActions").get_global_rect()
+    controls = controls.merge(rect(scene, "Menu"))
+    for name in ["Camp", "Cast", "Look", "Search", "Wait", "Menu"]:
+        if not scene.get_node("%" + name).is_visible_in_tree() or not controls.grow(1).encloses(rect(scene, name)) \
+                or not root.get_visible_rect().encloses(rect(scene, name)) \
+                or not rect(scene, name).size.is_equal_approx(rect(scene, "Camp").size):
+            return fail("%s is clipped at 200%%: %s in %s, window %s" % [
+                name, rect(scene, name), controls, root.get_visible_rect()])
+    var layout := scene.get_node("Layout")
+    var keys := rect(scene, "Turns")
+    var bottom: int = layout.get_theme_constant("margin_bottom")
+    if controls.end.y > keys.position.y or absf(keys.end.y - (window.end.y - bottom)) > 1.0:
+        return fail("Wrapped exploration actions must stay above the bottom navigation keys")
+    var locale := TranslationServer.get_locale()
+    TranslationServer.set_locale("fr")
+    for overland in [false, true]:
+        layout.call("set_overland_navigation", overland)
         await settle()
-        var modal: Window = scene.get_node("%ChoiceModal")
-        var modal_rect := Rect2(Vector2(modal.position), Vector2(modal.size))
-        var pane := rect(scene, "DialogueBounds")
-        if not modal.visible or choices.get_window() != modal \
-                or not window.encloses(modal_rect) or not modal_rect.intersects(pane) \
-                or modal_rect.size.x >= pane.size.x:
-            return fail("A content-sized choice modal must open over the dialogue: %s in %s" %
-                [modal_rect, pane])
-        box.call("show_mode", "normal")
-        choices.hide()
-        var history: RichTextLabel = scene.get_node("%Dialogue")
-        for line in range(80):
-            box.call("show_passage", "Dialogue history %d" % line)
-        await settle()
-        var bar := history.get_v_scroll_bar()
-        if modal.visible or not history.get_parsed_text().contains("Dialogue history 0") \
-                or not history.get_parsed_text().ends_with("Dialogue history 79") \
-                or bar.max_value <= bar.page or bar.value < bar.max_value - bar.page - 1:
-            return fail("Dialogue history must survive the choice modal and scroll to the latest line")
-        bar.value = 0
-        box.call("show_passage", "Dialogue history 80")
-        await settle()
-        if bar.value != 0:
-            return fail("New dialogue must preserve the reader's scrollback position")
-        var inventory := scene.get_node("InventoryPanel") as Control
-        inventory.show()
-        inventory.get_node("%OriginalActions").show()
-        await settle()
-        var previous := Rect2()
-        for control in ["Halve", "Join", "Trade"]:
-            var button := inventory.get_node("%" + control) as Button
-            var bounds := button.get_global_rect()
-            if button.focus_mode == Control.FOCUS_NONE or not window.encloses(bounds) or previous.intersects(bounds):
-                return fail("The inventory's %s control is unreachable at %s" % [control, dimensions])
-            previous = bounds
-        if not inventory.get_node("%TradePopup") is PopupPanel or not inventory.get_node("%TradeRecipients") is ItemList:
-            return fail("Trade needs its recipient menu")
-        if dimensions == Vector2i(1120, 800):
-            inventory.hide()
-            var display := root.get_node("DisplayLayout")
-            display.set_text_size(200)
-            await settle()
-            var controls: Rect2 = scene.get_node("%ExplorationActions").get_global_rect()
-            controls = controls.merge(rect(scene, "Menu"))
-            for name in ["Camp", "Cast", "Look", "Search", "Wait", "Menu"]:
-                if not scene.get_node("%" + name).is_visible_in_tree() or not controls.grow(1).encloses(rect(scene, name)) \
-                        or not root.get_visible_rect().encloses(rect(scene, name)) \
-                        or not rect(scene, name).size.is_equal_approx(rect(scene, "Camp").size):
-                    return fail("%s is clipped at 200%%: %s in %s, window %s" % [
-                        name, rect(scene, name), controls, root.get_visible_rect()])
-            var layout := scene.get_node("Layout")
-            var keys := rect(scene, "Turns")
-            var bottom: int = layout.get_theme_constant("margin_bottom")
-            if controls.end.y > keys.position.y or absf(keys.end.y - (window.end.y - bottom)) > 1.0:
-                return fail("Wrapped exploration actions must stay above the bottom navigation keys")
-            var locale := TranslationServer.get_locale()
-            TranslationServer.set_locale("fr")
-            for overland in [false, true]:
-                layout.call("set_overland_navigation", overland)
-                await settle()
-                var down: Button = scene.get_node("%TurnAround")
-                var expected := "↓ Move south" if overland else "↓ Turn around"
-                if down.text != down.tr(expected):
-                    return fail("The down key must show the action for the current exploration view")
-                for name in ["Forward", "Left", "TurnAround", "Right"]:
-                    var key: Button = scene.get_node("%" + name)
-                    if not window.encloses(key.get_global_rect()) or key.theme_type_variation != &"NavigationKeycap":
-                        return fail("Navigation key %s must fit and use the keyboard style" % name)
-                    var font := key.get_theme_font("font")
-                    var padding := key.get_theme_stylebox("normal").get_minimum_size()
-                    var size := font.get_multiline_string_size(key.tr(key.text), HORIZONTAL_ALIGNMENT_CENTER,
-                        key.size.x - padding.x, key.get_theme_font_size("font_size"),
-                        TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE)
-                    if size.y + padding.y > key.size.y:
-                        return fail("Navigation key %s clips its French label at 200%%" % name)
-            await check_ranks(scene)
-            TranslationServer.set_locale(locale)
-            display.set_text_size(100)
-            await settle()
-        scene.queue_free()
-        await process_frame
+        var down: Button = scene.get_node("%TurnAround")
+        var expected := "↓ Move south" if overland else "↓ Turn around"
+        if down.text != down.tr(expected):
+            return fail("The down key must show the action for the current exploration view")
+        for name in ["Forward", "Left", "TurnAround", "Right"]:
+            var key: Button = scene.get_node("%" + name)
+            if not window.encloses(key.get_global_rect()) or key.theme_type_variation != &"NavigationKeycap":
+                return fail("Navigation key %s must fit and use the keyboard style" % name)
+            var font := key.get_theme_font("font")
+            var padding := key.get_theme_stylebox("normal").get_minimum_size()
+            var size := font.get_multiline_string_size(key.tr(key.text), HORIZONTAL_ALIGNMENT_CENTER,
+                key.size.x - padding.x, key.get_theme_font_size("font_size"),
+                TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE)
+            if size.y + padding.y > key.size.y:
+                return fail("Navigation key %s clips its French label at 200%%" % name)
+    await check_ranks(scene)
+    TranslationServer.set_locale(locale)
+    display.set_text_size(100)
+    await settle()
+    scene.queue_free()
+    await process_frame
     print("Tour layout scene passed")
     quit(0)

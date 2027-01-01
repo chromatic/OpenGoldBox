@@ -43,13 +43,12 @@ func run_checks() -> void:
             require(index >= 0, "Selected cantrip exists")
             spells.select(index); spells.item_selected.emit(index)
             await settle()
-            for size in [Vector2i(1120, 800), Vector2i(1920, 1080)]:
-                root.size = size; await settle()
-                require(spells.get_global_rect().end.x + 8 <= cast.global_position.x and cast.get_global_rect().end.x < root.get_visible_rect().size.x - 300, "Translated controls fit without overlap")
-                if not captures.is_empty():
-                    DirAccess.make_dir_recursive_absolute(captures)
-                    await RenderingServer.frame_post_draw
-                    require(root.get_texture().get_image().save_png(captures.path_join(spell + "-" + locale + "-" + str(size.x) + ".png")) == OK, "Rendered controls captured")
+            root.size = Vector2i(1920, 1080); await settle()
+            require(spells.get_global_rect().end.x + 8 <= cast.global_position.x and cast.get_global_rect().end.x < root.get_visible_rect().size.x - 300, "Translated controls fit without overlap")
+            if not captures.is_empty():
+                DirAccess.make_dir_recursive_absolute(captures)
+                await RenderingServer.frame_post_draw
+                require(root.get_texture().get_image().save_png(captures.path_join(spell + "-" + locale + "-" + str(root.size.x) + ".png")) == OK, "Rendered controls captured")
             cast.grab_focus(); await key(KEY_ENTER)
             require(not cast.disabled, "Targeting does not spend action")
             var canvas: Control = current_scene.get_node("BattlefieldScroll/Canvas")

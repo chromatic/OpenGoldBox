@@ -74,10 +74,10 @@ func check_frame(alignment: Dictionary) -> void:
 		if i < 5:
 			require(not rect("BonusScore%d" % i).intersects(rect("Ability%d" % (i + 1))), "A bonus covers the next row")
 	# Window changes keep the logical layout. Large text reflows the controls.
-	root.size = Vector2i(1120, 800)
+	root.size = Vector2i(2880, 1620)
 	await settle()
 	require(not form.handles_layout() and rect("PageBounds") == page,
-		"The dice page keeps its reference frame in a laptop window")
+		"The dice page keeps its reference frame in a larger window")
 	root.size = Vector2i(1920, 1080)
 	root.get_node("DisplayLayout").set_text_size(200)
 	await settle()
@@ -246,7 +246,7 @@ func to_sheet() -> void:
 
 # The classic SRD sheet: each ability's score, modifier and saving throw,
 # proficiency marked; the large boxes; every skill with its modifier; Hit
-# Dice and Passive Perception. At 1120 x 800 and 200% text it stacks, fits
+# Dice and Passive Perception. At 200% text it stacks, fits
 # the width and the page scrolls by keyboard.
 func check_classic_sheet() -> void:
 	var page: Control = node("Sheet")
@@ -281,7 +281,7 @@ func check_classic_sheet() -> void:
 		require(RegEx.create_from_string("(?m)^" + skill + " [+-]?\\d+").search(sheet) != null, "The sheet lists " + skill + ":\n" + sheet)
 	require(RegEx.create_from_string("(?m)^\\w[\\w ]* [+-]?\\d+ (Proficient|Expertise)").search(sheet) != null,
 		"A proficient skill is marked:\n" + sheet)
-	root.size = Vector2i(1120, 800)
+	root.size = Vector2i(1920, 1080)
 	root.get_node("DisplayLayout").set_text_size(200)
 	await settle()
 	await settle()

@@ -17,6 +17,7 @@
 #include <godot_cpp/classes/texture2d.hpp>
 #include <godot_cpp/variant/packed_string_array.hpp>
 #include <algorithm>
+#include <filesystem>
 #include <stdexcept>
 using namespace godot;
 
@@ -243,6 +244,15 @@ Ref<ImageTexture> PortraitCatalog::texture(const opengold::por::CharacterAppeara
         auto chosen = new_texture(appearance.portrait);
         return chosen.is_valid() ? chosen : outline();
     }
+
+    // A town whose game folder cannot be read still draws its party, beside
+    // the message that names the folder: the original parts would come from it.
+    if (!original_art_ &&
+        !std::filesystem::is_directory(presentation::path_from_godot(settings_->game_path())))
+    {
+        return outline();
+    }
+
     const auto &art = original_art();
     return art.heads().contains(appearance.portrait_head) &&
                    art.bodies().contains(appearance.portrait_body)

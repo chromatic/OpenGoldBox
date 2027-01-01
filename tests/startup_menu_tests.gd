@@ -61,53 +61,52 @@ func settle() -> void:
 # and leaves its Close button reachable while only the page scrolls.
 func check_options_layout(options: Control) -> void:
 	var original_size := root.size
-	for dimensions in [Vector2i(1120, 800), Vector2i(1600, 1000)]:
-		root.size = dimensions
-		await settle()
-		var scroll: ScrollContainer = options.get_node("Options/Gameplay/Scroll")
-		var page: VBoxContainer = scroll.get_node("Page")
-		var choices: GridContainer = page.get_node("Choices")
-		require(choices.columns == 3 and (page.get_node("PartyLimits") as GridContainer).columns == 2,
-			"Options use containers for setting rows and all five party spell limits")
-		require(page.size.x <= scroll.size.x + 1.0,
-			"Options fit their scrolling width at " + str(dimensions))
-		var preceding_bottom := choices.get_global_rect().position.y
-		for row in range(0, choices.get_child_count(), 3):
-			var label: Label = choices.get_child(row)
-			var choice: Control = choices.get_child(row + 1)
-			var note: Label = choices.get_child(row + 2)
-			require(label.visible == choice.visible and note.visible == choice.visible,
-				"Hidden setting rows collapse together: " + str(choice.name))
-			if not choice.visible: continue
-			var row_bottom := preceding_bottom
-			var preceding_right := choices.get_global_rect().position.x
-			for cell: Control in [label, choice, note]:
-				var rect := cell.get_global_rect()
-				require(rect.position.y >= preceding_bottom - 1.0 and rect.position.x >= preceding_right - 1.0
-					and rect.end.x <= scroll.get_global_rect().end.x + 1.0,
-					"Setting cells do not overlap or escape their row: " + str(choice.name))
-				preceding_right = rect.end.x
-				row_bottom = maxf(row_bottom, rect.end.y)
-				if cell is Label and not (cell as Label).text.is_empty():
-					require((cell as Label).get_visible_line_count() >= (cell as Label).get_line_count(),
-						"Wrapped text has room for every line: " + str(cell.name))
-			preceding_bottom = row_bottom
-		var previous_section_bottom := page.get_global_rect().position.y
-		for section: Control in page.get_children():
-			if not section.visible: continue
-			require(section.get_global_rect().position.y >= previous_section_bottom - 1.0,
-				"Visible Options sections do not overlap: " + str(section.name))
-			previous_section_bottom = section.get_global_rect().end.y
-		var close: Button = options.get_node("Options/Close")
-		var panel: Control = options.get_node("Options")
-		require(close.is_visible_in_tree() and close.get_global_rect().position.y >= scroll.get_global_rect().end.y
-			and close.get_global_rect().end.y <= panel.get_global_rect().end.y,
-			"Close stays outside the scrolling page and inside the Options panel")
-		scroll.scroll_vertical = 100000
-		await settle()
-		require(scroll.get_v_scroll_bar().value + scroll.get_v_scroll_bar().page >= page.size.y - 1.0,
-			"The lowest visible settings can be reached by scrolling")
-		scroll.scroll_vertical = 0
+	root.size = Vector2i(1920, 1080)
+	await settle()
+	var scroll: ScrollContainer = options.get_node("Options/Gameplay/Scroll")
+	var page: VBoxContainer = scroll.get_node("Page")
+	var choices: GridContainer = page.get_node("Choices")
+	require(choices.columns == 3 and (page.get_node("PartyLimits") as GridContainer).columns == 2,
+		"Options use containers for setting rows and all five party spell limits")
+	require(page.size.x <= scroll.size.x + 1.0,
+		"Options fit their scrolling width")
+	var preceding_bottom := choices.get_global_rect().position.y
+	for row in range(0, choices.get_child_count(), 3):
+		var label: Label = choices.get_child(row)
+		var choice: Control = choices.get_child(row + 1)
+		var note: Label = choices.get_child(row + 2)
+		require(label.visible == choice.visible and note.visible == choice.visible,
+			"Hidden setting rows collapse together: " + str(choice.name))
+		if not choice.visible: continue
+		var row_bottom := preceding_bottom
+		var preceding_right := choices.get_global_rect().position.x
+		for cell: Control in [label, choice, note]:
+			var rect := cell.get_global_rect()
+			require(rect.position.y >= preceding_bottom - 1.0 and rect.position.x >= preceding_right - 1.0
+				and rect.end.x <= scroll.get_global_rect().end.x + 1.0,
+				"Setting cells do not overlap or escape their row: " + str(choice.name))
+			preceding_right = rect.end.x
+			row_bottom = maxf(row_bottom, rect.end.y)
+			if cell is Label and not (cell as Label).text.is_empty():
+				require((cell as Label).get_visible_line_count() >= (cell as Label).get_line_count(),
+					"Wrapped text has room for every line: " + str(cell.name))
+		preceding_bottom = row_bottom
+	var previous_section_bottom := page.get_global_rect().position.y
+	for section: Control in page.get_children():
+		if not section.visible: continue
+		require(section.get_global_rect().position.y >= previous_section_bottom - 1.0,
+			"Visible Options sections do not overlap: " + str(section.name))
+		previous_section_bottom = section.get_global_rect().end.y
+	var close: Button = options.get_node("Options/Close")
+	var panel: Control = options.get_node("Options")
+	require(close.is_visible_in_tree() and close.get_global_rect().position.y >= scroll.get_global_rect().end.y
+		and close.get_global_rect().end.y <= panel.get_global_rect().end.y,
+		"Close stays outside the scrolling page and inside the Options panel")
+	scroll.scroll_vertical = 100000
+	await settle()
+	require(scroll.get_v_scroll_bar().value + scroll.get_v_scroll_bar().page >= page.size.y - 1.0,
+		"The lowest visible settings can be reached by scrolling")
+	scroll.scroll_vertical = 0
 	root.size = original_size
 	await settle()
 
@@ -676,7 +675,7 @@ func check_dark_queen() -> void:
 		print("Skipped: Dark Queen's files are not here.")
 		quit(0)
 		return
-	root.size = Vector2i(1120, 800)
+	root.size = Vector2i(1920, 1080)
 	await settle()
 	for by_keyboard in [false, true]:
 		await pick_using_input("DQK", by_keyboard)
@@ -847,14 +846,14 @@ func check_tab_rows(page: Control, tabs: Control) -> void:
 	var previous_size := root.size
 	var display := root.get_node("DisplayLayout")
 	var registered: Dictionary = page.get("_game_tabs").duplicate(true)
-	for example in [[Vector2i(1920, 1080), 100, "en"], [Vector2i(1120, 800), 200, "fr"]]:
-		TranslationServer.set_locale(example[2])
+	root.size = Vector2i(1920, 1080)
+	for example in [[100, "en"], [200, "fr"]]:
+		TranslationServer.set_locale(example[1])
 		var translated := registered.duplicate(true)
 		for info: Dictionary in translated.values():
 			info["title"] = TranslationServer.translate(info["title"])
 		page.call("configure_game_tabs", translated)
-		root.size = example[0]
-		require(display.set_text_size(example[1]), "Set the tab test's text scale")
+		require(display.set_text_size(example[0]), "Set the tab test's text scale")
 		await settle()
 		await settle()
 		var old_positions := {}
@@ -878,7 +877,7 @@ func check_tab_rows(page: Control, tabs: Control) -> void:
 				upper = tab
 				break
 		var pane_top: float = page.get_node("Gameplay/Scroll").get_global_rect().position.y
-		await activate(upper, example[1] == 200)
+		await activate(upper, example[0] == 200)
 		require(upper.button_pressed and upper.has_focus() and upper.position.y == row_y[1],
 			"Selecting the upper row moves the selected and focused tab next to its pane")
 		for tab: Button in tabs.get_children():
@@ -887,7 +886,7 @@ func check_tab_rows(page: Control, tabs: Control) -> void:
 				"Swapping rows keeps the tab order within each row")
 		require(page.get_node("Gameplay/Scroll").get_global_rect().position.y == pane_top,
 			"The settings pane stays in place when the rows swap")
-		await capture_screen("options-tabs-" + str(example[2]))
+		await capture_screen("options-tabs-" + str(example[1]))
 	TranslationServer.set_locale("en")
 	page.call("configure_game_tabs", registered)
 	root.size = previous_size
@@ -942,7 +941,7 @@ func check_vaults(gameplay: Control) -> void:
 # game's folder. The games' buttons wait until they play, so the check
 # presses them as the startup menu will.
 func check_buck_rogers() -> void:
-	root.size = Vector2i(1120, 800)
+	root.size = Vector2i(1920, 1080)
 	await settle()
 	var options := {"CommandEveryRound": ["command_every_round", 1],
 		"EmptyHelmDodges": ["empty_helm_dodges", 1], "BoardingFuel": ["boarding_fuel", 0],

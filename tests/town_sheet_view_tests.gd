@@ -665,20 +665,20 @@ func check_pointer_scroll() -> void:
 	await tap(KEY_HOME)
 
 func check_text_reflow() -> void:
-	await resize(1120, 800, 150)
+	await resize(1920, 1080, 150)
 	var scroll: ScrollContainer = page().get_node("%Scroll")
 	scroll.scroll_vertical = int(section("Combat").position.y) - 8
 	await settle()
 	require(in_view("Combat"), "Start with the Combat heading visible")
 	for percent in [175, 200, 150]:
-		await resize(1120, 800, percent)
+		await resize(1920, 1080, percent)
 		require(scroll.scroll_vertical > 0 and in_view("Combat"),
 			"Text size %d keeps Combat in view: scroll %d, section %s in %s" %
 			[percent, scroll.scroll_vertical, section("Combat").get_global_rect(), scroll.get_global_rect()])
 	var bar := scroll.get_v_scroll_bar()
 	scroll.scroll_vertical = ceili(bar.max_value - bar.page)
 	for percent in [100, 200, 100]:
-		await resize(1120, 800, percent)
+		await resize(1920, 1080, percent)
 		require(is_equal_approx(bar.value, bar.max_value - bar.page),
 			"Text size %d keeps the last part of the sheet in view" % percent)
 	scroll.scroll_vertical = 0
@@ -701,7 +701,7 @@ func run_checks() -> void:
 	roster.select(0); roster.item_selected.emit(0); await settle()
 	await press("PartyPanel/ActionRow2/Explore")
 	await settle(20)
-	await resize(1120, 800, 200)
+	await resize(1920, 1080, 200)
 	var passage := current_scene.get_node("CampaignTown/%Dialogue") as RichTextLabel
 	var proceed := current_scene.get_node("CampaignTown/%Continue") as Button
 	# A minute of the town's clock, a sixtieth of a second each frame.
@@ -811,7 +811,7 @@ func run_checks() -> void:
 	var reading := section("Abilities").get_parent() as Control
 	scroll.scroll_vertical = int(reading.position.y)
 	await settle()
-	await resize(1600, 1000)
+	await resize(2880, 1620)
 	check_wide("Scaled window")
 	reading = section("Abilities").get_parent() as Control
 	var bar := scroll.get_v_scroll_bar()
@@ -823,15 +823,15 @@ func run_checks() -> void:
 
 	await check_text_reflow()
 	# The enlarged text keeps every chart column and equipment value.
-	await resize(1120, 800, 200)
+	await resize(1920, 1080, 200)
 	check_town_card_health()
 	var large: String = page().sheet_text()
 	require(large.contains("Target AC 10 9 8 7 6 5 4 3 2 1 0 -1 -2 -3 -4 -5 -6 -7 -8 -9 -10")
 		and large.count("Roll to hit") == 1, "At 200% the attack chart fits the reference canvas:\n" + large)
 	check_numbers(large)
-	check_frame("1120 x 800 at 200%")
-	check_page("1120 x 800 at 200%", Vector2(268, 88))
-	check_inventory_place("1120 x 800 at 200%")
+	check_frame("200%")
+	check_page("200%", Vector2(268, 88))
+	check_inventory_place("200%")
 	await check_keys()
 	await open_inventory()
 	require(strategy().is_visible_in_tree() and inventory().get_global_rect().encloses(strategy().get_global_rect()),
@@ -843,7 +843,7 @@ func run_checks() -> void:
 	await click_item("Leather armor")
 	await close_inventory()
 	require(glance("Armor Class") == "4", "The armor can be re-equipped at 200%")
-	await check_long_money("1120 x 800 at 200%")
+	await check_long_money("200%")
 	await close()
 	await resize(1920, 1080)
 
@@ -853,18 +853,18 @@ func run_checks() -> void:
 
 	await check_opening_matrix()
 	# Longer words still fit: the tables' headings and names break between words.
-	await resize(1120, 800, 200)
+	await resize(1920, 1080, 200)
 	for language in ["es", "fr"]:
 		TranslationServer.set_locale(language)
 		await open(0)
-		check_frame("1120 x 800 at 200% in " + language)
+		check_frame("200% in " + language)
 		await close()
 		# The second member's bow adds the range, in squares.
 		await open(1)
 		var full := TranslationServer.translate("Range (squares)")
 		var compact := TranslationServer.translate("Range\n(sq.)")
 		require(shows_label(full) or shows_label(compact), "The range is in squares in " + language)
-		check_frame("Second member at 1120 x 800 at 200% in " + language)
+		check_frame("Second member at 200% in " + language)
 		await close()
 	TranslationServer.set_locale("en")
 	await resize(1920, 1080)

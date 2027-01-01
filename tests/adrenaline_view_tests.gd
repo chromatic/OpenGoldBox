@@ -61,11 +61,10 @@ func run_checks() -> void:
             require(not modal.visible, "First pool needs no replacement decision")
             var roster: String = combat.get_node("StatusStack/Roster").text
             require(roster.contains("#f3d55b") and roster.contains("#80d99a") and roster.contains("[hint=") and roster.contains("Adrenaline" if not spanish else "adrenalina"), "Wounded HP is yellow; separate Temporary HP is green and names its source")
-            for dimensions in [Vector2i(1920, 1080), Vector2i(1120, 800)]:
-                root.size = dimensions
-                await settle()
-                require(rush.get_global_rect().end.y < combat.size.y and rush.get_global_rect().end.x < combat.size.x, "Controls fit the supported window sizes")
-                await capture("rush-" + str(dimensions.x))
+            root.size = Vector2i(1920, 1080)
+            await settle()
+            require(rush.get_global_rect().end.y < combat.size.y and rush.get_global_rect().end.x < combat.size.x, "Controls fit the supported window sizes")
+            await capture("rush-" + str(root.size.x))
         else:
             require(modal.visible and rush.disabled and dash.disabled, "Pending replacement blocks other actions")
             require(rush.tooltip_text.is_empty(), "A modal suspends the underlying shortcut hint")

@@ -46,7 +46,7 @@ func click_row(dialog: Window, items: ItemList, row: int) -> void:
 
 
 func run_checks() -> void:
-    root.size = Vector2i(1120, 800)
+    root.size = Vector2i(1920, 1080)
     root.gui_embed_subwindows = true
     root.get_node("DisplayLayout").set_text_size(200)
     var host := Control.new()

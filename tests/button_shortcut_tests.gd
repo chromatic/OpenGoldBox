@@ -42,7 +42,7 @@ func check_hint(control: BaseButton, expected: String) -> void:
     require(control.get_node_or_null("ShortcutHint") == null, "No shortcut badge is drawn on the face")
 
 func run_checks() -> void:
-    root.size = Vector2i(1120, 800)
+    root.size = Vector2i(1920, 1080)
     root.gui_embed_subwindows = true
     if not root.has_node("ButtonShortcuts"):
         root.add_child(SHORTCUTS.new())

@@ -335,7 +335,7 @@ func run_checks() -> void:
         return
     # At large text the same five lines can sit under the fixed portrait.
     # The sidebar still scrolls to the acting member.
-    root.size = Vector2i(1120, 800)
+    root.size = Vector2i(1920, 1080)
     if not require(root.get_node("DisplayLayout").set_text_size(200), "Double the text size"):
         return
     var acting := party_rows(8, portrait)

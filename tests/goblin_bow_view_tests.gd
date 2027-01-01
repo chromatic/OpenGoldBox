@@ -90,6 +90,13 @@ func leader_name_at(combat: Control, cell: Vector2i, weapon: String) -> String:
     BATTLEFIELD_SCROLL.show_cell(combat, cell)
     await settle(3)
     var canvas: Control = combat.get_node("BattlefieldScroll/Canvas")
+    # A hover ends four seconds after the pointer reached its creature, by the
+    # clock, and a busy machine takes longer than that between two asks about
+    # the same leader. The pointer leaves the battlefield first, so each ask
+    # begins a hover of its own.
+    var leave := InputEventMouseMotion.new()
+    leave.position = Vector2(-1, -1)
+    root.push_input(leave, true)
     var motion := InputEventMouseMotion.new()
     motion.position = canvas.get_global_transform_with_canvas() * (
         (Vector2(cell) + Vector2(0.5, 0.5)) * combat.cell_pixels())

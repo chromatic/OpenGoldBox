@@ -26,11 +26,10 @@ func key(window: Window, code: Key) -> void:
         else: window.push_input(event, true)
     await settle()
 func capture(name: String, window: Window) -> void:
-    for size in [Vector2i(1120,800), Vector2i(1920,1080)]:
-        root.size = size; await settle(); window.popup_centered(); await settle()
-        if not captures.is_empty():
-            DirAccess.make_dir_recursive_absolute(captures); await RenderingServer.frame_post_draw
-            require(root.get_texture().get_image().save_png(captures.path_join(name + "-" + str(size.x) + ".png")) == OK, "Capture layout")
+    root.size = Vector2i(1920, 1080); await settle(); window.popup_centered(); await settle()
+    if not captures.is_empty():
+        DirAccess.make_dir_recursive_absolute(captures); await RenderingServer.frame_post_draw
+        require(root.get_texture().get_image().save_png(captures.path_join(name + "-" + str(root.size.x) + ".png")) == OK, "Capture layout")
 func run_checks() -> void:
     require(not fixture.is_empty(), "Fixture required")
     var slot := ProjectSettings.globalize_path("user://saves/" + SLOT.to_utf8_buffer().hex_encode() + ".ogs")

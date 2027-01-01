@@ -119,7 +119,7 @@ func retrieve_after_restart() -> void:
 		"The imported draft uses the exact portrait and combat art from the review page")
 
 func run_checks() -> void:
-	root.size = Vector2i(1600, 1000)
+	root.size = Vector2i(1920, 1080)
 	root.gui_embed_subwindows = true
 	TranslationServer.set_locale("en")
 	require(change_scene_to_file("res://scenes/character_creation.tscn") == OK, "Open character creation")

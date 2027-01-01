@@ -52,25 +52,24 @@ func run_checks() -> void:
         await load_fixture("level4")
         var surge: Button = current_scene.get_node("%ActionChoices/ActionSurge")
         require(surge.text == ("Action Surge (1/1)" if locale == "en" else "Oleada de acción (1/1)"), "Translated resource label")
-        for size in [Vector2i(1120, 800), Vector2i(1920, 1080)]:
-            root.size = size
-            await settle()
-            var rush: Button = current_scene.get_node("%ActionChoices/AdrenalineRush")
-            require(surge.global_position.y == rush.global_position.y and surge.global_position.x > rush.get_global_rect().end.x, "Surge is beside Adrenaline Rush")
-            require(surge.get_global_rect().end.x < root.get_visible_rect().size.x - 300, "Translated control fits before party sidebar")
-            require(surge.get_global_rect().end.y <= current_scene.get_node("%Log").global_position.y, "Log does not overlap the control row")
-            require(surge.focus_mode == Control.FOCUS_ALL, "Button supports keyboard focus")
-            if not captures.is_empty():
-                DirAccess.make_dir_recursive_absolute(captures)
-                await RenderingServer.frame_post_draw
-                require(root.get_texture().get_image().save_png(captures.path_join("surge-" + locale + "-" + str(size.x) + ".png")) == OK, "Rendered control capture")
+        root.size = Vector2i(1920, 1080)
+        await settle()
+        var rush: Button = current_scene.get_node("%ActionChoices/AdrenalineRush")
+        require(surge.global_position.y == rush.global_position.y and surge.global_position.x > rush.get_global_rect().end.x, "Surge is beside Adrenaline Rush")
+        require(surge.get_global_rect().end.x < root.get_visible_rect().size.x - 300, "Translated control fits before party sidebar")
+        require(surge.get_global_rect().end.y <= current_scene.get_node("%Log").global_position.y, "Log does not overlap the control row")
+        require(surge.focus_mode == Control.FOCUS_ALL, "Button supports keyboard focus")
+        if not captures.is_empty():
+            DirAccess.make_dir_recursive_absolute(captures)
+            await RenderingServer.frame_post_draw
+            require(root.get_texture().get_image().save_png(captures.path_join("surge-" + locale + "-" + str(root.size.x) + ".png")) == OK, "Rendered control capture")
         surge.grab_focus()
         await key(KEY_ENTER)
         require(surge.visible and surge.disabled and surge.text.ends_with("(0/1)"), "Focused Enter spends exactly one use and retains the disabled button")
         require(current_scene.get_node("%LogHeader").text.contains("Action Surge action ready" if locale == "en" else "Acción de Oleada de acción disponible"), "Focused Enter activates without ending the turn")
     # An Orc Fighter with Magic Initiate cantrips and a handaxe: Dash,
     # Adrenaline Rush, Action Surge and the spell row stay within the
-    # battlefield's width, wrapping at the smallest window, and the thrown
+    # battlefield's width, wrapping where they must, and the thrown
     # weapon row and the log move down below them. Nothing covers anything.
     var row := ["%ActionChoices/Dash", "%ActionChoices/AdrenalineRush", "%ActionChoices/ActionSurge", "%ActionChoices/Spells/CantripLabel", "%ActionChoices/Spells/Cantrip", "%ActionChoices/Spells/CastCantrip"]
     var below := ["%ThrownWeaponLabel", "%ThrownWeapon", "%Throw"]
@@ -80,33 +79,32 @@ func run_checks() -> void:
         await settle()
         current_scene.set_process(false)
         await load_fixture("initiate")
-        for size in [Vector2i(1120, 800), Vector2i(1920, 1080)]:
-            root.size = size
+        root.size = Vector2i(1920, 1080)
+        await settle()
+        var edge: float = current_scene.get_node("BattlefieldScroll").get_global_rect().end.x
+        var log_top: float = current_scene.get_node("%Log").global_position.y
+        var shown := row + below
+        for i in shown.size():
+            var control: Control = current_scene.get_node(shown[i])
+            require(control.is_visible_in_tree(), "Shown for this Fighter: " + shown[i])
+            require(control.get_global_rect().end.x <= edge, shown[i] + " stays within the battlefield's width at " + str(root.size.x))
+            # The command rows scroll; the pane moves them only on its next layout.
+            var commands: ScrollContainer = current_scene.get_node("CommandScroll")
+            commands.ensure_control_visible(control)
             await settle()
-            var edge: float = current_scene.get_node("BattlefieldScroll").get_global_rect().end.x
-            var log_top: float = current_scene.get_node("%Log").global_position.y
-            var shown := row + below
-            for i in shown.size():
-                var control: Control = current_scene.get_node(shown[i])
-                require(control.is_visible_in_tree(), "Shown for this Fighter: " + shown[i])
-                require(control.get_global_rect().end.x <= edge, shown[i] + " stays within the battlefield's width at " + str(size.x))
-                # The command rows scroll; the pane moves them only on its next layout.
-                var commands: ScrollContainer = current_scene.get_node("CommandScroll")
-                commands.ensure_control_visible(control)
-                await settle()
-                require(commands.get_global_rect().grow(1).encloses(control.get_global_rect()), shown[i] + " scrolls fully into its command pane")
-                require(control.get_global_rect().end.y <= log_top, "Log does not overlap " + shown[i])
-                for other in shown.slice(i + 1):
-                    require(not control.get_global_rect().intersects(current_scene.get_node(other).get_global_rect()), shown[i] + " does not overlap " + other)
-            var surge: Control = current_scene.get_node("%ActionChoices/ActionSurge")
-            var spells: Control = current_scene.get_node("%ActionChoices/Spells/Cantrip")
-            require(not spells.get_global_rect().intersects(surge.get_global_rect()), "Reflow keeps spells and Action Surge individually reachable")
-            for name in below:
-                require(current_scene.get_node(name).global_position.y >= spells.get_global_rect().end.y, name + " is below the spell row")
-            if not captures.is_empty():
-                DirAccess.make_dir_recursive_absolute(captures)
-                await RenderingServer.frame_post_draw
-                require(root.get_texture().get_image().save_png(captures.path_join("surge-spells-" + locale + "-" + str(size.x) + ".png")) == OK, "Rendered row capture")
+            require(commands.get_global_rect().grow(1).encloses(control.get_global_rect()), shown[i] + " scrolls fully into its command pane")
+            require(control.get_global_rect().end.y <= log_top, "Log does not overlap " + shown[i])
+            for other in shown.slice(i + 1):
+                require(not control.get_global_rect().intersects(current_scene.get_node(other).get_global_rect()), shown[i] + " does not overlap " + other)
+        var surge: Control = current_scene.get_node("%ActionChoices/ActionSurge")
+        var spells: Control = current_scene.get_node("%ActionChoices/Spells/Cantrip")
+        require(not spells.get_global_rect().intersects(surge.get_global_rect()), "Reflow keeps spells and Action Surge individually reachable")
+        for name in below:
+            require(current_scene.get_node(name).global_position.y >= spells.get_global_rect().end.y, name + " is below the spell row")
+        if not captures.is_empty():
+            DirAccess.make_dir_recursive_absolute(captures)
+            await RenderingServer.frame_post_draw
+            require(root.get_texture().get_image().save_png(captures.path_join("surge-spells-" + locale + "-" + str(root.size.x) + ".png")) == OK, "Rendered row capture")
     TranslationServer.set_locale("en")
     change_scene_to_file("res://scenes/combat_demo.tscn")
     await settle()

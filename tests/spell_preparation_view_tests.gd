@@ -15,7 +15,7 @@ func row_for(modal: Window, label: String) -> Button:
 
 func run_checks() -> void:
 	root.gui_embed_subwindows = true
-	root.size = Vector2i(1600, 1000)
+	root.size = Vector2i(1920, 1080)
 	TranslationServer.set_locale("en")
 	require(change_scene_to_file("res://scenes/character_creation.tscn") == OK, "Open character creation")
 	await scene_changed

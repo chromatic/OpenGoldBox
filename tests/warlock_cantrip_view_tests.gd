@@ -92,7 +92,7 @@ func keyboard(key: Key) -> void:
 func run_checks() -> void:
 	change_scene_to_file("res://scenes/character_creation.tscn")
 	await settle()
-	root.size = Vector2i(1120, 800)
+	root.size = Vector2i(1920, 1080)
 	await settle()
 	var name: LineEdit = current_scene.get_node("Name")
 	name.text = "Cantrip Warlock"
@@ -155,10 +155,8 @@ func run_checks() -> void:
 		await press("Next")
 		require(blast.button_pressed and poison.button_pressed, "Back retains both selected cantrips")
 		require(blast.text.contains("Eldritch Blast" if locale == "en" else "Descarga sobrenatural"), "Localized cantrip")
-		for size in [Vector2i(1120, 800), Vector2i(1920, 1080)]:
-			root.size = size
-			await settle()
-			await capture("warlock-choices-" + locale + "-" + str(size.x))
+		await settle()
+		await capture("warlock-choices-" + locale + "-" + str(root.size.x))
 	TranslationServer.set_locale("en")
 	await press("Next")
 	await press("Next")

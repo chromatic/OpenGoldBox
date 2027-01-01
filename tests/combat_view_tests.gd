@@ -71,7 +71,10 @@ func run_checks() -> void:
         "Combat log occupies the space below the battlefield")
     var reference := scroll.get_rect()
     var reference_tile: float = combat.cell_pixels()
-    for dimensions in [Vector2i(1920, 1080), Vector2i(1120, 800), Vector2i(2160, 900)]:
+    # The reference window, a taller one and a wider one: both larger windows
+    # scale the canvas up, one with bars above and below, one with bars beside.
+    # Their scales, 1.5 and 2, turn a logical drag into whole physical pixels.
+    for dimensions in [Vector2i(1920, 1080), Vector2i(2880, 1800), Vector2i(5120, 2160)]:
         root.size = dimensions
         await settle()
         require(combat.get_viewport_rect().size == Vector2(1920, 1080) and
@@ -201,7 +204,7 @@ func run_checks() -> void:
         "The zoomed battlefield can scroll on both axes")
     require(hbar.size.y == 15.0 and vbar.size.x == hbar.size.y,
         "Both battlefield scrollbars are 15 pixels thick: horizontal %s, vertical %s" % [hbar.size.y, vbar.size.x])
-    root.size = Vector2i(1120, 800)
+    root.size = Vector2i(2880, 1620)
     await settle()
     require(hbar.is_visible_in_tree() and vbar.is_visible_in_tree() and hbar.size.y == 15.0 and vbar.size.x == hbar.size.y,
         "The battlefield scrollbars stay matched after resizing")
@@ -240,7 +243,7 @@ func run_checks() -> void:
         combat.get_node("%ZoomLevel").text == "200%", "Wheel outside the battlefield keeps its zoom and pan")
     combat.get_node("%ZoomOut100").pressed.emit()
     await settle()
-    root.size = Vector2i(1120, 800)
+    root.size = Vector2i(2880, 1620)
     await settle()
     base_tile = 1490.0 / 12.0
     require(canvas.custom_minimum_size.is_equal_approx(Vector2(12, 9) * base_tile),

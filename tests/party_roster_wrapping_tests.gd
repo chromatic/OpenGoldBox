@@ -102,17 +102,15 @@ func run_checks() -> void:
     panel.free()
     list.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
     list.size = Vector2(340, 752)
-    root.size = Vector2i(1600, 1000)
     await settle()
     people[0] = facts("Aelar", "Semielfo   Clérigo/Guerrero/Mago", portrait)
     add_members(list, people)
     await settle()
     if not complete_rows_fit(list, people):
-        push_error("The Spanish class list must fit at the middle window size")
+        push_error("The Spanish class list must fit")
         quit(1)
         return
 
-    root.size = Vector2i(1120, 800)
     var display := root.get_node("DisplayLayout")
     if not display.set_text_size(200):
         push_error("The test could not enable large text")

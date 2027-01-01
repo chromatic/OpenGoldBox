@@ -4,8 +4,8 @@ extends "save_fixture.gd"
 # character is in no party, so its sheet is built from its own data: nothing
 # readied, its own money, no party funds. It shows on the shared sheet
 # (character_sheet.tscn) beside the list, with both combat poses under the
-# list and Add to party and Close under the sheet; in a narrow window with
-# large text the list goes above the sheet. Escape and Close return the
+# list and Add to party and Close under the sheet; with large text the list
+# goes above the sheet. Escape and Close return the
 # keyboard to Character Pool. The SRD's pool keeps its text sheet and places.
 const SLOT = "Sheet fixture"
 var fixture := ""
@@ -175,7 +175,7 @@ func run_checks() -> void:
 	scroll.scroll_vertical = roundi(before.size.y / 2)
 	await settle()
 	require(absf(scroll.scroll_vertical - before.size.y / 2) <= 1, "Start halfway through Identity")
-	root.size = Vector2i(1720, 1000)
+	root.size = Vector2i(2880, 1620)
 	await settle()
 	await settle()
 	var after: Control = body.find_child("Identity", true, false)
@@ -187,9 +187,9 @@ func run_checks() -> void:
 	scroll.scroll_vertical = 0
 	await settle()
 
-	# The laptop window keeps the reference layout. Large text can stack it.
-	await resize(1120, 800)
-	check_frame("Laptop window")
+	# A larger window keeps the reference layout. Large text can stack it.
+	await resize(2880, 1620)
+	check_frame("Larger window")
 	require((pool().get_node("Sheet") as Control).position.x >= (pool().get_node("List") as Control).get_rect().end.x,
 		"The scaled sheet is still beside the list")
 	await resize(1920, 1080, 200)

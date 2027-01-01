@@ -3,8 +3,7 @@ extends SceneTree
 # Creation in the Buck Rogers games on the real screen
 # (docs/PROJECT-REFERENCE.md, "The Buck Rogers games"): the startup scene
 # with --game=FOLDER and --rules=original reaches the creation screen, and a
-# character is made page by page with the mouse, in the smallest window,
-# 1120 x 800.
+# character is made page by page with the mouse.
 #
 # Countdown to Doomsday (--game=buck-rogers-countdown-to-doomsday): a Desert
 # Runner Warrior, its race's careers grayed, its seven abilities with the
@@ -26,7 +25,7 @@ extends SceneTree
 
 var folder := ""
 var shots := ""
-var window_size := Vector2i(1120, 800)
+var window_size := Vector2i(1920, 1080)
 var text_size := 100
 
 func _initialize() -> void:
@@ -100,7 +99,7 @@ func disabled_choice(text: String) -> bool:
 	require(false, "Missing choice: " + text)
 	return false
 
-# Every control of the page inside the window: nothing cut off at 1120 x 800.
+# Every control of the page inside the window: nothing cut off.
 func fits(page: String) -> void:
 	var window := root.get_visible_rect()
 	for control in current_scene.find_children("*", "Control", true, false):

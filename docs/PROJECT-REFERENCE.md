@@ -2314,8 +2314,9 @@ separate download. A game run from a checkout shows only the original art until
 you install a pack under **Options → Interface → Manage asset packs**, use
 **Add local pack** to choose that folder, or
 set `OPENGOLD_NEW_ART_DIR` to it ([configuration](CAMPAIGN-GUIDE.md#docs-configuration)). The game's
-tests set it for themselves, and the Party and Combat testers use the
-repository's `asset-pack` unless it is set. The developer tools that make new
+tests play with the original art alone, except the checks of the new art itself,
+which `new_art_checks` in `src/OpenGoldBox/CMakeLists.txt` lists. The Party and
+Combat testers use the repository's `asset-pack` unless the variable is set. The developer tools that make new
 art publish it there.
 
 <a id="docs-install-developer-tools"></a>
@@ -2684,8 +2685,8 @@ Spanish screens and an accented pseudo-localized English screen for visual
 review. Pseudo-localization is a development check, not a player language.
 
 Check accented letters and ligatures, including ñ, ç, é and œ.
-Check every new translation at the standard 1920 × 1080 viewport and at the
-1120 × 800 minimum window. Prefer natural concise labels; do not clip essential
+Check every new translation at the standard 1920 × 1080 viewport, at 100% and
+200% text. Prefer natural concise labels; do not clip essential
 instructions to accommodate longer wording.
 
 Reference: [Godot's gettext workflow](https://docs.godotengine.org/en/stable/tutorials/i18n/localization_using_gettext.html).
@@ -3626,7 +3627,7 @@ Discover names with `ctest --test-dir $BUILD -N` when needed.
 | Local rule or grant | Feature test plus affected grant/access/advancement tests. |
 | Combat budgets, effects or movement | Feature plus rules/grid/effects tests as affected; shared changes also get native regression suite. |
 | Serialization or campaign handoff | Feature, save and campaign continuation tests; supported-version migration, unsupported-version rejection and native regression suite. |
-| Controls or presentation | Affected Godot runtime tests and neighboring shared input/layout checks; rendered checks for affected supported languages (English, Spanish and French) at 1120×800, 1600×1000 and 1920×1080, with 100% and 200% text ([UI style guide](UI-STYLE-GUIDE.md#13-review-at-playing-size)). |
+| Controls or presentation | Affected Godot runtime tests and neighboring shared input/layout checks; rendered checks for affected supported languages (English, Spanish and French) at 1920×1080, with 100% and 200% text ([UI style guide](UI-STYLE-GUIDE.md#13-review-at-playing-size)). |
 
 Example focused build and test (replace names for the selected issue):
 

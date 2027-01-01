@@ -264,16 +264,16 @@ func check_landmark_survives_reload(x: int, y: int, record: Dictionary) -> void:
 
 # --- Shops ------------------------------------------------------------------
 
-func check_shop_fits_small_window() -> void:
+func check_shop_fits() -> void:
 	var previous_size := root.size
-	root.size = Vector2i(1120, 800)
+	root.size = Vector2i(1920, 1080)
 	await settle()
 	var window := root.get_visible_rect()
 	for key in ["MapBounds", "MinimapLegend", "ShopFilter", "Continue", "ServiceLog"]:
 		var control: Control = town().get_node("%" + key)
 		var bounds := control.get_global_rect()
 		if not control.is_visible_in_tree() or not window.encloses(bounds):
-			bug("a shop control is clipped in the smallest window", key + " " + str(bounds))
+			bug("a shop control is clipped", key + " " + str(bounds))
 	root.size = previous_size
 	await settle()
 
@@ -473,7 +473,7 @@ func check_shop(x: int, y: int, party: String) -> void:
 		var hover: String = town().tour_visuals()["landmarks"][y * 16 + x]["tooltip"]
 		if not hover.contains(" (" + record["type"] + ")"):
 			bug("the minimap hover does not tell the shop's type", hover)
-		await check_shop_fits_small_window()
+		await check_shop_fits()
 		# The fixtures' parties play SRD rules, which have no ammunition: the
 		# shop leaves out the arrows and quarrels in the shipped stock records.
 		var expected := []
@@ -1896,12 +1896,11 @@ func check_tavern(file: String) -> void:
 			return
 		if visit == 0:
 			var original_size := root.size
-			for window_size in [Vector2i(1920, 1080), Vector2i(1120, 800)]:
-				root.size = window_size
-				await settle()
-				var bounds: Control = town().get_node("%SceneBounds")
-				if absf(bounds.size.x - bounds.size.y * 5.0 / 6.0) > 1.0:
-					bug("the tavern picture frame is not five by six", str(bounds.size))
+			root.size = Vector2i(1920, 1080)
+			await settle()
+			var bounds: Control = town().get_node("%SceneBounds")
+			if absf(bounds.size.x - bounds.size.y * 5.0 / 6.0) > 1.0:
+				bug("the tavern picture frame is not five by six", str(bounds.size))
 			root.size = original_size
 			await settle()
 		for prompt in range(16):

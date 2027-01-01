@@ -55,7 +55,7 @@ func run_checks() -> void:
         print("Skipped: Matrix Cubed's files are not here.")
         quit(0)
         return
-    root.size = Vector2i(1120, 800)
+    root.size = Vector2i(1920, 1080)
     change_scene_to_file("res://scenes/startup.tscn")
     if not await settle():
         fail("The saved wilderness exposes enabled movement")

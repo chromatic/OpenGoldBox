@@ -59,7 +59,7 @@ func check_frame(combat: Control, zoom: int, frame_both: bool) -> void:
                 "The party would be clipped at the default scroll position")
 
 func run_checks() -> void:
-    root.size = Vector2i(1120, 800)
+    root.size = Vector2i(1920, 1080)
     root.gui_embed_subwindows = true
     TranslationServer.set_locale("en")
     require(FileAccess.file_exists(fixture), "The Slums campaign fixture exists")

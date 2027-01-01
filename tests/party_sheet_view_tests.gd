@@ -237,7 +237,7 @@ func run_checks() -> void:
 	await settle()
 	require(scroll.scroll_vertical > 0 and scroll.get_global_rect().intersects(combat_before.get_global_rect()),
 		"Start reading Combat away from the opening")
-	root.size = Vector2i(1720, 1000)
+	root.size = Vector2i(2880, 1620)
 	await settle()
 	await settle()
 	var combat_after: Control = body.find_child("Combat", true, false)
@@ -299,10 +299,10 @@ func run_checks() -> void:
 	pool.get_node("Close").pressed.emit(); await settle()
 
 	# Resizing preserves the page at standard text. Enlarging the text stacks it.
-	await resize(1120, 800)
-	check_shown("Laptop window")
+	await resize(2880, 1620)
+	check_shown("Larger window")
 	require(not page().host_scrolls and page().sheet_text() == sheet,
-		"The laptop window keeps the reference layout and values")
+		"The larger window keeps the reference layout and values")
 	await resize(1920, 1080, 200)
 	await check_stacked("200% text")
 	var large: String = page().sheet_text()

@@ -82,8 +82,12 @@ func _process(_delta: float) -> void:
         var file := _files[index]
         if _thumbnails.has(file):
             continue
-        # A file in the new art's folder, read as it is rather than imported.
-        var image := Image.load_from_file(file)
+        # A file in the new art's folder, read as it is rather than imported:
+        # its small copy where the build made one, which decodes far faster.
+        var copy := GameLifecycle.small_portrait_copy(file)
+        var image := Image.load_from_file(file if copy.is_empty() else copy)
+        if image == null and not copy.is_empty():
+            image = Image.load_from_file(file)
         if image == null:
             for other in _fallbacks.get(file, []):
                 image = Image.load_from_file(other)

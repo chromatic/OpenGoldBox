@@ -87,12 +87,9 @@ func background_captures(background: String, translated: String) -> void:
 		await press("Next")
 		var fixed: String = current_scene.get_node("TrainingFixed").text
 		require(fixed.contains(background + " background" if locale == "en" else translated), "Missing translated fixed background source")
-		for size in [Vector2i(1120, 800), Vector2i(1920, 1080)]:
-			root.size = size
-			await settle()
-			await capture(background.to_lower() + "-" + locale + "-" + str(size.x))
+		await settle()
+		await capture(background.to_lower() + "-" + locale + "-" + str(root.size.x))
 	TranslationServer.set_locale("en")
-	root.size = Vector2i(1120, 800)
 	await press("Back")
 	await press("Next")
 
@@ -144,14 +141,11 @@ func all_class_skill_controls() -> void:
 				await press("Next")
 				require(box.get_node("TitleSlot/Title").text.begins_with(klass + " skills" if locale == "en" else "Habilidades de"), "Class skill heading is translated")
 				await complete_mastery(klass)
-				for size in [Vector2i(1120, 800), Vector2i(1920, 1080)]:
-					root.size = size
-					await settle()
-					current_scene.get_node("Training").scroll_vertical = int(box.position.y)
-					await settle()
-					await capture("skills-" + klass.to_lower() + "-" + locale + "-" + str(size.x))
+				await settle()
+				current_scene.get_node("Training").scroll_vertical = int(box.position.y)
+				await settle()
+				await capture("skills-" + klass.to_lower() + "-" + locale + "-" + str(root.size.x))
 			TranslationServer.set_locale("en")
-			root.size = Vector2i(1120, 800)
 		for check in checks:
 			if check.button_pressed: check.set_pressed(false)
 		await settle()
@@ -188,14 +182,13 @@ func complete_mastery(klass: String) -> void:
 	require(box.get_node("TitleSlot/Title").text.ends_with("(%d / %d)" % [count, count]), "Mastery count is complete")
 	for child in box.get_children():
 		if child is CheckBox and child.visible and not child.button_pressed: require(child.disabled, "Mastery selection cannot exceed entitlement")
-	for size in [Vector2i(1120,800), Vector2i(1920,1080)]:
-		root.size = size; await settle(); box.get_node("dagger").grab_focus(); await settle()
-		await capture("mastery-" + klass.to_lower() + "-" + TranslationServer.get_locale() + "-" + str(size.x))
+	await settle(); box.get_node("dagger").grab_focus(); await settle()
+	await capture("mastery-" + klass.to_lower() + "-" + TranslationServer.get_locale() + "-" + str(root.size.x))
 
 func run_checks() -> void:
 	change_scene_to_file("res://scenes/character_creation.tscn")
 	await settle()
-	root.size = Vector2i(1120, 800)
+	root.size = Vector2i(1920, 1080)
 	await settle()
 	var name: LineEdit = current_scene.get_node("Name")
 	name.text = "Trained Rogue"
@@ -320,14 +313,11 @@ func run_checks() -> void:
 		await press("Back")
 		await press("Next")
 		require(defense.button_pressed and defense.text == ("Defense" if locale == "en" else "Defensa"), "Translated radio button must keep Defense")
-		for size in [Vector2i(1120, 800), Vector2i(1920, 1080)]:
-			root.size = size
-			await settle()
-			current_scene.get_node("Training").scroll_vertical = 0
-			await settle()
-			await capture("style-" + locale + "-" + str(size.x))
+		await settle()
+		current_scene.get_node("Training").scroll_vertical = 0
+		await settle()
+		await capture("style-" + locale + "-" + str(root.size.x))
 	TranslationServer.set_locale("en")
-	root.size = Vector2i(1120, 800)
 	await press("Back")
 	await press("Next")
 	await press("Back")

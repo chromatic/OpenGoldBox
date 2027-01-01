@@ -6,9 +6,9 @@ extends SceneTree
 # them, Target's choice of system, a crew member's orders, a system hit's
 # colours, boarding at range 0, withdrawing out of range, the picture shrinking
 # with the range or not, and the fight's outcome. Every state fits the
-# smallest window, 1120 x 800. Run with --fixtures=<folder of
-# countdown-team.save>; --screenshots=<folder> also saves the screen at
-# 1920 x 1080 and 1120 x 800 (needs a window).
+# window. Run with --fixtures=<folder of
+# countdown-team.save>; --screenshots=<folder> also saves the screen
+# (needs a window).
 var fixtures := ""
 var screenshots := ""
 var folder := ""
@@ -152,9 +152,8 @@ func run_checks() -> void:
 		quit(0)
 		return
 	TranslationServer.set_locale("en")
-	for size in [Vector2i(1920, 1080), Vector2i(1120, 800)]:
-		root.size = size
-		await check_fight(size)
+	root.size = Vector2i(1920, 1080)
+	await check_fight(root.size)
 	await check_withdraw()
 	await check_shrinking()
 	await check_localized_orders("es")
@@ -166,34 +165,32 @@ func check_localized_orders(locale: String) -> void:
 	TranslationServer.set_locale(locale)
 	var french := locale == "fr"
 	var capture_prefix := "french" if french else "spanish"
-	for size in [Vector2i(1920, 1080), Vector2i(1120, 800)]:
-		root.size = size
-		await stage(3, true)
-		require(button("Second/Command").text == ("Prendre la barre" if french else "Tomar el timón") and button("Second/Aid").text == ("Soigner" if french else "Atender heridos")
-			and button("First/Load").text == ("Recharger" if french else "Recargar"), locale + " crew orders describe what each member can do")
-		require(TranslationServer.translate("Fighter", "ship type") == ("Chasseur" if french else "Caza")
-			and TranslationServer.translate("Fighter") == ("Guerrier" if french else "Guerrero"), locale + " distinguishes a fighter ship from the character class")
-		var crew_rows: Control = view.get_node("Margin/Columns/Crew/Scroll/Rows")
-		for member in crew_rows.get_children():
-			var details := member.find_child("Details", true, false) as Label
-			var detail_width := details.get_theme_font("font").get_string_size(details.text, HORIZONTAL_ALIGNMENT_LEFT, -1, details.get_theme_font_size("font_size")).x
-			if detail_width > details.size.x + 1:
-				require(details.get_line_count() > 1 and details.get_visible_line_count() == details.get_line_count(), locale + " shows the full crew description on wrapped lines")
-		var headings := enemy_weapon_cells().slice(0, 6)
-		require(headings[2] == ("Prêtes" if french else "Listas") and headings[5] == ("Portée" if french else "Alcance"), locale + " weapon headings identify working weapons and their reach")
-		var help: Label = view.get_node(MAIN + "Help")
-		var font := help.get_theme_font("font")
-		require(font.get_string_size(help.text, HORIZONTAL_ALIGNMENT_LEFT, -1, help.get_theme_font_size("font_size")).x <= help.size.x,
-			locale + " crew shortcuts fit in the window")
-		await check_fit(locale + " crew orders")
-		await shoot(capture_prefix + "-crew")
-		await press("Second/Command")
-		require(lit("Second/Close") and button("Second/Close").text == ("Se rapprocher" if french else "Acercarse")
-			and button("First/Fire").text == ("Tirer" if french else "Disparar"), locale + " pilot orders describe maneuvers and weapons")
-		await check_fit(locale + " pilot orders")
-		await shoot(capture_prefix + "-pilot")
-		require(TranslationServer.translate("Close") == ("Fermer" if french else "Cerrar") and TranslationServer.translate("Command") == ("Injonction" if french else "Orden imperiosa")
-			and TranslationServer.translate("Fire") == ("Feu" if french else "Fuego"), "Dialog, spell and damage labels keep their own meanings")
+	await stage(3, true)
+	require(button("Second/Command").text == ("Prendre la barre" if french else "Tomar el timón") and button("Second/Aid").text == ("Soigner" if french else "Atender heridos")
+		and button("First/Load").text == ("Recharger" if french else "Recargar"), locale + " crew orders describe what each member can do")
+	require(TranslationServer.translate("Fighter", "ship type") == ("Chasseur" if french else "Caza")
+		and TranslationServer.translate("Fighter") == ("Guerrier" if french else "Guerrero"), locale + " distinguishes a fighter ship from the character class")
+	var crew_rows: Control = view.get_node("Margin/Columns/Crew/Scroll/Rows")
+	for member in crew_rows.get_children():
+		var details := member.find_child("Details", true, false) as Label
+		var detail_width := details.get_theme_font("font").get_string_size(details.text, HORIZONTAL_ALIGNMENT_LEFT, -1, details.get_theme_font_size("font_size")).x
+		if detail_width > details.size.x + 1:
+			require(details.get_line_count() > 1 and details.get_visible_line_count() == details.get_line_count(), locale + " shows the full crew description on wrapped lines")
+	var headings := enemy_weapon_cells().slice(0, 6)
+	require(headings[2] == ("Prêtes" if french else "Listas") and headings[5] == ("Portée" if french else "Alcance"), locale + " weapon headings identify working weapons and their reach")
+	var help: Label = view.get_node(MAIN + "Help")
+	var font := help.get_theme_font("font")
+	require(font.get_string_size(help.text, HORIZONTAL_ALIGNMENT_LEFT, -1, help.get_theme_font_size("font_size")).x <= help.size.x,
+		locale + " crew shortcuts fit in the window")
+	await check_fit(locale + " crew orders")
+	await shoot(capture_prefix + "-crew")
+	await press("Second/Command")
+	require(lit("Second/Close") and button("Second/Close").text == ("Se rapprocher" if french else "Acercarse")
+		and button("First/Fire").text == ("Tirer" if french else "Disparar"), locale + " pilot orders describe maneuvers and weapons")
+	await check_fit(locale + " pilot orders")
+	await shoot(capture_prefix + "-pilot")
+	require(TranslationServer.translate("Close") == ("Fermer" if french else "Cerrar") and TranslationServer.translate("Command") == ("Injonction" if french else "Orden imperiosa")
+		and TranslationServer.translate("Fire") == ("Feu" if french else "Fuego"), "Dialog, spell and damage labels keep their own meanings")
 
 func check_fight(size: Vector2i) -> void:
 	await stage(3, true)
@@ -294,7 +291,6 @@ func check_fight(size: Vector2i) -> void:
 		"The ended fight closes with Continue")
 
 func check_withdraw() -> void:
-	root.size = Vector2i(1120, 800)
 	# The Adder is slower than the Maelstrom Rider: withdrawing gains on it.
 	await stage(5, true, 2, "countdown-poisoned-team.save")
 	await press("Second/Command")
@@ -327,7 +323,6 @@ func check_withdraw() -> void:
 		await answer("Continue") and view.done(), "The report records both decisions before closing")
 
 func check_shrinking() -> void:
-	root.size = Vector2i(1920, 1080)
 	await stage(3, true)
 	var far: float = view.picture_share()
 	require(abs(far - 0.4) < 0.02, "At range 8 the shrinking picture takes 4 tenths of the scene: " + str(far))

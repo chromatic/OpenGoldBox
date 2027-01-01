@@ -177,7 +177,7 @@ func run_checks() -> void:
 
 
 func check_fortune_teller() -> void:
-    root.size = Vector2i(1120, 800)
+    root.size = Vector2i(1920, 1080)
     root.get_node("DisplayLayout").set_text_size(200)
     await explore_fixture(FORTUNE_SLOT)
     require_at("Slums", "3, 4", "South")

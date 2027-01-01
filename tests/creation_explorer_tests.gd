@@ -23,7 +23,7 @@ extends SceneTree
 # --replay=LOG [--from=N --to=M] repeats a game log's clicks on the creation
 # screen instead (lines N to M), failing when a click does not stick or shows
 # an error; the dice are rolled for the class the log picks next.
-# --size=1920x1080 sets the window; --limit=4 stops after four characters;
+# --size=WxH sets another window; --limit=4 stops after four characters;
 # --shots=DIR saves each page once, in a windowed run; --trail prints the clicks that led to each
 # problem.
 
@@ -52,7 +52,7 @@ var sample := 1
 var shard := 0
 var shards := 1
 var fresh_every := 0
-var window := Vector2i(1120, 800)
+var window := Vector2i(1920, 1080)
 # The first page of a fresh screen, which every new character must match.
 var first_page := []
 # The pages of the character being made, as it left each one.

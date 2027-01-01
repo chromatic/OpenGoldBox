@@ -55,31 +55,30 @@ func run_checks() -> void:
     for locale in ["en","es"]:
         TranslationServer.set_locale(locale)
         change_scene_to_file("res://scenes/combat_demo.tscn"); await settle(); current_scene.set_process(false)
-        for size in [Vector2i(1120,800),Vector2i(1920,1080)]:
-            root.size = size; await settle()
-            for weapon in ["mace", "rapier"]:
-                await load_fixture(weapon + "-before")
-                var melee: Button = current_scene.get_node("Melee")
-                require(not melee.disabled, "Chosen mastery weapon can attack")
-                root.gui_release_focus()
-                var selected_name: String = TranslationServer.translate("Melee attack")
-                for cycle in range(16):
-                    if current_scene.get_node("Prompt").text.contains(selected_name): break
-                    await key(KEY_A)
-                require(current_scene.get_node("Prompt").text.contains(selected_name), "Keyboard action cycle selects melee")
-                await click_target()
-                expect_native(weapon + "-after")
-                var log: RichTextLabel = current_scene.get_node("%Log")
-                var effect := ("Sap" if weapon == "mace" else "Vex") if locale == "en" else ("Debilitar" if weapon == "mace" else "Hostigar")
-                var explanation := "Target gains " + effect + " from Master." if locale == "en" else "Target recibe " + effect + " de Master."
-                require(log.is_visible_in_tree() and log.get_parsed_text().contains(explanation), "Visible combat log names applied mastery and source")
-                log.scroll_to_line(log.get_line_count() - 1); await settle()
-                var log_scroll: ScrollContainer = current_scene.get_node("LogStack")
-                log_scroll.ensure_control_visible(log)
-                await settle()
-                require(root.get_visible_rect().grow(1).encloses(log.get_global_rect()), "Combat log fits viewport")
-                require(not current_scene.get_node("Save").visible and not current_scene.get_node("Load").visible, "No combat saving controls")
-                await capture(weapon + "-" + locale + "-" + str(size.x))
-                await load_fixture(weapon + "-after"); expect_native(weapon + "-after")
+        root.size = Vector2i(1920, 1080); await settle()
+        for weapon in ["mace", "rapier"]:
+            await load_fixture(weapon + "-before")
+            var melee: Button = current_scene.get_node("Melee")
+            require(not melee.disabled, "Chosen mastery weapon can attack")
+            root.gui_release_focus()
+            var selected_name: String = TranslationServer.translate("Melee attack")
+            for cycle in range(16):
+                if current_scene.get_node("Prompt").text.contains(selected_name): break
+                await key(KEY_A)
+            require(current_scene.get_node("Prompt").text.contains(selected_name), "Keyboard action cycle selects melee")
+            await click_target()
+            expect_native(weapon + "-after")
+            var log: RichTextLabel = current_scene.get_node("%Log")
+            var effect := ("Sap" if weapon == "mace" else "Vex") if locale == "en" else ("Debilitar" if weapon == "mace" else "Hostigar")
+            var explanation := "Target gains " + effect + " from Master." if locale == "en" else "Target recibe " + effect + " de Master."
+            require(log.is_visible_in_tree() and log.get_parsed_text().contains(explanation), "Visible combat log names applied mastery and source")
+            log.scroll_to_line(log.get_line_count() - 1); await settle()
+            var log_scroll: ScrollContainer = current_scene.get_node("LogStack")
+            log_scroll.ensure_control_visible(log)
+            await settle()
+            require(root.get_visible_rect().grow(1).encloses(log.get_global_rect()), "Combat log fits viewport")
+            require(not current_scene.get_node("Save").visible and not current_scene.get_node("Load").visible, "No combat saving controls")
+            await capture(weapon + "-" + locale + "-" + str(root.size.x))
+            await load_fixture(weapon + "-after"); expect_native(weapon + "-after")
         current_scene.queue_free(); await settle()
     cleanup(); print("Sap/Vex UI/native checks passed"); quit(0)

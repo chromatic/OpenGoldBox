@@ -129,7 +129,7 @@ func run_checks() -> void:
 		await settle()
 		require(false, "Language dialog Ctrl+X did not exit")
 		return
-	root.size = Vector2i(1120, 800)
+	root.size = Vector2i(1920, 1080)
 	await settle()
 	var picker: OptionButton = dialog.get_node("TextSize")
 	var starting_size := choices.get_theme_font_size("font_size")

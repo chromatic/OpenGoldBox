@@ -12,8 +12,8 @@ func run_checks() -> void:
     for scene_path in ["res://scenes/rolf_tour.tscn", "res://scenes/combat_demo.tscn"]:
         var screen: Control = load(scene_path).instantiate()
         host.add_child(screen)
+        # The sizes of the screen that holds it, whatever the window's.
         for dimensions in [Vector2i(1120, 800), Vector2i(1600, 1000), Vector2i(1920, 1080)]:
-            root.size = dimensions
             host.size = dimensions
             for frame in range(3):
                 await process_frame

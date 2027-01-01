@@ -95,14 +95,14 @@ func run() -> void:
                    "Take collects the gold at its original index in the filtered pile"):
         return
 
-    root.size = Vector2i(1120, 800)
+    root.size = Vector2i(1920, 1080)
     var display := root.get_node("DisplayLayout")
     display.set_text_size(200)
     await select_filter(filter, 1)
     if not require(root.get_visible_rect().encloses(filter.get_global_rect()) and
                    take.get_global_rect().end.x <= filter.get_global_rect().position.x and
                    take_all_button.disabled,
-                   "The compact footer keeps the empty filter accessible and disables Take All"):
+                   "The footer at 200% text keeps the empty filter accessible and disables Take All"):
         return
     for action: Control in [take_all_button, town().get_node("%LootEligibleOnly")]:
         var explanation := action.get_tooltip()
@@ -111,7 +111,7 @@ func run() -> void:
         var tip_width := label.custom_minimum_size.x + tooltip.get_minimum_size().x
         label.free()
         if not require(wrapped and tip_width <= root.get_visible_rect().size.x,
-                       "The tooltip wraps its full explanation inside the compact window (%d px)" % tip_width):
+                       "The tooltip wraps its full explanation inside the window (%d px)" % tip_width):
             return
     print("Loot filter passed")
     quit(0)

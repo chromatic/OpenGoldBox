@@ -61,7 +61,7 @@ func run_checks() -> void:
 		print("Skipped: Countdown to Doomsday's files are not here.")
 		quit(0)
 		return
-	root.size = Vector2i(1120, 800)
+	root.size = Vector2i(1920, 1080)
 	change_scene_to_file("res://scenes/startup.tscn")
 	for wait in range(600):
 		await process_frame

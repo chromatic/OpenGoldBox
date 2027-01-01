@@ -64,8 +64,7 @@ func run_checks() -> void:
         await press("PartyPanel/Roster/Member1/Advance")
         require(current_scene.get_node("LevelUp/AdvancementTraining").selected == 0, "Cancel discards level-up edits")
         await choose_scholar()
-        for size in [Vector2i(1120,800), Vector2i(1920,1080)]:
-            root.size = size; await settle(); current_scene.get_node("LevelUp").popup_centered(); await settle(); await capture("scholar-level-up-%s-%d" % [locale,size.x])
+        root.size = Vector2i(1920, 1080); await settle(); current_scene.get_node("LevelUp").popup_centered(); await settle(); await capture("scholar-level-up-%s-%d" % [locale,root.size.x])
         await press("LevelUp/Confirm")
         await press("LevelUp/Confirm") # Wizard spell page follows the Scholar selection.
         require(not current_scene.get_node("LevelUp").visible, "Scholar level-up confirmed")

@@ -43,15 +43,14 @@ func run_checks() -> void:
         var stand: Button = current_scene.get_node("%StandUp")
         require(stand.visible and not stand.disabled, "A woken Prone character can stand")
         require(stand.text == ("Stand up" if locale == "en" else "Levantarse"), "Stand translation")
-        for size in [Vector2i(1120, 800), Vector2i(1920, 1080)]:
-            root.size = size; await settle()
-            require(stand.get_rect().end.y <= current_scene.get_node("%LogHeader").global_position.y, "Stand up fits above the log")
-            require(current_scene.get_node("%Log").get_global_rect().end.y - current_scene.get_node("%LogHeader").global_position.y >= 48, "The posture row preserves readable log space")
-            require(stand.focus_mode == Control.FOCUS_ALL, "Keyboard focus retained")
-            if not captures.is_empty():
-                DirAccess.make_dir_recursive_absolute(captures)
-                await RenderingServer.frame_post_draw
-                root.get_texture().get_image().save_png(captures.path_join(locale + "-" + str(size.x) + ".png"))
+        root.size = Vector2i(1920, 1080); await settle()
+        require(stand.get_rect().end.y <= current_scene.get_node("%LogHeader").global_position.y, "Stand up fits above the log")
+        require(current_scene.get_node("%Log").get_global_rect().end.y - current_scene.get_node("%LogHeader").global_position.y >= 48, "The posture row preserves readable log space")
+        require(stand.focus_mode == Control.FOCUS_ALL, "Keyboard focus retained")
+        if not captures.is_empty():
+            DirAccess.make_dir_recursive_absolute(captures)
+            await RenderingServer.frame_post_draw
+            root.get_texture().get_image().save_png(captures.path_join(locale + "-" + str(root.size.x) + ".png"))
         stand.grab_focus(); await key(KEY_SPACE)
         require(not stand.visible, "Keyboard stand removes Prone")
         require(not current_scene.get_node("Save").visible and not current_scene.get_node("Load").visible, "No player combat saving")

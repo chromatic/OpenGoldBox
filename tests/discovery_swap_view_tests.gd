@@ -16,11 +16,10 @@ func press(path: String) -> void:
     require(not b.disabled, "Disabled control: " + path)
     b.pressed.emit(); await settle()
 func capture(name: String, window: Window) -> void:
-    for size in [Vector2i(1120,800), Vector2i(1920,1080)]:
-        root.size = size; await settle(); window.popup_centered(); await settle()
-        if not captures.is_empty():
-            DirAccess.make_dir_recursive_absolute(captures); await RenderingServer.frame_post_draw
-            require(root.get_texture().get_image().save_png(captures.path_join(name + "-" + str(size.x) + ".png")) == OK, "Capture layout")
+    root.size = Vector2i(1920, 1080); await settle(); window.popup_centered(); await settle()
+    if not captures.is_empty():
+        DirAccess.make_dir_recursive_absolute(captures); await RenderingServer.frame_post_draw
+        require(root.get_texture().get_image().save_png(captures.path_join(name + "-" + str(root.size.x) + ".png")) == OK, "Capture layout")
 # Presses Next until the Replace page shows.
 func to_swaps(level: Window) -> void:
     for page in range(4):

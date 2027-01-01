@@ -8,7 +8,7 @@ extends SceneTree
 # names it; flying back onto Earth brings its script's menu; Change opens the
 # Options, where Fly at once off asks for Move first and Done to stop, and
 # Course flown on marks the course; the team's cards stay; and every control
-# fits the smallest window, 1120 by 800, and 1920 by 1080. Run by
+# fits the window. Run by
 # tests/settings_check.cmake with --game, --rules=original and --load-save.
 
 const FOLDER := "buck-rogers-countdown-to-doomsday"
@@ -232,9 +232,9 @@ func run_checks() -> void:
 	await go_on()
 	await fly("PadEast")
 	await key(KEY_LEFT)
-	await check_fits(Vector2i(1120, 800))
+	await check_fits(Vector2i(1920, 1080))
 	require(choices.item_count == 3 and Rect2(Vector2.ZERO, choices.size).encloses(choices.get_item_rect(2)),
-		"All three responses fit in the smaller window")
+		"All three responses fit in their list")
 	var choose: Button = town().get_node("%Continue")
 	var modal: Window = town().get_node("%ChoiceModal")
 	require(modal.visible and choose.get_window() == modal and not choose.disabled
@@ -251,7 +251,7 @@ func run_checks() -> void:
 	await go_on()
 	require(not town().get_node("%PadEast").disabled, "Exit leaves Earth's orbit, free to fly")
 	require(display.set_text_size(100), "Restore the default solar map text")
-	await check_fits(Vector2i(1120, 800))
+	await check_fits(Vector2i(1920, 1080))
 
 	# Fly at once off: the original's Move mode, Move first and Done to stop.
 	await set_option("DirectFlight", false)

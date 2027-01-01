@@ -180,7 +180,7 @@ func check_exploration_buttons() -> void:
 		"Only Quick Load is disabled when there is no quick save, with an explanation")
 	var previous_size := root.size
 	var display := root.get_node("DisplayLayout")
-	root.size = Vector2i(1120, 800)
+	root.size = Vector2i(1920, 1080)
 	display.set_text_size(200)
 	await settle()
 	require(actions.get_line_count() > 1, "The enlarged action bar wraps")

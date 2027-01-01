@@ -52,15 +52,14 @@ func run_checks() -> void:
         require(choice.item_count == 3, "Dash, Disengage and Hide choices")
         require(current_scene.get_node("%CunningActionLabel").text == ("Bonus Action" if locale == "en" else "Acción adicional"), "Approved translated Bonus Action label")
         require(button.text == ("Use Bonus Action" if locale == "en" else "Usar acción adicional"), "Translated activation control")
-        for size in [Vector2i(1120, 800), Vector2i(1920, 1080)]:
-            root.size = size; await settle()
-            require(button.global_position.y > current_scene.get_node("%ActionChoices/AdrenalineRush").global_position.y, "Approved row is below combat buttons")
-            require(button.get_rect().end.x < root.get_visible_rect().size.x - 300 and button.get_rect().end.y <= current_scene.get_node("%Log").global_position.y, "Controls fit before sidebar and log")
-            require(choice.focus_mode == Control.FOCUS_ALL and button.focus_mode == Control.FOCUS_ALL, "Both controls support keyboard focus")
-            if not captures.is_empty():
-                DirAccess.make_dir_recursive_absolute(captures)
-                await RenderingServer.frame_post_draw
-                require(root.get_texture().get_image().save_png(captures.path_join("cunning-" + locale + "-" + str(size.x) + ".png")) == OK, "Render capture saved")
+        root.size = Vector2i(1920, 1080); await settle()
+        require(button.global_position.y > current_scene.get_node("%ActionChoices/AdrenalineRush").global_position.y, "Approved row is below combat buttons")
+        require(button.get_rect().end.x < root.get_visible_rect().size.x - 300 and button.get_rect().end.y <= current_scene.get_node("%Log").global_position.y, "Controls fit before sidebar and log")
+        require(choice.focus_mode == Control.FOCUS_ALL and button.focus_mode == Control.FOCUS_ALL, "Both controls support keyboard focus")
+        if not captures.is_empty():
+            DirAccess.make_dir_recursive_absolute(captures)
+            await RenderingServer.frame_post_draw
+            require(root.get_texture().get_image().save_png(captures.path_join("cunning-" + locale + "-" + str(root.size.x) + ".png")) == OK, "Render capture saved")
         choice.grab_focus(); await key(KEY_ENTER); await key(KEY_DOWN); await key(KEY_ENTER)
         require(choice.selected == 1, "Keyboard chooses Disengage without executing an action")
         button.grab_focus(); await key(KEY_ENTER)

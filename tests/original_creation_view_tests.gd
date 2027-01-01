@@ -119,12 +119,12 @@ func check_font_scaling() -> void:
 		"The scalable font keeps the theme's bold styling")
 	require(font.get_fallbacks() == ThemeDB.fallback_font.get_fallbacks()
 		and not ThemeDB.fallback_font.get_fallbacks().is_empty(), "Distance field text keeps the symbol fallback")
-	root.size = Vector2i(1120, 800)
+	root.size = Vector2i(2880, 1620)
 	await settle()
 	require(title.get_theme_font("font") == font and description.get_theme_font("bold_font") == font
 		and logical_sizes == [title.get_theme_font_size("font_size"),
 			current_scene.get_node("Instructions").get_theme_font_size("font_size")],
-		"The logical type scale stays the same at the smaller window size")
+		"The logical type scale stays the same in a larger window")
 	root.size = Vector2i(1920, 1080)
 	await settle()
 
@@ -132,7 +132,7 @@ func check_font_scaling() -> void:
 # with only the effects the game applies and none of the paper sheet's other
 # columns, the five saving throws by meaning, and the attack chart. Wide, the
 # sections pair up beside each other and the sheet scrolls, by keyboard too,
-# in the one scroll area it has; at 1120 x 800 and 200% text it stacks, fits
+# in the one scroll area it has; at 200% text it stacks, fits
 # the page's width, wraps no number, and the page scrolls as a whole.
 func check_character_sheet(page: Control) -> void:
 	var sheet: String = page.sheet_text()
@@ -188,7 +188,7 @@ func check_character_sheet(page: Control) -> void:
 	await settle()
 	require(scroll.scroll_vertical > 0 and scroll.get_global_rect().intersects(combat_before.get_global_rect()),
 		"Start reading Combat away from the opening")
-	root.size = Vector2i(1720, 1000)
+	root.size = Vector2i(2880, 1620)
 	await settle()
 	await settle()
 	var combat_after: Control = body.find_child("Combat", true, false)
@@ -204,7 +204,7 @@ func check_character_sheet(page: Control) -> void:
 	await capture("sheet-wide")
 	# Stacked at 200% text, the sheet fits the window's width and shows every
 	# row; the page scrolls as a whole, by keyboard too.
-	root.size = Vector2i(1120, 800)
+	root.size = Vector2i(1920, 1080)
 	root.get_node("DisplayLayout").set_text_size(200)
 	await settle()
 	await settle()
@@ -610,7 +610,7 @@ func check_store_and_restore() -> void:
 		require((same_line and before.end.x <= after.position.x) or after.position.y >= before.end.y,
 			"The budget row reads Roll again, Store, Restore, then the totals: %s then %s" % [before, after])
 		require(same_line or i >= 3, "Roll again, Store and Restore sit left of the attribute total: %s then %s" % [before, after])
-	root.size = Vector2i(1120, 800)
+	root.size = Vector2i(1920, 1080)
 	await settle()
 	require(not store.disabled and restore.disabled, "A roll can be stored; nothing is stored yet")
 	# A step that reaches above 18/70 costs two points, shown before it is taken.
@@ -707,7 +707,7 @@ func check_race_facts() -> void:
 		"Wide, the race's text is as wide as the race list: %s, %s" % [description.get_global_rect(), list.get_global_rect()])
 	check_race_grid()
 	await capture("race-wide")
-	root.size = Vector2i(1120, 800)
+	root.size = Vector2i(1920, 1080)
 	await settle()
 
 func check_race_grid() -> void:
@@ -761,7 +761,7 @@ func check_class_list() -> void:
 	await press("Back")
 	await choose("Dwarf")
 	await press("Next")
-	root.size = Vector2i(1120, 800)
+	root.size = Vector2i(1920, 1080)
 	await settle()
 
 
@@ -795,7 +795,7 @@ func party_sheet(screen: Node) -> String:
 func run_checks() -> void:
 	change_scene_to_file("res://scenes/character_creation.tscn")
 	await settle()
-	root.size = Vector2i(1120, 800)
+	root.size = Vector2i(1920, 1080)
 	await settle()
 	var steps: String = current_scene.get_node("PlainSteps/Steps").text
 	require(steps.find("2. Class") >= 0 and steps.find("3. Alignment") >= 0 and steps.find("4. Attributes") >= 0 and steps.find("Training") < 0, "The original's pages in its order: " + steps)
@@ -827,12 +827,6 @@ func run_checks() -> void:
 	gender.item_selected.emit(0)
 	await settle()
 	check_identity("Tordek", "Dwarf · Male")
-	root.size = Vector2i(1920, 1080)
-	await settle()
-	require(not current_scene.get_node("RacePortraitBounds").visible, "No race portrait at 1920 either")
-	check_identity("Tordek", "Dwarf · Male")
-	root.size = Vector2i(1120, 800)
-	await settle()
 	await press("Next")
 	require(page_title() == "Class", "The class follows the race")
 	await capture("class")
@@ -905,10 +899,10 @@ func run_checks() -> void:
 	await check_pinned_strip(page)
 	await capture("roll")
 	if not captures.is_empty():
-		root.size = Vector2i(1920,1080)
+		root.size = Vector2i(1920, 1080)
 		await settle()
 		await capture("wide")
-		root.size = Vector2i(1120,800)
+		root.size = Vector2i(1920, 1080)
 		await settle()
 	for i in 3:
 		up.pressed.emit()
@@ -936,7 +930,7 @@ func run_checks() -> void:
 	await press("Back")
 	require(page_title() == "Portrait", "Back from Combat Icon returns to Portrait")
 	await press("Next")
-	root.size = Vector2i(1120, 800)
+	root.size = Vector2i(1920, 1080)
 	await settle()
 	for pager in [["CombatHeadPrevious", "HeadPrevious"], ["CombatHeadNext", "HeadNext"], ["BodyPrevious", "BodyPrevious"], ["BodyNext", "BodyNext"]]:
 		require(current_scene.get_node(pager[0]).text == parts.get_node(pager[1]).text, "The icon's pager matches the portrait's: " + pager[0])
@@ -961,7 +955,7 @@ func run_checks() -> void:
 	var created_ac := armor_class(sheet)
 	require(not created_ac.is_empty(), "The sheet shows the Armor Class:\n" + sheet)
 	await check_character_sheet(sheet_page)
-	root.size = Vector2i(1120, 800)
+	root.size = Vector2i(1920, 1080)
 	await settle()
 	await press("AddParty")
 	var roster: ItemList = current_scene.get_node("PartyPanel/Roster")

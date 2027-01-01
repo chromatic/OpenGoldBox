@@ -396,27 +396,27 @@ func check_full_pack_layout(panel: Control, member: Button) -> void:
     var display := root.get_node("DisplayLayout")
     var saved_size := root.size
     var saved_text_size: int = display.percent
-    for view in [[Vector2i(1920, 1080), 100], [Vector2i(1120, 800), 200]]:
-        root.size = view[0]
-        display.set_text_size(view[1])
+    root.size = Vector2i(1920, 1080)
+    for percent in [100, 200]:
+        display.set_text_size(percent)
         await settle()
         var gap: int = items.get_parent().get_theme_constant("separation")
         require(summary.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT and
             summary.get_visible_line_count() == summary.get_line_count() and
             absf(summary.get_global_rect().end.x - items.get_global_rect().end.x) <= 1.0 and
             absf(summary.get_global_rect().position.y - items.get_global_rect().end.y - gap) <= 1.0,
-            "The load summary sits directly below the grid and aligns to the right at %s%% text" % view[1])
+            "The load summary sits directly below the grid and aligns to the right at %s%% text" % percent)
         require(status.text.is_empty() and actions.is_visible_in_tree() and
             absf(actions.get_global_rect().position.y - summary.get_global_rect().end.y - gap) <= 1.0,
-            "An empty status leaves exactly one gap below the summary at %s%% text" % view[1])
-        if view[1] == 200:
+            "An empty status leaves exactly one gap below the summary at %s%% text" % percent)
+        if percent == 200:
             require(items.get_v_scroll_bar().is_visible_in_tree(),
                 "The full inventory scrolls at enlarged text size")
         await press(drop)
         require(status.is_visible_in_tree() and status.text.contains("Press Drop again") and
             status.get_global_rect().end.y <= actions.get_global_rect().position.y and
             root.get_visible_rect().grow(1).encloses(drop.get_global_rect()),
-            "Drop confirmation and actions fit at %s%%: %s" % [view[1], [status.get_global_rect(), actions.get_global_rect(), drop.get_global_rect(), root.get_visible_rect(), status.text]])
+            "Drop confirmation and actions fit at %s%%: %s" % [percent, [status.get_global_rect(), actions.get_global_rect(), drop.get_global_rect(), root.get_visible_rect(), status.text]])
         var next_row := 1 if items.get_selected_items()[0] == 0 else 0
         items.select(next_row)
         items.item_selected.emit(next_row)
@@ -526,9 +526,9 @@ func check_inventory_action_layout(panel: Control, member: Button) -> void:
     var auto_equip: Control = panel.get_node("%AutoEquipRow")
     require(auto_equip.visible and auto_equip.get_parent() == drop.get_parent() and
         auto_equip.get_index() == drop.get_index() + 1, "Auto Equip immediately follows Drop in the inventory action row")
-    for view in [[Vector2i(1920, 1080), 100], [Vector2i(1120, 800), 200]]:
-        root.size = view[0]
-        display.set_text_size(view[1])
+    root.size = Vector2i(1920, 1080)
+    for percent in [100, 200]:
+        display.set_text_size(percent)
         await settle()
         var close: Button = panel.get_node("%Close")
         var window := root.get_visible_rect()
@@ -538,7 +538,7 @@ func check_inventory_action_layout(panel: Control, member: Button) -> void:
             var header_rect := header.get_global_rect()
             require(header.is_visible_in_tree() and window.encloses(header_rect) and
                 (not previous_header.has_area() or previous_header.end.x < header_rect.position.x),
-                "Sort controls stay in order and fit the inventory at %s%%" % view[1])
+                "Sort controls stay in order and fit the inventory at %s%%" % percent)
             previous_header = header_rect
         for row in [["Halve", "Join", "Split", "Trade"], ["Close", "Equip", "Unequip", "Identify", "Sell", "UndoSale", "Drop"]]:
             var previous := Rect2()
@@ -547,7 +547,7 @@ func check_inventory_action_layout(panel: Control, member: Button) -> void:
                 var bounds := button.get_global_rect()
                 require(button.is_visible_in_tree() and button.size.is_equal_approx(close.size) and
                     window.grow(1).encloses(bounds) and button.size.x >= button.get_minimum_size().x,
-                    "Inventory button %s stays the same size and fits at %s%%" % [name, view[1]])
+                    "Inventory button %s stays the same size and fits at %s%%" % [name, percent])
                 if previous.has_area() and is_equal_approx(bounds.position.y, previous.position.y):
                     require(absf(bounds.position.x - previous.end.x - 18.0) <= 1.0,
                         "Both inventory rows use the same 18-pixel gap")

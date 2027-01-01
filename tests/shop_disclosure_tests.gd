@@ -61,9 +61,9 @@ func check_shopper_record(stock: ItemList) -> void:
     var sheet: Window = current_scene.get_node("TownSheet")
     var wealth := label("MapGold")
     var shop := label("Coordinates")
-    for view in [[Vector2i(1920, 1080), 100], [Vector2i(1120, 800), 200]]:
-        root.size = view[0]
-        require(display.set_text_size(view[1]), "Set the text size for the shop Record check")
+    root.size = Vector2i(1920, 1080)
+    for percent in [100, 200]:
+        require(display.set_text_size(percent), "Set the text size for the shop Record check")
         await settle()
         await click(buyer)
         require(buyer.theme_type_variation == &"SelectedMemberRow" and not sheet.visible,
@@ -74,7 +74,7 @@ func check_shopper_record(stock: ItemList) -> void:
         stock.grab_focus()
         await settle()
         var scroll := stock.get_v_scroll_bar().value
-        require(view[1] != 200 or scroll > 0.0, "The enlarged shop test scrolls to the selected stock")
+        require(percent != 200 or scroll > 0.0, "The enlarged shop test scrolls to the selected stock")
         var item := stock.get_item_text(row)
         INPUT.tap(root, KEY_V)
         await settle()
@@ -87,7 +87,7 @@ func check_shopper_record(stock: ItemList) -> void:
             root.get_visible_rect().grow(1).encloses(record.get_global_rect()) and
             record.get_index() > town().get_node("%Continue").get_index() and "V" in record.tooltip_text,
             "The fixed shop footer includes Record and its V tooltip at %d%% text (%s in %s)" %
-                [view[1], record.get_global_rect() if record else Rect2(), root.get_visible_rect()])
+                [percent, record.get_global_rect() if record else Rect2(), root.get_visible_rect()])
         await click(record)
         require(sheet.visible and sheet.get_node("Text").get_parsed_text().begins_with(buyer.accessibility_name),
             "Clicking Record opens the same shopper")

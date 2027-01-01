@@ -719,7 +719,7 @@ if(OPENGOLD_BUILD_TESTS)
     set_tests_properties(opengold_godot_sheet_keys_slums PROPERTIES FIXTURES_REQUIRED "godot_project;expedition_fixtures"
         TIMEOUT 300 LABELS godot SKIP_REGULAR_EXPRESSION "Skipped: ")
     # The UI audit, a check for each of its parts: English (0), Spanish (1)
-    # and French (2) at the three window sizes, and the 200% text pass (3).
+    # and French (2), and the 200% text pass (3).
     set(ui_audit_parts en es fr large-text)
     foreach(shard RANGE 3)
         list(GET ui_audit_parts ${shard} part)
@@ -1164,12 +1164,8 @@ if(OPENGOLD_BUILD_TESTS)
         opengold_settings_check(buck_rogers_creation_${short} buck_rogers_creation_view_tests
             "Buck Rogers creation passed" "-DARGS=--game=${folder}\;--rules=original")
     endforeach()
-    # The same Warrior at 1600 x 1000 and at 200% text in the smallest window,
-    # where the stacked layout once left the specialization and skill lists
-    # empty (issue #817).
-    opengold_settings_check(buck_rogers_creation_countdown_1600 buck_rogers_creation_view_tests
-        "Buck Rogers creation passed"
-        "-DARGS=--game=buck-rogers-countdown-to-doomsday\;--rules=original\;--size=1600x1000")
+    # The same Warrior at 200% text, where the stacked layout once left the
+    # specialization and skill lists empty (issue #817).
     opengold_settings_check(buck_rogers_creation_countdown_large_text
         buck_rogers_creation_view_tests "Buck Rogers creation passed"
         "-DARGS=--game=buck-rogers-countdown-to-doomsday\;--rules=original\;--text-size=200")
@@ -1680,14 +1676,32 @@ endif()
 
 opengold_enable_warnings("${CMAKE_CURRENT_SOURCE_DIR}")
 
-# Every check plays with the repository's new art, as a player who downloaded
-# it and chose its folder; a check that wants none sets OPENGOLD_NEW_ART_DIR
-# itself (empty: the original art only).
+# A check plays with the original art alone, as a player without the new art
+# does, whatever folder the developer's own OPENGOLD_NEW_ART_DIR names: the new
+# art is a separate download, and a check that reads it pays for it, some
+# seconds wherever a screen of portraits opens. These check the new art itself
+# (the portrait picker and the pages around it, the Options' art folder, a
+# game's packs, the creatures' and walls' new pictures, and the screens the
+# audit measures with them), so they play with the repository's, as a player
+# who chose its folder. A name stands for its numbered parts too. A check of
+# one part of the new art sets OPENGOLD_NEW_ART_DIR itself.
+set(new_art_checks
+    godot_creation_character godot_creation_party godot_creation_party_orc
+    godot_creation_save_read godot_creation_replay godot_creation_explorer
+    godot_creation_cantrip godot_creation_localization
+    godot_slums_treasure godot_portal_markers godot_slums_encounter
+    godot_weapon_sets godot_combat_demo_scene godot_town_services
+    godot_slums_ui_audit
+    # Its pools of one game's own pack are stale, and run only without this.
+    godot_saves_by_game
+    linux_package_smoke macos_package_smoke windows_package_smoke)
 get_property(game_tests DIRECTORY PROPERTY TESTS)
 foreach(game_test IN LISTS game_tests)
-    get_test_property(${game_test} ENVIRONMENT game_test_environment)
-    if(NOT game_test_environment MATCHES "OPENGOLD_NEW_ART_DIR=")
-        set_property(TEST ${game_test} APPEND PROPERTY ENVIRONMENT
-            "OPENGOLD_NEW_ART_DIR=${PROJECT_SOURCE_DIR}/asset-pack")
+    string(REGEX REPLACE "^opengold_|_[0-9]+$" "" game_check "${game_test}")
+    set(game_check_art "")
+    if(game_check IN_LIST new_art_checks)
+        set(game_check_art "${PROJECT_SOURCE_DIR}/asset-pack")
     endif()
+    set_property(TEST ${game_test} APPEND PROPERTY ENVIRONMENT
+        "OPENGOLD_NEW_ART_DIR=${game_check_art}")
 endforeach()

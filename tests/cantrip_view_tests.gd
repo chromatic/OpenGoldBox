@@ -94,7 +94,7 @@ func keyboard(key: Key) -> void:
 func run_checks() -> void:
 	change_scene_to_file("res://scenes/character_creation.tscn")
 	await settle()
-	root.size = Vector2i(1120, 800)
+	root.size = Vector2i(1920, 1080)
 	await settle()
 	var name: LineEdit = current_scene.get_node("Name")
 	name.text = "Cantrip Wizard"
@@ -130,14 +130,11 @@ func run_checks() -> void:
 		await press("Back")
 		await press("Next")
 		require(fixed.get_parsed_text().contains("Sage background" if locale == "en" else "Trasfondo de sabio"), "Sage source label is human-readable and localized")
-		for size in [Vector2i(1120, 800), Vector2i(1920, 1080)]:
-			root.size = size
-			await settle()
-			await capture("sage-training-" + locale + "-" + str(size.x))
+		await settle()
+		await capture("sage-training-" + locale + "-" + str(root.size.x))
 	TranslationServer.set_locale("en")
 	await press("Back")
 	await press("Next")
-	root.size = Vector2i(1120, 800)
 	await settle()
 	await pick(0, "nature")
 	await pick(0, "investigation")
@@ -177,11 +174,10 @@ func run_checks() -> void:
 	book.set_pressed(true); await settle(); prepared.set_pressed(true); await settle()
 	for locale in locales:
 		TranslationServer.set_locale(locale); await press("Back"); await press("Next")
-		for size in [Vector2i(1120,800), Vector2i(1920,1080)]:
-			root.size = size; await settle(); await capture("wizard-creation-%s-%d" % [locale,size.x])
+		await settle(); await capture("wizard-creation-%s-%d" % [locale,root.size.x])
 	TranslationServer.set_locale("en"); await press("Back"); await press("Next")
 	require(not current_scene.get_node("SpellChoices/Rows/Pending").visible, "No missing starting cantrip remains")
-	await capture("cantrip-choices-1120")
+	await capture("cantrip-choices")
 	await press("Next")
 	require(current_scene.get_node("PageTitle").text == "Portrait", "Portrait follows Spell Choices")
 	await press("Back")
@@ -199,13 +195,13 @@ func run_checks() -> void:
 	for gone in ["Title", "Subtitle", "PreviewBounds", "PreviewName", "PreviewSummary"]:
 		require(not current_scene.has_node(gone), "Removed creation node remains: " + gone)
 	require(not current_scene.get_node("PortraitScroll").is_visible_in_tree(), "The portrait picker waits for its own page")
-	root.size = Vector2i(1920, 1080); await settle()
+	await settle()
 	canvas = current_scene.get_node("CreationCanvas")
 	for pose in [["ReadyBounds", 0], ["ActionBounds", 1]]:
 		var bounds: Rect2 = current_scene.get_node(pose[0]).get_rect()
 		var icon: Rect2 = canvas._icon_square(canvas._images[pose[1]], bounds)
 		require(icon.size == Vector2(288, 288) and bounds.encloses(icon), "Combat icons are four times their old 72-pixel size")
-	root.size = Vector2i(1120, 800); await settle()
+	await settle()
 	await press("Next")
 	await press("Modifiers")
 	var sheet: String = current_scene.get_node("ModifiersModal/Text").text

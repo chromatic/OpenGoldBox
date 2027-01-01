@@ -49,7 +49,7 @@ func run_checks() -> void:
         await settle()
         var combat := current_scene
         combat.set_process(false)
-        root.size = Vector2i(1120, 800)
+        root.size = Vector2i(1920, 1080)
         await settle()
         await load_fixture()
         var english: bool = locale == "en"

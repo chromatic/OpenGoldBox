@@ -204,7 +204,7 @@ func run_checks() -> void:
         change_scene_to_file("res://scenes/combat_demo.tscn")
         await settle()
         current_scene.set_process(false)
-        root.size = Vector2i(1120, 800)
+        root.size = Vector2i(1920, 1080)
         await settle()
         await check_launch(locale, locale == "es", grenade)
         await check_jetpack(locale, locale == "es")

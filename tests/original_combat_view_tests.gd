@@ -241,7 +241,7 @@ func run_checks() -> void:
         await settle()
         var combat := current_scene
         combat.set_process(false)
-        root.size = Vector2i(1120, 800)
+        root.size = Vector2i(1920, 1080)
         await settle()
         var bytes := FileAccess.get_file_as_bytes(fixtures.path_join("fire_shield.save"))
         require(not bytes.is_empty(), "The native fixture exists")

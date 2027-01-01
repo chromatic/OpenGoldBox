@@ -136,11 +136,9 @@ func make_character(class_name_shown: String) -> void:
 				await settle()
 				break
 		require(selected and faith.get_item_text(faith.selected) == "Mishakal", "The cleric keeps the selected deity")
-		root.size = Vector2i(1920, 1080)
 		await settle()
 		require(not faith.get_global_rect().intersects(current_scene.get_node("Choices").get_global_rect()), "Wide alignment list leaves room for the deity")
 		await shot("krynn-cleric-deity")
-		root.size = Vector2i(1120, 800)
 		await settle()
 	await press(current_scene, "Next")
 	require(not current_scene.get_node("Background").is_visible_in_tree(), "No deity choice on Attributes")
@@ -191,7 +189,7 @@ func run_checks() -> void:
 		change_scene_to_file("res://scenes/startup.tscn")
 		await settle()
 		await reach_creation()
-	root.size = Vector2i(1120, 800)
+	root.size = Vector2i(1920, 1080)
 	await settle()
 	var screen := current_scene
 	var modify: Button = screen.get_node("PartyPanel/ActionRow1/Modify")

@@ -89,7 +89,7 @@ func run_checks() -> void:
 	language.select(2)
 	language.item_selected.emit(2)
 	var text_size: OptionButton = menu.get_node("Options/Interface/Page/Choices/TextSize")
-	root.size = Vector2i(1120, 800)
+	root.size = Vector2i(1920, 1080)
 	await settle()
 	var board: Control = combat.get_node("BattlefieldScroll")
 	var canvas: Control = board.get_node("Canvas")

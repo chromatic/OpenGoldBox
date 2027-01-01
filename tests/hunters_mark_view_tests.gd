@@ -45,7 +45,7 @@ func run_checks() -> void:
         await settle()
         var combat := current_scene
         combat.set_process(false)
-        root.size = Vector2i(1120, 800)
+        root.size = Vector2i(1920, 1080)
         await settle()
         await load_fixture("ranger")
         var label := "Hunter's Mark (Favored Enemy)" if locale == "en" else "Marca del cazador (Enemigo predilecto)"

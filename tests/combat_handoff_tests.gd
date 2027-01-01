@@ -51,16 +51,16 @@ func check_log_frame(combat: Control) -> void:
     require(header.text.begins_with(prompt.text) and header.text.ends_with(turn.text.replace("\n", " | ")),
         "The action prompt and turn status appear above the history")
     var display := root.get_node("DisplayLayout")
-    for setting in [[Vector2i(1920, 1080), 100], [Vector2i(1120, 800), 200]]:
-        root.size = setting[0]
-        require(display.set_text_size(setting[1]), "Set the combat history test text size")
-        if setting[1] == 200:
+    root.size = Vector2i(1920, 1080)
+    for percent in [100, 200]:
+        require(display.set_text_size(percent), "Set the combat history test text size")
+        if percent == 200:
             header.text = prompt.text + " " + "Choose a target before confirming the action. ".repeat(4).strip_edges() \
                 + "\n" + turn.text.replace("\n", " | ")
         await settle()
-        require(setting[1] != 200 or header.get_line_count() > 2,
-            "The compact check exercises a wrapped action prompt")
-        if setting[1] == 100:
+        require(percent != 200 or header.get_line_count() > 2,
+            "The large text check exercises a wrapped action prompt")
+        if percent == 100:
             var font := log.get_theme_font("normal_font")
             var history_height := ceilf(font.get_height(log.get_theme_font_size("normal_font_size")) * 4)
             require(is_equal_approx(frame.get_combined_minimum_size().y, history_height),
@@ -69,13 +69,13 @@ func check_log_frame(combat: Control) -> void:
         require(header.get_global_rect().end.y <= frame_rect.position.y
             and header.get_visible_line_count() >= header.get_line_count()
             and combat.get_global_rect().encloses(frame_rect),
-            "The full prompt and turn status fit above the history at %s and %s%% text" % setting)
+            "The full prompt and turn status fit above the history at %s%% text" % percent)
         log.append_text("\n" + "A combatant strikes and the target takes damage.\n".repeat(40))
         await settle()
         var bar := log.get_v_scroll_bar()
         require(bar.visible and frame_rect.encloses(log.get_global_rect())
             and frame_rect.encloses(bar.get_global_rect()),
-            "The history and its scrollbar both fit inside the frame at %s and %s%% text" % setting)
+            "The history and its scrollbar both fit inside the frame at %s%% text" % percent)
         require(log.focus_mode == Control.FOCUS_ALL and log.scroll_active,
             "The framed history remains scrollable and keyboard focusable")
         log.scroll_to_line(log.get_line_count() - 1)

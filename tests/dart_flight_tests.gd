@@ -159,7 +159,7 @@ func run_checks() -> void:
     preferences.load(settings_path)
     preferences.set_value("combat", "combat_zoom", 100)
     require(preferences.save(settings_path) == OK, "Use the isolated combat zoom")
-    root.size = Vector2i(1600, 1000)
+    root.size = Vector2i(1920, 1080)
     change_scene_to_file("res://scenes/combat_demo.tscn")
     await settle(8)
     combat = current_scene

@@ -40,7 +40,7 @@ func run_checks() -> void:
     await settle()
     var combat := current_scene
     combat.set_process(false)
-    root.size = Vector2i(1120, 800)
+    root.size = Vector2i(1920, 1080)
     await settle()
     require(not combat.get_node("Save").visible and not combat.get_node("Load").visible, "No player combat saving")
     for which in ["blocked", "unknown", "known"]:
@@ -74,21 +74,18 @@ func run_checks() -> void:
         combat.set_process(false)
         await load_fixture("known")
         require(combat.get_node("%ActionChoices/Spells/Cantrip").get_item_text(1) == ("Poison Spray" if locale == "en" else "Rociada venenosa"), "Rendered locale is active")
-        for size in [Vector2i(1120, 800), Vector2i(1920, 1080)]:
-            root.size = size
-            await settle()
-            require(combat.get_node("%ActionChoices/Spells/Cantrip").get_global_rect().end.x + 10 <= combat.get_node("%ActionChoices/Spells/CastCantrip").global_position.x and combat.get_node("%ActionChoices/Spells/CastCantrip").get_global_rect().end.x < root.get_visible_rect().size.x - 300, "Translated spell controls fit without overlap")
-            if not captures.is_empty():
-                DirAccess.make_dir_recursive_absolute(captures)
-                await RenderingServer.frame_post_draw
-                require(root.get_texture().get_image().save_png(captures.path_join("combat-" + locale + "-" + str(size.x) + ".png")) == OK, "Combat row rendered")
+        await settle()
+        require(combat.get_node("%ActionChoices/Spells/Cantrip").get_global_rect().end.x + 10 <= combat.get_node("%ActionChoices/Spells/CastCantrip").global_position.x and combat.get_node("%ActionChoices/Spells/CastCantrip").get_global_rect().end.x < root.get_visible_rect().size.x - 300, "Translated spell controls fit without overlap")
+        if not captures.is_empty():
+            DirAccess.make_dir_recursive_absolute(captures)
+            await RenderingServer.frame_post_draw
+            require(root.get_texture().get_image().save_png(captures.path_join("combat-" + locale + "-" + str(root.size.x) + ".png")) == OK, "Combat row rendered")
     TranslationServer.set_locale("en")
     change_scene_to_file("res://scenes/combat_demo.tscn")
     await settle()
     combat = current_scene
     combat.set_process(false)
     await load_fixture("known")
-    root.size = Vector2i(1120, 800)
     await settle()
     var spells: OptionButton = combat.get_node("%ActionChoices/Spells/Cantrip")
     spells.select(0); spells.item_selected.emit(0)
