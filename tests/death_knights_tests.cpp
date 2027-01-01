@@ -574,12 +574,8 @@ void champions_moon_calendar_and_prepared_spells()
     content.game = title;
     auto party = std::make_shared<CampaignParty>(rules_module(content), creation);
     const auto &module = party->rule_module();
-    CharacterCreator creator(creation, 627);
-    creator.select(rules::CreationField::race, "krynn_human");
-    creator.select(rules::CreationField::character_class, "magic_user");
-    creator.name("Mage");
-    test::walk_original_creation(creator);
-    const auto id = party->add_pc(creator.create_character());
+    const auto id =
+        test::add_original_character(*party, creation, {627, "krynn_human", "magic_user", "Mage"});
     auto hero = party->member(id).character.sheet();
     auto &n = *hero.original;
     const auto number = [](std::string_view spell)
@@ -958,12 +954,8 @@ void a_saved_fight_advances_the_native_campaign_calendar()
     Content content;
     content.game = game;
     auto party = std::make_shared<CampaignParty>(rules_module(std::move(content)), creation);
-    CharacterCreator creator(creation, 92);
-    creator.select(rules::CreationField::race, "krynn_human");
-    creator.select(rules::CreationField::character_class, "magic_user");
-    creator.name("Calendar mage");
-    test::walk_original_creation(creator);
-    const auto member = party->add_pc(creator.create_character());
+    const auto member = test::add_original_character(
+        *party, creation, {92, "krynn_human", "magic_user", "Calendar mage"});
     constexpr std::uint64_t before_midnight = 9 * 1440 - 720 - 1;
     party->advance_time(std::chrono::minutes{before_midnight});
     check(party->member(member).character.sheet().original->krynn_moon_phases[0] == 2,
@@ -1049,12 +1041,8 @@ void death_knights_petitions_offer_change_after_native_advice()
     Content content;
     content.game = game;
     auto party = std::make_shared<CampaignParty>(rules_module(content), creation);
-    CharacterCreator creator(creation, 641);
-    creator.select(rules::CreationField::race, "krynn_human");
-    creator.select(rules::CreationField::character_class, "knight");
-    creator.name("Knight");
-    test::walk_original_creation(creator);
-    const auto id = party->add_pc(creator.create_character());
+    const auto id =
+        test::add_original_character(*party, creation, {641, "krynn_human", "knight", "Knight"});
     auto before = party->checkpoint();
     before.roster.front().experience = 0;
     party->restore(before);
@@ -1269,12 +1257,8 @@ void krynn_scripts_count_undead_loads_before_multiplying_creatures()
             original::character_rules(original::default_aging, title);
         auto party = std::make_shared<CampaignParty>(
             original::rules_module(load_original_content(folder, title)), creation);
-        CharacterCreator creator(creation, 94);
-        creator.select(rules::CreationField::race, "krynn_human");
-        creator.select(rules::CreationField::character_class, "fighter");
-        creator.name("Soldier");
-        test::walk_original_creation(creator);
-        (void)party->add_pc(creator.create_character());
+        (void)test::add_original_character(*party, creation,
+                                           {94, "krynn_human", "fighter", "Soldier"});
         Bytes fixture{0, 0};
         for (int i = 0; i < 5; ++i)
         {
@@ -1492,12 +1476,7 @@ opengold::por::DungeonBattlefield staged_wilderness_field(opengold::GoldBoxGame 
         original::character_rules(original::default_aging, title);
     auto party = std::make_shared<CampaignParty>(
         original::rules_module(load_original_content(folder, title)), creation);
-    CharacterCreator creator(creation, 94);
-    creator.select(rules::CreationField::race, "krynn_human");
-    creator.select(rules::CreationField::character_class, "fighter");
-    creator.name("Scout");
-    test::walk_original_creation(creator);
-    (void)party->add_pc(creator.create_character());
+    (void)test::add_original_character(*party, creation, {94, "krynn_human", "fighter", "Scout"});
     Bytes fixture{0, 0};
     for (int i = 0; i < 5; ++i)
     {
@@ -1605,12 +1584,8 @@ void a_champions_bank_starts_the_vault()
     CampaignParty champions_party(
         original::rules_module(load_original_content(champions_folder, champions)),
         champions_creation);
-    CharacterCreator creator(champions_creation, 94);
-    creator.select(rules::CreationField::race, "krynn_human");
-    creator.select(rules::CreationField::character_class, "fighter");
-    creator.name("Banker");
-    test::walk_original_creation(creator);
-    const auto banker = champions_party.add_pc(creator.create_character());
+    const auto banker = test::add_original_character(champions_party, champions_creation,
+                                                     {94, "krynn_human", "fighter", "Banker"});
 
     std::shared_ptr<const rules::CharacterRules> creation =
         original::character_rules(original::Aging::original, game);
@@ -1657,12 +1632,8 @@ void gargaths_bank_opens_the_original_vault()
         original::character_rules(original::Aging::original, game);
     const auto content = load_original_content(folder, game);
     auto party = std::make_shared<CampaignParty>(original::rules_module(content), creation);
-    CharacterCreator creator(creation, 93);
-    creator.select(rules::CreationField::race, "krynn_human");
-    creator.select(rules::CreationField::character_class, "fighter");
-    creator.name("Vault fighter");
-    test::walk_original_creation(creator);
-    const auto hero = party->add_pc(creator.create_character());
+    const auto hero = test::add_original_character(*party, creation,
+                                                   {93, "krynn_human", "fighter", "Vault fighter"});
     const auto native = load_campaign(folder, game);
     const por::DieRoller lowest = [](unsigned)
     {

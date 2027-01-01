@@ -2162,13 +2162,10 @@ struct Adventurer
 
 MemberId add_member(CampaignParty &party, std::string profession, std::string name)
 {
-    CharacterCreator creator(party.character_rules(), 31);
     const bool krynn = krynn_game(original::game_of(party.character_rules()->identity()));
-    creator.select(rules::CreationField::race, krynn ? "krynn_human" : "human");
-    creator.select(rules::CreationField::character_class, std::move(profession));
-    creator.name(std::move(name));
-    test::walk_original_creation(creator);
-    const auto id = party.add_pc(creator.create_character());
+    const auto id = test::add_original_character(
+        party, party.character_rules(),
+        {31, krynn ? "krynn_human" : "human", profession, std::move(name)});
     test::modify_to_the_highest(party, id);
     return id;
 }

@@ -31,6 +31,7 @@
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <string>
 #include <tuple>
 
 namespace
@@ -188,12 +189,8 @@ void adventure_clocks_and_moons_use_campaign_time(opengold::GoldBoxGame title)
     auto party = std::make_shared<CampaignParty>(original::rules_module(content), creation);
     if (krynn_game(title))
     {
-        CharacterCreator creator(creation, 17);
-        creator.select(rules::CreationField::race, "krynn_human");
-        creator.select(rules::CreationField::character_class, "fighter");
-        creator.name("Calendar keeper");
-        test::walk_original_creation(creator);
-        (void)party->add_pc(creator.create_character());
+        (void)test::add_original_character(*party, creation,
+                                           {17, "krynn_human", "fighter", "Calendar keeper"});
     }
     RolfTourSession world(*resources->map, program, {}, program->entries()[4], {}, resources);
     world.campaign_party(party);
@@ -772,12 +769,8 @@ void the_gold_dragons_camp_waits_for_the_players_departure()
         original::character_rules(original::Aging::original, game);
     auto party = std::make_shared<CampaignParty>(
         original::rules_module(load_original_content(folder, game)), creation);
-    CharacterCreator creator(creation, 47);
-    creator.select(rules::CreationField::race, "krynn_human");
-    creator.select(rules::CreationField::character_class, "knight");
-    creator.name("Flight knight");
-    test::walk_original_creation(creator);
-    (void)party->add_pc(creator.create_character());
+    (void)test::add_original_character(*party, creation,
+                                       {47, "krynn_human", "knight", "Flight knight"});
     auto session = load_campaign(folder, game);
     session.campaign_party(party);
     const auto settle = [&]
@@ -890,12 +883,8 @@ void spell_queries_preserve_preparations_until_the_script_spends_one()
         std::make_shared<CampaignParty>(original::rules_module(std::move(content)), creation);
     for (unsigned n = 0; n < 2; ++n)
     {
-        CharacterCreator creator(creation, 72 + n);
-        creator.select(rules::CreationField::race, "krynn_human");
-        creator.select(rules::CreationField::character_class, "cleric");
-        creator.name("Priest " + std::to_string(n));
-        test::walk_original_creation(creator);
-        (void)party->add_pc(creator.create_character());
+        (void)test::add_original_character(
+            *party, creation, {72 + n, "krynn_human", "cleric", "Priest " + std::to_string(n)});
     }
     // A synthetic prepared-spell fixture isolates the actual ECL protocol.
     // It is independent of the earned campaign and awards it no resources.
@@ -967,12 +956,8 @@ void native_strength_can_force_the_required_wizard_locked_door()
     original::Content content;
     content.game = game;
     CampaignParty party(original::rules_module(content), creation);
-    CharacterCreator creator(creation, 37);
-    creator.select(rules::CreationField::race, "krynn_human");
-    creator.select(rules::CreationField::character_class, "knight");
-    creator.name("Door knight");
-    test::walk_original_creation(creator);
-    const auto id = party.add_pc(creator.create_character());
+    const auto id =
+        test::add_original_character(party, creation, {37, "krynn_human", "knight", "Door knight"});
     test::modify_to_the_highest(party, id);
     auto sheet = party.member(id).character.sheet();
     auto module = original::rules_module(content);
@@ -1246,12 +1231,8 @@ void krynn_temple_raising(opengold::GoldBoxGame title, opengold::CampaignParty &
     for (const auto &race : {"silvanesti_elf", "qualinesti_elf", "krynn_half_elf", "krynn_human"})
     {
         party.restore(healthy);
-        CharacterCreator creator(party.character_rules(), 88);
-        creator.select(rules::CreationField::race, race);
-        creator.select(rules::CreationField::character_class, "fighter");
-        creator.name("Recipient");
-        test::walk_original_creation(creator);
-        const auto id = party.add_pc(creator.create_character());
+        const auto id = test::add_original_character(party, party.character_rules(),
+                                                     {88, race, "fighter", "Recipient"});
         auto state = party.checkpoint();
         state.roster.back().vitals.dead = true;
         state.roster.back().vitals.hit_points = 0;
@@ -1371,12 +1352,9 @@ void camp_fix_follows_native_timing(opengold::GoldBoxGame title)
     auto party = std::make_shared<CampaignParty>(original::rules_module(content), creation);
     const auto member = [&](std::string_view profession, std::string_view name)
     {
-        CharacterCreator creator(creation, 45);
-        creator.select(rules::CreationField::race, krynn_game(title) ? "krynn_human" : "human");
-        creator.select(rules::CreationField::character_class, std::string(profession));
-        creator.name(std::string(name));
-        test::walk_original_creation(creator);
-        return party->add_pc(creator.create_character());
+        return test::add_original_character(*party, creation,
+                                            {45, krynn_game(title) ? "krynn_human" : "human",
+                                             std::string(profession), std::string(name)});
     };
     const auto patient = member("fighter", "Patient");
     const auto healer = member("cleric", "Healer");
@@ -1512,14 +1490,10 @@ void native_party_repair(opengold::GoldBoxGame title)
     const auto &module = party->rule_module();
     for (const auto name : {"Injured", "Poisoned", "Dead", "Elf", "Stone", "Gone"})
     {
-        CharacterCreator creator(creation, 173);
         const bool elf = std::string_view(name) == "Elf" || std::string_view(name) == "Poisoned";
-        creator.select(rules::CreationField::race,
-                       krynn ? (elf ? "qualinesti_elf" : "krynn_human") : (elf ? "elf" : "human"));
-        creator.select(rules::CreationField::character_class, "fighter");
-        creator.name(name);
-        test::walk_original_creation(creator);
-        party->add_pc(creator.create_character());
+        const auto *race =
+            krynn ? (elf ? "qualinesti_elf" : "krynn_human") : (elf ? "elf" : "human");
+        (void)test::add_original_character(*party, creation, {173, race, "fighter", name});
     }
     const auto first = party->state().slots[0];
     const auto initial = party->member(first).character.sheet();
@@ -1637,12 +1611,8 @@ void krynn_temples_charge_their_native_fees(opengold::GoldBoxGame title)
     content.game = title;
     auto party =
         std::make_shared<CampaignParty>(original::rules_module(std::move(content)), creation);
-    CharacterCreator creator(creation, 79);
-    creator.select(rules::CreationField::race, "krynn_human");
-    creator.select(rules::CreationField::character_class, "fighter");
-    creator.name("Patient");
-    test::walk_original_creation(creator);
-    const auto patient = party->add_pc(creator.create_character());
+    const auto patient =
+        test::add_original_character(*party, creation, {79, "krynn_human", "fighter", "Patient"});
     const auto healthy = party->checkpoint();
 
     auto temple_owner = scripted_temple(title, party);
@@ -1897,12 +1867,8 @@ void knight_order_changes_replay_after_a_lost_and_regained_level()
     Content content;
     content.game = game;
     CampaignParty party(rules_module(content), creation);
-    CharacterCreator creator(creation, 121);
-    creator.select(rules::CreationField::race, "krynn_human");
-    creator.select(rules::CreationField::character_class, "knight");
-    creator.name("Knight");
-    test::walk_original_creation(creator);
-    const auto id = party.add_pc(creator.create_character());
+    const auto id =
+        test::add_original_character(party, creation, {121, "krynn_human", "knight", "Knight"});
     test::modify_to_the_highest(party, id);
     for (const auto amount : {2500U, 5000U, 8500U})
     {
@@ -1955,12 +1921,11 @@ void outpost_tithes_use_each_knights_personal_wealth()
     std::array<MemberId, 5> members;
     for (unsigned n = 0; n < members.size(); ++n)
     {
-        CharacterCreator creator(creation, 121 + n);
-        creator.select(rules::CreationField::race, "krynn_human");
-        creator.select(rules::CreationField::character_class, n == 4 ? "fighter" : "knight");
-        creator.name("Visitor " + std::to_string(n));
-        test::walk_original_creation(creator);
-        members[n] = party->add_pc(creator.create_character());
+        members[n] =
+            test::add_original_character(*party, creation,
+                                         {121 + n, "krynn_human", n == 4 ? "fighter" : "knight",
+                                          "Visitor " + std::to_string(n)});
+
         if (n > 0 && n < 4)
         {
             const auto id = members[n];
@@ -2069,12 +2034,8 @@ void outpost_tithes_use_each_knights_personal_wealth()
         auto next_party = std::make_shared<CampaignParty>(
             original::rules_module(load_original_content(next_folder, death_knights)),
             next_creation);
-        CharacterCreator visitor(next_creation, 37);
-        visitor.select(rules::CreationField::race, "krynn_human");
-        visitor.select(rules::CreationField::character_class, "knight");
-        visitor.name("Gargath knight");
-        test::walk_original_creation(visitor);
-        const auto knight = next_party->add_pc(visitor.create_character());
+        const auto knight = test::add_original_character(
+            *next_party, next_creation, {37, "krynn_human", "knight", "Gargath knight"});
         next_party->add_coins(Coin::platinum, 100, knight);
         auto outpost = load_campaign(next_folder, death_knights);
         outpost.campaign_party(next_party);

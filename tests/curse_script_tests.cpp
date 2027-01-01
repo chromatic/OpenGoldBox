@@ -58,16 +58,8 @@ CurseParty new_party(const std::filesystem::path &folder)
 MemberId add_member(CurseParty &made, std::string_view race, std::string_view profession,
                     const std::string &name, std::uint32_t seed, std::string_view alignment = {})
 {
-    CharacterCreator creator(made.creation, seed);
-    creator.select(rules::CreationField::race, std::string(race));
-    creator.select(rules::CreationField::character_class, std::string(profession));
-    if (!alignment.empty())
-    {
-        creator.select(rules::CreationField::alignment, std::string(alignment));
-    }
-    creator.name(name);
-    test::walk_original_creation(creator);
-    const auto id = made.party->add_pc(creator.create_character());
+    const auto id = test::add_original_character(*made.party, made.creation,
+                                                 {seed, race, profession, name, alignment});
     test::modify_to_the_highest(*made.party, id);
     return id;
 }

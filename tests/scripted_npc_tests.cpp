@@ -138,12 +138,10 @@ std::optional<Campaign> start(GoldBoxGame game)
                        game == GoldBoxGame::dark_queen_of_krynn;
     for (unsigned n = 0; n < 6; ++n)
     {
-        opengold::CharacterCreator creator(creation, 910 + n);
-        creator.select(opengold::rules::CreationField::race, krynn ? "krynn_human" : "human");
-        creator.select(opengold::rules::CreationField::character_class, "fighter");
-        creator.name("Fighter " + std::to_string(n + 1));
-        opengold::test::walk_original_creation(creator);
-        (void)party->add_pc(creator.create_character());
+        (void)opengold::test::add_original_character(*party, creation,
+                                                     {910 + n, krynn ? "krynn_human" : "human",
+                                                      "fighter",
+                                                      "Fighter " + std::to_string(n + 1)});
     }
     opengold::CampaignData data;
     data.encounters = &repository_encounters();

@@ -263,13 +263,10 @@ std::optional<GatewayTown> gateway_town(const std::vector<std::string> &classes)
             creation)};
     for (const auto &klass : classes)
     {
-        opengold::CharacterCreator creator(
-            creation, 70 + static_cast<unsigned>(town.party->state().roster.size()));
-        creator.select(opengold::rules::CreationField::race, "human");
-        creator.select(opengold::rules::CreationField::character_class, klass);
-        creator.name(klass + " " + std::to_string(town.party->state().roster.size() + 1));
-        opengold::test::walk_original_creation(creator);
-        (void)town.party->add_pc(creator.create_character());
+        const auto size = town.party->state().roster.size();
+        (void)opengold::test::add_original_character(
+            *town.party, creation,
+            {70 + size, "human", klass, klass + " " + std::to_string(size + 1)});
     }
     town.session.campaign_party(town.party);
     play_on(town);
@@ -1283,12 +1280,8 @@ void spell_finds_knock_without_casting_it()
         opengold::original::character_rules(opengold::original::default_aging, gateway_game);
     auto party = std::make_shared<opengold::CampaignParty>(
         opengold::original::rules_module(content), creation);
-    opengold::CharacterCreator creator(creation, 77);
-    creator.select(opengold::rules::CreationField::race, "human");
-    creator.select(opengold::rules::CreationField::character_class, "magic_user");
-    creator.name("Opener");
-    opengold::test::walk_original_creation(creator);
-    const auto mage = party->add_pc(creator.create_character());
+    const auto mage = opengold::test::add_original_character(*party, creation,
+                                                             {77, "human", "magic_user", "Opener"});
     opengold::test::modify_to_the_highest(*party, mage);
     // Trained to the third level, it learns Knock.
     party->award_experience(5'000, "test:knock", mage);

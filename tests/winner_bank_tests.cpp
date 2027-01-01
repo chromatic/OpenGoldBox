@@ -122,12 +122,10 @@ void make_player_characters(opengold::CampaignParty &party, const Game &game, un
     const bool krynn = opengold::krynn_game(game.game);
     for (unsigned index = 0; index < count; ++index)
     {
-        opengold::CharacterCreator creator(game.creation, 40 + party.state().roster.size());
-        creator.select(opengold::rules::CreationField::race, krynn ? "krynn_human" : "human");
-        creator.select(opengold::rules::CreationField::character_class, "fighter");
-        creator.name("Winner " + std::to_string(party.state().roster.size() + 1));
-        opengold::test::walk_original_creation(creator);
-        (void)party.add_pc(creator.create_character());
+        (void)opengold::test::add_original_character(
+            party, game.creation,
+            {40 + party.state().roster.size(), krynn ? "krynn_human" : "human", "fighter",
+             "Winner " + std::to_string(party.state().roster.size() + 1)});
     }
 }
 

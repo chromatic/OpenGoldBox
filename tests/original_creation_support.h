@@ -4,8 +4,12 @@
 #include "opengold/character_creator.h"
 
 #include <algorithm>
+#include <cstdint>
+#include <memory>
 #include <span>
+#include <string>
 #include <string_view>
+#include <utility>
 
 namespace opengold::test
 {
@@ -47,6 +51,36 @@ inline void walk_original_creation(CharacterCreator &creator,
         }
         creator.next();
     }
+}
+
+// The choices that make one character under the original rules.
+struct OriginalCharacter
+{
+    std::uint64_t seed;
+    std::string_view race;
+    std::string_view character_class;
+    std::string name;
+    std::string_view alignment = {};                  // empty keeps the one first offered
+    std::span<const std::string_view> preferred = {}; // as walk_original_creation takes it
+};
+
+// Makes that character as a player does and adds it to the party.
+[[nodiscard]] inline MemberId
+add_original_character(CampaignParty &party, std::shared_ptr<const rules::CharacterRules> creation,
+                       const OriginalCharacter &wanted)
+{
+    CharacterCreator creator{std::move(creation), wanted.seed};
+    creator.select(rules::CreationField::race, std::string(wanted.race));
+    creator.select(rules::CreationField::character_class, std::string(wanted.character_class));
+
+    if (!wanted.alignment.empty())
+    {
+        creator.select(rules::CreationField::alignment, std::string(wanted.alignment));
+    }
+
+    creator.name(wanted.name);
+    walk_original_creation(creator, wanted.preferred);
+    return party.add_pc(creator.create_character());
 }
 
 // A new member made as a player makes a party meant to finish the game, as the
