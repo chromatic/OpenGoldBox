@@ -55,12 +55,16 @@ template <class Entry> class SharedHistory
         return entries_ ? *entries_ : none;
     }
 
-    // The entries to change, copied first when another copy shares them.
+    // The entries to change, copied first when another copy shares them. The
+    // copy leaves room for one more, as most changes add one.
     [[nodiscard]] std::vector<Entry> &own()
     {
         if (!entries_ || entries_.use_count() > 1)
         {
-            entries_ = std::make_shared<std::vector<Entry>>(entries());
+            auto copy = std::make_shared<std::vector<Entry>>();
+            copy->reserve(entries().size() + 1);
+            copy->insert(copy->end(), entries().begin(), entries().end());
+            entries_ = std::move(copy);
         }
 
         return *entries_;
