@@ -298,12 +298,13 @@ void offered_squares_of_a_command()
 
 void starting_the_square()
 {
-    // The member stands at (0, 1); one enemy is near and one far.
+    // The member stands at (0, 1). The first square holds nobody, so a start on
+    // it cannot pass for a choice.
     const std::vector<CombatantView> enemies{at(standing(2, Side::opposition), {2, 2}),
                                              at(standing(3, Side::opposition), {2, 1}),
                                              at(standing(4, Side::opposition), {1, 1})};
     auto state = turn_of_a_member(enemies);
-    const std::vector<Cell> cells{{2, 2}, {2, 1}, {0, 2}};
+    const std::vector<Cell> cells{{2, 0}, {2, 2}, {2, 1}, {0, 2}};
 
     const auto starts_at = [&](std::string_view mode, Cell expected)
     {
@@ -323,7 +324,7 @@ void starting_the_square()
     check(starts_at("launch", {0, 2}), "The dead and the fled are not aimed at");
     check(!presentation::first_square_cell(state, {}, "launch"), "No squares, no start");
     state.actor = 9;
-    check(starts_at("launch", {2, 2}), "With nobody to act, the first square serves");
+    check(starts_at("launch", {2, 0}), "With nobody to act, the first square serves");
 }
 
 void stepping_the_square()
