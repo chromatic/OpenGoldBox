@@ -150,7 +150,8 @@ SquareClick click_with_command(const Snapshot &state, std::span<const Command> o
     }
 
     return {.kind = SquareClick::Kind::refuse,
-            .refusal = "That square is not a legal destination or target for the selected action."};
+            .refusal =
+                N_("That square is not a legal destination or target for the selected action.")};
 }
 } // namespace
 

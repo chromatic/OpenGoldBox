@@ -9265,7 +9265,7 @@ msgstr "Se desvía."
 msgid "It hits chaff."
 msgstr "Choca con el chaff."
 
-#: src/OpenGoldBox/combat_queries.cpp:220
+#: src/OpenGoldBox/combat_queries.cpp:221
 msgid "It is not the selected character's turn."
 msgstr "No es el turno del personaje seleccionado."
 
@@ -14365,7 +14365,7 @@ msgstr "Resistencia: trueno"
 msgid "Resolve next"
 msgstr "Resolver ahora"
 
-#: src/OpenGoldBox/combat_queries.cpp:215
+#: src/OpenGoldBox/combat_queries.cpp:216
 msgid "Resolve the opportunity attack or decline the reaction before moving."
 msgstr "Resuelve el ataque de oportunidad o no reacciones antes de moverte."
 
@@ -17262,15 +17262,19 @@ msgstr "Ese conjuro se lee sobre el grupo"
 msgid "That spell or feature cannot be used now"
 msgstr "Ese conjuro o rasgo no se puede usar ahora"
 
-#: src/OpenGoldBox/combat_queries.cpp:274
+#: src/OpenGoldBox/combat_queries.cpp:275
 msgid "That square is blocked by terrain."
 msgstr "El terreno bloquea esa casilla."
 
-#: src/OpenGoldBox/combat_queries.cpp:269
+#: src/OpenGoldBox/combat_queries.cpp:154 src/OpenGoldBox/combat_view.cpp:2809
+msgid "That square is not a legal destination or target for the selected action."
+msgstr "Esa casilla no es un destino ni un objetivo válido para la acción seleccionada."
+
+#: src/OpenGoldBox/combat_queries.cpp:270
 msgid "That square is occupied."
 msgstr "Esa casilla está ocupada."
 
-#: src/OpenGoldBox/combat_queries.cpp:278
+#: src/OpenGoldBox/combat_queries.cpp:279
 msgid "That square is out of movement range. End the turn or use Dash if available."
 msgstr "Esa casilla está fuera del alcance de tu movimiento. Termina el turno o usa Correr si puedes."
 

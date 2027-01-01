@@ -2806,7 +2806,7 @@ void CombatView::target_area(Cell cell)
     if (chosen_spell == choices.end() ||
         (!aiming && !demo_->combat().preview_area(*chosen_spell, cell)))
     {
-        error_ = "That square is not a legal destination or target for the selected action.";
+        error_ = N_("That square is not a legal destination or target for the selected action.");
         refresh();
     }
     else
