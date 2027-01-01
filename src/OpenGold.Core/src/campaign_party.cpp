@@ -3281,7 +3281,7 @@ namespace
 // items a fight has made, which join it when the fight is over.
 std::uint64_t split_stack(PartyMember &holder, std::uint64_t item, const rules::RulesModule &rules,
                           GoldBoxGame game, std::optional<unsigned> retained,
-                          std::size_t places_taken = 0)
+                          std::size_t places_taken)
 {
     auto inventory = holder.character.inventory();
     const auto found = inventory.find(item);
@@ -3385,7 +3385,8 @@ std::uint64_t CampaignParty::split_item(MemberId id, std::uint64_t item,
 {
     editable();
     auto holder = member(id);
-    const auto added = split_stack(holder, item, *rules_, game(), retained);
+    const auto added =
+        split_stack(holder, item, *rules_, game(), retained, places_made_by_fight(id));
     edit(id) = std::move(holder);
     return added;
 }
@@ -3625,6 +3626,17 @@ void join_stacks(PartyMember &holder, std::uint64_t item, const rules::RulesModu
 
 } // namespace
 
+std::size_t CampaignParty::places_made_by_fight(MemberId member) const
+{
+    const auto made = std::ranges::find_if(combat_gained_,
+                                           [member](const auto &entry)
+                                           {
+                                               return entry.first == member;
+                                           });
+
+    return made == combat_gained_.end() ? 0 : made->second.size();
+}
+
 void CampaignParty::change_member_pack(PartyMember &holder, std::uint64_t item, PackAction action,
                                        std::optional<unsigned> retained) const
 {
@@ -3634,13 +3646,8 @@ void CampaignParty::change_member_pack(PartyMember &holder, std::uint64_t item, 
         drop_member_item(holder, item);
         break;
     case PackAction::halve:
-    {
-        const auto made = std::ranges::find(
-            combat_gained_, holder.id, &std::pair<MemberId, std::vector<rules::GainedItem>>::first);
-        const auto places_taken = made == combat_gained_.end() ? 0 : made->second.size();
-        (void)split_stack(holder, item, *rules_, game(), retained, places_taken);
+        (void)split_stack(holder, item, *rules_, game(), retained, places_made_by_fight(holder.id));
         break;
-    }
     case PackAction::join:
     {
         const auto before = holder.character.inventory();

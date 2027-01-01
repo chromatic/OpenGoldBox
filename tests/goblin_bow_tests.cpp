@@ -416,12 +416,20 @@ void play_until(CombatDemo &fight, Done done, Choose choose, const std::string &
     }
 }
 
+// Whether the pack has room to split a stack while the fight holds the hammer.
+enum class MidFightSplit
+{
+    allowed,
+    refused
+};
+
 // Spiritual Hammer makes an item that outlasts a fight while its spell lasts.
 // The fight's hammer takes a place in the caster's pack of 16, so a stack can
 // be split mid-fight only while there is a place besides it.
-void a_conjured_hammer_is_kept_once(const std::filesystem::path &folder, std::size_t carried,
-                                    bool splits)
+void a_conjured_hammer_takes_a_place_and_is_kept_once(const std::filesystem::path &folder,
+                                                      std::size_t carried, MidFightSplit expected)
 {
+    const bool splits = expected == MidFightSplit::allowed;
     const auto party = new_party(folder, 6, "cleric");
     const auto cleric = party->state().slots[0];
     prepare_spiritual_hammer(*party, cleric);
@@ -433,7 +441,8 @@ void a_conjured_hammer_is_kept_once(const std::filesystem::path &folder, std::si
         return party->member(cleric).character.inventory().items().size();
     };
 
-    while (pack_size() < carried)
+    // Bounded, so that arrows that join a stack fail the check below.
+    for (std::size_t taken = 0; taken < carried && pack_size() < carried; ++taken)
     {
         (void)take_arrows(*party, content, cleric);
     }
@@ -502,21 +511,42 @@ void a_conjured_hammer_is_kept_once(const std::filesystem::path &folder, std::si
     const auto before_the_split = gained();
     check(party->pack_action_refusal(cleric, arrows_id, PackAction::halve).empty() == splits,
           "The fight's hammer counts against the pack");
-    bool split = false;
 
-    try
+    const auto halve = [&]
     {
-        split = fight.change_pack(cleric, arrows_id, PackAction::halve);
+        return fight.change_pack(cleric, arrows_id, PackAction::halve);
+    };
+
+    // An allowed split that throws fails the run with its own message.
+    if (splits)
+    {
+        check(halve(), "A stack is split while there is room for it");
     }
-    catch (const std::runtime_error &)
+    else
     {
+        std::string refusal;
+
+        try
+        {
+            (void)halve();
+        }
+        catch (const std::runtime_error &error)
+        {
+            refusal = error.what();
+        }
+
+        check(refusal == "Cannot halve that item.", "A full pack refuses the split");
     }
 
-    check(split == splits && pack_size() == carried + (splits ? 1 : 0) &&
-              gained() == before_the_split,
-          "A stack is split only with room for it, and the conjured hammer stays as it was");
+    check(pack_size() == carried + (splits ? 1 : 0) && gained() == before_the_split,
+          "Only an allowed split adds a stack, and the conjured hammer stays as it was");
     check(fight.sting_victory() && !party->in_combat() && hammers() == 1 && pack_size() <= 16,
           "The fight leaves its caster one hammer in a pack of 16 at most");
+    // The pack is full now, the hammer in it. With one item gone there is one
+    // place, which is free only if the hammer is no longer counted besides.
+    party->drop(cleric, party->member(cleric).character.inventory().items().back().id);
+    check(party->pack_action_refusal(cleric, arrows_id, PackAction::halve).empty(),
+          "A hammer that has joined the pack is counted once");
 }
 
 void combat_pack_survives_victory(const std::filesystem::path &folder)
@@ -656,8 +686,8 @@ int main()
         {
             each_leader_shows_the_weapon_it_holds(folder);
             combat_pack_survives_victory(folder);
-            a_conjured_hammer_is_kept_once(folder, 14, true);
-            a_conjured_hammer_is_kept_once(folder, 15, false);
+            a_conjured_hammer_takes_a_place_and_is_kept_once(folder, 14, MidFightSplit::allowed);
+            a_conjured_hammer_takes_a_place_and_is_kept_once(folder, 15, MidFightSplit::refused);
             a_pack_change_forgets_the_kept_report(folder);
         }
         std::cout << "Goblin bow checks passed.\n";
