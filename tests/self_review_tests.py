@@ -114,6 +114,8 @@ CASES = (
     ("a.h", "#include <mutex>\n    mutable std::recursive_mutex lock;\n", []),
     ("a.h", "#include <mutex>\n    mutable std::shared_mutex lock;\n", ["include"]),
     ("a.h", "constexpr bool ready(int count);\n", ["nodiscard"]),
+    ("a.h", "bool ready() const noexcept;\n", ["nodiscard"]),
+    ("a.h", "int size() const override;\n", ["nodiscard"]),
     ("a.cpp", "#include <algorithm>\nbest = std::max({first, second});\n", []),
     ("a.cpp", "#include <algorithm>\nbounds = std::minmax({first, second});\n", []),
     ("a.h", "#include <mutex>\n    mutable std::once_flag loaded;\n", []),
@@ -357,6 +359,20 @@ class Checkout(unittest.TestCase):
         os.chdir(self.root / "src/lib")
         self.assertEqual(self.findings(),
                          (1, CHANGE_FINDINGS + [("tests/fresh_tests.cpp", 1, "test-include")]))
+
+    def test_settings_that_reshape_the_diff(self):
+        # Context between nearby hunks would make the tool read other rows than
+        # the file's own lines.
+        self.git("config", "diff.interHunkContext", "3")
+        self.write({HEADER: "#include <string>\n#include <vector>\nint legacy(int a);\n\n"
+                            "[[nodiscard]] std::vector<std::string> picked();\n"})
+        self.commit("Legacy")
+        # Two changes with two unchanged lines between them: git joins them into
+        # one hunk, and the legacy line becomes a context row.
+        self.write({HEADER: "#include <string>\n#include <map>\n#include <vector>\n"
+                            "int legacy(int a);\nbool ready(int count);\n\n"
+                            "[[nodiscard]] std::vector<std::string> picked();\n"})
+        self.assertEqual(self.findings("--base", "HEAD"), (1, [(HEADER, 5, "nodiscard")]))
 
     def test_the_summary_names_the_base(self):
         output = io.StringIO()
