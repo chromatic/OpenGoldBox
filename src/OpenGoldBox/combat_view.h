@@ -386,8 +386,7 @@ class CombatView : public godot::Control
     // is offered at, the one the keyboard has chosen, moving it, and acting
     // at a square.
     [[nodiscard]] std::vector<opengold::rules::Cell> square_cells() const;
-    [[nodiscard]] opengold::rules::Cell
-    first_square_cell(const std::vector<opengold::rules::Cell> &cells) const;
+    void start_square_cell(const std::vector<opengold::rules::Cell> &cells);
     void step_square_cell(opengold::rules::Cell direction);
     void act_at_square(opengold::rules::Cell cell);
     opengold::rules::Cell square_cell_{};
@@ -452,6 +451,7 @@ class CombatView : public godot::Control
         return visible_combat().outcome != opengold::rules::Outcome::ongoing &&
                !demo_->asking_to_continue() && !battle_feedback_pending();
     }
+
     [[nodiscard]] bool battle_feedback_pending() const;
     void begin_nick();
     void nick_selected(std::int64_t index);

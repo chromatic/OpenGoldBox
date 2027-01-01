@@ -2229,7 +2229,7 @@ void CombatView::confirm_combat_choice(std::int64_t index)
     if (aims_square(choice->verb))
     {
         mode_ = choice->verb;
-        square_cell_ = first_square_cell(square_cells());
+        start_square_cell(square_cells());
         enter_command_mode(choice->verb);
         return;
     }
@@ -2844,79 +2844,34 @@ void CombatView::aim_area_at(Cell cell)
 // a flyer can land on.
 std::vector<Cell> CombatView::square_cells() const
 {
-    std::vector<Cell> cells;
     if (!demo_ || !demo_->has_combat())
     {
-        return cells;
+        return {};
     }
-    for (const auto &command : demo_.legal_commands())
-    {
-        if (command.verb == mode_ && aims_square(mode_))
-        {
-            cells.push_back(command.destination);
-        }
-    }
-    return cells;
+
+    return presentation::offered_squares(demo_.legal_commands(), mode_);
 }
 
-// The keyboard's square starts on the nearest enemy one can launch at, else
-// on the square offered nearest the actor (a flyer lands where it is).
-Cell CombatView::first_square_cell(const std::vector<Cell> &cells) const
+// Puts the keyboard's square where aiming `cells` starts.
+void CombatView::start_square_cell(const std::vector<Cell> &cells)
 {
-    const auto &state = demo_.snapshot();
-    const auto actor = std::ranges::find(state.combatants, state.actor, &rules::CombatantView::id);
-    if (actor == state.combatants.end())
-    {
-        return cells.front();
-    }
-    const auto distance_from_actor = [&](Cell cell)
-    {
-        return std::max(std::abs(cell.x - actor->cell.x), std::abs(cell.y - actor->cell.y));
-    };
-    std::optional<Cell> nearest;
-    int nearest_distance = std::numeric_limits<int>::max();
-    for (const auto &enemy : state.combatants)
-    {
-        if (mode_ != "launch" || enemy.side == actor->side || enemy.dead || enemy.fled ||
-            std::ranges::find(cells, enemy.cell) == cells.end())
-        {
-            continue;
-        }
-        if (const int distance = distance_from_actor(enemy.cell); distance < nearest_distance)
-        {
-            nearest = enemy.cell;
-            nearest_distance = distance;
-        }
-    }
-    return nearest.value_or(*std::ranges::min_element(cells, {}, distance_from_actor));
+    square_cell_ =
+        presentation::first_square_cell(demo_.snapshot(), cells, mode_).value_or(square_cell_);
 }
 
 // An arrow moves the chosen square to the next square offered that way.
 void CombatView::step_square_cell(Cell direction)
 {
-    const auto cells = square_cells();
-    const auto &board = demo_.snapshot().battlefield;
-    for (Cell at{square_cell_.x + direction.x, square_cell_.y + direction.y}; board.contains(at);
-         at = {at.x + direction.x, at.y + direction.y})
-    {
-        if (std::ranges::find(cells, at) != cells.end())
-        {
-            square_cell_ = at;
-            break;
-        }
-    }
+    square_cell_ = presentation::next_square_cell(square_cells(), demo_.snapshot().battlefield,
+                                                  square_cell_, direction);
     refresh();
 }
 
 void CombatView::act_at_square(Cell cell)
 {
-    for (const auto &c : demo_.legal_commands())
+    if (const auto *command = presentation::square_command(demo_.legal_commands(), mode_, cell))
     {
-        if (c.verb == mode_ && aims_square(mode_) && c.destination == cell)
-        {
-            act(c);
-            return;
-        }
+        act(*command);
     }
 }
 
@@ -5147,7 +5102,7 @@ void CombatView::refresh()
                             }))
     {
         mode_ = "land";
-        square_cell_ = first_square_cell(square_cells());
+        start_square_cell(square_cells());
     }
     if (aims_square(mode_))
     {
@@ -5158,7 +5113,7 @@ void CombatView::refresh()
         }
         else if (std::ranges::find(cells, square_cell_) == cells.end())
         {
-            square_cell_ = first_square_cell(cells);
+            start_square_cell(cells);
         }
     }
     const auto enabled = [&](std::string_view verb)

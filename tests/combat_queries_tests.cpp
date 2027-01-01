@@ -278,6 +278,69 @@ void arrow_keys_into_creatures()
     check(presentation::arrow_key_step(body, offered, 1, east, true).command == &offered[0],
           "A downed monster that blocks is attacked");
 }
+
+void offered_squares_of_a_command()
+{
+    const std::vector<Command> offered{command("launch", {2, 0}), command("move", {1, 1}),
+                                       command("launch", {2, 2}), command("land", {0, 0})};
+    const std::vector<Cell> launches{{2, 0}, {2, 2}};
+    check(presentation::offered_squares(offered, "launch") == launches,
+          "A launch's squares are those it is offered at");
+    check(presentation::offered_squares(offered, "move").empty(),
+          "A move is not aimed with the keyboard's square");
+    check(presentation::square_command(offered, "launch", {2, 2}) == &offered[2],
+          "The command aimed at the square is found");
+    check(!presentation::square_command(offered, "launch", {0, 0}),
+          "Another command's square is not this one's");
+    check(!presentation::square_command(offered, "move", {1, 1}),
+          "No square command for a command not aimed at a square");
+}
+
+void starting_the_square()
+{
+    // The member stands at (0, 1); one enemy is near and one far.
+    const std::vector<CombatantView> enemies{at(standing(2, Side::opposition), {2, 2}),
+                                             at(standing(3, Side::opposition), {2, 1}),
+                                             at(standing(4, Side::opposition), {1, 1})};
+    auto state = turn_of_a_member(enemies);
+    const std::vector<Cell> cells{{2, 2}, {2, 1}, {0, 2}};
+
+    const auto starts_at = [&](std::string_view mode, Cell expected)
+    {
+        return presentation::first_square_cell(state, cells, mode) == expected;
+    };
+
+    check(starts_at("launch", {2, 2}), "A launch starts on an enemy it can reach");
+    // The later of the two enemies in the snapshot is now the nearer.
+    state.combatants[2].cell = {1, 2};
+    const std::vector<Cell> two_enemies{{2, 2}, {1, 2}};
+    check(presentation::first_square_cell(state, two_enemies, "launch") == Cell{1, 2},
+          "The nearer enemy is chosen");
+    check(starts_at("land", {0, 2}), "A landing starts on the nearest square");
+    state.combatants[2].cell = {2, 1};
+    state.combatants[1].dead = true;
+    state.combatants[2].fled = true;
+    check(starts_at("launch", {0, 2}), "The dead and the fled are not aimed at");
+    check(!presentation::first_square_cell(state, {}, "launch"), "No squares, no start");
+    state.actor = 9;
+    check(starts_at("launch", {2, 2}), "With nobody to act, the first square serves");
+}
+
+void stepping_the_square()
+{
+    const auto state = turn_of_a_member();
+    const std::vector<Cell> cells{{0, 0}, {2, 0}, {2, 2}};
+
+    const auto step = [&](Cell from, Cell direction)
+    {
+        return presentation::next_square_cell(cells, state.battlefield, from, direction);
+    };
+
+    check(step({0, 0}, {1, 0}) == Cell{2, 0}, "An arrow passes over squares not offered");
+    check(step({2, 0}, {0, 1}) == Cell{2, 2}, "An arrow steps down to the next offered square");
+    check(step({2, 0}, {1, 0}) == Cell{2, 0}, "The square stays at the edge");
+    check(step({0, 0}, {0, 1}) == Cell{0, 0}, "The square stays with nothing that way");
+}
 } // namespace
 
 int main()
@@ -292,6 +355,9 @@ int main()
         arrow_keys_that_cannot_step();
         arrow_keys_that_move_or_flee();
         arrow_keys_into_creatures();
+        offered_squares_of_a_command();
+        starting_the_square();
+        stepping_the_square();
         std::cout << "Combat query checks passed\n";
         return 0;
     }

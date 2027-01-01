@@ -1,8 +1,11 @@
 #include "combat_queries.h"
 
+#include "command_verbs.h"
 #include "message_id.h"
 #include "opengold/original_game.h"
 #include <algorithm>
+#include <cstdlib>
+#include <limits>
 
 namespace presentation
 {
@@ -191,5 +194,98 @@ ArrowKeyStep arrow_key_step(const Snapshot &state, std::span<const Command> offe
 
     return {.refusal =
                 N_("That square is out of movement range. End the turn or use Dash if available.")};
+}
+
+std::vector<Cell> offered_squares(std::span<const Command> offered, std::string_view mode)
+{
+    std::vector<Cell> cells;
+
+    if (!aims_square(mode))
+    {
+        return cells;
+    }
+
+    for (const auto &command : offered)
+    {
+        if (command.verb == mode)
+        {
+            cells.push_back(command.destination);
+        }
+    }
+
+    return cells;
+}
+
+const Command *square_command(std::span<const Command> offered, std::string_view mode, Cell cell)
+{
+    if (!aims_square(mode))
+    {
+        return nullptr;
+    }
+
+    const auto found =
+        std::ranges::find_if(offered,
+                             [&](const Command &command)
+                             {
+                                 return command.verb == mode && command.destination == cell;
+                             });
+
+    return found == offered.end() ? nullptr : &*found;
+}
+
+std::optional<Cell> first_square_cell(const Snapshot &state, std::span<const Cell> cells,
+                                      std::string_view mode)
+{
+    if (cells.empty())
+    {
+        return std::nullopt;
+    }
+
+    const auto *actor = combatant_of(state, state.actor);
+
+    if (!actor)
+    {
+        return cells.front();
+    }
+
+    const auto distance_from_actor = [&](Cell cell)
+    {
+        return std::max(std::abs(cell.x - actor->cell.x), std::abs(cell.y - actor->cell.y));
+    };
+
+    std::optional<Cell> nearest;
+    int nearest_distance = std::numeric_limits<int>::max();
+
+    for (const auto &enemy : state.combatants)
+    {
+        if (mode != "launch" || enemy.side == actor->side || enemy.dead || enemy.fled ||
+            std::ranges::find(cells, enemy.cell) == cells.end())
+        {
+            continue;
+        }
+
+        if (const int distance = distance_from_actor(enemy.cell); distance < nearest_distance)
+        {
+            nearest = enemy.cell;
+            nearest_distance = distance;
+        }
+    }
+
+    return nearest ? *nearest : *std::ranges::min_element(cells, {}, distance_from_actor);
+}
+
+Cell next_square_cell(std::span<const Cell> cells, const opengold::rules::Battlefield &board,
+                      Cell from, Cell direction)
+{
+    for (Cell at{from.x + direction.x, from.y + direction.y}; board.contains(at);
+         at = {at.x + direction.x, at.y + direction.y})
+    {
+        if (std::ranges::find(cells, at) != cells.end())
+        {
+            return at;
+        }
+    }
+
+    return from;
 }
 } // namespace presentation
