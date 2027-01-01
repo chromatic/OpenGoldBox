@@ -4,7 +4,11 @@
 #include "opengold/character_rules.h"
 #include "opengold/inventory.h"
 #include "opengold/rules.h"
+#include <memory>
 #include <span>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace opengold
 {
@@ -30,6 +34,44 @@ struct HallTraining
     unsigned level{};
     std::string grant;
     bool operator==(const HallTraining &) const = default;
+};
+
+// A character's history of one kind. Copies share it until one of them changes
+// it, because a long game copies the party, histories and all, at every rest.
+template <class Entry> class SharedHistory
+{
+  public:
+    SharedHistory() = default;
+
+    explicit SharedHistory(std::vector<Entry> entries)
+        : entries_(std::make_shared<std::vector<Entry>>(std::move(entries)))
+    {
+    }
+
+    [[nodiscard]] const std::vector<Entry> &entries() const noexcept
+    {
+        static const std::vector<Entry> none;
+
+        return entries_ ? *entries_ : none;
+    }
+
+    // The entries to change, copied first when another copy shares them. The
+    // copy leaves room for one more, as most changes add one.
+    [[nodiscard]] std::vector<Entry> &own()
+    {
+        if (!entries_ || entries_.use_count() > 1)
+        {
+            auto copy = std::make_shared<std::vector<Entry>>();
+            copy->reserve(entries().size() + 1);
+            copy->insert(copy->end(), entries().begin(), entries().end());
+            entries_ = std::move(copy);
+        }
+
+        return *entries_;
+    }
+
+  private:
+    std::shared_ptr<std::vector<Entry>> entries_;
 };
 
 // A finished character owns its data. It does not borrow from the creator,
@@ -119,22 +161,22 @@ class Character
 
     [[nodiscard]] const auto &hall_training() const noexcept
     {
-        return hall_training_;
+        return hall_training_.entries();
     }
 
     [[nodiscard]] const auto &training_edits() const noexcept
     {
-        return training_edits_;
+        return training_edits_.entries();
     }
 
     [[nodiscard]] const auto &spell_edits() const noexcept
     {
-        return spell_edits_;
+        return spell_edits_.entries();
     }
 
     [[nodiscard]] const auto &advancements() const noexcept
     {
-        return advancements_;
+        return advancements_.entries();
     }
 
   private:
@@ -142,10 +184,10 @@ class Character
     rules::CharacterSheet sheet_;
     por::CharacterAppearance appearance_;
     Inventory inventory_;
-    std::vector<rules::AdvancementChoice> advancements_;
-    std::vector<SpellChoiceEdit> spell_edits_;
-    std::vector<TrainingChoiceEdit> training_edits_;
-    std::vector<HallTraining> hall_training_;
+    SharedHistory<rules::AdvancementChoice> advancements_;
+    SharedHistory<SpellChoiceEdit> spell_edits_;
+    SharedHistory<TrainingChoiceEdit> training_edits_;
+    SharedHistory<HallTraining> hall_training_;
 };
 } // namespace opengold
 #endif

@@ -5,7 +5,9 @@
 #include <cstdlib>
 #include <iostream>
 #include <stdexcept>
+#include <string>
 #include <utility>
+#include <vector>
 #include <tuple>
 #include <cctype>
 #include "opengold/character_creator.h"
@@ -97,6 +99,28 @@ auto duel(const RulesModule &rules, const CampaignParty &party)
         }
     }
     throw std::runtime_error("No first initiative seed");
+}
+
+void copies_share_a_history()
+{
+    const opengold::SharedHistory<int> nothing;
+    check(nothing.entries().empty(), "A new history has no entries");
+
+    opengold::SharedHistory<int> first(std::vector<int>{1, 2});
+    auto copy = first;
+    check(&copy.entries() == &first.entries(), "A copy shares the entries");
+
+    copy.own().push_back(3);
+    check(first.entries().size() == 2 && copy.entries().size() == 3,
+          "A change to a copy leaves the other as it was");
+
+    auto third = first;
+    const auto &unshared = third.own();
+    check(unshared.capacity() > unshared.size(), "A copy leaves room for one more entry");
+
+    const auto *held = &copy.entries();
+    copy.own().push_back(4);
+    check(&copy.entries() == held, "A history nobody shares is changed where it is");
 }
 
 void dwarf_class_sources()
@@ -264,6 +288,9 @@ void progression()
                   "Level-up preserves pre-existing HP deficit");
             check(now.character.advancements().size() == level - 1,
                   "Each confirmed choice is retained");
+            check(old.character.advancements().size() == level - 2,
+                  "A copy taken before the level keeps its own history");
+
             if (level == 4)
             {
                 check(now.character.sheet().modifiers[Ability::constitution] ==
@@ -1110,6 +1137,7 @@ int main(int argc, char **argv)
         }
         check(argc == 1, "Unknown advancement test argument");
         asi_conformance();
+        copies_share_a_history();
         dwarf_class_sources();
         class_identity();
         progression();
