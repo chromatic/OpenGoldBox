@@ -27,6 +27,7 @@
 #include <iostream>
 #include <map>
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -415,14 +416,41 @@ void play_until(CombatDemo &fight, Done done, Choose choose, const std::string &
     }
 }
 
-// Spiritual Hammer makes an item that outlasts a fight while its spell lasts.
-void a_conjured_hammer_is_kept_once(const std::filesystem::path &folder)
+constexpr std::size_t original_pack_limit = 16;
+
+// Whether the test tries a split while the fight still holds the hammer.
+enum class MidFightSplit
 {
+    allowed,
+    refused,
+    skipped
+};
+
+// Spiritual Hammer makes an item that outlasts a fight while its spell lasts.
+// The fight's hammer takes a place in the caster's pack of 16, so a stack can
+// be split mid-fight only while there is a place besides it.
+void a_conjured_hammer_takes_a_place_and_is_kept_once(const std::filesystem::path &folder,
+                                                      std::size_t carried, MidFightSplit expected)
+{
+    const bool splits = expected == MidFightSplit::allowed;
     const auto party = new_party(folder, 6, "cleric");
     const auto cleric = party->state().slots[0];
     prepare_spiritual_hammer(*party, cleric);
     auto content = load_original_content(folder, pool);
     const auto arrows_id = take_arrows(*party, content, cleric);
+
+    const auto pack_size = [&]
+    {
+        return party->member(cleric).character.inventory().items().size();
+    };
+
+    // Bounded, so that arrows that join a stack fail the check below.
+    for (std::size_t taken = 0; taken < carried && pack_size() < carried; ++taken)
+    {
+        (void)take_arrows(*party, content, cleric);
+    }
+
+    check(pack_size() == carried, "The cleric carries the pack the case asks for");
 
     const auto hammers = [&]
     {
@@ -484,10 +512,50 @@ void a_conjured_hammer_is_kept_once(const std::filesystem::path &folder)
     check(clerics_turn(), "The cleric's turn comes round");
     // The report says whether the hammer is readied too, so it is compared whole.
     const auto before_the_split = gained();
-    check(fight.change_pack(cleric, arrows_id, PackAction::halve) && gained() == before_the_split,
-          "Splitting a stack mid-fight keeps the conjured hammer as it was");
-    check(fight.sting_victory() && !party->in_combat() && hammers() == 1,
-          "The fight leaves its caster one hammer");
+
+    const auto halve = [&]
+    {
+        return fight.change_pack(cleric, arrows_id, PackAction::halve);
+    };
+
+    if (expected != MidFightSplit::skipped)
+    {
+        check(party->pack_action_refusal(cleric, arrows_id, PackAction::halve).empty() == splits,
+              "The fight's hammer counts against the pack");
+    }
+
+    // An allowed split that throws fails the run with its own message.
+    if (splits)
+    {
+        check(halve(), "A stack is split while there is room for it");
+    }
+    else if (expected == MidFightSplit::refused)
+    {
+        std::string refusal;
+
+        try
+        {
+            (void)halve();
+        }
+        catch (const std::runtime_error &error)
+        {
+            refusal = error.what();
+        }
+
+        check(refusal == "Cannot halve that item.", "A full pack refuses the split");
+    }
+
+    check(pack_size() == carried + (splits ? 1 : 0) && gained() == before_the_split,
+          "Only an allowed split adds a stack, and the conjured hammer stays as it was");
+    const auto expected_pack_size = carried + (splits ? 2 : 1);
+    check(fight.sting_victory() && !party->in_combat() && hammers() == 1 &&
+              pack_size() == expected_pack_size && pack_size() <= original_pack_limit,
+          "The fight moves exactly one hammer into its caster's pack");
+    // Check immediately after victory. A pack edit can clear the fight report
+    // and hide a hammer being counted twice in the case with one slot left.
+    check(party->pack_action_refusal(cleric, arrows_id, PackAction::halve).empty() ==
+              (expected_pack_size < original_pack_limit),
+          "Only a genuine empty slot allows splitting after the hammer joins the pack");
 }
 
 void combat_pack_survives_victory(const std::filesystem::path &folder)
@@ -627,7 +695,12 @@ int main()
         {
             each_leader_shows_the_weapon_it_holds(folder);
             combat_pack_survives_victory(folder);
-            a_conjured_hammer_is_kept_once(folder);
+            a_conjured_hammer_takes_a_place_and_is_kept_once(folder, original_pack_limit - 2,
+                                                             MidFightSplit::allowed);
+            a_conjured_hammer_takes_a_place_and_is_kept_once(folder, original_pack_limit - 1,
+                                                             MidFightSplit::refused);
+            a_conjured_hammer_takes_a_place_and_is_kept_once(folder, original_pack_limit - 2,
+                                                             MidFightSplit::skipped);
             a_pack_change_forgets_the_kept_report(folder);
         }
         std::cout << "Goblin bow checks passed.\n";
