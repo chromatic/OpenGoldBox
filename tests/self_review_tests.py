@@ -116,6 +116,13 @@ CASES = (
     ("a.h", "constexpr bool ready(int count);\n", ["nodiscard"]),
     ("a.h", "bool ready() const noexcept;\n", ["nodiscard"]),
     ("a.h", "int size() const override;\n", ["nodiscard"]),
+    ("a.h", "int size() const final;\n", ["nodiscard"]),
+    ("a.h", "int size() const &;\n", ["nodiscard"]),
+    ("a.h", "int taken() &&;\n", ["nodiscard"]),
+    ("a.h", "[[nodiscard]] bool ready() const noexcept;\n", []),
+    ("a.h", "void reset() noexcept override;\n", []),
+    ("a.h", "bool _has_point(const Vector2 &point) const override;\n", []),
+    ("a.h", "int _count() const;\n", ["nodiscard"]),
     ("a.cpp", "#include <algorithm>\nbest = std::max({first, second});\n", []),
     ("a.cpp", "#include <algorithm>\nbounds = std::minmax({first, second});\n", []),
     ("a.h", "#include <mutex>\n    mutable std::once_flag loaded;\n", []),
@@ -364,6 +371,7 @@ class Checkout(unittest.TestCase):
         # Context between nearby hunks would make the tool read other rows than
         # the file's own lines.
         self.git("config", "diff.interHunkContext", "3")
+        self.git("config", "diff.context", "5")
         self.write({HEADER: "#include <string>\n#include <vector>\nint legacy(int a);\n\n"
                             "[[nodiscard]] std::vector<std::string> picked();\n"})
         self.commit("Legacy")

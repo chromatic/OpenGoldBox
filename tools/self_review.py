@@ -90,10 +90,12 @@ LINE_RULES = (
     (CPP, "short-name",
      r"^(?!\s*for \(int ).*\b(?:auto|int)\s+[&*]?\s*[a-hl-wzA-Z]\s*=(?!=)",
      "say what the value is instead of one letter"),
+    # The engine calls its own "_" virtuals and reads what they return. A trailing
+    # return type is not looked for.
     (HEADER, "nodiscard",
      r"^\s*(?:(?:static|virtual|const|constexpr|consteval|inline|friend)\s+)*"
-     r"(?!return\b|using\b|void\b|throw\b|delete\b)[\w:]+(?:<.*>)?[&*]?\s+[&*]?(?:operator==|[a-z_]\w*)\(.*\)"
-     r"(?:\s*(?:const|noexcept|override|final))*(?:\s*=\s*\w+)?;",
+     r"(?!return\b|using\b|void\b|throw\b|delete\b)[\w:]+(?:<.*>)?[&*]?\s+[&*]?(?!_\w*\(.*\)[^;]*\b(?:override|final)\b)(?:operator==|[a-z_]\w*)\(.*\)"
+     r"(?:\s*(?:const|noexcept|override|final|&&?))*(?:\s*=\s*\w+)?;",
      "a result callers must handle takes [[nodiscard]]"),
     (TEST_CPP, "test-include", r'^\s*#include "\.\./src/',
      "include by name and give the target the directory"),
@@ -514,9 +516,9 @@ def read(path, head):
 def diff_of(base, head, *options, paths=()):
     merge_base = git("merge-base", base, head or "HEAD").strip()
     target = [merge_base, head] if head else [merge_base]
-    # A user's diff.interHunkContext would join hunks with context rows, and hunks()
-    # reads each row as the file's line.
     return git("-c", "core.quotePath=false", "diff", "--no-color", "--no-ext-diff",
+               # A user's diff.interHunkContext would join hunks with context rows,
+               # and hunks() reads each row as the file's line.
                "--inter-hunk-context=0",
                "--src-prefix=a/", "--dst-prefix=b/", *options, *target, "--", *paths)
 
