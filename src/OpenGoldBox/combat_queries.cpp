@@ -52,8 +52,8 @@ ArrowKeyStep attack_step(std::span<const Command> offered, const CombatantView &
         return {.command = &*attack};
     }
 
-    return {.refusal = mover.action ? "That enemy cannot be attacked from this square."
-                                    : "This character has already used their action."};
+    return {.refusal = mover.action ? N_("That enemy cannot be attacked from this square.")
+                                    : N_("This character has already used their action.")};
 }
 
 // Whether the screen shows a creature in the square.
@@ -122,12 +122,13 @@ ArrowKeyStep arrow_key_step(const Snapshot &state, std::span<const Command> offe
 
     if (state.reaction_pending)
     {
-        return {.refusal = "Resolve the opportunity attack or decline the reaction before moving."};
+        return {.refusal =
+                    N_("Resolve the opportunity attack or decline the reaction before moving.")};
     }
 
     if (state.actor != selected)
     {
-        return {.refusal = "It is not the selected character's turn."};
+        return {.refusal = N_("It is not the selected character's turn.")};
     }
 
     const auto *mover = combatant_of(state, selected);
@@ -174,15 +175,15 @@ ArrowKeyStep arrow_key_step(const Snapshot &state, std::span<const Command> offe
 
     if (shows_creature_at(state, destination, block_downed_monsters))
     {
-        return {.refusal = "That square is occupied."};
+        return {.refusal = N_("That square is occupied.")};
     }
 
     if (opengold::rules::blocks_movement(state.battlefield.at(destination)))
     {
-        return {.refusal = "That square is blocked by terrain."};
+        return {.refusal = N_("That square is blocked by terrain.")};
     }
 
     return {.refusal =
-                "That square is out of movement range. End the turn or use Dash if available."};
+                N_("That square is out of movement range. End the turn or use Dash if available.")};
 }
 } // namespace presentation

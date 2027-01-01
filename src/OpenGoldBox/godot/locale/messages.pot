@@ -9265,6 +9265,10 @@ msgstr ""
 msgid "It hits chaff."
 msgstr ""
 
+#: src/OpenGoldBox/combat_queries.cpp:131
+msgid "It is not the selected character's turn."
+msgstr ""
+
 #: src/OpenGoldBox/combat_view.cpp:5551
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "It is not {name}'s turn."
@@ -14361,6 +14365,10 @@ msgstr ""
 msgid "Resolve next"
 msgstr ""
 
+#: src/OpenGoldBox/combat_queries.cpp:126
+msgid "Resolve the opportunity attack or decline the reaction before moving."
+msgstr ""
+
 #: src/OpenGoldBox/rolf_tour_rest.cpp:559
 msgid "Resource recovery"
 msgstr ""
@@ -17186,6 +17194,10 @@ msgstr ""
 msgid "That cannot be used now"
 msgstr ""
 
+#: src/OpenGoldBox/combat_queries.cpp:55
+msgid "That enemy cannot be attacked from this square."
+msgstr ""
+
 #: src/OpenGold.Rules.Original/src/combat_session.cpp:1371
 msgid "That enemy is beyond the weapon's range."
 msgstr ""
@@ -17248,6 +17260,18 @@ msgstr ""
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "That spell or feature cannot be used now"
+msgstr ""
+
+#: src/OpenGoldBox/combat_queries.cpp:183
+msgid "That square is blocked by terrain."
+msgstr ""
+
+#: src/OpenGoldBox/combat_queries.cpp:178
+msgid "That square is occupied."
+msgstr ""
+
+#: src/OpenGoldBox/combat_queries.cpp:187
+msgid "That square is out of movement range. End the turn or use Dash if available."
 msgstr ""
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
@@ -18135,7 +18159,7 @@ msgstr ""
 msgid "This character carries no items."
 msgstr ""
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:1356 src/OpenGoldBox/combat_view.cpp:5200
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:1356 src/OpenGoldBox/combat_queries.cpp:56 src/OpenGoldBox/combat_view.cpp:5200
 msgid "This character has already used their action."
 msgstr ""
 

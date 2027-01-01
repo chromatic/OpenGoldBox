@@ -9265,6 +9265,10 @@ msgstr "Se desvía."
 msgid "It hits chaff."
 msgstr "Choca con el chaff."
 
+#: src/OpenGoldBox/combat_queries.cpp:131
+msgid "It is not the selected character's turn."
+msgstr "No es el turno del personaje seleccionado."
+
 #: src/OpenGoldBox/combat_view.cpp:5551
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "It is not {name}'s turn."
@@ -14361,6 +14365,10 @@ msgstr "Resistencia: trueno"
 msgid "Resolve next"
 msgstr "Resolver ahora"
 
+#: src/OpenGoldBox/combat_queries.cpp:126
+msgid "Resolve the opportunity attack or decline the reaction before moving."
+msgstr "Resuelve el ataque de oportunidad o no reacciones antes de moverte."
+
 #: src/OpenGoldBox/rolf_tour_rest.cpp:559
 msgid "Resource recovery"
 msgstr "Recuperación de recursos"
@@ -17186,6 +17194,10 @@ msgstr "Eso no se puede hacer ahora"
 msgid "That cannot be used now"
 msgstr "Eso no se puede usar ahora"
 
+#: src/OpenGoldBox/combat_queries.cpp:55
+msgid "That enemy cannot be attacked from this square."
+msgstr "No puedes atacar a ese enemigo desde esta casilla."
+
 #: src/OpenGold.Rules.Original/src/combat_session.cpp:1371
 msgid "That enemy is beyond the weapon's range."
 msgstr "Ese enemigo está fuera del alcance del arma."
@@ -17249,6 +17261,18 @@ msgstr "Ese conjuro se lee sobre el grupo"
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "That spell or feature cannot be used now"
 msgstr "Ese conjuro o rasgo no se puede usar ahora"
+
+#: src/OpenGoldBox/combat_queries.cpp:183
+msgid "That square is blocked by terrain."
+msgstr "El terreno bloquea esa casilla."
+
+#: src/OpenGoldBox/combat_queries.cpp:178
+msgid "That square is occupied."
+msgstr "Esa casilla está ocupada."
+
+#: src/OpenGoldBox/combat_queries.cpp:187
+msgid "That square is out of movement range. End the turn or use Dash if available."
+msgstr "Esa casilla está fuera del alcance de tu movimiento. Termina el turno o usa Correr si puedes."
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Thaumaturge"
@@ -18135,7 +18159,7 @@ msgstr "Este personaje no ve lo bastante bien al enemigo para apuntarle."
 msgid "This character carries no items."
 msgstr "Este personaje no lleva ningún objeto."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:1356 src/OpenGoldBox/combat_view.cpp:5200
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:1356 src/OpenGoldBox/combat_queries.cpp:56 src/OpenGoldBox/combat_view.cpp:5200
 msgid "This character has already used their action."
 msgstr "Este personaje ya ha usado su acción."
 

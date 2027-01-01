@@ -9265,6 +9265,10 @@ msgstr "It goes astray."
 msgid "It hits chaff."
 msgstr "It hits chaff."
 
+#: src/OpenGoldBox/combat_queries.cpp:131
+msgid "It is not the selected character's turn."
+msgstr "It is not the selected character's turn."
+
 #: src/OpenGoldBox/combat_view.cpp:5551
 #. Preserve {named} placeholders and any [BBCode] tags; values may be reordered.
 msgid "It is not {name}'s turn."
@@ -14361,6 +14365,10 @@ msgstr "Resistance: Thunder"
 msgid "Resolve next"
 msgstr "Resolve next"
 
+#: src/OpenGoldBox/combat_queries.cpp:126
+msgid "Resolve the opportunity attack or decline the reaction before moving."
+msgstr "Resolve the opportunity attack or decline the reaction before moving."
+
 #: src/OpenGoldBox/rolf_tour_rest.cpp:559
 msgid "Resource recovery"
 msgstr "Resource recovery"
@@ -17186,6 +17194,10 @@ msgstr "That cannot be done now"
 msgid "That cannot be used now"
 msgstr "That cannot be used now"
 
+#: src/OpenGoldBox/combat_queries.cpp:55
+msgid "That enemy cannot be attacked from this square."
+msgstr "That enemy cannot be attacked from this square."
+
 #: src/OpenGold.Rules.Original/src/combat_session.cpp:1371
 msgid "That enemy is beyond the weapon's range."
 msgstr "That enemy is beyond the weapon's range."
@@ -17249,6 +17261,18 @@ msgstr "That spell is read on the party"
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "That spell or feature cannot be used now"
 msgstr "That spell or feature cannot be used now"
+
+#: src/OpenGoldBox/combat_queries.cpp:183
+msgid "That square is blocked by terrain."
+msgstr "That square is blocked by terrain."
+
+#: src/OpenGoldBox/combat_queries.cpp:178
+msgid "That square is occupied."
+msgstr "That square is occupied."
+
+#: src/OpenGoldBox/combat_queries.cpp:187
+msgid "That square is out of movement range. End the turn or use Dash if available."
+msgstr "That square is out of movement range. End the turn or use Dash if available."
 
 #: src/OpenGoldBox/godot/locale/dynamic_sources.json:1
 msgid "Thaumaturge"
@@ -18135,7 +18159,7 @@ msgstr "This character cannot see that enemy well enough to target it."
 msgid "This character carries no items."
 msgstr "This character carries no items."
 
-#: src/OpenGold.Rules.Original/src/combat_session.cpp:1356 src/OpenGoldBox/combat_view.cpp:5200
+#: src/OpenGold.Rules.Original/src/combat_session.cpp:1356 src/OpenGoldBox/combat_queries.cpp:56 src/OpenGoldBox/combat_view.cpp:5200
 msgid "This character has already used their action."
 msgstr "This character has already used their action."
 
