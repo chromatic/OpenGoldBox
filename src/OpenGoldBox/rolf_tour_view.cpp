@@ -3345,9 +3345,9 @@ void RolfTourView::respond_to_input(const Ref<InputEvent> &event)
 
     // On the wilderness map the arrows step that way; in a district they turn,
     // walk forward, and turn around. The corners are the map's diagonal steps.
-    if (const auto direction = presentation::travel_direction(key->get_keycode()))
+    if (const auto travel = presentation::travel_direction(key->get_keycode()))
     {
-        switch (*direction)
+        switch (*travel)
         {
         case presentation::Compass::north:
             forward();
@@ -3362,7 +3362,7 @@ void RolfTourView::respond_to_input(const Ref<InputEvent> &event)
             left();
             break;
         default:
-            movement(presentation::step_command(*direction));
+            movement(presentation::step_command(*travel));
             break;
         }
 
