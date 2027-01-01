@@ -5,9 +5,12 @@
 #include <godot_cpp/classes/viewport.hpp>
 #include <godot_cpp/classes/button.hpp>
 #include <godot_cpp/classes/control.hpp>
+#include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/classes/packed_scene.hpp>
 #include <godot_cpp/classes/resource_loader.hpp>
+#include <godot_cpp/classes/scene_tree.hpp>
 #include <godot_cpp/classes/window.hpp>
+#include <godot_cpp/variant/dictionary.hpp>
 #include <initializer_list>
 #include <memory>
 #include <stdexcept>
@@ -75,9 +78,39 @@ template <class T>
     return *node;
 }
 
+// A scene's file, read once in a run of the game. Godot forgets a loaded file
+// as soon as nothing holds it, and a screen asks for the same one for each row,
+// dialog, save and fight: the events of one area read 45 scene files 1,108
+// times (issue 1466). The loader still answers every request. The scene tree's
+// root only holds what it returned, and lets go with the tree when the game
+// closes.
+[[nodiscard]] inline godot::Ref<godot::PackedScene> scene_file(const godot::String &path)
+{
+    godot::Ref<godot::PackedScene> scene = godot::ResourceLoader::get_singleton()->load(path);
+    auto *tree =
+        godot::Object::cast_to<godot::SceneTree>(godot::Engine::get_singleton()->get_main_loop());
+
+    if (scene.is_null() || !tree)
+    {
+        return scene;
+    }
+
+    const godot::StringName held_name{"scene_files"};
+    auto *root = tree->get_root(); // borrowed; the tree owns its root
+    godot::Dictionary held = root->get_meta(held_name, godot::Dictionary());
+
+    if (!held.has(path))
+    {
+        held[path] = scene;
+        root->set_meta(held_name, held);
+    }
+
+    return scene;
+}
+
 [[nodiscard]] inline NodeOwner<> instantiate_scene(const char *path)
 {
-    godot::Ref<godot::PackedScene> packed = godot::ResourceLoader::get_singleton()->load(path);
+    const godot::Ref<godot::PackedScene> packed = scene_file(path);
     if (packed.is_null())
     {
         throw std::runtime_error(std::string("Missing scene: ") + path);
@@ -114,7 +147,7 @@ template <class T> [[nodiscard]] NodeOwner<T> instantiate_control(const char *pa
         throw std::runtime_error("Missing dialog layout scene: " +
                                  std::string(path.utf8().get_data()));
     }
-    godot::Ref<godot::PackedScene> packed = godot::ResourceLoader::get_singleton()->load(path);
+    const godot::Ref<godot::PackedScene> packed = scene_file(path);
     if (packed.is_null())
     {
         throw std::runtime_error("Cannot load dialog layout scene: " +

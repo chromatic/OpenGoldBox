@@ -47,7 +47,15 @@ Also check theme changes: each one re-themes every control, so build a theme and
 - Time one compile with `CCACHE_DISABLE=1` and a real output file.
 - A check counts frames and the game counts seconds: a hover that ends after four seconds ends
   sooner, in frames, on a busy machine. Begin the timed thing again before each look.
-- Without `perf`, `gdb` can sample one process, but it counts waiting as work.
+- Without `perf`, `gdb` can sample one process, but it counts waiting as work. A few lines of C
+  around `perf_event_open` count a command's instructions where `kernel.perf_event_paranoid` is 2
+  or less.
+- Time a thing alone before acting on a sample. A sampler on a busy machine gave 75 ms to read
+  the tour's scene file; alone it takes 15, and a row's template half a millisecond. Keeping the
+  files read (#1466) took one check from 1,108 scene reads to 51 and under 2% off its
+  instructions.
+- A check's own instruction count varies: 102 to 109 G for the events of one area on one build,
+  and by half for the Slums events, whose fights follow the dice. Run both builds more than once.
 - The hourly review's container draws windows in software, with a thread for every core in each
   window, inside a share of twelve processors. A check that draws every frame there slows every
   check beside it. Time a windowed check in that container too.
@@ -63,8 +71,5 @@ run. To find the commit that slowed a test, bisect on instructions.
 - Rebuild time: build only the target in use, split `campaign_party.h`, or add an `-O1` preset.
 - Skip the Godot editor import when its inputs haven't changed.
 - Unmerged when written: a font baked at build time and binary `.mo` catalogs.
-- A scene file is read again whenever nothing holds it: `rolf_tour.tscn` 75 ms for each save
-  loaded, `combat_demo.tscn` 43 ms for each fight, `character_creation.tscn` 250 ms for each start.
-  The Slums events load about 200 saves.
 - Every line of the game's log also goes to the system journal, some 450 lines a second while
   the suite runs.
