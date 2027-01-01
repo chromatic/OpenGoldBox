@@ -2,6 +2,7 @@
 #define OPENGOLDBOX_COMBAT_QUERIES_H
 
 #include "opengold/rules.h"
+#include <span>
 
 // Questions the combat screen asks of the rules' snapshots, kept apart from
 // Godot so that they can be tested by themselves.
@@ -32,6 +33,22 @@ combatant_of(const opengold::rules::Snapshot &snapshot, opengold::rules::EntityI
 // Whether any creature in both snapshots fell between them.
 [[nodiscard]] bool fell_during(const opengold::rules::Snapshot &before,
                                const opengold::rules::Snapshot &after);
+
+// What an arrow key does: the command to give, or why the step cannot be taken.
+// Both are null when the key does nothing.
+struct ArrowKeyStep
+{
+    const opengold::rules::Command *command{}; // One of `offered`.
+    const char *refusal{};                     // A message for the catalogs.
+};
+
+// The arrow key pressed toward `direction` with the creature `selected`: a move,
+// a melee attack on an enemy in that square, or flight off the edge.
+[[nodiscard]] ArrowKeyStep arrow_key_step(const opengold::rules::Snapshot &state,
+                                          std::span<const opengold::rules::Command> offered,
+                                          opengold::rules::EntityId selected,
+                                          opengold::rules::Cell direction,
+                                          bool block_downed_monsters);
 } // namespace presentation
 
 #endif

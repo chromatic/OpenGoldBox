@@ -1,14 +1,75 @@
 #include "combat_queries.h"
 
+#include "message_id.h"
 #include "opengold/original_game.h"
 #include <algorithm>
 
 namespace presentation
 {
+using opengold::rules::Cell;
 using opengold::rules::CombatantView;
+using opengold::rules::Command;
 using opengold::rules::EntityId;
 using opengold::rules::Side;
 using opengold::rules::Snapshot;
+
+namespace
+{
+// The step off the battlefield, which flees the fight, as in the original.
+ArrowKeyStep flight_step(std::span<const Command> offered, Cell destination)
+{
+    const auto flee = std::ranges::find_if(offered,
+                                           [&](const Command &command)
+                                           {
+                                               return command.verb == "flee" &&
+                                                      command.destination == destination;
+                                           });
+
+    if (flee != offered.end())
+    {
+        return {.command = &*flee};
+    }
+
+    return {
+        .refusal = N_(
+            "You cannot run off the battlefield now: an enemy is faster, you have no movement left, or you must stay.")};
+}
+
+// The step into an enemy's square, which attacks it.
+ArrowKeyStep attack_step(std::span<const Command> offered, const CombatantView &mover,
+                         EntityId enemy)
+{
+    const auto attack = std::ranges::find_if(offered,
+                                             [&](const Command &command)
+                                             {
+                                                 return command.verb == "melee" &&
+                                                        command.actor == mover.id &&
+                                                        command.target == enemy;
+                                             });
+
+    if (attack != offered.end())
+    {
+        return {.command = &*attack};
+    }
+
+    return {.refusal = mover.action ? "That enemy cannot be attacked from this square."
+                                    : "This character has already used their action."};
+}
+
+// Whether the screen shows a creature in the square.
+bool shows_creature_at(const Snapshot &state, Cell cell, bool block_downed_monsters)
+{
+    return std::ranges::any_of(state.combatants,
+                               [&](const CombatantView &actor)
+                               {
+                                   const bool hidden = !block_downed_monsters &&
+                                                       pool_of_radiance_downed_enemy(state, actor);
+                                   return !actor.dead && !hidden &&
+                                          opengold::rules::covers(actor.cell, actor.footprint,
+                                                                  cell);
+                               });
+}
+} // namespace
 
 const CombatantView *combatant_of(const Snapshot &snapshot, EntityId id)
 {
@@ -49,5 +110,79 @@ bool fell_during(const Snapshot &before, const Snapshot &after)
                                    const auto *previous = combatant_of(before, actor.id);
                                    return previous && has_fallen(before, *previous, after, actor);
                                });
+}
+
+ArrowKeyStep arrow_key_step(const Snapshot &state, std::span<const Command> offered,
+                            EntityId selected, Cell direction, bool block_downed_monsters)
+{
+    if (state.outcome != opengold::rules::Outcome::ongoing)
+    {
+        return {};
+    }
+
+    if (state.reaction_pending)
+    {
+        return {.refusal = "Resolve the opportunity attack or decline the reaction before moving."};
+    }
+
+    if (state.actor != selected)
+    {
+        return {.refusal = "It is not the selected character's turn."};
+    }
+
+    const auto *mover = combatant_of(state, selected);
+
+    if (!mover || mover->side != Side::party)
+    {
+        return {};
+    }
+
+    const Cell destination{mover->cell.x + direction.x, mover->cell.y + direction.y};
+
+    if (!state.battlefield.contains(destination))
+    {
+        return flight_step(offered, destination);
+    }
+
+    const auto enemy = std::ranges::find_if(
+        state.combatants,
+        [&](const CombatantView &actor)
+        {
+            const bool passable_body =
+                !block_downed_monsters && !actor.conscious && actor.hit_points <= 0;
+            return actor.side != mover->side && !actor.dead && !passable_body &&
+                   opengold::rules::covers(actor.cell, actor.footprint, destination);
+        });
+
+    if (enemy != state.combatants.end())
+    {
+        return attack_step(offered, *mover, enemy->id);
+    }
+
+    const auto move = std::ranges::find_if(offered,
+                                           [&](const Command &command)
+                                           {
+                                               return command.verb == "move" &&
+                                                      command.actor == selected &&
+                                                      command.destination == destination;
+                                           });
+
+    if (move != offered.end())
+    {
+        return {.command = &*move};
+    }
+
+    if (shows_creature_at(state, destination, block_downed_monsters))
+    {
+        return {.refusal = "That square is occupied."};
+    }
+
+    if (opengold::rules::blocks_movement(state.battlefield.at(destination)))
+    {
+        return {.refusal = "That square is blocked by terrain."};
+    }
+
+    return {.refusal =
+                "That square is out of movement range. End the turn or use Dash if available."};
 }
 } // namespace presentation
