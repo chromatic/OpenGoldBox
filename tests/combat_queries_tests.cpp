@@ -4,6 +4,7 @@
 #include "test_support.h"
 #include <exception>
 #include <iostream>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -147,6 +148,136 @@ void falling_between_snapshots()
     check(!presentation::fell_during(before, fight(srd(), stranger_slain)),
           "A creature absent from the earlier snapshot did not fall");
 }
+
+// A 3 by 3 fight on a member's turn: the member in the middle of the left edge
+// and `others` wherever they stand.
+Snapshot turn_of_a_member(std::vector<CombatantView> others = {})
+{
+    auto member = standing(1, Side::party);
+    member.cell = {0, 1};
+    member.action = true;
+    others.insert(others.begin(), member);
+
+    auto snapshot = fight(radiance(), std::move(others));
+    snapshot.actor = 1;
+    snapshot.battlefield.width = 3;
+    snapshot.battlefield.height = 3;
+    snapshot.battlefield.terrain.assign(9, Terrain::open);
+
+    return snapshot;
+}
+
+CombatantView at(CombatantView value, Cell cell)
+{
+    value.cell = cell;
+    return value;
+}
+
+Command command(const char *verb, Cell destination, EntityId target = 0)
+{
+    Command value;
+    value.actor = 1;
+    value.target = target;
+    value.verb = verb;
+    value.destination = destination;
+
+    return value;
+}
+
+constexpr Cell east{1, 0};
+constexpr Cell west{-1, 0};
+constexpr Cell beside{1, 1};
+constexpr Cell off_the_edge{-1, 1};
+
+void check_refused(const presentation::ArrowKeyStep &step, std::string_view start,
+                   const char *message)
+{
+    check(!step.command && step.refusal && std::string_view(step.refusal).starts_with(start),
+          message);
+}
+
+void check_does_nothing(const presentation::ArrowKeyStep &step, const char *message)
+{
+    check(!step.command && !step.refusal, message);
+}
+
+void arrow_keys_that_cannot_step()
+{
+    auto state = turn_of_a_member();
+    const std::vector<Command> offered{command("move", beside)};
+
+    check_refused(presentation::arrow_key_step(state, offered, 2, east, false),
+                  "It is not the selected", "Only the creature whose turn it is moves");
+
+    state.reaction_pending = true;
+    check_refused(presentation::arrow_key_step(state, offered, 1, east, false),
+                  "Resolve the opportunity", "A pending reaction comes first");
+
+    state.reaction_pending = false;
+    state.combatants.front().side = Side::opposition;
+    check_does_nothing(presentation::arrow_key_step(state, offered, 1, east, false),
+                       "An arrow key moves only a party member");
+
+    state.combatants.front().side = Side::party;
+    state.outcome = Outcome::victory;
+    check_does_nothing(presentation::arrow_key_step(state, offered, 1, east, false),
+                       "Nothing moves once the fight is over");
+}
+
+void arrow_keys_that_move_or_flee()
+{
+    const auto state = turn_of_a_member();
+    const std::vector<Command> offered{command("move", beside), command("flee", off_the_edge)};
+
+    check(presentation::arrow_key_step(state, offered, 1, east, false).command == &offered[0],
+          "An arrow key takes the offered move");
+    check(presentation::arrow_key_step(state, offered, 1, west, false).command == &offered[1],
+          "A step off the battlefield flees");
+    check_refused(presentation::arrow_key_step(state, {}, 1, west, false), "You cannot run off",
+                  "Flight is refused when it is not offered");
+    check_refused(presentation::arrow_key_step(state, {}, 1, east, false),
+                  "That square is out of movement range", "An unoffered open square is too far");
+
+    auto walled = state;
+    walled.battlefield.terrain[4] = Terrain::obstacle;
+    check_refused(presentation::arrow_key_step(walled, {}, 1, east, false),
+                  "That square is blocked by terrain", "Terrain is named when it blocks");
+}
+
+void arrow_keys_into_creatures()
+{
+    const auto enemy = at(standing(2, Side::opposition), beside);
+    const auto ally = at(standing(3, Side::party), beside);
+    const std::vector<Command> offered{command("melee", beside, 2)};
+
+    const std::vector<CombatantView> foes{enemy};
+    auto state = turn_of_a_member(foes);
+    check(presentation::arrow_key_step(state, offered, 1, east, false).command == &offered[0],
+          "A step into an enemy attacks it");
+    check_refused(presentation::arrow_key_step(state, {}, 1, east, false),
+                  "That enemy cannot be attacked", "An enemy out of the weapon's way is refused");
+
+    state.combatants.front().action = false;
+    check_refused(presentation::arrow_key_step(state, {}, 1, east, false),
+                  "This character has already used", "A spent action is named");
+
+    const std::vector<CombatantView> friends{ally};
+    const auto crowded = turn_of_a_member(friends);
+    check_refused(presentation::arrow_key_step(crowded, {}, 1, east, false),
+                  "That square is occupied", "No step ends on an ally");
+
+    const std::vector<CombatantView> corpse{slain(enemy)};
+    const auto remains = turn_of_a_member(corpse);
+    check_refused(presentation::arrow_key_step(remains, {}, 1, east, false),
+                  "That square is out of movement range", "A slain enemy fills no square");
+
+    const std::vector<CombatantView> fallen{downed(enemy)};
+    const auto body = turn_of_a_member(fallen);
+    check_refused(presentation::arrow_key_step(body, {}, 1, east, false),
+                  "That square is out of movement range", "A downed monster is stepped over");
+    check(presentation::arrow_key_step(body, offered, 1, east, true).command == &offered[0],
+          "A downed monster that blocks is attacked");
+}
 } // namespace
 
 int main()
@@ -158,6 +289,9 @@ int main()
         downed_members();
         falling();
         falling_between_snapshots();
+        arrow_keys_that_cannot_step();
+        arrow_keys_that_move_or_flee();
+        arrow_keys_into_creatures();
         std::cout << "Combat query checks passed\n";
         return 0;
     }

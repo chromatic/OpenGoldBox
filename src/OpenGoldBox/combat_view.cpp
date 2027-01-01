@@ -2729,110 +2729,18 @@ void CombatView::move_selected(Cell direction)
     {
         return;
     }
-    const auto &state = demo_.snapshot();
-    const auto explain = [&](const char *message)
+
+    const auto step = presentation::arrow_key_step(demo_.snapshot(), demo_.legal_commands(),
+                                                   selected_, direction, block_downed_monsters_);
+
+    if (step.command)
     {
-        error_ = message;
+        act(*step.command);
+    }
+    else if (step.refusal)
+    {
+        error_ = step.refusal;
         refresh();
-    };
-    if (state.outcome != Outcome::ongoing)
-    {
-        return;
-    }
-    if (state.reaction_pending)
-    {
-        explain("Resolve the opportunity attack or decline the reaction before moving.");
-        return;
-    }
-    if (state.actor != selected_)
-    {
-        explain("It is not the selected character's turn.");
-        return;
-    }
-    const auto selected = std::find_if(state.combatants.begin(), state.combatants.end(),
-                                       [&](const auto &a)
-                                       {
-                                           return a.id == selected_ && a.side == rules::Side::party;
-                                       });
-    if (selected == state.combatants.end())
-    {
-        return;
-    }
-    const Cell destination{selected->cell.x + direction.x, selected->cell.y + direction.y};
-    const auto &offered = demo_.legal_commands();
-    if (!state.battlefield.contains(destination))
-    {
-        // Moving off the edge flees the fight, as in the original.
-        const auto flee = std::find_if(offered.begin(), offered.end(),
-                                       [&](const auto &c)
-                                       {
-                                           return c.verb == "flee" && c.destination == destination;
-                                       });
-        if (flee != offered.end())
-        {
-            act(*flee);
-        }
-        else
-        {
-            explain(N_(
-                "You cannot run off the battlefield now: an enemy is faster, you have no movement left, or you must stay."));
-        }
-        return;
-    }
-    const auto enemy =
-        std::find_if(state.combatants.begin(), state.combatants.end(),
-                     [&](const auto &a)
-                     {
-                         const bool passable_body =
-                             !block_downed_monsters_ && !a.conscious && a.hit_points <= 0;
-                         return a.side != selected->side && !a.dead && !passable_body &&
-                                rules::covers(a.cell, a.footprint, destination);
-                     });
-    if (enemy != state.combatants.end())
-    {
-        const auto attack = std::find_if(offered.begin(), offered.end(),
-                                         [&](const auto &c)
-                                         {
-                                             return c.verb == "melee" && c.actor == selected_ &&
-                                                    c.target == enemy->id;
-                                         });
-        if (attack != offered.end())
-        {
-            act(*attack);
-        }
-        else
-        {
-            explain(selected->action ? "That enemy cannot be attacked from this square."
-                                     : "This character has already used their action.");
-        }
-        return;
-    }
-    const auto move = std::find_if(offered.begin(), offered.end(),
-                                   [&](const auto &c)
-                                   {
-                                       return c.verb == "move" && c.actor == selected_ &&
-                                              c.destination == destination;
-                                   });
-    if (move != offered.end())
-    {
-        act(*move);
-    }
-    else if (std::any_of(state.combatants.begin(), state.combatants.end(),
-                         [&](const auto &a)
-                         {
-                             return !a.dead && !hide_downed_monster(state, a) &&
-                                    rules::covers(a.cell, a.footprint, destination);
-                         }))
-    {
-        explain("That square is occupied.");
-    }
-    else if (blocks_movement(state.battlefield.at(destination)))
-    {
-        explain("That square is blocked by terrain.");
-    }
-    else
-    {
-        explain("That square is out of movement range. End the turn or use Dash if available.");
     }
 }
 
@@ -4929,7 +4837,7 @@ String combat_log_text(const Message &message)
 
 bool CombatView::hide_downed_monster(const Snapshot &state, const CombatantView &actor) const
 {
-    return !block_downed_monsters_ && pool_of_radiance_downed_enemy(state, actor);
+    return presentation::hides_downed_monster(state, actor, block_downed_monsters_);
 }
 
 void CombatView::refresh()

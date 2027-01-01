@@ -2,6 +2,7 @@
 #define OPENGOLDBOX_COMBAT_QUERIES_H
 
 #include "opengold/rules.h"
+#include <span>
 
 // Questions the combat screen asks of the rules' snapshots, kept apart from
 // Godot so that they can be tested by themselves.
@@ -16,6 +17,12 @@ combatant_of(const opengold::rules::Snapshot &snapshot, opengold::rules::EntityI
 // block. Other games' enemies fall only when they die.
 [[nodiscard]] bool pool_of_radiance_downed_enemy(const opengold::rules::Snapshot &state,
                                                  const opengold::rules::CombatantView &actor);
+
+// Whether the screen leaves a downed monster off the field: Pool of Radiance
+// shows none unless the player has it block movement.
+[[nodiscard]] bool hides_downed_monster(const opengold::rules::Snapshot &state,
+                                        const opengold::rules::CombatantView &actor,
+                                        bool block_downed_monsters);
 
 // A party member brought down under the original rules, alive or not: the
 // original flashes its skull over whoever falls (cbtmap.pas, CreatureDowned).
@@ -32,6 +39,22 @@ combatant_of(const opengold::rules::Snapshot &snapshot, opengold::rules::EntityI
 // Whether any creature in both snapshots fell between them.
 [[nodiscard]] bool fell_during(const opengold::rules::Snapshot &before,
                                const opengold::rules::Snapshot &after);
+
+// What an arrow key does: the command to give, or why the step cannot be taken.
+// At most one is set; both are null when the key does nothing.
+struct ArrowKeyStep
+{
+    const opengold::rules::Command *command{}; // One of `offered`.
+    const char *refusal{};                     // A message for the catalogs.
+};
+
+// The arrow key pressed toward `direction` with the creature `selected`: a move,
+// a melee attack on an enemy in that square, or flight off the edge.
+[[nodiscard]] ArrowKeyStep arrow_key_step(const opengold::rules::Snapshot &state,
+                                          std::span<const opengold::rules::Command> offered,
+                                          opengold::rules::EntityId selected,
+                                          opengold::rules::Cell direction,
+                                          bool block_downed_monsters);
 } // namespace presentation
 
 #endif
