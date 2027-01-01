@@ -27,6 +27,7 @@
 #include <iostream>
 #include <map>
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -416,13 +417,28 @@ void play_until(CombatDemo &fight, Done done, Choose choose, const std::string &
 }
 
 // Spiritual Hammer makes an item that outlasts a fight while its spell lasts.
-void a_conjured_hammer_is_kept_once(const std::filesystem::path &folder)
+// The fight's hammer takes a place in the caster's pack of 16, so a stack can
+// be split mid-fight only while there is a place besides it.
+void a_conjured_hammer_is_kept_once(const std::filesystem::path &folder, std::size_t carried,
+                                    bool splits)
 {
     const auto party = new_party(folder, 6, "cleric");
     const auto cleric = party->state().slots[0];
     prepare_spiritual_hammer(*party, cleric);
     auto content = load_original_content(folder, pool);
     const auto arrows_id = take_arrows(*party, content, cleric);
+
+    const auto pack_size = [&]
+    {
+        return party->member(cleric).character.inventory().items().size();
+    };
+
+    while (pack_size() < carried)
+    {
+        (void)take_arrows(*party, content, cleric);
+    }
+
+    check(pack_size() == carried, "The cleric carries the pack the case asks for");
 
     const auto hammers = [&]
     {
@@ -484,10 +500,23 @@ void a_conjured_hammer_is_kept_once(const std::filesystem::path &folder)
     check(clerics_turn(), "The cleric's turn comes round");
     // The report says whether the hammer is readied too, so it is compared whole.
     const auto before_the_split = gained();
-    check(fight.change_pack(cleric, arrows_id, PackAction::halve) && gained() == before_the_split,
-          "Splitting a stack mid-fight keeps the conjured hammer as it was");
-    check(fight.sting_victory() && !party->in_combat() && hammers() == 1,
-          "The fight leaves its caster one hammer");
+    check(party->pack_action_refusal(cleric, arrows_id, PackAction::halve).empty() == splits,
+          "The fight's hammer counts against the pack");
+    bool split = false;
+
+    try
+    {
+        split = fight.change_pack(cleric, arrows_id, PackAction::halve);
+    }
+    catch (const std::runtime_error &)
+    {
+    }
+
+    check(split == splits && pack_size() == carried + (splits ? 1 : 0) &&
+              gained() == before_the_split,
+          "A stack is split only with room for it, and the conjured hammer stays as it was");
+    check(fight.sting_victory() && !party->in_combat() && hammers() == 1 && pack_size() <= 16,
+          "The fight leaves its caster one hammer in a pack of 16 at most");
 }
 
 void combat_pack_survives_victory(const std::filesystem::path &folder)
@@ -627,7 +656,8 @@ int main()
         {
             each_leader_shows_the_weapon_it_holds(folder);
             combat_pack_survives_victory(folder);
-            a_conjured_hammer_is_kept_once(folder);
+            a_conjured_hammer_is_kept_once(folder, 14, true);
+            a_conjured_hammer_is_kept_once(folder, 15, false);
             a_pack_change_forgets_the_kept_report(folder);
         }
         std::cout << "Goblin bow checks passed.\n";

@@ -3277,15 +3277,19 @@ void CampaignParty::drop_member_item(PartyMember &holder, std::uint64_t item) co
 
 namespace
 {
+// `places_taken` counts what the pack must hold besides its inventory: the
+// items a fight has made, which join it when the fight is over.
 std::uint64_t split_stack(PartyMember &holder, std::uint64_t item, const rules::RulesModule &rules,
-                          GoldBoxGame game, std::optional<unsigned> retained)
+                          GoldBoxGame game, std::optional<unsigned> retained,
+                          std::size_t places_taken = 0)
 {
     auto inventory = holder.character.inventory();
     const auto found = inventory.find(item);
     const auto source = holder.item_sources.find(item);
     if (!rules.plays_original_records() || !found || source == holder.item_sources.end() ||
         !source->second.stored.stack_size || found->get().quantity < 2 ||
-        source->second.stored.stack_size == 1 || inventory.items().size() >= pack_records)
+        source->second.stored.stack_size == 1 ||
+        inventory.items().size() + places_taken >= pack_records)
     {
         throw std::runtime_error("Cannot halve that item.");
     }
@@ -3630,8 +3634,13 @@ void CampaignParty::change_member_pack(PartyMember &holder, std::uint64_t item, 
         drop_member_item(holder, item);
         break;
     case PackAction::halve:
-        (void)split_stack(holder, item, *rules_, game(), retained);
+    {
+        const auto made = std::ranges::find(
+            combat_gained_, holder.id, &std::pair<MemberId, std::vector<rules::GainedItem>>::first);
+        const auto places_taken = made == combat_gained_.end() ? 0 : made->second.size();
+        (void)split_stack(holder, item, *rules_, game(), retained, places_taken);
         break;
+    }
     case PackAction::join:
     {
         const auto before = holder.character.inventory();
