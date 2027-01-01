@@ -15254,7 +15254,7 @@ bool CensusWalk::run(GoldBoxGame game) const
                                                  });
                         return static_cast<int>(found - favorites.begin());
                     };
-                    std::ranges::stable_sort(candidates, {}, rank);
+                    opengold::test::stable_sort_by_rank(candidates, rank);
                     const auto level_slots =
                         static_cast<std::size_t>(slots[static_cast<std::size_t>(level - 1)]);
                     // The ward's copies ("#2", "#3" after the first) first,
