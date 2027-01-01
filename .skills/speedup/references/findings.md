@@ -20,6 +20,8 @@ Figures are from merged pull requests on one Linux laptop. Measure again on your
 | Add missing glyphs as a fallback font | #1007 | No more system font searches |
 | Build the Linux preset with `-g1` | #1276 | Relink 12 to 8 s |
 | Ask again after a pause, not in every frame | e174a96b6 | Goblin room check 236 to 66 s |
+| Give the new art only to the checks of the new art | 10148d7c2 | Original creation check 28 to 18 s |
+| Make sheet thumbnails from the small copies | 10148d7c2 | Creation explorer part 117 to 78 CPU s |
 
 Also check theme changes: each one re-themes every control, so build a theme and assign it once.
 
@@ -43,6 +45,9 @@ Also check theme changes: each one re-themes every control, so build a theme and
 - `tools/prepush_tests.py` compares with `origin/main`. From a fork, pass `--base upstream/main`.
 - Moving lines in a file with translated strings requires `python3 tools/localization.py`.
 - Time one compile with `CCACHE_DISABLE=1` and a real output file.
+- A check counts frames and the game counts seconds: a hover that ends after four seconds ends
+  sooner, in frames, on a busy machine. Begin the timed thing again before each look.
+- Without `perf`, `gdb` can sample one process, but it counts waiting as work.
 - The hourly review's container draws windows in software, with a thread for every core in each
   window, inside a share of twelve processors. A check that draws every frame there slows every
   check beside it. Time a windowed check in that container too.
@@ -57,5 +62,9 @@ run. To find the commit that slowed a test, bisect on instructions.
 
 - Rebuild time: build only the target in use, split `campaign_party.h`, or add an `-O1` preset.
 - Skip the Godot editor import when its inputs haven't changed.
-- Unmerged when written: a font baked at build time, small copies for sheet thumbnails, and binary
-  `.mo` catalogs.
+- Unmerged when written: a font baked at build time and binary `.mo` catalogs.
+- A scene file is read again whenever nothing holds it: `rolf_tour.tscn` 75 ms for each save
+  loaded, `combat_demo.tscn` 43 ms for each fight, `character_creation.tscn` 250 ms for each start.
+  The Slums events load about 200 saves.
+- Every line of the game's log also goes to the system journal, some 450 lines a second while
+  the suite runs.
