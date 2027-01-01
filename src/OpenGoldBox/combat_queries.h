@@ -2,7 +2,10 @@
 #define OPENGOLDBOX_COMBAT_QUERIES_H
 
 #include "opengold/rules.h"
+#include <optional>
 #include <span>
+#include <string_view>
+#include <vector>
 
 // Questions the combat screen asks of the rules' snapshots, kept apart from
 // Godot so that they can be tested by themselves.
@@ -55,6 +58,30 @@ struct ArrowKeyStep
                                           opengold::rules::EntityId selected,
                                           opengold::rules::Cell direction,
                                           bool block_downed_monsters);
+
+// The squares the keyboard can choose among for the command `mode`: none unless
+// it is one aimed at a square.
+[[nodiscard]] std::vector<opengold::rules::Cell>
+offered_squares(std::span<const opengold::rules::Command> offered, std::string_view mode);
+
+// The offered command `mode` aimed at `cell`, or nullptr.
+[[nodiscard]] const opengold::rules::Command *
+square_command(std::span<const opengold::rules::Command> offered, std::string_view mode,
+               opengold::rules::Cell cell);
+
+// Where the keyboard's square starts: on the nearest enemy one can launch at,
+// else on the square of `cells` nearest the creature whose turn it is (a flyer
+// lands where it is). Nothing when there are no squares.
+[[nodiscard]] std::optional<opengold::rules::Cell>
+first_square_cell(const opengold::rules::Snapshot &state,
+                  std::span<const opengold::rules::Cell> cells, std::string_view mode);
+
+// The next of `cells` from `from` toward `direction`, or `from` when no offered
+// square lies that way.
+[[nodiscard]] opengold::rules::Cell next_square_cell(std::span<const opengold::rules::Cell> cells,
+                                                     const opengold::rules::Battlefield &board,
+                                                     opengold::rules::Cell from,
+                                                     opengold::rules::Cell direction);
 } // namespace presentation
 
 #endif
