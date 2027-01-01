@@ -3277,15 +3277,19 @@ void CampaignParty::drop_member_item(PartyMember &holder, std::uint64_t item) co
 
 namespace
 {
+// `places_taken` counts what the pack must hold besides its inventory: the
+// items a fight has made, which join it when the fight is over.
 std::uint64_t split_stack(PartyMember &holder, std::uint64_t item, const rules::RulesModule &rules,
-                          GoldBoxGame game, std::optional<unsigned> retained)
+                          GoldBoxGame game, std::optional<unsigned> retained,
+                          std::size_t places_taken)
 {
     auto inventory = holder.character.inventory();
     const auto found = inventory.find(item);
     const auto source = holder.item_sources.find(item);
     if (!rules.plays_original_records() || !found || source == holder.item_sources.end() ||
         !source->second.stored.stack_size || found->get().quantity < 2 ||
-        source->second.stored.stack_size == 1 || inventory.items().size() >= pack_records)
+        source->second.stored.stack_size == 1 ||
+        inventory.items().size() + places_taken >= pack_records)
     {
         throw std::runtime_error("Cannot halve that item.");
     }
@@ -3381,7 +3385,8 @@ std::uint64_t CampaignParty::split_item(MemberId id, std::uint64_t item,
 {
     editable();
     auto holder = member(id);
-    const auto added = split_stack(holder, item, *rules_, game(), retained);
+    const auto added =
+        split_stack(holder, item, *rules_, game(), retained, places_made_by_fight(id));
     edit(id) = std::move(holder);
     return added;
 }
@@ -3621,6 +3626,17 @@ void join_stacks(PartyMember &holder, std::uint64_t item, const rules::RulesModu
 
 } // namespace
 
+std::size_t CampaignParty::places_made_by_fight(MemberId member) const
+{
+    const auto made = std::ranges::find_if(combat_gained_,
+                                           [member](const auto &entry)
+                                           {
+                                               return entry.first == member;
+                                           });
+
+    return made == combat_gained_.end() ? 0 : made->second.size();
+}
+
 void CampaignParty::change_member_pack(PartyMember &holder, std::uint64_t item, PackAction action,
                                        std::optional<unsigned> retained) const
 {
@@ -3630,7 +3646,7 @@ void CampaignParty::change_member_pack(PartyMember &holder, std::uint64_t item, 
         drop_member_item(holder, item);
         break;
     case PackAction::halve:
-        (void)split_stack(holder, item, *rules_, game(), retained);
+        (void)split_stack(holder, item, *rules_, game(), retained, places_made_by_fight(holder.id));
         break;
     case PackAction::join:
     {

@@ -1113,6 +1113,9 @@ class CampaignParty
     // no longer has slots for, forgotten as forget_spells_past_worn_slots
     // has it (a Ring of Wizardry taken off, sold, dropped or taken).
     void drop_member_item(PartyMember &holder, std::uint64_t item) const;
+    // The places in the member's pack that the items a fight has made will take
+    // when it is over: none outside a fight.
+    [[nodiscard]] std::size_t places_made_by_fight(MemberId member) const;
     void change_member_pack(PartyMember &holder, std::uint64_t item, PackAction action,
                             std::optional<unsigned> retained = std::nullopt) const;
     void forget_spells_lost_with_gear(PartyMember &member,
