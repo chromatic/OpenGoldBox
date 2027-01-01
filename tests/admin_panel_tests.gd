@@ -54,6 +54,17 @@ func check_panel_fit(panel: Window) -> void:
         [below_footer, padding])
     require(rows.get_combined_minimum_size().x <= rows.size.x,
         "The Admin Panel gives the character actions enough room")
+    var close: Button = footer.get_node("Close")
+    var reveal: Button = rows.get_node("Map/RevealMap")
+    var hide := rows.get_node_or_null("Map/HideMap") as Button
+    require(hide != null and hide.is_visible_in_tree(), "The Admin Panel shows Hide Entire Map")
+    if hide == null:
+        return
+    require(absf(close.get_rect().end.x - footer.size.x) <= 1.0,
+        "Close sits at the right edge of the bottom row")
+    require(hide.position.x >= reveal.get_rect().end.x and
+        is_equal_approx(hide.position.y, reveal.position.y) and hide.get_rect().end.x <= rows.size.x + 1.0,
+        "Hide Entire Map fits immediately to the right of Reveal Entire Map")
 
 
 func admin_shop(panel: Window) -> void:
@@ -224,7 +235,7 @@ func check_admin_in_combat(fight: Control, production: bool) -> void:
     if panel == null or not panel.visible:
         return
     require(not fight.is_processing() and not fight.is_processing_input(), "Combat pauses while the panel is open")
-    for action in ["Gold/AddGold", "Spells/EnableSpells", "Spells/LevelUp", "Actions/Shop", "Map/RevealMap"]:
+    for action in ["Gold/AddGold", "Spells/EnableSpells", "Spells/LevelUp", "Actions/Shop", "Map/RevealMap", "Map/HideMap"]:
         require(panel.get_node("Body/Rows/" + action).disabled, action + " is unavailable during combat")
     check_panel_fit(panel)
     await admin_key(KEY_LEFT)
@@ -369,6 +380,14 @@ func run_checks() -> void:
     require(panel != null and panel.visible and location() == before,
         "The complete shortcut opens the test panel without moving the party")
     check_panel_fit(panel)
+    if DisplayServer.get_name() != "headless":
+        var display := root.get_node("DisplayLayout")
+        var original_percent: int = display.percent
+        require(display.set_text_size(200), "Enlarge the Admin Panel text")
+        await settle()
+        check_panel_fit(panel)
+        require(display.set_text_size(original_percent), "Restore the test's text size")
+        await settle()
     await admin_key(KEY_ESCAPE)
     require(not panel.visible, "Escape closes the Admin Panel immediately")
     await open_sequence()

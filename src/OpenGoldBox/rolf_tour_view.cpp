@@ -4813,15 +4813,21 @@ void RolfTourView::preview_secret_doors(bool enabled)
     required_node<Control>(*this, "TourVisuals").queue_redraw();
 }
 
-bool RolfTourView::can_reveal_map() const
+bool RolfTourView::can_change_map_visibility() const
 {
     const auto *campaign = dax();
     return campaign && !on_solar_map() && !map_withheld() && campaign->map().valid_geometry();
 }
 
-void RolfTourView::reveal_map()
+void RolfTourView::set_map_revealed(bool revealed)
 {
     auto &campaign = dax_session();
+    if (!revealed)
+    {
+        campaign.clear_map_knowledge_for_testing();
+        required_node<Control>(*this, "TourVisuals").queue_redraw();
+        return;
+    }
     const auto &map = campaign.map();
     MapKnowledge known;
     const auto present = [](auto value)
@@ -4958,7 +4964,7 @@ static bool minimap_passage(const opengold::por::GeoMap &map, unsigned x, unsign
 Dictionary RolfTourView::tour_visuals()
 {
     Dictionary data;
-    if (!session_ || wall_view_.is_null() || (dax() && session_->snapshot().visited.none()))
+    if (!session_ || wall_view_.is_null())
     {
         return data;
     }

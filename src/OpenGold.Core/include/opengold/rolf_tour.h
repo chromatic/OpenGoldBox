@@ -400,6 +400,9 @@ class RolfTourSession final : private TourHost
     [[nodiscard]] Image observe_view();
     // Adds known squares to the current area without recording visits.
     void remember_seen(const MapKnowledge &cells);
+#ifndef PRODUCTION_BUILD
+    void clear_map_knowledge_for_testing();
+#endif
 
     [[nodiscard]] const TownParty &party() const noexcept;
     [[nodiscard]] const std::vector<Equipment> &shop_stock() const noexcept;

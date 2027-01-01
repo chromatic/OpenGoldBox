@@ -86,6 +86,13 @@ unsigned CampaignParty::level_up_for_testing(MemberId id)
     return member(id).character.sheet().level;
 }
 
+void por::RolfTourSession::clear_map_knowledge_for_testing()
+{
+    snapshot_.visited.reset();
+    snapshot_.seen.reset();
+    ++snapshot_.revision;
+}
+
 namespace
 {
 template <typename T> T &child(Node &parent, const char *name)
@@ -298,12 +305,18 @@ void CharacterCreationView::open_admin_panel()
             presentation::guarded(this, &CharacterCreationView::admin_preview_secret_doors));
         button(map_tools, "RevealMap", N_("Reveal Entire Map"))
             .connect("pressed",
-                     presentation::guarded(this, &CharacterCreationView::admin_reveal_map));
+                     presentation::guarded(this, &CharacterCreationView::admin_set_map_revealed)
+                         .bind(true));
+        button(map_tools, "HideMap", N_("Hide Entire Map"))
+            .connect("pressed",
+                     presentation::guarded(this, &CharacterCreationView::admin_set_map_revealed)
+                         .bind(false));
         child<Label>(rows, "Status").set("autowrap_mode", 3);
         auto &footer = child<HBoxContainer>(rows, "Actions");
         button(footer, "Shop", N_("Admin Shop"))
             .connect("pressed",
                      presentation::guarded(this, &CharacterCreationView::open_admin_shop));
+        footer.add_spacer(false);
         button(footer, "Close", N_("Close")).connect("pressed", Callable(&window, "hide"));
         // Wrapped feedback learns its height after the window gives it a width.
         required_node<Control>(window, "Body")
@@ -320,8 +333,9 @@ void CharacterCreationView::open_admin_panel()
     auto &secret_doors = required_node<CheckBox>(window, "Body/Rows/Map/ShowAllSecretDoors");
     secret_doors.set_pressed_no_signal(town && town->previewing_secret_doors());
     secret_doors.set_disabled(fighting || !town);
-    required_node<Button>(window, "Body/Rows/Map/RevealMap")
-        .set_disabled(fighting || !town || !town->can_reveal_map());
+    const bool map_disabled = fighting || !town || !town->can_change_map_visibility();
+    required_node<Button>(window, "Body/Rows/Map/RevealMap").set_disabled(map_disabled);
+    required_node<Button>(window, "Body/Rows/Map/HideMap").set_disabled(map_disabled);
     for (const auto *path :
          {"Gold/AddGold", "Spells/EnableSpells", "Spells/LevelUp", "Actions/Shop"})
     {
@@ -352,15 +366,16 @@ void CharacterCreationView::admin_preview_secret_doors(bool enabled)
     }
 }
 
-void CharacterCreationView::admin_reveal_map()
+void CharacterCreationView::admin_set_map_revealed(bool revealed)
 {
     auto *town = Object::cast_to<RolfTourView>(get_node_or_null("CampaignTown"));
-    if (!town || !town->can_reveal_map() || play_state().fighting)
+    if (!town || !town->can_change_map_visibility() || play_state().fighting)
     {
         return;
     }
-    town->reveal_map();
-    notice(required_node<Window>(*this, "AdminPanel"), i18n::text(N_("Map revealed.")));
+    town->set_map_revealed(revealed);
+    notice(required_node<Window>(*this, "AdminPanel"),
+           i18n::text(revealed ? N_("Map revealed.") : N_("Map hidden.")));
 }
 
 void CharacterCreationView::admin_refresh_party()

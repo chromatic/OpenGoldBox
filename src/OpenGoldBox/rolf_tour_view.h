@@ -209,8 +209,8 @@ class RolfTourView : public godot::Control
     void forget_portraits();
 #ifndef PRODUCTION_BUILD
     void preview_secret_doors(bool enabled);
-    [[nodiscard]] bool can_reveal_map() const;
-    void reveal_map();
+    [[nodiscard]] bool can_change_map_visibility() const;
+    void set_map_revealed(bool revealed);
 
     [[nodiscard]] bool previewing_secret_doors() const noexcept
     {

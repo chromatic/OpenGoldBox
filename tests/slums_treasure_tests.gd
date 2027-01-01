@@ -45,13 +45,17 @@ func displayed_gold() -> int:
 
 func click(control: Control, local: Vector2) -> void:
     var at := control.get_global_transform_with_canvas() * local
+    var window := control.get_window()
+    var embedded := window != root
+    if embedded:
+        at = root.get_final_transform() * (Vector2(window.position) + at)
     for pressed in [true, false]:
         var event := InputEventMouseButton.new()
         event.position = at
         event.global_position = at
         event.button_index = MOUSE_BUTTON_LEFT
         event.pressed = pressed
-        control.get_viewport().push_input(event, true)
+        root.push_input(event, not embedded)
     await settle()
 
 
@@ -537,6 +541,50 @@ func check_kuto_map_reveal() -> void:
     await save_and_reopen("Kuto's fully revealed catacombs")
     require(town().tour_visuals()["cells"] == after["cells"],
         "The revealed map survives saving and reloading")
+    await open_map_admin_panel()
+    var panel: Window = current_scene.get_node("AdminPanel")
+    var hide := panel.get_node_or_null("Body/Rows/Map/HideMap") as Button
+    require(hide != null and hide.is_visible_in_tree() and not hide.disabled,
+        "The exploration Admin Panel offers Hide Entire Map")
+    if hide == null:
+        return
+    var close: Button = panel.get_node("Body/Rows/Actions/Close")
+    hide.grab_focus()
+    INPUT.tap(hide.get_viewport(), KEY_SPACE)
+    await settle()
+    await click(close, close.size * 0.5)
+    require(not panel.visible, "Clicking the lower-right Close button returns to exploration")
+
+    var hidden: Dictionary = town().tour_visuals()
+    require(hidden.get("pose") == after["pose"] and hidden.get("facing") == after["facing"] and
+        (hidden.get("wall_image") as Image).get_data() == (after["wall_image"] as Image).get_data(),
+        "Hiding the map preserves the party position, heading, and first-person view")
+    var cells: Array = hidden.get("cells", [])
+    require(cells.size() == after["cells"].size() and cells.all(func(cell: int) -> bool: return cell == -1),
+        "Hide Entire Map puts every square back under fog, including the current square")
+    require(town().get_node("%MinimapLegend").get_child_count() == 0,
+        "The minimap legend no longer lists features from the cleared map")
+    if DisplayServer.get_name() != "headless":
+        var fog := town().get_theme_color("map_black", "OpenGoldPalette")
+        var pixels := edge_pixels(Vector2i(1, 2), Vector2.DOWN)
+        require(pixels.all(func(pixel: Color) -> bool: return matches_marker(pixel, fog)),
+            "A previously revealed corridor renders black after the reset")
+
+    await save_and_reopen("Kuto's catacombs after map reset")
+    for square in sealed:
+        require(town().tour_visuals()["cells"][square] == -1,
+            "Saving and reloading keeps the distant square under fog")
+
+    INPUT.tap(root, KEY_UP)
+    await settle(60)
+    var walked: Dictionary = town().tour_visuals()
+    var next: Vector2i = after["pose"] + Vector2i.UP
+    require(walked.get("pose") == next and (walked["cells"][next.y * width + next.x] & 1) == 1
+        and walked["cells"][next.y * width + next.x] >= 0,
+        "Walking through the portal marks the entered square visited again")
+    for square in sealed:
+        require(walked["cells"][square] == -1, "Walking keeps the distant catacomb square under fog")
+
     await open_fixture(cave, "Kuto's catacombs before map reveal")
     require(town().tour_visuals()["cells"] == before["cells"],
         "Loading the earlier save restores its own fog")
@@ -610,6 +658,13 @@ func check_kuto_secret_door_preview() -> void:
     require(not town().tour_visuals().has("secret_door_preview")
         and (map_edges(outside, 2) & (1 << 7)) != 0 and (map_edges(inside, 0) & (1 << 5)) != 0,
         "A save made during preview retains the real discovery but not the checkbox state")
+    await open_map_admin_panel()
+    await press("AdminPanel/Body/Rows/Map/HideMap")
+    await press("AdminPanel/Body/Rows/Map/RevealMap")
+    await press("AdminPanel/Body/Rows/Actions/Close")
+    require(not town().tour_visuals().has("secret_door_preview")
+        and (map_edges(outside, 2) & (1 << 7)) != 0 and (map_edges(inside, 0) & (1 << 5)) != 0,
+        "Hiding and revealing the map preserves the door the party discovered through Search")
 
 
 func check_secret_door() -> void:
