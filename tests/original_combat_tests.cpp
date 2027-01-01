@@ -12,6 +12,7 @@
 #include "opengold/ua_session.h"
 #include "installed_games.h"
 #include "original_creation_support.h"
+#include "original_fight_support.h"
 #include "test_support.h"
 
 #include <algorithm>
@@ -42,7 +43,11 @@ namespace
 {
 
 using namespace opengold;
+using opengold::test::actor_name;
 using opengold::test::check;
+using opengold::test::offered;
+using opengold::test::order;
+using opengold::test::view_of;
 using rules::Ability;
 
 // A checkpoint as formats 27 to 31 wrote it: without the ending of 32 and 33,
@@ -586,59 +591,6 @@ Fight arrange(const std::vector<Placed> &placed, std::uint64_t seed,
     }
     fight.session = fight.module->create(std::move(encounter), seed);
     return fight;
-}
-
-const rules::CombatantView &view_of(const rules::Snapshot &state, std::string_view name)
-{
-    return *std::find_if(state.combatants.begin(), state.combatants.end(),
-                         [name](const rules::CombatantView &v)
-                         {
-                             return v.name == name;
-                         });
-}
-
-// A temporary snapshot cannot own a borrowed view after this call returns.
-rules::CombatantView view_of(rules::Snapshot &&state, std::string_view name)
-{
-    return view_of(static_cast<const rules::Snapshot &>(state), name);
-}
-
-std::string actor_name(const rules::CombatSession &session)
-{
-    const auto state = session.snapshot();
-    for (const auto &v : state.combatants)
-    {
-        if (v.id == state.actor)
-        {
-            return v.name;
-        }
-    }
-    return {};
-}
-
-// The legal command of this verb, at this target or destination when given.
-std::optional<rules::Command> offered(const rules::CombatSession &session, std::string_view verb,
-                                      std::string_view target = {},
-                                      std::optional<rules::Cell> destination = {})
-{
-    const auto state = session.snapshot();
-    for (const auto &c : session.legal_commands())
-    {
-        if (c.verb == verb && (target.empty() || c.target == view_of(state, target).id) &&
-            (!destination || c.destination == *destination))
-        {
-            return c;
-        }
-    }
-    return std::nullopt;
-}
-
-rules::Command order(const rules::CombatSession &session, std::string_view verb,
-                     std::string_view target = {}, std::optional<rules::Cell> destination = {})
-{
-    const auto command = offered(session, verb, target, destination);
-    check(command.has_value(), actor_name(session) + " is offered " + std::string(verb));
-    return *command;
 }
 
 void enemy_attack_log_reports_the_roll_and_adjusted_damage()

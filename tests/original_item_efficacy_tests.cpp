@@ -13,6 +13,7 @@
 #include "opengold/original_rules.h"
 #include "opengold/original_spells.h"
 #include "original_creation_support.h"
+#include "original_fight_support.h"
 #include "test_support.h"
 
 #include <algorithm>
@@ -37,7 +38,13 @@ namespace
 {
 
 using namespace opengold;
+using opengold::test::actor_name;
 using opengold::test::check;
+using opengold::test::offered;
+using opengold::test::order;
+using opengold::test::play_until;
+using opengold::test::until_turn_of;
+using opengold::test::view_of;
 using rules::Ability;
 
 constexpr auto pool = GoldBoxGame::pool_of_radiance;
@@ -505,50 +512,10 @@ Fight arrange(const std::vector<Placed> &placed, std::uint64_t seed, GoldBoxGame
     return fight;
 }
 
-const rules::CombatantView &view_of(const rules::Snapshot &state, std::string_view name)
-{
-    const auto found = std::ranges::find(state.combatants, name, &rules::CombatantView::name);
-    check(found != state.combatants.end(), std::string(name) + " is in the fight");
-    return *found;
-}
-
 int hit_points_of(const rules::CombatSession &session, std::string_view name)
 {
     const auto state = session.snapshot();
     return view_of(state, name).hit_points;
-}
-
-std::string actor_name(const rules::CombatSession &session)
-{
-    const auto state = session.snapshot();
-    const auto found = std::ranges::find(state.combatants, state.actor, &rules::CombatantView::id);
-    return found != state.combatants.end() ? found->name : std::string{};
-}
-
-// The legal command of this verb, at this target or square when given.
-std::optional<rules::Command> offered(const rules::CombatSession &session, std::string_view verb,
-                                      std::string_view target = {},
-                                      std::optional<rules::Cell> destination = {})
-{
-    const auto state = session.snapshot();
-    for (const auto &command : session.legal_commands())
-    {
-        if (command.verb == verb &&
-            (target.empty() || command.target == view_of(state, target).id) &&
-            (!destination || command.destination == *destination))
-        {
-            return command;
-        }
-    }
-    return std::nullopt;
-}
-
-rules::Command order(const rules::CombatSession &session, std::string_view verb,
-                     std::string_view target = {})
-{
-    const auto command = offered(session, verb, target);
-    check(command.has_value(), actor_name(session) + " is offered " + std::string(verb));
-    return *command;
 }
 
 // How many log entries have this template.
@@ -560,34 +527,6 @@ int logged(const rules::CombatSession &session, std::string_view source)
                                                   {
                                                       return entry.message.source == source;
                                                   }));
-}
-
-// Each creature does what the policy gives it until the condition holds.
-void play_until(rules::CombatSession &session,
-                const std::function<rules::Command(const std::string &actor)> &policy,
-                const std::function<bool()> &done, unsigned steps = 400)
-{
-    for (unsigned step = 0;
-         step < steps && !done() && session.snapshot().outcome == rules::Outcome::ongoing; ++step)
-    {
-        check(session.submit(policy(actor_name(session))), "Every chosen command is legal");
-    }
-}
-
-// The named creature's turn, the others ending theirs until it comes.
-void until_turn_of(rules::CombatSession &session, std::string_view name)
-{
-    play_until(
-        session,
-        [&](const std::string &)
-        {
-            return order(session, "end");
-        },
-        [&]
-        {
-            return actor_name(session) == name;
-        });
-    check(actor_name(session) == name, std::string(name) + " gets a turn");
 }
 
 constexpr std::string_view hit_message = "{attacker} hits {name} for {damage}.";

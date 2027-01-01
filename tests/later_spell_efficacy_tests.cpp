@@ -12,6 +12,7 @@
 #include "opengold/original_rules.h"
 #include "opengold/original_spells.h"
 #include "death_knights_effects.h"
+#include "original_fight_support.h"
 #include "test_support.h"
 
 #include <algorithm>
@@ -35,7 +36,11 @@ namespace
 {
 
 using namespace opengold;
+using opengold::test::actor_name;
 using opengold::test::check;
+using opengold::test::offered;
+using opengold::test::order;
+using opengold::test::view_of;
 using original::ClassSlot;
 using rules::Side;
 
@@ -141,49 +146,9 @@ Fight arrange(const std::vector<Placed> &placed, GoldBoxGame title, std::uint64_
     return fight;
 }
 
-rules::CombatantView view_of(const rules::CombatSession &session, std::string_view name)
-{
-    const auto state = session.snapshot();
-    const auto found = std::ranges::find(state.combatants, name, &rules::CombatantView::name);
-    check(found != state.combatants.end(), std::string(name) + " is in the fight");
-    return *found;
-}
-
 int hit_points_of(const rules::CombatSession &session, std::string_view name)
 {
     return view_of(session, name).hit_points;
-}
-
-std::string actor_name(const rules::CombatSession &session)
-{
-    const auto state = session.snapshot();
-    const auto found = std::ranges::find(state.combatants, state.actor, &rules::CombatantView::id);
-    return found == state.combatants.end() ? std::string{} : found->name;
-}
-
-// The legal command of this verb, at this target or destination when given.
-std::optional<rules::Command> offered(const rules::CombatSession &session, std::string_view verb,
-                                      std::string_view target = {},
-                                      std::optional<rules::Cell> destination = {})
-{
-    const auto aimed_at = target.empty() ? rules::EntityId{} : view_of(session, target).id;
-    for (const auto &c : session.legal_commands())
-    {
-        if (c.verb == verb && (target.empty() || c.target == aimed_at) &&
-            (!destination || c.destination == *destination))
-        {
-            return c;
-        }
-    }
-    return std::nullopt;
-}
-
-rules::Command order(const rules::CombatSession &session, std::string_view verb,
-                     std::string_view target = {})
-{
-    const auto command = offered(session, verb, target);
-    check(command.has_value(), actor_name(session) + " is offered " + std::string(verb));
-    return *command;
 }
 
 // How many log entries have this template, about this creature when given.

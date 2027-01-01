@@ -9,6 +9,7 @@
 #include "opengold/original_rules.h"
 #include "opengold/original_spells.h"
 #include "opengold/rules.h"
+#include "original_fight_support.h"
 #include "sheet_fixture.h"
 #include "test_support.h"
 
@@ -31,7 +32,11 @@ namespace
 {
 
 using namespace opengold;
+using opengold::test::actor_name;
 using opengold::test::check;
+using opengold::test::offered;
+using opengold::test::order;
+using opengold::test::view_of;
 using original::ClassSlot;
 using rules::Side;
 
@@ -117,47 +122,6 @@ Fight arrange(const std::vector<Placed> &placed, std::uint64_t seed,
     }
     fight.session = fight.module->create(std::move(encounter), seed);
     return fight;
-}
-
-rules::CombatantView view_of(const rules::CombatSession &session, std::string_view name)
-{
-    const auto state = session.snapshot();
-    const auto found = std::ranges::find(state.combatants, name, &rules::CombatantView::name);
-    check(found != state.combatants.end(), std::string(name) + " is in the fight");
-    return *found;
-}
-
-std::string actor_name(const rules::CombatSession &session)
-{
-    const auto state = session.snapshot();
-    const auto actor = std::ranges::find(state.combatants, state.actor, &rules::CombatantView::id);
-    return actor == state.combatants.end() ? std::string{} : actor->name;
-}
-
-// The legal command of this verb, at this target or destination when given.
-std::optional<rules::Command> offered(const rules::CombatSession &session, std::string_view verb,
-                                      std::string_view target = {},
-                                      std::optional<rules::Cell> destination = {})
-{
-    const auto target_id = target.empty() ? rules::EntityId{} : view_of(session, target).id;
-    for (const auto &c : session.legal_commands())
-    {
-        if (c.verb == verb && (target.empty() || c.target == target_id) &&
-            (!destination || c.destination == *destination))
-        {
-            return c;
-        }
-    }
-    return std::nullopt;
-}
-
-rules::Command order(const rules::CombatSession &session, std::string_view verb,
-                     std::string_view target = {}, std::optional<rules::Cell> destination = {})
-{
-    const auto command = offered(session, verb, target, destination);
-    check(command.has_value(), actor_name(session) + " is offered " + std::string(verb) +
-                                   (target.empty() ? "" : " at " + std::string(target)));
-    return *command;
 }
 
 void submit(rules::CombatSession &session, const rules::Command &command)
