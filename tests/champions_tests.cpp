@@ -1352,9 +1352,9 @@ void camp_fix_follows_native_timing(opengold::GoldBoxGame title)
     auto party = std::make_shared<CampaignParty>(original::rules_module(content), creation);
     const auto member = [&](std::string_view profession, std::string_view name)
     {
-        return test::add_original_character(*party, creation,
-                                            {45, krynn_game(title) ? "krynn_human" : "human",
-                                             std::string(profession), std::string(name)});
+        return test::add_original_character(
+            *party, creation,
+            {45, krynn_game(title) ? "krynn_human" : "human", profession, std::string(name)});
     };
     const auto patient = member("fighter", "Patient");
     const auto healer = member("cleric", "Healer");

@@ -6134,7 +6134,7 @@ MemberId original_member(CampaignParty &party, std::string profession, std::stri
                          std::uint64_t seed = 30)
 {
     return test::add_original_character(party, party.character_rules(),
-                                        {seed, "human", std::move(profession), name});
+                                        {seed, "human", profession, std::move(name)});
 }
 
 // The value LOAD CHARACTER gives the record's byte `offset`.

@@ -53,7 +53,8 @@ inline void walk_original_creation(CharacterCreator &creator,
     }
 }
 
-// The choices that make one character under the original rules.
+// The choices that make one character under the original rules. It borrows its
+// views, so build it in the call that uses it and do not keep one.
 struct OriginalCharacter
 {
     std::uint64_t seed;

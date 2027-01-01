@@ -42,12 +42,13 @@ offered(const rules::CombatSession &session, std::string_view verb, std::string_
         std::optional<rules::Cell> destination = {})
 {
     const auto state = session.snapshot();
-    const auto target_id = target.empty() ? rules::EntityId{} : view_of(state, target).id;
 
     for (const auto &command : session.legal_commands())
     {
-        if (command.verb == verb && (target.empty() || command.target == target_id) &&
-            (!destination || command.destination == *destination))
+        // The target is looked up only for the verb asked about, so asking for a
+        // command nobody is offered needs no such creature in the fight.
+        if (command.verb == verb && (!destination || command.destination == *destination) &&
+            (target.empty() || command.target == view_of(state, target).id))
         {
             return command;
         }
@@ -82,18 +83,17 @@ inline void play_until(rules::CombatSession &session,
 // The named creature's turn, the others ending theirs until it comes.
 inline void until_turn_of(rules::CombatSession &session, std::string_view name)
 {
-    play_until(
-        session,
-        [&](const std::string &)
-        {
-            return order(session, "end");
-        },
+    const auto end_the_turn = [&](const std::string &)
+    {
+        return order(session, "end");
+    };
 
-        [&]
-        {
-            return actor_name(session) == name;
-        });
+    const auto comes_up = [&]
+    {
+        return actor_name(session) == name;
+    };
 
+    play_until(session, end_the_turn, comes_up);
     check(actor_name(session) == name, std::string(name) + " gets a turn");
 }
 

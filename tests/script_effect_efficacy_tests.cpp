@@ -89,9 +89,10 @@ Party new_party(original::Content content, const std::array<std::string, 3> &rac
     std::uint64_t seed = 30;
     for (const auto &race : races)
     {
+        const auto number = seed++;
         (void)test::add_original_character(
             *party, party->character_rules(),
-            {seed++, race, "fighter", "Fighter " + std::to_string(seed)});
+            {number, race, "fighter", "Fighter " + std::to_string(number + 1)});
     }
     return party;
 }
