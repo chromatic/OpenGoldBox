@@ -614,12 +614,8 @@ void phlan_launchers_need_no_ammunition(const RolfTourSession &finished,
             original::character_rules(original::default_aging, game);
         auto party = std::make_shared<CampaignParty>(
             original::rules_module(load_original_content(directory, game)), creation);
-        CharacterCreator creator(creation, 25);
-        creator.select(rules::CreationField::race, "human");
-        creator.select(rules::CreationField::character_class, "fighter");
-        creator.name("Archer");
-        test::walk_original_creation(creator);
-        const auto id = party->add_pc(creator.create_character());
+        const auto id =
+            test::add_original_character(*party, creation, {25, "human", "fighter", "Archer"});
         town.attach_restored_party(party);
         town.set_auto_equip(std::nullopt);
         check(walk_to(town, 8, 11, true) && town.snapshot().phase == TourPhase::shopping,

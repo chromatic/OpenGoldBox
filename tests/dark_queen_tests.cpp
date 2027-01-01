@@ -42,6 +42,7 @@
 #include <iterator>
 #include <memory>
 #include <stdexcept>
+#include <string>
 
 namespace
 {
@@ -640,12 +641,9 @@ void native_calendar_history_survives_long_campaign_saves()
     const std::shared_ptr<const rules::CharacterRules> creation =
         character_rules(default_aging, game);
     auto party = std::make_shared<CampaignParty>(rules_module(content), creation);
-    CharacterCreator creator(creation, 45);
-    creator.select(rules::CreationField::race, "krynn_human");
-    creator.select(rules::CreationField::character_class, "fighter");
-    creator.name("Long campaign hero");
-    test::walk_original_creation(creator);
-    const auto hero = party->add_pc(creator.create_character());
+    const auto hero = test::add_original_character(
+        *party, creation, {45, "krynn_human", "fighter", "Long campaign hero"});
+
     for (unsigned day = 0; day < 1100; ++day)
     {
         party->advance_time(std::chrono::minutes{1440});
@@ -677,12 +675,8 @@ void native_readied_eyes_resist_stone_to_flesh()
     std::shared_ptr<const rules::CharacterRules> creation = character_rules(default_aging, game);
     const auto module = rules_module(content);
     auto party = std::make_shared<CampaignParty>(rules_module(content), creation);
-    CharacterCreator creator(creation, 111);
-    creator.select(rules::CreationField::race, "krynn_human");
-    creator.select(rules::CreationField::character_class, "fighter");
-    creator.name("Statue");
-    test::walk_original_creation(creator);
-    const auto id = party->add_pc(creator.create_character());
+    const auto id =
+        test::add_original_character(*party, creation, {111, "krynn_human", "fighter", "Statue"});
     por::Equipment item;
     item.stored = eyes;
     item.base = content.item_types.at(eyes.type);
@@ -762,12 +756,8 @@ void native_readied_eyes_resist_stone_to_flesh()
     // Fix uses sixth-level wizard slots in its second pass even if that spell
     // wasn't selected beforehand. Its timing and application both skip readied Eyes.
     party->restore(initial);
-    CharacterCreator wizard(creation, 128);
-    wizard.select(rules::CreationField::race, "krynn_human");
-    wizard.select(rules::CreationField::character_class, "magic_user");
-    wizard.name("Restorer");
-    test::walk_original_creation(wizard);
-    const auto wiz = party->add_pc(wizard.create_character());
+    const auto wiz = test::add_original_character(*party, creation,
+                                                  {128, "krynn_human", "magic_user", "Restorer"});
     check(party->member(wiz).character.sheet().original->magic_user_slots[5] > 0,
           "The native wizard has a sixth-level slot for Fix");
     const auto before_fix = party->checkpoint();
@@ -969,12 +959,8 @@ void native_camp_fire_shield_observes_the_underwater_script_flag()
     Content content;
     content.game = game;
     auto party = std::make_shared<CampaignParty>(rules_module(content), creation);
-    CharacterCreator creator(creation, 45);
-    creator.select(rules::CreationField::race, "krynn_human");
-    creator.select(rules::CreationField::character_class, "magic_user");
-    creator.name("Shield mage");
-    test::walk_original_creation(creator);
-    const auto id = party->add_pc(creator.create_character());
+    const auto id = test::add_original_character(*party, creation,
+                                                 {45, "krynn_human", "magic_user", "Shield mage"});
     auto checkpoint = party->checkpoint();
     auto mage = *Combatant::decode(party->profile(id).data);
     mage.spells = {185, 185};
@@ -1093,12 +1079,8 @@ void native_combat_drain_updates_campaign_and_restores_live_xp()
     const std::shared_ptr<const rules::CharacterRules> creation =
         character_rules(default_aging, game);
     auto party = std::make_shared<CampaignParty>(rules_module(content), creation);
-    CharacterCreator creator(creation, 73);
-    creator.select(rules::CreationField::race, "krynn_human");
-    creator.select(rules::CreationField::character_class, "fighter");
-    creator.name("Drained native hero");
-    test::walk_original_creation(creator);
-    const auto hero = party->add_pc(creator.create_character());
+    const auto hero = test::add_original_character(
+        *party, creation, {73, "krynn_human", "fighter", "Drained native hero"});
     party->award_experience(17017, "test:native-live-xp-before-combat", hero);
     const auto before_sheet = party->member(hero).character.sheet();
     const unsigned before_xp = party->member(hero).experience;
@@ -1254,12 +1236,8 @@ void native_camps_respect_disabled_encounter_checks()
     for (const auto &[interval, chance] : {std::pair{0, 255}, std::pair{1, 100}, std::pair{1, 255}})
     {
         auto party = std::make_shared<CampaignParty>(rules_module(content), creation);
-        CharacterCreator creator(creation, 45);
-        creator.select(rules::CreationField::race, "krynn_human");
-        creator.select(rules::CreationField::character_class, "fighter");
-        creator.name("Citadel camper");
-        test::walk_original_creation(creator);
-        party->add_pc(creator.create_character());
+        (void)test::add_original_character(*party, creation,
+                                           {45, "krynn_human", "fighter", "Citadel camper"});
         Bytes bytes;
         for (unsigned entry = 0; entry < 5; ++entry)
         {
@@ -1305,12 +1283,8 @@ void native_scripts_spend_one_flagged_prepared_copy()
         Content content;
         content.game = game;
         auto party = std::make_shared<CampaignParty>(rules_module(content), creation);
-        CharacterCreator creator(creation, 45);
-        creator.select(rules::CreationField::race, "krynn_human");
-        creator.select(rules::CreationField::character_class, "cleric");
-        creator.name("Prison healer");
-        test::walk_original_creation(creator);
-        const auto id = party->add_pc(creator.create_character());
+        const auto id = test::add_original_character(
+            *party, creation, {45, "krynn_human", "cleric", "Prison healer"});
         check(party->rest(RestKind::long_rest).has_value(), "Rest the native healer");
         party->choose_spells(
             id, {{},
@@ -1366,12 +1340,7 @@ void a_companion_added_again_carries_his_record_gear_once()
     const std::shared_ptr<const rules::CharacterRules> creation =
         character_rules(default_aging, game);
     auto party = std::make_shared<CampaignParty>(rules_module(content), creation);
-    CharacterCreator creator(creation, 112);
-    creator.select(rules::CreationField::race, "krynn_human");
-    creator.select(rules::CreationField::character_class, "fighter");
-    creator.name("Host");
-    test::walk_original_creation(creator);
-    (void)party->add_pc(creator.create_character());
+    (void)test::add_original_character(*party, creation, {112, "krynn_human", "fighter", "Host"});
     const auto world = load_campaign(folder, game);
     const auto daenor = world.resources()->creatures->find({1, 112});
     check(daenor && !daenor->get().equipment.empty(), "Captain Daenor's record carries gear");
@@ -1432,12 +1401,9 @@ void a_companion_joins_any_party_below_eight()
         auto party = std::make_shared<CampaignParty>(rules_module(content), creation);
         for (unsigned n = 0; n < 6; ++n)
         {
-            CharacterCreator creator(creation, 910 + n);
-            creator.select(rules::CreationField::race, "krynn_human");
-            creator.select(rules::CreationField::character_class, "fighter");
-            creator.name("Fighter " + std::to_string(n + 1));
-            test::walk_original_creation(creator);
-            (void)party->add_pc(creator.create_character());
+            (void)test::add_original_character(
+                *party, creation,
+                {910 + n, "krynn_human", "fighter", "Fighter " + std::to_string(n + 1)});
         }
         const auto model = party->state().slots[0];
         (void)party->recruit("check:first-npc", party->member(model).character, 50);
@@ -1503,12 +1469,8 @@ void native_scripted_transfer_records_the_settled_previous_square()
     Content content;
     content.game = game;
     auto party = std::make_shared<CampaignParty>(rules_module(content), creation);
-    CharacterCreator creator(creation, 45);
-    creator.select(rules::CreationField::race, "krynn_human");
-    creator.select(rules::CreationField::character_class, "fighter");
-    creator.name("Transferred hero");
-    test::walk_original_creation(creator);
-    (void)party->add_pc(creator.create_character());
+    (void)test::add_original_character(*party, creation,
+                                       {45, "krynn_human", "fighter", "Transferred hero"});
     Bytes bytes;
     for (const std::uint8_t entry : std::to_array<std::uint8_t>({0x14, 0x27, 0x36, 0x36, 0x36}))
     {
@@ -1613,12 +1575,8 @@ void native_square_flags_follow_redraw_scripted_and_player_moves()
     Content content;
     content.game = game;
     auto party = std::make_shared<CampaignParty>(rules_module(content), creation);
-    CharacterCreator creator(creation, 45);
-    creator.select(rules::CreationField::race, "krynn_human");
-    creator.select(rules::CreationField::character_class, "fighter");
-    creator.name("Tower explorer");
-    test::walk_original_creation(creator);
-    (void)party->add_pc(creator.create_character());
+    (void)test::add_original_character(*party, creation,
+                                       {45, "krynn_human", "fighter", "Tower explorer"});
     Bytes bytes;
     for (const std::uint8_t entry : std::to_array<std::uint8_t>({0x14, 0x15, 0x14, 0x14, 0x1D}))
     {
@@ -1671,21 +1629,13 @@ void native_find_special_queries_the_selected_members_active_effects()
     Content content;
     content.game = game;
     auto party = std::make_shared<CampaignParty>(rules_module(content), creation);
-    CharacterCreator cleric(creation, 45);
-    cleric.select(rules::CreationField::race, "krynn_human");
-    cleric.select(rules::CreationField::character_class, "cleric");
-    cleric.name("Protected explorer");
-    test::walk_original_creation(cleric);
-    const auto protected_id = party->add_pc(cleric.create_character());
+    const auto protected_id = test::add_original_character(
+        *party, creation, {45, "krynn_human", "cleric", "Protected explorer"});
     check(party->rest(RestKind::long_rest).has_value(), "Prepare the actual native fire ward");
     party->choose_spells(protected_id, {{}, std::vector<std::string>{"cleric:resist_fire"}});
     party->use_camp_action(protected_id, protected_id, "cast:cleric:resist_fire");
-    CharacterCreator fighter(creation, 46);
-    fighter.select(rules::CreationField::race, "krynn_human");
-    fighter.select(rules::CreationField::character_class, "fighter");
-    fighter.name("Unprotected explorer");
-    test::walk_original_creation(fighter);
-    const auto unprotected_id = party->add_pc(fighter.create_character());
+    const auto unprotected_id = test::add_original_character(
+        *party, creation, {46, "krynn_human", "fighter", "Unprotected explorer"});
     const auto protected_before = party->member(protected_id).vitals;
     const auto unprotected_before = party->member(unprotected_id).vitals;
     Bytes bytes;
@@ -1772,12 +1722,8 @@ void native_world_and_virtual_character_fields_remain_distinct()
     Content content;
     content.game = game;
     auto party = std::make_shared<CampaignParty>(rules_module(std::move(content)), creation);
-    CharacterCreator creator(creation, 45);
-    creator.select(rules::CreationField::race, "krynn_human");
-    creator.select(rules::CreationField::character_class, "knight");
-    creator.name("Native Knight");
-    test::walk_original_creation(creator);
-    const auto id = party->add_pc(creator.create_character());
+    const auto id = test::add_original_character(*party, creation,
+                                                 {45, "krynn_human", "knight", "Native Knight"});
     const auto experience_before = party->member(id).experience;
     const auto hall = party->hall_training(id, 64);
     check(
@@ -2325,12 +2271,8 @@ void installed_records_decode()
     }
     auto party = std::make_shared<opengold::CampaignParty>(
         opengold::original::rules_module(content), creation);
-    opengold::CharacterCreator creator(creation, 2069);
-    creator.select(opengold::rules::CreationField::race, "krynn_human");
-    creator.select(opengold::rules::CreationField::character_class, "fighter");
-    creator.name("Opening hero");
-    opengold::test::walk_original_creation(creator);
-    const auto hero = party->add_pc(creator.create_character());
+    const auto hero = opengold::test::add_original_character(
+        *party, creation, {2069, "krynn_human", "fighter", "Opening hero"});
     opengold::outfit_original_character(*party, hero, world.resources()->item_definitions);
     const auto &definitions = world.resources()->item_definitions;
     const auto &stores = world.resources()->stores;
@@ -2742,12 +2684,8 @@ void installed_records_decode()
     {
         using namespace opengold;
         const auto before_flight = party->state();
-        CharacterCreator survivor_creator(creation, 2070);
-        survivor_creator.select(rules::CreationField::race, "krynn_human");
-        survivor_creator.select(rules::CreationField::character_class, "fighter");
-        survivor_creator.name("Escaped member");
-        test::walk_original_creation(survivor_creator);
-        const auto survivor = party->add_pc(survivor_creator.create_character());
+        const auto survivor = test::add_original_character(
+            *party, creation, {2070, "krynn_human", "fighter", "Escaped member"});
         const auto companion_record = creatures.find({1, 113});
         check(companion_record.has_value(), "The flight fixture uses actual Grunschka");
         const auto companion_draft = creation->record_draft(companion_record->get().stored.raw);

@@ -80,12 +80,7 @@ void trading_a_scroll_warns_about_pending_scribing()
     CampaignParty party(original::rules_module(std::move(content)), creation);
     const auto add_member = [&](const char *name)
     {
-        CharacterCreator creator(creation, 25);
-        creator.select(rules::CreationField::race, "human");
-        creator.select(rules::CreationField::character_class, "magic_user");
-        creator.name(name);
-        test::walk_original_creation(creator);
-        return party.add_pc(creator.create_character());
+        return test::add_original_character(party, creation, {25, "human", "magic_user", name});
     };
     const auto giver = add_member("Giver");
     const auto taker = add_member("Taker");
@@ -363,12 +358,8 @@ void joined_darts_keep_the_readied_stack(
     CampaignParty party(
         original::rules_module(load_original_content(folder, GoldBoxGame::pool_of_radiance)),
         creation);
-    CharacterCreator mage(creation, 25);
-    mage.select(rules::CreationField::race, "human");
-    mage.select(rules::CreationField::character_class, "magic_user");
-    mage.name("Dart thrower");
-    test::walk_original_creation(mage);
-    const auto member = party.add_pc(mage.create_character());
+    const auto member =
+        test::add_original_character(party, creation, {25, "human", "magic_user", "Dart thrower"});
     const auto dart = dart_bundle(world);
     for (unsigned pack = 0; pack < 15; ++pack)
     {
@@ -806,12 +797,8 @@ void write_shop_trade_fixture(const std::filesystem::path &folder,
                               const std::shared_ptr<const rules::CharacterRules> &creation,
                               MemberId donor)
 {
-    CharacterCreator mage(creation, 25);
-    mage.select(rules::CreationField::race, "human");
-    mage.select(rules::CreationField::character_class, "magic_user");
-    mage.name("Recipient");
-    test::walk_original_creation(mage);
-    const auto recipient = party.add_pc(mage.create_character());
+    const auto recipient =
+        test::add_original_character(party, creation, {25, "human", "magic_user", "Recipient"});
     check(party.member(recipient).equipped.empty(), "The magic-user starts without armor");
     const auto dart = dart_bundle(world);
     for (unsigned stack = 0; stack < 15; ++stack)

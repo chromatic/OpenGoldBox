@@ -467,12 +467,8 @@ void a_secret_character_comes_across()
         opengold::original::character_rules(opengold::original::default_aging, secret_game);
     opengold::CampaignParty first(opengold::original::rules_module(secret_content),
                                   secret_creation);
-    opengold::CharacterCreator creator(secret_creation, 5);
-    creator.select(opengold::rules::CreationField::race, "elf");
-    creator.select(opengold::rules::CreationField::character_class, "fighter_magic_user");
-    creator.name("Veteran");
-    opengold::test::walk_original_creation(creator);
-    const auto id = first.add_pc(creator.create_character());
+    const auto id = opengold::test::add_original_character(
+        first, secret_creation, {5, "elf", "fighter_magic_user", "Veteran"});
     const auto item = [&](std::uint8_t type)
     {
         opengold::por::Equipment equipment;
@@ -572,12 +568,10 @@ DarknessParty darkness_party(const std::filesystem::path &folder,
         opengold::original::rules_module(content), creation);
     for (std::size_t n = 0; n < classes.size(); ++n)
     {
-        opengold::CharacterCreator creator(creation, static_cast<unsigned>(40 + n));
-        creator.select(opengold::rules::CreationField::race, "human");
-        creator.select(opengold::rules::CreationField::character_class, classes[n]);
-        creator.name("member " + std::to_string(n + 1));
-        opengold::test::walk_original_creation(creator);
-        (void)party->add_pc(creator.create_character());
+        (void)opengold::test::add_original_character(*party, creation,
+                                                     {static_cast<unsigned>(40 + n), "human",
+                                                      classes[n],
+                                                      "member " + std::to_string(n + 1)});
     }
     auto session = opengold::load_campaign(folder, darkness_game);
     session.campaign_party(party);

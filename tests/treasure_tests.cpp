@@ -61,12 +61,8 @@ std::shared_ptr<opengold::CampaignParty> treasures_party(const std::filesystem::
     for (const std::string klass :
          {"fighter", "paladin", "ranger", "cleric", "magic_user", "thief"})
     {
-        opengold::CharacterCreator creator(creation, ++seed);
-        creator.select(opengold::rules::CreationField::race, "human");
-        creator.select(opengold::rules::CreationField::character_class, klass);
-        creator.name(klass);
-        opengold::test::walk_original_creation(creator);
-        static_cast<void>(party->add_pc(creator.create_character()));
+        static_cast<void>(opengold::test::add_original_character(*party, creation,
+                                                                 {++seed, "human", klass, klass}));
     }
     return party;
 }
@@ -831,12 +827,8 @@ void a_gateway_character_comes_across()
         opengold::original::character_rules(opengold::original::default_aging, gateway_game);
     opengold::CampaignParty first(opengold::original::rules_module(gateway_content),
                                   gateway_creation);
-    opengold::CharacterCreator creator(gateway_creation, 5);
-    creator.select(opengold::rules::CreationField::race, "human");
-    creator.select(opengold::rules::CreationField::character_class, "fighter");
-    creator.name("Veteran");
-    opengold::test::walk_original_creation(creator);
-    const auto id = first.add_pc(creator.create_character());
+    const auto id = opengold::test::add_original_character(first, gateway_creation,
+                                                           {5, "human", "fighter", "Veteran"});
     const auto item = [&](std::uint8_t type)
     {
         opengold::por::Equipment equipment;
@@ -1180,12 +1172,8 @@ void the_fix_restores_and_cures_feeblemind()
     check(cleric != MemberId{}, "A cleric of Wisdom 18 is rolled");
     const auto made = [&](const std::string &klass, unsigned seed)
     {
-        opengold::CharacterCreator creator(creation, seed);
-        creator.select(opengold::rules::CreationField::race, "human");
-        creator.select(opengold::rules::CreationField::character_class, klass);
-        creator.name(klass);
-        opengold::test::walk_original_creation(creator);
-        return party->add_pc(creator.create_character());
+        return opengold::test::add_original_character(*party, creation,
+                                                      {seed, "human", klass, klass});
     };
     const auto fighter = made("fighter", 71);
     const auto mage = made("magic_user", 75);

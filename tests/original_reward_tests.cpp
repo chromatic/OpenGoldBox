@@ -15,6 +15,7 @@
 
 #include <array>
 #include <iostream>
+#include <string>
 
 namespace
 {
@@ -450,12 +451,10 @@ void play_rewards(GoldBoxGame game)
     auto party = std::make_shared<CampaignParty>(original::rules_module(content), creation);
     for (unsigned n = 0; n < 3; ++n)
     {
-        CharacterCreator creator(creation, 25 + n);
-        creator.select(rules::CreationField::race, krynn_game(game) ? "krynn_human" : "human");
-        creator.select(rules::CreationField::character_class, "fighter");
-        creator.name("Soldier " + std::to_string(n + 1));
-        test::walk_original_creation(creator);
-        const auto id = party->add_pc(creator.create_character());
+        const auto id =
+            test::add_original_character(*party, creation,
+                                         {25 + n, krynn_game(game) ? "krynn_human" : "human",
+                                          "fighter", "Soldier " + std::to_string(n + 1)});
         auto draft = party->member(id).character.creation_data();
         while (creation->ability_score(draft, rules::Ability::strength).value() > 15)
         {

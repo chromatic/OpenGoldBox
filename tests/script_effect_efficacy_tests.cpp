@@ -89,12 +89,10 @@ Party new_party(original::Content content, const std::array<std::string, 3> &rac
     std::uint64_t seed = 30;
     for (const auto &race : races)
     {
-        CharacterCreator creator(party->character_rules(), seed++);
-        creator.select(rules::CreationField::race, race);
-        creator.select(rules::CreationField::character_class, "fighter");
-        creator.name("Fighter " + std::to_string(seed));
-        test::walk_original_creation(creator);
-        (void)party->add_pc(creator.create_character());
+        const auto number = seed++;
+        (void)test::add_original_character(
+            *party, party->character_rules(),
+            {number, race, "fighter", "Fighter " + std::to_string(number + 1)});
     }
     return party;
 }

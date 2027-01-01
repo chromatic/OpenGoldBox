@@ -880,12 +880,8 @@ std::optional<TreasuresParty> treasures_party()
         original::character_rules(original::default_aging, game);
     town.party = std::make_shared<CampaignParty>(
         original::rules_module(load_original_content(folder, game)), creation);
-    CharacterCreator creator(creation, 80);
-    creator.select(rules::CreationField::race, "human");
-    creator.select(rules::CreationField::character_class, "fighter");
-    creator.name("Fighter");
-    test::walk_original_creation(creator);
-    town.fighter = town.party->add_pc(creator.create_character());
+    town.fighter =
+        test::add_original_character(*town.party, creation, {80, "human", "fighter", "Fighter"});
     town.session.campaign_party(town.party);
     settle(town.session);
     check(town.session.can_leave(), "Treasures' opening ends with the party free to move");

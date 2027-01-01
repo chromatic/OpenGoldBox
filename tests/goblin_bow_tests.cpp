@@ -128,12 +128,10 @@ std::shared_ptr<CampaignParty> new_party(const std::filesystem::path &folder, un
         original::rules_module(load_original_content(folder, pool)), creation);
     for (unsigned n = 0; n < count; ++n)
     {
-        CharacterCreator creator(creation, 101 + n);
-        creator.select(rules::CreationField::race, "human");
-        creator.select(rules::CreationField::character_class, n == 0 ? first_class : "fighter");
-        creator.name("Guard " + std::to_string(n + 1));
-        test::walk_original_creation(creator);
-        test::modify_to_the_highest(*party, party->add_pc(creator.create_character()));
+        test::modify_to_the_highest(
+            *party, test::add_original_character(*party, creation,
+                                                 {101 + n, "human", n == 0 ? first_class : "fighter",
+                                                  "Guard " + std::to_string(n + 1)}));
     }
     return party;
 }

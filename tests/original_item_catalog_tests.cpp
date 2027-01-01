@@ -24,6 +24,7 @@
 #include "opengold/pool_radiance.h"
 #include "opengold/random_treasure.h"
 #include "opengold/ua_session.h"
+#include "original_fight_support.h"
 #include "test_support.h"
 
 #include <algorithm>
@@ -57,7 +58,10 @@ namespace
 {
 
 using namespace opengold;
+using opengold::test::actor_name;
 using opengold::test::check;
+using opengold::test::offered;
+using opengold::test::view_of;
 using original::ClassSlot;
 using original::Race;
 using rules::Ability;
@@ -1571,13 +1575,6 @@ std::unique_ptr<rules::CombatSession> fight(const Catalog &catalog,
     return catalog.rules->create(std::move(encounter), seed);
 }
 
-const rules::CombatantView &view_of(const rules::Snapshot &state, std::string_view name)
-{
-    const auto found = std::ranges::find(state.combatants, name, &rules::CombatantView::name);
-    check(found != state.combatants.end(), std::string(name) + " is in the fight");
-    return *found;
-}
-
 int lost_hit_points(const rules::CombatSession &session, std::string_view name)
 {
     const auto state = session.snapshot();
@@ -1599,13 +1596,6 @@ const original::Effect *effect_of(const original::Combatant &numbers, int code)
     return found == numbers.effects.end() ? nullptr : &*found;
 }
 
-std::string actor_name(const rules::CombatSession &session)
-{
-    const auto state = session.snapshot();
-    const auto found = std::ranges::find(state.combatants, state.actor, &rules::CombatantView::id);
-    return found != state.combatants.end() ? found->name : std::string{};
-}
-
 int logged(const rules::CombatSession &session, std::string_view source)
 {
     const auto state = session.snapshot();
@@ -1614,24 +1604,6 @@ int logged(const rules::CombatSession &session, std::string_view source)
                                                   {
                                                       return entry.message.source == source;
                                                   }));
-}
-
-// The legal command of this verb, at this creature or square when given.
-std::optional<rules::Command> offered(const rules::CombatSession &session, std::string_view verb,
-                                      std::string_view target = {},
-                                      std::optional<rules::Cell> square = {})
-{
-    const auto state = session.snapshot();
-    for (const auto &command : session.legal_commands())
-    {
-        if (command.verb == verb &&
-            (target.empty() || command.target == view_of(state, target).id) &&
-            (!square || command.destination == *square))
-        {
-            return command;
-        }
-    }
-    return std::nullopt;
 }
 
 void obey(rules::CombatSession &session, const std::optional<rules::Command> &command,

@@ -31,6 +31,7 @@
 #include <iostream>
 #include <iterator>
 #include <span>
+#include <utility>
 
 using namespace opengold;
 using opengold::test::check;
@@ -888,12 +889,7 @@ void curse_humans_change_class()
     original::Content content;
     content.game = curse;
     CampaignParty party(original::rules_module(content), creation);
-    CharacterCreator creator(creation, 31);
-    creator.select(CreationField::race, "human");
-    creator.select(CreationField::character_class, "fighter");
-    creator.name("Dual");
-    test::walk_original_creation(creator);
-    const auto id = party.add_pc(creator.create_character());
+    const auto id = test::add_original_character(party, creation, {31, "human", "fighter", "Dual"});
     test::modify_to_the_highest(party, id);
     const auto before = party.member(id).character.sheet();
     const int fighter = before.original->class_levels[static_cast<std::size_t>(ClassSlot::fighter)];
@@ -1024,12 +1020,8 @@ void sequel_humans_change_class()
         std::shared_ptr<const rules::CharacterRules> creation =
             original::character_rules(original::default_aging, game);
         auto party = std::make_shared<CampaignParty>(original::rules_module(content), creation);
-        CharacterCreator creator(creation, 31);
-        creator.select(CreationField::race, "human");
-        creator.select(CreationField::character_class, "fighter");
-        creator.name("Dual");
-        test::walk_original_creation(creator);
-        const auto id = party->add_pc(creator.create_character());
+        const auto id =
+            test::add_original_character(*party, creation, {31, "human", "fighter", "Dual"});
         test::modify_to_the_highest(*party, id);
         const auto before = party->member(id).character.sheet();
         const auto old_level = before.original->class_levels[fighter];
@@ -6141,12 +6133,8 @@ void a_black_pudding_eats_armor()
 MemberId original_member(CampaignParty &party, std::string profession, std::string name,
                          std::uint64_t seed = 30)
 {
-    CharacterCreator creator(party.character_rules(), seed);
-    creator.select(CreationField::race, "human");
-    creator.select(CreationField::character_class, std::move(profession));
-    creator.name(name);
-    test::walk_original_creation(creator);
-    return party.add_pc(creator.create_character());
+    return test::add_original_character(party, party.character_rules(),
+                                        {seed, "human", profession, std::move(name)});
 }
 
 // The value LOAD CHARACTER gives the record's byte `offset`.
@@ -6429,12 +6417,8 @@ void shipped_wizard_locks_follow_the_native_party_order()
               "The later strong member opens both faces in " + std::string(game_title(game)));
         const auto race = krynn_game(game) ? "krynn_human" : "human";
         member_with(*party, creation, "thief", "Locksmith", race);
-        CharacterCreator creator(creation, 29);
-        creator.select(CreationField::race, race);
-        creator.select(CreationField::character_class, "magic_user");
-        creator.name("Opener");
-        test::walk_original_creation(creator);
-        const auto mage = party->add_pc(creator.create_character());
+        const auto mage =
+            test::add_original_character(*party, creation, {29, race, "magic_user", "Opener"});
         auto checkpoint = party->checkpoint();
         auto &reader = *std::ranges::find(checkpoint.roster, mage, &PartyMember::id);
         auto previous = *original::Combatant::decode(
@@ -7313,12 +7297,9 @@ void original_inventory_scrolls_use_each_games_table(
         {
             continue;
         }
-        CharacterCreator creator(creation, 30);
-        creator.select(CreationField::race, race);
-        creator.select(CreationField::character_class, "magic_user");
-        creator.name("Mira");
-        test::walk_original_creation(creator);
-        const auto mage = party.add_pc(creator.create_character());
+
+        const auto mage =
+            test::add_original_character(party, creation, {30, race, "magic_user", "Mira"});
         const auto native_scroll = [&](std::array<int, 3> spells, bool identified)
         {
             const auto slot = std::ranges::find(types, 11, &por::ItemTemplate::worn_location);

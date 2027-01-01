@@ -19,6 +19,7 @@
 #include "opengold/pool_radiance.h"
 #include "opengold/random_state.h"
 #include "opengold/rules.h"
+#include "original_fight_support.h"
 #include "original_spell_tables.h"
 #include "test_support.h"
 
@@ -43,6 +44,7 @@ namespace
 using namespace opengold;
 using opengold::test::check;
 using opengold::test::OriginalSpellRow;
+using opengold::test::view_of;
 using original::ClassSlot;
 using original::Combatant;
 using original::Effect;
@@ -347,14 +349,6 @@ Fight fight_of(GoldBoxGame game, const Scene &scene,
     constexpr std::uint64_t seed = 77;
     fight.session = fight.module->create(std::move(encounter), seed);
     return fight;
-}
-
-rules::CombatantView view_of(const rules::CombatSession &session, std::string_view name)
-{
-    const auto state = session.snapshot();
-    const auto found = std::ranges::find(state.combatants, name, &rules::CombatantView::name);
-    check(found != state.combatants.end(), std::string(name) + " is in the fight");
-    return *found;
 }
 
 Combatant numbers_of(const rules::CombatSession &session, std::string_view name)

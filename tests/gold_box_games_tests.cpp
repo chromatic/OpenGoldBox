@@ -383,12 +383,10 @@ void curse_selected_damage()
     auto party = std::make_shared<CampaignParty>(original::rules_module(content), creation);
     for (unsigned n = 0; n < 2; ++n)
     {
-        CharacterCreator creator(creation, 40 + n);
-        creator.select(rules::CreationField::race, "human");
-        creator.select(rules::CreationField::character_class, "fighter");
-        creator.name("Rune target " + std::to_string(n));
-        test::walk_original_creation(creator);
-        test::modify_to_the_highest(*party, party->add_pc(creator.create_character()));
+        test::modify_to_the_highest(
+            *party, test::add_original_character(
+                        *party, creation,
+                        {40 + n, "human", "fighter", "Rune target " + std::to_string(n)}));
     }
     const auto initial = party->checkpoint();
     bool saved = false, failed = false;
@@ -488,12 +486,8 @@ void curse_camp_healing_survives_script_reads(bool use_scroll)
     content.item_types[1].worn_location = 12;
     content.item_types[1].class_restrictions = 0xFF;
     auto party = std::make_shared<CampaignParty>(original::rules_module(content), creation);
-    CharacterCreator creator(creation, 42);
-    creator.select(rules::CreationField::race, "human");
-    creator.select(rules::CreationField::character_class, "cleric");
-    creator.name("Camp healer");
-    test::walk_original_creation(creator);
-    const auto id = party->add_pc(creator.create_character());
+    const auto id =
+        test::add_original_character(*party, creation, {42, "human", "cleric", "Camp healer"});
     test::modify_to_the_highest(*party, id);
     check(static_cast<bool>(party->rest()), "The cleric rests to prepare a cure");
     party->choose_spells(id, {{}, std::vector<std::string>{"cleric:cure_light_wounds"}});
@@ -719,12 +713,8 @@ std::unique_ptr<CurseFixture> curse_fixture(const std::filesystem::path &folder,
     auto party = std::make_shared<CampaignParty>(original::rules_module(content), creation);
     for (unsigned n = 0; n < 2; ++n)
     {
-        CharacterCreator creator(creation, 60 + n);
-        creator.select(rules::CreationField::race, "human");
-        creator.select(rules::CreationField::character_class, "fighter");
-        creator.name("Curse fixture " + std::to_string(n));
-        test::walk_original_creation(creator);
-        party->add_pc(creator.create_character());
+        (void)test::add_original_character(
+            *party, creation, {60 + n, "human", "fighter", "Curse fixture " + std::to_string(n)});
     }
     auto wealth = party->state().wealth;
     coins(wealth, Coin::gold) += gold;
@@ -1018,12 +1008,8 @@ void shared_map_saves_reload(GoldBoxGame game)
         original::character_rules(original::default_aging, game);
     const auto module = original::rules_module(content);
     auto party = std::make_shared<CampaignParty>(original::rules_module(content), creation);
-    CharacterCreator creator(creation, 42);
-    creator.select(rules::CreationField::race, "human");
-    creator.select(rules::CreationField::character_class, "fighter");
-    creator.name("Shared-map explorer");
-    test::walk_original_creation(creator);
-    party->add_pc(creator.create_character());
+    (void)test::add_original_character(*party, creation,
+                                       {42, "human", "fighter", "Shared-map explorer"});
     auto session = load_campaign(folder, game);
     session.campaign_party(party);
     for (int n = 0; n < 200 && !session.can_leave(); ++n)
@@ -9894,12 +9880,9 @@ void secret_opening_reaches_the_first_map()
         opengold::original::rules_module(opengold::load_original_content(folder, game)), creation);
     for (unsigned n = 0; n < 6; ++n)
     {
-        opengold::CharacterCreator creator(creation, 40 + n);
-        creator.select(opengold::rules::CreationField::race, "human");
-        creator.select(opengold::rules::CreationField::character_class, "fighter");
-        creator.name("Fighter " + std::to_string(n + 1));
-        opengold::test::walk_original_creation(creator, learned_first);
-        static_cast<void>(party->add_pc(creator.create_character()));
+        static_cast<void>(opengold::test::add_original_character(
+            *party, creation,
+            {40 + n, "human", "fighter", "Fighter " + std::to_string(n + 1), {}, learned_first}));
     }
     session.campaign_party(party);
     const auto settle = [&session]
@@ -10120,12 +10103,8 @@ void secret_armoury_keeps_its_sling()
         opengold::original::rules_module(
             opengold::load_original_content(folder, GoldBoxGame::secret_of_the_silver_blades)),
         creation);
-    opengold::CharacterCreator creator(creation, 70);
-    creator.select(opengold::rules::CreationField::race, "human");
-    creator.select(opengold::rules::CreationField::character_class, "fighter");
-    creator.name("Buyer");
-    opengold::test::walk_original_creation(creator, learned_first);
-    static_cast<void>(party->add_pc(creator.create_character()));
+    static_cast<void>(opengold::test::add_original_character(
+        *party, creation, {70, "human", "fighter", "Buyer", {}, learned_first}));
     session.campaign_party(party);
     const auto play_on = [&session]
     {
@@ -10199,12 +10178,14 @@ void secret_camp_fixes_the_party()
     std::vector<opengold::MemberId> members;
     for (const char *klass : {"cleric", "fighter", "fighter"})
     {
-        opengold::CharacterCreator creator(creation, 60 + static_cast<unsigned>(members.size()));
-        creator.select(opengold::rules::CreationField::race, "human");
-        creator.select(opengold::rules::CreationField::character_class, klass);
-        creator.name(std::string(klass) + " " + std::to_string(members.size() + 1));
-        opengold::test::walk_original_creation(creator, learned_first);
-        members.push_back(party->add_pc(creator.create_character()));
+        members.push_back(opengold::test::add_original_character(
+            *party, creation,
+            {60 + static_cast<unsigned>(members.size()),
+             "human",
+             klass,
+             std::string(klass) + " " + std::to_string(members.size() + 1),
+             {},
+             learned_first}));
         opengold::test::modify_to_the_highest(*party, members.back());
     }
     const auto cleric = members[0], fallen = members[1], dead = members[2];
@@ -10326,12 +10307,10 @@ bool curse_camp_fixes_the_party(const char *fixture = nullptr)
     std::vector<opengold::MemberId> members;
     for (const char *klass : {"cleric", "fighter"})
     {
-        opengold::CharacterCreator creator(creation, 80 + static_cast<unsigned>(members.size()));
-        creator.select(opengold::rules::CreationField::race, "human");
-        creator.select(opengold::rules::CreationField::character_class, klass);
-        creator.name(std::string(klass) + " " + std::to_string(members.size() + 1));
-        opengold::test::walk_original_creation(creator);
-        members.push_back(party->add_pc(creator.create_character()));
+        members.push_back(opengold::test::add_original_character(
+            *party, creation,
+            {80 + static_cast<unsigned>(members.size()), "human", klass,
+             std::string(klass) + " " + std::to_string(members.size() + 1)}));
     }
     const auto cleric = members[0], fallen = members[1];
     session.campaign_party(party);
@@ -10397,12 +10376,8 @@ bool write_curse_hall_fixture(const char *fixture)
         auto party = std::make_shared<opengold::CampaignParty>(
             opengold::original::rules_module(opengold::load_original_content(folder, curse)),
             creation);
-        opengold::CharacterCreator creator(creation, 91);
-        creator.select(opengold::rules::CreationField::race, "human");
-        creator.select(opengold::rules::CreationField::character_class, "fighter");
-        creator.name("Gareth");
-        opengold::test::walk_original_creation(creator);
-        const auto id = party->add_pc(creator.create_character());
+        const auto id = opengold::test::add_original_character(*party, creation,
+                                                               {91, "human", "fighter", "Gareth"});
         opengold::test::modify_to_the_highest(*party, id);
         party->add_coins(opengold::Coin::gold, 2000);
         auto session = opengold::load_campaign(folder, curse);
@@ -10524,13 +10499,16 @@ std::optional<SecretTown> party_in_game(GoldBoxGame game, const std::vector<std:
         opengold::original::rules_module(opengold::load_original_content(folder, game)), creation);
     for (const auto &klass : classes)
     {
-        opengold::CharacterCreator creator(creation,
-                                           80 + static_cast<unsigned>(town.members.size()));
-        creator.select(opengold::rules::CreationField::race, "human");
-        creator.select(opengold::rules::CreationField::character_class, klass);
-        creator.name(klass + " " + std::to_string(town.members.size() + 1));
-        opengold::test::walk_original_creation(creator, learned_first);
-        town.members.push_back(town.party->add_pc(creator.create_character()));
+        const auto size = town.members.size();
+        town.members.push_back(
+            opengold::test::add_original_character(*town.party, creation,
+                                                   {80 + size,
+                                                    "human",
+                                                    klass,
+                                                    klass + " " + std::to_string(size + 1),
+                                                    {},
+                                                    learned_first}));
+
         if (maximize_at_creation)
         {
             opengold::test::modify_to_the_highest(*town.party, town.members.back());
