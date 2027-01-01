@@ -1,6 +1,7 @@
 #ifndef OPENGOLD_TEST_SUPPORT_H
 #define OPENGOLD_TEST_SUPPORT_H
 #include <algorithm>
+#include <cstddef>
 #include <exception>
 #include <stdexcept>
 #include <string>
@@ -79,14 +80,22 @@ void rejects_mentioning(Operation &&operation, std::string_view diagnostic)
 // as it compares asks again every time, which costs when a rank reads names.
 template <class Value, class Rank> void stable_sort_by_rank(std::vector<Value> &values, Rank rank)
 {
-    using Key = std::invoke_result_t<Rank &, const Value &>;
+    using Key = std::remove_cvref_t<std::invoke_result_t<Rank &, const Value &>>;
+    std::vector<Key> keys;
+    keys.reserve(values.size());
+
+    // Compute each key while every source value is intact.
+    for (const auto &value : values)
+    {
+        keys.push_back(rank(value));
+    }
+
     std::vector<std::pair<Key, Value>> ranked;
     ranked.reserve(values.size());
 
-    for (auto &value : values)
+    for (std::size_t index = 0; index < values.size(); ++index)
     {
-        Key key = rank(std::as_const(value));
-        ranked.emplace_back(std::move(key), std::move(value));
+        ranked.emplace_back(std::move(keys[index]), std::move(values[index]));
     }
 
     std::ranges::stable_sort(ranked, {}, &std::pair<Key, Value>::first);
