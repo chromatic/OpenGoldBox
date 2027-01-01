@@ -299,6 +299,9 @@ class CombatDemo::CampaignCombat
     CampaignCombat(CampaignCombat &&) noexcept = default;
     CampaignCombat &operator=(CampaignCombat &&) = delete;
 
+    // The fight is over: the party keeps what it made (finish_combat()).
+    void finish();
+
   private:
     std::shared_ptr<CampaignParty> party_;
 };
@@ -358,6 +361,14 @@ CombatDemo::CampaignCombat::~CampaignCombat()
     }
 }
 
+void CombatDemo::CampaignCombat::finish()
+{
+    party_->finish_combat();
+
+    // Let go of, so that the destructor does not end the fight again.
+    party_ = nullptr;
+}
+
 void CombatDemo::campaign_party(std::shared_ptr<CampaignParty> party)
 {
     if (impl_->combat_)
@@ -384,7 +395,13 @@ void CombatDemo::finish_campaign_combat(Outcome outcome)
     {
         return;
     }
-    impl_->campaign_combat_.reset();
+
+    if (impl_->campaign_combat_)
+    {
+        impl_->campaign_combat_->finish();
+        impl_->campaign_combat_.reset();
+    }
+
     if (!impl_->keep_quick_)
     {
         impl_->campaign_->take_control();

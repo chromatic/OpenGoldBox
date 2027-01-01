@@ -250,9 +250,10 @@ struct FightItems
 
 [[nodiscard]] FightItems reported_items(const rules::CombatantView &actor);
 
-// The member as the report leaves it. Throws when the report has more of
-// something left than the member carries, or has item uses and there is no game
-// to read the items by.
+// The member as the report leaves it. The items the fight made are not added:
+// CampaignParty::finish_combat() adds those, once the fight is over. Throws when
+// the report has more of something left than the member carries, or has item
+// uses and there is no game to read the items by.
 [[nodiscard]] PartyMember member_after_fight(PartyMember member, const FightItems &items,
                                              const rules::RulesModule &rules,
                                              std::optional<GoldBoxGame> game);
@@ -1068,8 +1069,18 @@ class CampaignParty
     // Combat changes vitals only: characters keep their gear throughout.
     void apply_combat(const rules::Snapshot &snapshot);
 
-    // A simulacrum that melted away in the fight leaves the party.
+    // A simulacrum that melted away in the fight leaves the party. The items
+    // the fight reported making are dropped: finish_combat() keeps them.
     void end_combat() noexcept;
+
+    // Ends a fight that is over, as end_combat() does, and adds to each member
+    // the items the last apply_combat() says the fight made and that outlast
+    // it. A fight reports them after every command and may yet take them back,
+    // so they are added here and not as they are reported. apply_combat() has
+    // tried each on its member's inventory and refused the report of one that
+    // cannot be kept. Should one be refused here all the same, this throws with
+    // the party as it was, still in its fight.
+    void finish_combat();
 
     [[nodiscard]] bool in_combat() const noexcept
     {
@@ -1205,6 +1216,8 @@ class CampaignParty
     // then (outside_combat(), editable()). apply_combat() runs only in a fight,
     // and begin_combat() and end_combat() clear them all.
     std::vector<std::pair<MemberId, FightItems>> combat_items_;
+    // What finish_combat() adds: the last report's items for each member.
+    std::vector<std::pair<MemberId, std::vector<rules::GainedItem>>> combat_gained_;
 
     void elapse(PartyState &state, std::chrono::milliseconds elapsed,
                 std::span<const MemberId> in_combat = {}) const;

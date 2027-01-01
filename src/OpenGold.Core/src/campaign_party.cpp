@@ -41,7 +41,7 @@
 //   camp magic    camp_actions, use_camp_action, reading and copying scrolls
 //   saving        validate, restore
 //   fights        participants, begin_combat, reported_items, member_after_fight,
-//                 apply_combat
+//                 apply_combat, finish_combat
 // What an item or a spell does is the rules module's to say; the party asks it
 // and applies the answer.
 namespace opengold
@@ -511,15 +511,22 @@ void keep_lasting_changes(const rules::AdvancementRules &rules, PartyMember &pat
     }
 }
 
+// The inventory entry of an item a fight or a spell made.
+NewItem made_item(const rules::GainedItem &gained)
+{
+    const auto record = por::item_of_original_key(gained.definition);
+
+    return {.definition_id = gained.definition,
+            .name = gained.name,
+            .original_type = record ? record->type : -1};
+}
+
 // An item a fight made that outlasts it (the original's Spiritual Hammer)
 // joins the member's inventory, readied as the fight left it.
 void keep_gained_item(PartyMember &member, const rules::GainedItem &gained)
 {
-    const auto record = por::item_of_original_key(gained.definition);
     auto inventory = member.character.inventory();
-    const auto id = inventory.add({.definition_id = gained.definition,
-                                   .name = gained.name,
-                                   .original_type = record ? record->type : -1});
+    const auto id = inventory.add(made_item(gained));
     member.character.replace_inventory(std::move(inventory));
     if (gained.readied)
     {
@@ -1643,6 +1650,7 @@ void CampaignParty::reincarnate(const rules::CharacterRules &creation, MemberId 
 void CampaignParty::end_combat() noexcept
 {
     combat_ = false;
+    combat_gained_.clear();
     combat_items_.clear();
     for (auto &slot : state_.slots)
     {
@@ -6892,6 +6900,7 @@ void CampaignParty::begin_combat()
     combat_elapsed_ = 0;
     combat_offerings_ = 0;
     combat_checked_.clear();
+    combat_gained_.clear();
     combat_items_.clear();
 }
 
@@ -6967,11 +6976,6 @@ PartyMember member_after_fight(PartyMember member, const FightItems &items,
         }
     }
 
-    for (const auto &gained : items.items_gained)
-    {
-        keep_gained_item(member, gained);
-    }
-
     if (items.curse_lifted)
     {
         put_down_cursed_items(rules, member);
@@ -7035,6 +7039,7 @@ void CampaignParty::apply_combat(const rules::Snapshot &snapshot)
     std::vector<std::pair<MemberId, rules::VitalState>> vitals;
     std::vector<PartyMember> thrown;
     std::vector<std::pair<MemberId, int>> newly_checked;
+    std::vector<std::pair<MemberId, std::vector<rules::GainedItem>>> gained;
     std::vector<std::pair<MemberId, FightItems>> newly_kept;
 
     for (const auto &actor : snapshot.combatants)
@@ -7102,18 +7107,37 @@ void CampaignParty::apply_combat(const rules::Snapshot &snapshot)
                 }
             }
             vitals.emplace_back(actor.id, lasting);
+
+            if (!actor.items_gained.empty())
+            {
+                // The member's own inventory says whether it takes the items, so
+                // that the report of one it would refuse is refused as it arrives.
+                // It refuses an item for what the item is, or when its IDs have
+                // run out, and nothing else a report changes uses an ID: it
+                // answers now as it will when the fight ends. Readying an item
+                // refuses nothing.
+                auto inventory = it->character.inventory();
+
+                for (const auto &item : actor.items_gained)
+                {
+                    (void)inventory.add(made_item(item));
+                }
+
+                gained.emplace_back(actor.id, actor.items_gained);
+            }
+
             auto items = reported_items(actor);
             const auto kept =
                 std::ranges::find(combat_items_, actor.id, &std::pair<MemberId, FightItems>::first);
             // Named: GCC 16 misreports vectors inside a temporary aggregate.
             const FightItems nothing_reported{};
 
-            // Keeping a report again changes nothing, except that an item the
-            // fight made is added each time. A member with a lasting change is
-            // copied anyway, so its report is kept again.
+            // Keeping a report again changes nothing: an item the fight made is
+            // added when the fight is over (finish_combat()), not here. A member
+            // with a lasting change is copied anyway, so its report is kept again.
             const bool items_changed =
-                items != nothing_reported && (changed || !items.items_gained.empty() ||
-                                              kept == combat_items_.end() || kept->second != items);
+                items != nothing_reported &&
+                (changed || kept == combat_items_.end() || kept->second != items);
 
             if (changed && !items_changed)
             {
@@ -7167,6 +7191,7 @@ void CampaignParty::apply_combat(const rules::Snapshot &snapshot)
                                          });
                   });
     combat_checked_.insert(combat_checked_.end(), newly_checked.begin(), newly_checked.end());
+    combat_gained_ = std::move(gained);
 
     std::erase_if(combat_items_,
                   [&](const auto &entry)
@@ -7180,5 +7205,31 @@ void CampaignParty::apply_combat(const rules::Snapshot &snapshot)
     combat_elapsed_ = snapshot.elapsed_milliseconds;
     combat_offerings_ = snapshot.offerings_gold;
     combat_registered_ = true;
+}
+
+void CampaignParty::finish_combat()
+{
+    // Everything that can throw works on a copy of the roster while the fight
+    // still stands, so that a refusal leaves the party as it was.
+    auto roster = state_.roster;
+
+    for (const auto &[id, items] : combat_gained_)
+    {
+        const auto member = std::ranges::find(roster, id, &PartyMember::id);
+
+        // No one leaves the roster in a fight; an ID it lacks adds nothing.
+        if (member == roster.end())
+        {
+            continue;
+        }
+
+        for (const auto &gained : items)
+        {
+            keep_gained_item(*member, gained);
+        }
+    }
+
+    state_.roster = std::move(roster);
+    end_combat();
 }
 } // namespace opengold
