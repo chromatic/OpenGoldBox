@@ -2806,7 +2806,7 @@ void CombatView::target_area(Cell cell)
     if (chosen_spell == choices.end() ||
         (!aiming && !demo_->combat().preview_area(*chosen_spell, cell)))
     {
-        error_ = "That square is not a legal destination or target for the selected action.";
+        error_ = N_("That square is not a legal destination or target for the selected action.");
         refresh();
     }
     else
@@ -4495,128 +4495,38 @@ void CombatView::respond_to_input(const Ref<InputEvent> &event)
         get_viewport()->set_input_as_handled();
         return;
     }
-    // A click on an ally that the selected action can target casts on it
-    // instead of selecting it; these modes always target.
-    const auto &offered_here = demo_.legal_commands();
-    const bool targets_clicked =
-        std::any_of(offered_here.begin(), offered_here.end(),
-                    [&](const auto &c)
-                    {
-                        if (c.verb != mode_ || !c.target)
-                        {
-                            return false;
-                        }
-                        const auto target = std::find_if(s.combatants.begin(), s.combatants.end(),
-                                                         [&](const auto &a)
-                                                         {
-                                                             return a.id == c.target;
-                                                         });
-                        return target != s.combatants.end() &&
-                               rules::covers(target->cell, target->footprint, cell);
-                    });
-    if (!s.free_movement && !s.effect_targeting && !targets_clicked && mode_ != "stabilize" &&
-        mode_ != "aim" && !aims_square(mode_) && mode_ != "bandage" && mode_ != "lay_on_hands" &&
-        mode_ != "lay_on_hands_cure" && mode_ != "lay_on_hands_restore" && mode_ != "chill_touch" &&
-        mode_ != "poison_spray" && mode_ != "sacred_flame" && mode_ != "shocking_grasp" &&
-        mode_ != "eldritch_blast" && mode_ != "ray_of_frost")
+
+    const presentation::ClickContext context{.selected = selected_,
+                                             .mode = mode_,
+                                             .targeting = targeting,
+                                             .may_walk = !quick_turn(s) && !s.reaction_pending,
+                                             .uses_chosen_item = [this](const Command &command)
+                                             {
+                                                 return matches_item(command);
+                                             }};
+    const auto click = presentation::square_click(s, demo_.legal_commands(), context, cell);
+
+    switch (click.kind)
     {
-        for (const auto &a : s.combatants)
-        {
-            if (a.side == rules::Side::party && !a.dead && !a.fled &&
-                rules::covers(a.cell, a.footprint, cell))
-            {
-                select_party(a.id);
-                get_viewport()->set_input_as_handled();
-                return;
-            }
-        }
-    }
-    const auto current = std::find_if(s.combatants.begin(), s.combatants.end(),
-                                      [&](const auto &a)
-                                      {
-                                          return a.id == s.actor;
-                                      });
-    if (current == s.combatants.end() || current->side != rules::Side::party ||
-        selected_ != s.actor)
-    {
+    case presentation::SquareClick::Kind::nothing:
         return;
+    case presentation::SquareClick::Kind::taken:
+        break;
+    case presentation::SquareClick::Kind::select:
+        select_party(click.member);
+        break;
+    case presentation::SquareClick::Kind::give:
+        act(*click.command);
+        break;
+    case presentation::SquareClick::Kind::show_route:
+        preview_move(cell);
+        break;
+    case presentation::SquareClick::Kind::refuse:
+        error_ = click.refusal;
+        refresh();
+        break;
     }
-    // A fallen foe can share a legal movement square. Allow walking over it.
-    if (mode_ == "move" && targeting)
-    {
-        const auto enemy = std::ranges::find_if(s.combatants,
-                                                [&](const auto &a)
-                                                {
-                                                    return a.side != current->side &&
-                                                           a.hit_points > 0 && !a.dead && !a.fled &&
-                                                           !a.surrendered && !a.banished &&
-                                                           rules::covers(a.cell, a.footprint, cell);
-                                                });
-        if (enemy != s.combatants.end())
-        {
-            const auto attack = std::ranges::find_if(offered_here,
-                                                     [&](const auto &c)
-                                                     {
-                                                         return c.equipped_attack &&
-                                                                c.actor == s.actor &&
-                                                                c.target == enemy->id;
-                                                     });
-            if (attack != offered_here.end())
-            {
-                act(*attack);
-            }
-            else
-            {
-                error_ = current->action
-                             ? N_("Enemy out of range or blocked for the equipped weapon.")
-                             : "This character has already used their action.";
-                refresh();
-            }
-            get_viewport()->set_input_as_handled();
-            return;
-        }
-    }
-    for (const auto &c : offered_here)
-    {
-        if (c.verb == mode_ && matches_item(c))
-        {
-            if ((c.verb == "move" || c.verb == "effect_push" || aims_square(c.verb) ||
-                 (c.verb == "aim" && !c.target)) &&
-                c.destination == cell)
-            {
-                if (c.verb == "move")
-                {
-                    if (!quick_turn(s) && !s.reaction_pending)
-                    {
-                        preview_move(cell);
-                    }
-                }
-                else
-                {
-                    act(c);
-                }
-                get_viewport()->set_input_as_handled();
-                return;
-            }
-            if (c.target && c.verb != "effect_push")
-            {
-                const auto target = std::find_if(s.combatants.begin(), s.combatants.end(),
-                                                 [&](const auto &a)
-                                                 {
-                                                     return a.id == c.target;
-                                                 });
-                if (target != s.combatants.end() &&
-                    rules::covers(target->cell, target->footprint, cell))
-                {
-                    act(c);
-                    get_viewport()->set_input_as_handled();
-                    return;
-                }
-            }
-        }
-    }
-    error_ = "That square is not a legal destination or target for the selected action.";
-    refresh();
+
     get_viewport()->set_input_as_handled();
 }
 

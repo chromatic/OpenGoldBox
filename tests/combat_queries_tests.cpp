@@ -4,6 +4,7 @@
 #include "test_support.h"
 #include <exception>
 #include <iostream>
+#include <span>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -342,6 +343,93 @@ void stepping_the_square()
     check(step({2, 0}, {1, 0}) == Cell{2, 0}, "The square stays at the edge");
     check(step({0, 0}, {0, 1}) == Cell{0, 0}, "The square stays with nothing that way");
 }
+
+using Click = presentation::SquareClick::Kind;
+
+presentation::ClickContext choosing(std::string_view mode)
+{
+    return {.selected = 1,
+            .mode = mode,
+            .targeting = true,
+            .may_walk = true,
+            .uses_chosen_item = [](const Command &chosen)
+            {
+                return chosen.item == 0;
+            }};
+}
+
+void clicks_that_select()
+{
+    const std::vector<CombatantView> allies{at(standing(3, Side::party), {1, 1})};
+    auto state = turn_of_a_member(allies);
+    const std::vector<Command> offered{command("move", {2, 2}), command("bless", {0, 0}, 3)};
+
+    const auto click = [&](std::string_view mode)
+    {
+        return presentation::square_click(state, offered, choosing(mode), {1, 1});
+    };
+
+    check(click("move").kind == Click::select && click("move").member == 3,
+          "A click on an ally selects it");
+    check(click("bless").kind == Click::give && click("bless").command == &offered[1],
+          "A command that can target the ally is given instead");
+    check(click("bandage").kind == Click::refuse, "A mode that always targets selects nobody");
+    check(click("launch").kind == Click::refuse, "Aiming at a square selects nobody");
+    state.free_movement = FreeMovement{};
+    check(click("move").kind == Click::refuse, "Nobody is selected during a free movement");
+}
+
+void clicks_that_walk_or_attack()
+{
+    const std::vector<CombatantView> enemies{at(standing(2, Side::opposition), {1, 1})};
+    auto state = turn_of_a_member(enemies);
+    auto swing = command("melee", {1, 1}, 2);
+    swing.equipped_attack = true;
+    const std::vector<Command> offered{command("move", {2, 2}), swing};
+
+    const auto click =
+        [&](const presentation::ClickContext &context, Cell cell, std::span<const Command> commands)
+    {
+        return presentation::square_click(state, commands, context, cell);
+    };
+
+    auto moving = choosing("move");
+    check(click(moving, {2, 2}, offered).kind == Click::show_route, "A square shows its route");
+    check(click(moving, {1, 1}, offered).command == &offered[1], "A click on an enemy attacks");
+    check(std::string_view(click(moving, {1, 1}, {}).refusal).starts_with("Enemy out of range"),
+          "An enemy out of the weapon's way is refused");
+    state.combatants.front().action = false;
+    check(std::string_view(click(moving, {1, 1}, {}).refusal).starts_with("This character has"),
+          "A spent action is named");
+    check(click(moving, {0, 2}, offered).kind == Click::refuse, "An unoffered square is refused");
+
+    moving.may_walk = false;
+    check(click(moving, {2, 2}, offered).kind == Click::taken,
+          "No route is shown while the party may not walk");
+
+    moving.selected = 9;
+    check(click(moving, {2, 2}, offered).kind == Click::nothing,
+          "Only the selected member's own turn takes a command");
+}
+
+void clicks_that_aim()
+{
+    const std::vector<CombatantView> enemies{at(standing(2, Side::opposition), {1, 1})};
+    const auto state = turn_of_a_member(enemies);
+    auto other_item = command("launch", {2, 2});
+    other_item.item = 7;
+    const std::vector<Command> offered{other_item, command("launch", {2, 2}),
+                                       command("ranged", {0, 0}, 2)};
+
+    const auto click = [&](std::string_view mode, Cell cell)
+    {
+        return presentation::square_click(state, offered, choosing(mode), cell);
+    };
+
+    check(click("launch", {2, 2}).command == &offered[1], "The chosen item's command is given");
+    check(click("ranged", {1, 1}).command == &offered[2], "A click on the target gives it");
+    check(click("ranged", {2, 2}).kind == Click::refuse, "Another square is refused");
+}
 } // namespace
 
 int main()
@@ -359,6 +447,9 @@ int main()
         offered_squares_of_a_command();
         starting_the_square();
         stepping_the_square();
+        clicks_that_select();
+        clicks_that_walk_or_attack();
+        clicks_that_aim();
         std::cout << "Combat query checks passed\n";
         return 0;
     }

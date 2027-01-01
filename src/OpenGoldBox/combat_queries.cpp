@@ -4,6 +4,7 @@
 #include "message_id.h"
 #include "opengold/original_game.h"
 #include <algorithm>
+#include <array>
 #include <cstdlib>
 #include <limits>
 
@@ -69,6 +70,88 @@ bool shows_creature_at(const Snapshot &state, Cell cell, bool block_downed_monst
             return !actor.dead && !hides_downed_monster(state, actor, block_downed_monsters) &&
                    opengold::rules::covers(actor.cell, actor.footprint, cell);
         });
+}
+
+// Whether the creature `command` targets fills the square.
+bool targets_square(const Snapshot &state, const Command &command, Cell cell)
+{
+    const auto *target = combatant_of(state, command.target);
+    return target && opengold::rules::covers(target->cell, target->footprint, cell);
+}
+
+// Whether a click on an ally may select that member in `mode`.
+bool may_select_by_click(const Snapshot &state, std::string_view mode)
+{
+    // These modes always target.
+    static constexpr std::array<std::string_view, 12> targeting_modes{
+        "stabilize",         "aim",
+        "bandage",           "lay_on_hands",
+        "lay_on_hands_cure", "lay_on_hands_restore",
+        "chill_touch",       "poison_spray",
+        "sacred_flame",      "shocking_grasp",
+        "eldritch_blast",    "ray_of_frost"};
+
+    return !state.free_movement && !state.effect_targeting && !aims_square(mode) &&
+           std::ranges::find(targeting_modes, mode) == targeting_modes.end();
+}
+
+// A click that walks into an enemy attacks it with the weapon in hand.
+SquareClick click_on_enemy(std::span<const Command> offered, const CombatantView &current,
+                           EntityId enemy)
+{
+    const auto attack = std::ranges::find_if(offered,
+                                             [&](const Command &command)
+                                             {
+                                                 return command.equipped_attack &&
+                                                        command.actor == current.id &&
+                                                        command.target == enemy;
+                                             });
+
+    if (attack != offered.end())
+    {
+        return {.kind = SquareClick::Kind::give, .command = &*attack};
+    }
+
+    return {.kind = SquareClick::Kind::refuse,
+            .refusal = current.action ? N_("Enemy out of range or blocked for the equipped weapon.")
+                                      : N_("This character has already used their action.")};
+}
+
+// A click that aims the chosen command at a square or at a creature.
+SquareClick click_with_command(const Snapshot &state, std::span<const Command> offered,
+                               const ClickContext &context, Cell cell)
+{
+    for (const auto &command : offered)
+    {
+        if (command.verb != context.mode || !context.uses_chosen_item(command))
+        {
+            continue;
+        }
+
+        const bool aimed_at_square = command.verb == "move" || command.verb == "effect_push" ||
+                                     aims_square(command.verb) ||
+                                     (command.verb == "aim" && !command.target);
+
+        if (aimed_at_square && command.destination == cell)
+        {
+            if (command.verb != "move")
+            {
+                return {.kind = SquareClick::Kind::give, .command = &command};
+            }
+
+            return {.kind = context.may_walk ? SquareClick::Kind::show_route
+                                             : SquareClick::Kind::taken};
+        }
+
+        if (command.target && command.verb != "effect_push" && targets_square(state, command, cell))
+        {
+            return {.kind = SquareClick::Kind::give, .command = &command};
+        }
+    }
+
+    return {.kind = SquareClick::Kind::refuse,
+            .refusal =
+                N_("That square is not a legal destination or target for the selected action.")};
 }
 } // namespace
 
@@ -287,5 +370,57 @@ Cell next_square_cell(std::span<const Cell> cells, const opengold::rules::Battle
     }
 
     return from;
+}
+
+SquareClick square_click(const Snapshot &state, std::span<const Command> offered,
+                         const ClickContext &context, Cell cell)
+{
+    // A click on an ally that the chosen command cannot target selects it.
+    const bool command_targets_clicked =
+        std::ranges::any_of(offered,
+                            [&](const Command &command)
+                            {
+                                return command.verb == context.mode && command.target &&
+                                       targets_square(state, command, cell);
+                            });
+
+    if (!command_targets_clicked && may_select_by_click(state, context.mode))
+    {
+        for (const auto &actor : state.combatants)
+        {
+            if (actor.side == Side::party && !actor.dead && !actor.fled &&
+                opengold::rules::covers(actor.cell, actor.footprint, cell))
+            {
+                return {.kind = SquareClick::Kind::select, .member = actor.id};
+            }
+        }
+    }
+
+    const auto *current = combatant_of(state, state.actor);
+
+    if (!current || current->side != Side::party || context.selected != state.actor)
+    {
+        return {};
+    }
+
+    // A fallen foe can share a legal movement square. Allow walking over it.
+    if (context.mode == "move" && context.targeting)
+    {
+        const auto enemy = std::ranges::find_if(
+            state.combatants,
+            [&](const CombatantView &actor)
+            {
+                return actor.side != current->side && actor.hit_points > 0 && !actor.dead &&
+                       !actor.fled && !actor.surrendered && !actor.banished &&
+                       opengold::rules::covers(actor.cell, actor.footprint, cell);
+            });
+
+        if (enemy != state.combatants.end())
+        {
+            return click_on_enemy(offered, *current, enemy->id);
+        }
+    }
+
+    return click_with_command(state, offered, context, cell);
 }
 } // namespace presentation

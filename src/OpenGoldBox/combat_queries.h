@@ -2,6 +2,7 @@
 #define OPENGOLDBOX_COMBAT_QUERIES_H
 
 #include "opengold/rules.h"
+#include <functional>
 #include <optional>
 #include <span>
 #include <string_view>
@@ -82,6 +83,41 @@ first_square_cell(const opengold::rules::Snapshot &state,
                                                      const opengold::rules::Battlefield &board,
                                                      opengold::rules::Cell from,
                                                      opengold::rules::Cell direction);
+
+// What a left click on a square of the field asks for.
+struct SquareClick
+{
+    enum class Kind
+    {
+        nothing,    // The click is not the combat screen's to take.
+        taken,      // Taken, with nothing to do.
+        select,     // Select the party member `member`.
+        give,       // Give `command`.
+        show_route, // Show the way to the square.
+        refuse      // Say `refusal`.
+    };
+
+    Kind kind{Kind::nothing};
+    opengold::rules::EntityId member{};
+    const opengold::rules::Command *command{}; // One of `offered`.
+    const char *refusal{};                     // A message for the catalogs.
+};
+
+// What the screen knows of a click besides the fight.
+struct ClickContext
+{
+    opengold::rules::EntityId selected{};
+    std::string_view mode; // The command the player has chosen.
+    bool targeting{};      // The selected member may aim a command now.
+    bool may_walk{};       // A route may be shown now.
+    // Whether a command of `mode` uses the item the player chose.
+    std::function<bool(const opengold::rules::Command &)> uses_chosen_item;
+};
+
+// A left click on `cell`, once no area or shot is being aimed.
+[[nodiscard]] SquareClick square_click(const opengold::rules::Snapshot &state,
+                                       std::span<const opengold::rules::Command> offered,
+                                       const ClickContext &context, opengold::rules::Cell cell);
 } // namespace presentation
 
 #endif
