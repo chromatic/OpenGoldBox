@@ -3628,6 +3628,11 @@ void join_stacks(PartyMember &holder, std::uint64_t item, const rules::RulesModu
 
 std::size_t CampaignParty::places_made_by_fight(MemberId member) const
 {
+    if (!in_combat())
+    {
+        return 0;
+    }
+
     const auto made = std::ranges::find_if(combat_gained_,
                                            [member](const auto &entry)
                                            {
