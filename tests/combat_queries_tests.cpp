@@ -184,7 +184,10 @@ Command command(const char *verb, Cell destination, EntityId target = 0)
     return value;
 }
 
-constexpr Cell east{1, 0}, west{-1, 0}, beside{1, 1}, off_the_edge{-1, 1};
+constexpr Cell east{1, 0};
+constexpr Cell west{-1, 0};
+constexpr Cell beside{1, 1};
+constexpr Cell off_the_edge{-1, 1};
 
 void check_refused(const presentation::ArrowKeyStep &step, std::string_view start,
                    const char *message)
@@ -247,7 +250,8 @@ void arrow_keys_into_creatures()
     const auto ally = at(standing(3, Side::party), beside);
     const std::vector<Command> offered{command("melee", beside, 2)};
 
-    auto state = turn_of_a_member({enemy});
+    const std::vector<CombatantView> foes{enemy};
+    auto state = turn_of_a_member(foes);
     check(presentation::arrow_key_step(state, offered, 1, east, false).command == &offered[0],
           "A step into an enemy attacks it");
     check_refused(presentation::arrow_key_step(state, {}, 1, east, false),
@@ -257,7 +261,8 @@ void arrow_keys_into_creatures()
     check_refused(presentation::arrow_key_step(state, {}, 1, east, false),
                   "This character has already used", "A spent action is named");
 
-    const auto crowded = turn_of_a_member({ally});
+    const std::vector<CombatantView> friends{ally};
+    const auto crowded = turn_of_a_member(friends);
     check_refused(presentation::arrow_key_step(crowded, {}, 1, east, false),
                   "That square is occupied", "No step ends on an ally");
 

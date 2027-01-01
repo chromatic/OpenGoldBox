@@ -4837,7 +4837,7 @@ String combat_log_text(const Message &message)
 
 bool CombatView::hide_downed_monster(const Snapshot &state, const CombatantView &actor) const
 {
-    return !block_downed_monsters_ && pool_of_radiance_downed_enemy(state, actor);
+    return presentation::hides_downed_monster(state, actor, block_downed_monsters_);
 }
 
 void CombatView::refresh()

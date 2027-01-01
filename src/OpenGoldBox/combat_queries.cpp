@@ -59,15 +59,13 @@ ArrowKeyStep attack_step(std::span<const Command> offered, const CombatantView &
 // Whether the screen shows a creature in the square.
 bool shows_creature_at(const Snapshot &state, Cell cell, bool block_downed_monsters)
 {
-    return std::ranges::any_of(state.combatants,
-                               [&](const CombatantView &actor)
-                               {
-                                   const bool hidden = !block_downed_monsters &&
-                                                       pool_of_radiance_downed_enemy(state, actor);
-                                   return !actor.dead && !hidden &&
-                                          opengold::rules::covers(actor.cell, actor.footprint,
-                                                                  cell);
-                               });
+    return std::ranges::any_of(
+        state.combatants,
+        [&](const CombatantView &actor)
+        {
+            return !actor.dead && !hides_downed_monster(state, actor, block_downed_monsters) &&
+                   opengold::rules::covers(actor.cell, actor.footprint, cell);
+        });
 }
 } // namespace
 
@@ -82,6 +80,12 @@ bool pool_of_radiance_downed_enemy(const Snapshot &state, const CombatantView &a
     return actor.side == Side::opposition && !actor.conscious && actor.hit_points <= 0 &&
            state.identity.module == opengold::original::identity().module &&
            opengold::original::game_of(state.identity) == opengold::GoldBoxGame::pool_of_radiance;
+}
+
+bool hides_downed_monster(const Snapshot &state, const CombatantView &actor,
+                          bool block_downed_monsters)
+{
+    return !block_downed_monsters && pool_of_radiance_downed_enemy(state, actor);
 }
 
 bool original_downed_member(const Snapshot &state, const CombatantView &actor)
@@ -149,6 +153,8 @@ ArrowKeyStep arrow_key_step(const Snapshot &state, std::span<const Command> offe
         state.combatants,
         [&](const CombatantView &actor)
         {
+            // A downed body does not stop a step into its square in any game,
+            // whether or not the screen still shows it.
             const bool passable_body =
                 !block_downed_monsters && !actor.conscious && actor.hit_points <= 0;
             return actor.side != mover->side && !actor.dead && !passable_body &&

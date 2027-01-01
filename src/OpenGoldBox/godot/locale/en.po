@@ -9265,7 +9265,7 @@ msgstr "It goes astray."
 msgid "It hits chaff."
 msgstr "It hits chaff."
 
-#: src/OpenGoldBox/combat_queries.cpp:131
+#: src/OpenGoldBox/combat_queries.cpp:135
 msgid "It is not the selected character's turn."
 msgstr "It is not the selected character's turn."
 
@@ -14365,7 +14365,7 @@ msgstr "Resistance: Thunder"
 msgid "Resolve next"
 msgstr "Resolve next"
 
-#: src/OpenGoldBox/combat_queries.cpp:126
+#: src/OpenGoldBox/combat_queries.cpp:130
 msgid "Resolve the opportunity attack or decline the reaction before moving."
 msgstr "Resolve the opportunity attack or decline the reaction before moving."
 
@@ -17262,15 +17262,15 @@ msgstr "That spell is read on the party"
 msgid "That spell or feature cannot be used now"
 msgstr "That spell or feature cannot be used now"
 
-#: src/OpenGoldBox/combat_queries.cpp:183
+#: src/OpenGoldBox/combat_queries.cpp:189
 msgid "That square is blocked by terrain."
 msgstr "That square is blocked by terrain."
 
-#: src/OpenGoldBox/combat_queries.cpp:178
+#: src/OpenGoldBox/combat_queries.cpp:184
 msgid "That square is occupied."
 msgstr "That square is occupied."
 
-#: src/OpenGoldBox/combat_queries.cpp:187
+#: src/OpenGoldBox/combat_queries.cpp:193
 msgid "That square is out of movement range. End the turn or use Dash if available."
 msgstr "That square is out of movement range. End the turn or use Dash if available."
 
