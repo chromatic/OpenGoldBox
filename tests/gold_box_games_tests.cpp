@@ -58,6 +58,7 @@
 #include <optional>
 #include <set>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <tuple>
 #include <vector>
@@ -67,7 +68,8 @@
 //   reading the files  each game's scripts, records, shops and items
 //   routes             curse_route, secret_route, darkness_route, gateway_route,
 //                      treasure_route: a campaign as a list of RouteBeat steps
-//   checks             Curse's and Secret's halls, shops, camps and scripts
+//   checks             Curse's and Secret's halls, shops, camps and scripts,
+//                      plus spell ranking across the walks
 //   earned routes      curse_earned_route, death_knights_earned_route,
 //                      champions_earned_route: a new party earns its way
 //   walk_census        plays every map of a game, or one of those routes, for
@@ -15254,7 +15256,7 @@ bool CensusWalk::run(GoldBoxGame game) const
                                                                 });
                         return static_cast<int>(found - favorites.begin());
                     };
-                    std::ranges::stable_sort(candidates, {}, rank);
+                    opengold::test::stable_sort_by_rank(candidates, rank);
                     const auto level_slots =
                         static_cast<std::size_t>(slots[static_cast<std::size_t>(level - 1)]);
                     // The ward's copies ("#2", "#3" after the first) first,
@@ -25771,6 +25773,45 @@ void a_save_names_its_game()
     check(!opengold::game_numbered(12), "No game has number 12");
 }
 
+void spell_ranking_copies_keys_before_moving_values()
+{
+    const std::vector<std::string> original{"Sleep", "Fireball", "Shield", "Feather Fall"};
+    auto spells = original;
+    std::size_t calls = 0;
+
+    const auto rank_by_initial = [&](const std::string &name) -> const char &
+    {
+        check(spells == original, "Rank reads the full spell list before anything moves");
+        ++calls;
+        return name.front();
+    };
+
+    opengold::test::stable_sort_by_rank(spells, rank_by_initial);
+    const std::vector<std::string> expected{"Fireball", "Feather Fall", "Sleep", "Shield"};
+    check(calls == original.size() && spells == expected,
+          "A reference key ranks each spell once and preserves ties");
+
+    spells = original;
+
+    const auto fail_on_fireball = [](const std::string &name)
+    {
+        if (name == "Fireball")
+        {
+            throw std::runtime_error("Fireball rank failed");
+        }
+
+        return name.front();
+    };
+
+    opengold::test::rejects_mentioning<std::runtime_error>(
+        [&]
+        {
+            opengold::test::stable_sort_by_rank(spells, fail_on_fireball);
+        },
+        "Fireball rank failed");
+    check(spells == original, "A rank failure leaves all spells in their original order");
+}
+
 } // namespace
 
 int main(int argc, char **argv)
@@ -26432,6 +26473,8 @@ int main(int argc, char **argv)
         {
             return walk_census(GoldBoxGame::treasures_of_the_savage_frontier, {.route = true});
         }
+
+        spell_ranking_copies_keys_before_moving_values();
         each_game_is_told_apart_by_its_files();
         curse_creatures_are_read_from_their_layout();
         curse_scripts_run_in_their_own_bank();

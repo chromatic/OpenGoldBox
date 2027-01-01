@@ -1,10 +1,14 @@
 #ifndef OPENGOLD_TEST_SUPPORT_H
 #define OPENGOLD_TEST_SUPPORT_H
+#include <algorithm>
+#include <cstddef>
 #include <exception>
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <utility>
+#include <vector>
 
 namespace opengold::test
 {
@@ -70,6 +74,37 @@ void rejects_mentioning(Operation &&operation, std::string_view diagnostic)
         return;
     }
     check(false, "The operation must be rejected");
+}
+
+// A stable sort by rank(value) that asks for each rank once. A sort that ranks
+// as it compares asks again every time, which costs when a rank reads names.
+template <class Value, class Rank> void stable_sort_by_rank(std::vector<Value> &values, Rank rank)
+{
+    using Key = std::remove_cvref_t<std::invoke_result_t<Rank &, const Value &>>;
+    std::vector<Key> keys;
+    keys.reserve(values.size());
+
+    // Compute each key while every source value is intact.
+    for (const auto &value : values)
+    {
+        keys.push_back(rank(value));
+    }
+
+    std::vector<std::pair<Key, Value>> ranked;
+    ranked.reserve(values.size());
+
+    for (std::size_t index = 0; index < values.size(); ++index)
+    {
+        ranked.emplace_back(std::move(keys[index]), std::move(values[index]));
+    }
+
+    std::ranges::stable_sort(ranked, {}, &std::pair<Key, Value>::first);
+
+    std::ranges::transform(ranked, values.begin(),
+                           [](std::pair<Key, Value> &entry)
+                           {
+                               return std::move(entry.second);
+                           });
 }
 } // namespace opengold::test
 #endif
